@@ -74,8 +74,8 @@ importers:
         specifier: 0.26.3
         version: 0.26.3(@lumis-sh/lumis@packages+javascript+lumis)
       '@pierre/highlights':
-        specifier: 0.5.1
-        version: 0.5.1
+        specifier: 0.5.2
+        version: 0.5.2
       '@speed-highlight/core':
         specifier: 2.1.0
         version: 2.1.0
@@ -101,8 +101,8 @@ importers:
         specifier: 4.6.0
         version: 4.6.0
       sugar-high:
-        specifier: 2.6.4
-        version: 2.6.4
+        specifier: 2.7.0
+        version: 2.7.0
     devDependencies:
       oxfmt:
         specifier: ^0.79.0
@@ -1227,8 +1227,8 @@ packages:
     cpu: [x64]
     os: [win32]
 
-  '@pierre/highlights@0.5.1':
-    resolution: {integrity: sha512-c2WF6sgwgKdxXU6FpWDLWUYHRca/cJy+3QJkWAqYqEAFxqlPf8eSH0ehHcFFjKBmT+9KBl9H7q6z7HMRU7+m6g==}
+  '@pierre/highlights@0.5.2':
+    resolution: {integrity: sha512-CV+yFa8dodaU3w7U42FR+AfoavrsfcH0/n3rckDu1A/UXan1Dzo6OdM/MPOAAsGM/EbKhDxD6k+qMcNUtnLfsg==}
 
   '@playwright/test@1.65.1':
     resolution: {integrity: sha512-y+NCIRm2LvY4slUVWvGh1nujJ8RF/hEisIsq2mtUPgdQC4L701bq5hZGMhrpeXjACvwvO9tj5dJqhvM6TP9lbw==}
@@ -2487,8 +2487,8 @@ packages:
     engines: {node: '>=16 || 14 >=14.17'}
     hasBin: true
 
-  sugar-high@2.6.4:
-    resolution: {integrity: sha512-GJkKsIyzqPMCJabhM8c4IKBg3aKUtI62DMPGdgFuXDo0Z5LY+q3SIT3PsSjGkOT9IglhCR6dZBDVQYmdIfumsw==}
+  sugar-high@2.7.0:
+    resolution: {integrity: sha512-N9Ed+lQ3lvmWVKf+TBXgp5p2Lfwqx8VIInD8K1BvWvkyLuEZ7mjPB2KFa5vuAs71T4P16hAcI4343Y3pD0zddw==}
 
   supports-color@8.1.1:
     resolution: {integrity: sha512-MpUEN2OodtUzxvKQl72cUF7RQ5EiHsGvSsVG0ia9c5RbWGL2CI4C7EpPS8UTBIplnlzZiNuV56w+FuNxy3ty2Q==}
@@ -3199,7 +3199,7 @@ snapshots:
   '@oxlint/binding-win32-x64-msvc@1.94.0':
     optional: true
 
-  '@pierre/highlights@0.5.1': {}
+  '@pierre/highlights@0.5.2': {}
 
   '@playwright/test@1.65.1':
     dependencies:
@@ -4548,7 +4548,7 @@ snapshots:
       tinyglobby: 0.2.17
       ts-interface-checker: 0.1.13
 
-  sugar-high@2.6.4: {}
+  sugar-high@2.7.0: {}
 
   supports-color@8.1.1:
     dependencies:

@@ -37,7 +37,7 @@
     {
       "id": "pierre-highlights",
       "label": "Highlights",
-      "version": "@pierre/highlights 0.5.1",
+      "version": "@pierre/highlights 0.5.2",
       "theme": "Highlights' bundled Catppuccin themes, which match catppuccin/zed"
     },
     {
@@ -67,7 +67,7 @@
     {
       "id": "sugar-high",
       "label": "Sugar High",
-      "version": "sugar-high 2.6.4",
+      "version": "sugar-high 2.7.0",
       "theme": "@catppuccin/highlightjs 1.0.1 colours, mapped onto its token classes by this repository"
     },
     {
@@ -173,7 +173,7 @@
         "shiki": 3734,
         "speed-highlight": 2421,
         "starry-night": 2508,
-        "sugar-high": 4568,
+        "sugar-high": 4566,
         "syntect": 4157,
         "tanstack-highlight": 1960
       },
@@ -207,8 +207,8 @@
           "frappe": "9564b6a6882dd93334b9f41431fe9816bc5251e825fd4f04d8fb8d28df26b692"
         },
         "sugar-high": {
-          "latte": "71e211c9add542dd282d39c03744d9eb411e7773408fa97c389a13a156c8300b",
-          "frappe": "aaae8c6aa6bfdb593d20ad301389de3b1c8e1894d27fc8e85e3cfd8940c8ce0a"
+          "latte": "91a04693a545908f982f077c9024b447978f3c88964226eb0e63120068ea4d40",
+          "frappe": "e0678a1322f491e6bc8e0735200f958c340eea1d692633ef6e04da2a88a3fff2"
         },
         "syntect": {
           "latte": "110f01482dc0547cc8bfee2f6e174b770da32c9315b7342d9b558fab643a9e20",
@@ -302,7 +302,7 @@
         "shiki": 6189,
         "speed-highlight": 2718,
         "starry-night": 2584,
-        "sugar-high": 7182,
+        "sugar-high": 7168,
         "syntect": 6824,
         "tanstack-highlight": 2355
       },
@@ -336,8 +336,8 @@
           "frappe": "cfdd1f8ecabd8d3d510346e692399bf26e093f99dd17e5ff36940b3645d13ae4"
         },
         "sugar-high": {
-          "latte": "7e78ed1463c2b5f6cfdfffd79762afcd96a8e66d21c4096a39a184800d0b1caa",
-          "frappe": "cdc6fe22b2138fde2b1b02ea6e8f22ce4c207f0a97b445001de8017aeee81f37"
+          "latte": "3b604ff41ebabfce48074587536c26df36113994090dc97412a493279686285a",
+          "frappe": "4265e5765694d7a6e21fce3288b45d470d598a2fe203cb14adb3413f6716381b"
         },
         "syntect": {
           "latte": "4ecb52594eb94ebd53209bec7302bcb07a6e46d8bef410ad65ac13c8551687f0",
