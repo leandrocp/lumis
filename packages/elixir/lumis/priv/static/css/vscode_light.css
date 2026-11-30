@@ -1,5 +1,5 @@
 /* vscode_light
- * revision: 6439ed89d0e10193f07e92268a321d7c6f6e93ee
+ * revision: d7f85b52b6a83ef0165ad9e67d21523ec8e4403b
  * license: MIT
  */
 .lumis {
@@ -19,7 +19,7 @@
   color: #a31515;
 }
 .l-character-special {
-  color: #343434;
+  color: #001080;
 }
 .l-comment {
   color: #008000;
@@ -186,7 +186,7 @@
   font-weight: bold;
 }
 .l-markup-heading-2-markdown {
-  color: #c72e0f;
+  color: #0000ff;
   font-weight: bold;
 }
 .l-markup-heading-3 {
@@ -194,7 +194,7 @@
   font-weight: bold;
 }
 .l-markup-heading-3-markdown {
-  color: #795e26;
+  color: #0000ff;
   font-weight: bold;
 }
 .l-markup-heading-4 {
@@ -202,7 +202,7 @@
   font-weight: bold;
 }
 .l-markup-heading-4-markdown {
-  color: #008000;
+  color: #0000ff;
   font-weight: bold;
 }
 .l-markup-heading-5 {
@@ -218,7 +218,7 @@
   font-weight: bold;
 }
 .l-markup-heading-6-markdown {
-  color: #af00db;
+  color: #0000ff;
   font-weight: bold;
 }
 .l-markup-italic {
@@ -332,7 +332,8 @@
   color: #a31515;
 }
 .l-string-escape {
-  color: #343434;
+  color: #800000;
+  font-weight: bold;
 }
 .l-string-regexp {
   color: #a31515;
@@ -377,7 +378,7 @@
   color: #16825d;
 }
 .l-variable {
-  color: #001080;
+  color: #343434;
 }
 .l-variable-builtin {
   color: #0000ff;

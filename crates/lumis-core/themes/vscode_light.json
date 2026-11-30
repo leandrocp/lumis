@@ -2,7 +2,7 @@
   "$schema": "https://lumis.sh/schemas/themes/v1.0.0.json",
   "name": "vscode_light",
   "appearance": "light",
-  "revision": "6439ed89d0e10193f07e92268a321d7c6f6e93ee",
+  "revision": "d7f85b52b6a83ef0165ad9e67d21523ec8e4403b",
   "license": "MIT",
   "highlights": {
     "attribute": {
@@ -18,7 +18,7 @@
       "fg": "#a31515"
     },
     "character.special": {
-      "fg": "#343434"
+      "fg": "#001080"
     },
     "comment": {
       "fg": "#008000"
@@ -185,7 +185,7 @@
       "bold": true
     },
     "markup.heading.2.markdown": {
-      "fg": "#c72e0f",
+      "fg": "#0000ff",
       "bold": true
     },
     "markup.heading.3": {
@@ -193,7 +193,7 @@
       "bold": true
     },
     "markup.heading.3.markdown": {
-      "fg": "#795e26",
+      "fg": "#0000ff",
       "bold": true
     },
     "markup.heading.4": {
@@ -201,7 +201,7 @@
       "bold": true
     },
     "markup.heading.4.markdown": {
-      "fg": "#008000",
+      "fg": "#0000ff",
       "bold": true
     },
     "markup.heading.5": {
@@ -217,7 +217,7 @@
       "bold": true
     },
     "markup.heading.6.markdown": {
-      "fg": "#af00db",
+      "fg": "#0000ff",
       "bold": true
     },
     "markup.italic": {
@@ -335,7 +335,8 @@
       "fg": "#a31515"
     },
     "string.escape": {
-      "fg": "#343434"
+      "fg": "#800000",
+      "bold": true
     },
     "string.regexp": {
       "fg": "#a31515"
@@ -380,7 +381,7 @@
       "fg": "#16825d"
     },
     "variable": {
-      "fg": "#001080"
+      "fg": "#343434"
     },
     "variable.builtin": {
       "fg": "#0000ff"
