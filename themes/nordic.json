@@ -2,7 +2,7 @@
   "$schema": "https://lumis.sh/schemas/themes/v1.0.0.json",
   "name": "nordic",
   "appearance": "dark",
-  "revision": "9fb62116b891184049c50ca6ffb0d3bc100a1a6e",
+  "revision": "d17a2f73689f47359025804a41b9a9451acf5286",
   "license": "MIT",
   "highlights": {
     "attribute": {
@@ -36,6 +36,10 @@
     },
     "comment.note": {
       "fg": "#b1c89d"
+    },
+    "comment.todo": {
+      "fg": "#191d24",
+      "bg": "#e7c173"
     },
     "comment.warning": {
       "fg": "#ebcb8b"

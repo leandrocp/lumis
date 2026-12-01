@@ -1,5 +1,5 @@
 /* nordic
- * revision: 9fb62116b891184049c50ca6ffb0d3bc100a1a6e
+ * revision: d17a2f73689f47359025804a41b9a9451acf5286
  * license: MIT
  */
 .lumis {
@@ -37,6 +37,10 @@
 }
 .l-comment-note {
   color: #b1c89d;
+}
+.l-comment-todo {
+  color: #191d24;
+  background-color: #e7c173;
 }
 .l-comment-warning {
   color: #ebcb8b;
