@@ -71,9 +71,8 @@ export function renderCommunity() {
         <div id="community-runtimes" class="mt-12 scroll-mt-24">
           <h3 class="font-display text-xl font-bold text-fg">Community runtimes</h3>
           <p class="mt-4 max-w-3xl font-mono text-sm leading-7 text-muted">
-            roastedroot maintains <a href="https://github.com/roastedroot/lumis4j" target="_blank" rel="noreferrer" class="underline underline-offset-4 hover:text-fg hover:text-accent">Lumis4J</a> for Java.
             Answer.AI maintains <a href="https://github.com/AnswerDotAI/fastpylight" target="_blank" rel="noreferrer" class="underline underline-offset-4 hover:text-fg hover:text-accent">fastpylight</a> for Python.
-            Both packages have their own APIs and releases. Check the guides for supported features and examples.
+            It has its own API and releases. Check the guide for supported features and examples.
           </p>
           <a href="https://docs.lumis.sh/community#community-runtimes" class="mt-4 inline-block font-mono text-sm text-muted underline underline-offset-4 hover:text-fg dark:text-subtle hover:text-accent">Community runtime guides</a>
         </div>

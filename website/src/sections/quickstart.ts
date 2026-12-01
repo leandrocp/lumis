@@ -113,12 +113,12 @@ export default {
   {
     id: "java",
     label: "Java",
-    install: { language: "bash", code: `io.roastedroot:lumis4j:0.0.7` },
+    install: { language: "bash", code: `sh.lumis:lumis:0.1.0` },
     usage: {
       language: "java",
-      code: `import io.roastedroot.lumis4j.core.Lumis;
-import io.roastedroot.lumis4j.core.Lang;
-import io.roastedroot.lumis4j.core.Theme;
+      code: `import sh.lumis.Lumis;
+import sh.lumis.Lang;
+import sh.lumis.Theme;
 
 var lumis = Lumis.builder().build();
 
@@ -200,7 +200,7 @@ export function renderQuickstart() {
               }
               ${tab.id === "edge" ? `<p class="font-mono text-xs leading-6 text-muted">The example is a Cloudflare Worker. Supabase Edge Functions and Vercel use their own entry points; see the <a href="https://docs.lumis.sh/usage/edge" class="underline underline-offset-2">Edge guide</a>.</p>` : ""}
               ${tab.id === "python" ? `<p class="font-mono text-xs leading-6 text-muted">fastpylight is maintained by Answer.AI. Add the generated CSS to your page to apply the theme. <a href="https://docs.lumis.sh/usage/python" class="underline underline-offset-2">Python guide</a></p>` : ""}
-              ${tab.id === "java" ? `<p class="font-mono text-xs leading-6 text-muted">Lumis4J is maintained by roastedroot. <a href="https://docs.lumis.sh/usage/java" class="underline underline-offset-2">Java guide</a></p>` : ""}
+              ${tab.id === "java" ? `<p class="font-mono text-xs leading-6 text-muted">Every language and theme ships in the jar. <a href="https://docs.lumis.sh/usage/java" class="underline underline-offset-2">Java guide</a></p>` : ""}
               <div class="overflow-hidden rounded-lg bg-surface">
                 <div class="flex items-center justify-between bg-surface-2 px-4 py-2">
                   <span class="font-mono text-[11px] tracking-wider text-muted uppercase">Usage</span>

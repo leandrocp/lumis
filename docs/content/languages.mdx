@@ -99,7 +99,7 @@ the work is the one that will serve:
 | Browsers / CDN | `createHighlighter({languages})` with imported packages | — the bundle already carries them |
 | CLI | — the process exits, so there is no later to hold for | `lumis languages download <names>` |
 | Rust | — parsers are Cargo features compiled into the binary | — |
-| Java | construct `Lumis` at startup and retain it | — parsers ship inside `lumis4j` |
+| Java | construct `Lumis` at startup and retain it | — parsers ship inside the jar |
 
 **Loading** compiles the language and keeps it in this runtime, so nothing
 compiles it again. It also writes the compiled module to the data directory,
@@ -374,13 +374,13 @@ runtime parser-cache configuration for the Rust crate.
   </Tab>
   <Tab value="Java">
 
-`lumis4j` ships its Lumis WebAssembly module and languages with the Java
-artifact, so there is nothing to download. Construct the `Lumis` instance during
+The Java package ships its Lumis WebAssembly module and languages in the
+jar, so there is nothing to download. Construct the `Lumis` instance during
 application startup and retain it for the application lifecycle, so module
 initialization happens before the first request:
 
 ```java
-import io.roastedroot.lumis4j.core.Lumis;
+import sh.lumis.Lumis;
 
 var lumis = Lumis.builder().build();
 startServer(lumis);
@@ -390,7 +390,7 @@ startServer(lumis);
 ```
 
 There is no parser cache command, `LUMIS_DATA_DIR`, or parser-store
-configuration in `lumis4j`.
+configuration in the Java package.
 
   </Tab>
 </Tabs>

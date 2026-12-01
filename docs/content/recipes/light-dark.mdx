@@ -40,7 +40,7 @@ For a manual toggle, set `color-scheme: light` or `color-scheme: dark` on the pa
 
 A page-wide rule is optional. To follow the OS preference for one code block, use the [block attributes below](#opt-a-block-into-os-switching). A local `color-scheme: light dark` makes that block follow the OS even when its parent selects only light or dark, so omit it when the block should follow the page's toggle.
 
-This switches `color` and `background-color` on every runtime that supports HTML Multi-Themes output. `lumis4j` does not support this formatter, and the CLI generates HTML for a browser to render.
+This switches `color` and `background-color` on every runtime that supports HTML Multi-Themes output. The Java package does not support this formatter, and the CLI generates HTML for a browser to render.
 
 `light-dark()` is a [color function](https://drafts.csswg.org/css-color-5/#light-dark), so those two properties are all it covers. `font-weight`, `font-style` and `text-decoration` are handled by whether your two themes agree:
 
@@ -147,7 +147,7 @@ Lumis.highlight!(
   </Tab>
   <Tab value="Java">
 
-HTML Multi-Themes is not currently supported in `lumis4j`.
+HTML Multi-Themes is not currently supported in the Java package.
 
   </Tab>
   <Tab value="CLI">
@@ -195,7 +195,7 @@ Required CSS for the rendered HTML output:
 }
 ```
 
-For runtimes that support HTML Multi-Themes, `default_theme: "light"` makes the light theme's colors render as inline styles. The media query then swaps to the dark theme's CSS variables when the OS is in dark mode. `lumis4j` does not support this formatter, and the CLI only generates the HTML.
+For runtimes that support HTML Multi-Themes, `default_theme: "light"` makes the light theme's colors render as inline styles. The media query then swaps to the dark theme's CSS variables when the OS is in dark mode. The Java package does not support this formatter, and the CLI only generates the HTML.
 
 The `!important` is unavoidable here: a declaration in your stylesheet cannot outrank one in a `style` attribute without it. If you would rather keep control of the cascade, drop `default_theme` entirely. Every theme is then a variable, nothing is inline, and the same rules work without `!important` — at the cost of a block that renders unstyled until your CSS loads.
 
@@ -270,7 +270,7 @@ Lumis.highlight!(
   </Tab>
   <Tab value="Java">
 
-HTML Multi-Themes is not currently supported in `lumis4j`.
+HTML Multi-Themes is not currently supported in the Java package.
 
   </Tab>
   <Tab value="CLI">
@@ -315,7 +315,7 @@ function setTheme(theme) {
 }
 ```
 
-This pattern works anywhere you render the generated HTML. In Phoenix LiveView, you'd wire the button to a `phx-click` event that toggles a class via a JS command. `lumis4j` does not support HTML Multi-Themes, and the CLI only generates the HTML for another renderer to display.
+This pattern works anywhere you render the generated HTML. In Phoenix LiveView, you'd wire the button to a `phx-click` event that toggles a class via a JS command. The Java package does not support HTML Multi-Themes, and the CLI only generates the HTML for another renderer to display.
 
 <Tabs groupId="runtime" persist items={['JavaScript / TypeScript', 'Rust', 'Elixir', 'Java', 'CLI']}>
   <Tab value="JavaScript / TypeScript">
@@ -388,7 +388,7 @@ Lumis.highlight!(
   </Tab>
   <Tab value="Java">
 
-HTML Multi-Themes is not currently supported in `lumis4j`.
+HTML Multi-Themes is not currently supported in the Java package.
 
   </Tab>
   <Tab value="CLI">

@@ -5,11 +5,10 @@ description: Community runtimes, projects using Lumis, and articles and talks ab
 
 ## Community runtimes
 
-The community maintains the Java and Python packages. Each has its own API and releases; check the package documentation for supported features.
+The community maintains the Python package. It has its own API and releases; check the package documentation for supported features.
 
 | Runtime | Package | Maintainer | Guide |
 | --- | --- | --- | --- |
-| Java | [Lumis4J](https://github.com/roastedroot/lumis4j) | [roastedroot](https://github.com/roastedroot) | [Java](/usage/java) |
 | Python | [fastpylight](https://github.com/AnswerDotAI/fastpylight) | [Answer.AI](https://github.com/AnswerDotAI) | [Python](/usage/python) |
 
 See the [runtime reference](/reference/runtimes) for all 8 runtimes.

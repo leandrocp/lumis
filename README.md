@@ -19,7 +19,7 @@
   <a href="https://crates.io/crates/lumis"><img src="https://img.shields.io/crates/v/lumis" alt="Crates.io"></a>
   <a href="https://www.npmjs.com/package/@lumis-sh/lumis"><img src="https://img.shields.io/npm/v/@lumis-sh/lumis" alt="npm"></a>
   <a href="https://hex.pm/packages/lumis"><img src="https://img.shields.io/hexpm/v/lumis" alt="Hex.pm"></a>
-  <a href="https://central.sonatype.com/artifact/io.roastedroot/lumis4j"><img src="https://img.shields.io/maven-central/v/io.roastedroot/lumis4j" alt="Maven Central"></a>
+  <a href="https://central.sonatype.com/artifact/sh.lumis/lumis"><img src="https://img.shields.io/maven-central/v/sh.lumis/lumis" alt="Maven Central"></a>
   <a href="https://pypi.org/project/fastpylight/"><img src="https://img.shields.io/pypi/v/fastpylight" alt="PyPI"></a>
   <a href="https://opensource.org/licenses/MIT"><img src="https://img.shields.io/badge/license-MIT-blue" alt="License"></a>
 </p>
@@ -131,18 +131,20 @@ application's `start/2` to move the compile off the first request without
 holding up the boot.
 See [Elixir integration](https://docs.lumis.sh/usage/elixir).
 
-### Community-maintained runtimes
+### [Java](https://central.sonatype.com/artifact/sh.lumis/lumis)
 
-The Java and Python packages have their own APIs and releases. Check their guides for supported features.
-
-#### [Java (Lumis4J)](https://github.com/roastedroot/lumis4j)
-
-Maintained by [@andreaTP](https://github.com/andreaTP) at [roastedroot](https://github.com/roastedroot). See the [Java guide](https://docs.lumis.sh/usage/java).
+```xml
+<dependency>
+  <groupId>sh.lumis</groupId>
+  <artifactId>lumis</artifactId>
+  <version>0.1.0</version>
+</dependency>
+```
 
 ```java
-import io.roastedroot.lumis4j.core.Lumis;
-import io.roastedroot.lumis4j.core.Lang;
-import io.roastedroot.lumis4j.core.Theme;
+import sh.lumis.Lumis;
+import sh.lumis.Lang;
+import sh.lumis.Theme;
 
 var lumis = Lumis.builder().build();
 
@@ -155,6 +157,12 @@ var result = highlighter.highlight("const x = 1");
 System.out.println(result.string());
 lumis.close();
 ```
+
+See [Java integration](https://docs.lumis.sh/usage/java).
+
+### Community-maintained runtimes
+
+The Python package has its own API and releases. Check its guide for supported features.
 
 #### [Python (fastpylight)](https://github.com/AnswerDotAI/fastpylight)
 
@@ -183,14 +191,14 @@ Add the generated CSS to your page to apply the theme.
 | **JavaScript / TypeScript** | `npm install @lumis-sh/lumis` | [npmjs.com/@lumis-sh/lumis](https://www.npmjs.com/package/@lumis-sh/lumis) | [README.md](packages/javascript/lumis/README.md) |
 | **Browsers / CDN** | `npm install @lumis-sh/lumis` | [npmjs.com/@lumis-sh/lumis](https://www.npmjs.com/package/@lumis-sh/lumis) | [README.md](packages/javascript/lumis/README.md) |
 | **Edge / Workers** | `npm install @lumis-sh/lumis` | [npmjs.com/@lumis-sh/lumis](https://www.npmjs.com/package/@lumis-sh/lumis) | [Edge guide](https://docs.lumis.sh/usage/edge) |
-| **Java (community)** | `io.roastedroot:lumis4j:0.0.7` | [io.roastedroot/lumis4j](https://central.sonatype.com/artifact/io.roastedroot/lumis4j) | [Java guide](https://docs.lumis.sh/usage/java) |
+| **Java** | `sh.lumis:lumis:0.1.0` | [sh.lumis/lumis](https://central.sonatype.com/artifact/sh.lumis/lumis) | [README.md](packages/java/lumis/README.md) &bull; [Java guide](https://docs.lumis.sh/usage/java) |
 | **Python (community)** | `pip install fastpylight` | [PyPI](https://pypi.org/project/fastpylight/) | [Python guide](https://docs.lumis.sh/usage/python) |
 
 ## Community
 
 ### Community runtimes
 
-Use [Lumis4J](https://github.com/roastedroot/lumis4j) for Java or [fastpylight](https://github.com/AnswerDotAI/fastpylight) for Python. See the [examples above](#community-maintained-runtimes) or the [community runtime guides](https://docs.lumis.sh/community#community-runtimes).
+Use [fastpylight](https://github.com/AnswerDotAI/fastpylight) for Python. See the [example above](#community-maintained-runtimes) or the [community runtime guides](https://docs.lumis.sh/community#community-runtimes).
 
 ### Used by
 
