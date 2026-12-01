@@ -628,3 +628,10 @@ export default {
 }
 </script>
 """
+
+# Lean sigil
+law sum_empty,
+  expects: sum([]) == 0,
+  proof: ~LEAN"""
+  simp [«sum_empty:ensures/0», «sum/1», Erlang.erlang.«==/2»]
+  """

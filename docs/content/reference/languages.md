@@ -183,7 +183,7 @@ can appear. Languages that inject nothing are not listed.
 | editorconfig | comment | no |
 | eex | elixir | no |
 | ejs | html, ruby | no |
-| elixir | comment, eex, heex, javascript, json, lua, markdown, python, regex, sql, surface, svelte, vue, zig | no |
+| elixir | comment, eex, heex, javascript, json, lean, lua, markdown, python, regex, sql, surface, svelte, vue, zig | no |
 | elm | comment, glsl | no |
 | erb | html, ruby | no |
 | erlang | comment | no |

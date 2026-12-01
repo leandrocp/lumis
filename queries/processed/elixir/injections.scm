@@ -130,3 +130,11 @@
  (#eq? @_sigil_name "VUE")
  (#set! injection.language "vue")
  (#set! injection.combined))
+
+; Lean
+((sigil
+  (sigil_name) @_sigil_name
+  (quoted_content) @injection.content)
+ (#eq? @_sigil_name "LEAN")
+ (#set! injection.language "lean")
+ (#set! injection.combined))
