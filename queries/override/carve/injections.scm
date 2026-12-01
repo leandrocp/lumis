@@ -33,10 +33,13 @@
     (language) @injection.language)
   (content) @injection.content)
 
+; Lumis does not yet apply `#offset!` to `@injection.language`, so the captured
+; language keeps its `{=` and `}` and this injection does not resolve. Neovim
+; strips them. Kept as upstream wrote it so it starts working once that lands.
 (raw_inline
   (content) @injection.content
-  (raw_inline_attribute
-    (language) @injection.language))
+  (raw_inline_attribute) @injection.language
+  (#offset! @injection.language 0 2 0 -1))
 
 (frontmatter
   (language) @injection.language
