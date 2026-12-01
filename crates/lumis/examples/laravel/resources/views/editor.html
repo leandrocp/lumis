@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8">
+        <title>Lumis + Laravel for Rust</title>
+        <style>
+            body { margin: 2rem auto; max-width: 56rem; font-family: system-ui, sans-serif; }
+            #filename { box-sizing: border-box; width: 100%; margin-bottom: 1rem; padding: 0.5rem; font: inherit; }
+            .editor { position: relative; border-radius: 0.5rem; overflow: hidden; background: #1e1e2e; }
+            .editor pre, .editor textarea {
+                box-sizing: border-box; width: 100%; min-height: 24rem; margin: 0; padding: 1rem; border: 0;
+                font: 14px/1.5 ui-monospace, monospace; white-space: pre-wrap; overflow-wrap: anywhere;
+            }
+            .editor pre { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+            .editor textarea { position: relative; display: block; resize: vertical; outline: none;
+                background: transparent; color: transparent; caret-color: #cdd6f4; }
+            .language { position: absolute; top: 0.5rem; right: 1rem; z-index: 1; color: #a6adc8; font-size: 0.75rem; }
+        </style>
+    </head>
+    <body>
+        <input id="filename" value="{{ filename }}" placeholder="Filename" aria-label="Filename">
+
+        <div class="editor">
+            <div id="output">
+                {% block output %}
+                    <span class="language">{{ language }}</span>
+                    {{ highlighted }}
+                {% endblock %}
+            </div>
+            <textarea id="code" spellcheck="false" aria-label="Code">{{ code }}</textarea>
+        </div>
+
+        <script>
+            const filename = document.getElementById("filename");
+            const code = document.getElementById("code");
+            const output = document.getElementById("output");
+
+            let latest = 0;
+
+            async function render() {
+                const request = ++latest;
+                const response = await fetch("/api/highlight", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ filename: filename.value, code: code.value }),
+                });
+                const html = await response.text();
+
+                if (request === latest) {
+                    output.innerHTML = html;
+                    scroll();
+                }
+            }
+
+            function scroll() {
+                output.querySelector("pre").scrollTop = code.scrollTop;
+            }
+
+            filename.addEventListener("input", render);
+            code.addEventListener("input", render);
+            code.addEventListener("scroll", scroll);
+        </script>
+    </body>
+</html>

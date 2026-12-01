@@ -12,6 +12,7 @@
     "unified-rehype",
     "react-markdown",
     "ratatui",
+    "laravel-rust",
     "nimble-publisher",
     "tableau",
     "docusaurus",

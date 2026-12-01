@@ -42,6 +42,10 @@ const INTEGRATION_LINKS = [
     links: [{ label: "Docs", href: "https://docs.lumis.sh/integrations/ratatui" }],
   },
   {
+    name: "Laravel for Rust",
+    links: [{ label: "Docs", href: "https://docs.lumis.sh/integrations/laravel-rust" }],
+  },
+  {
     name: "Nimble Publisher",
     links: [{ label: "Docs", href: "https://docs.lumis.sh/integrations/nimble-publisher" }],
   },
