@@ -1,0 +1,93 @@
+---
+title: Laravel for Rust
+description: Highlight code in a Laravel for Rust app, with the language picked from a filename.
+keywords:
+  - lumis laravel
+  - laravel rust syntax highlighting
+  - rust web code highlighting
+---
+
+
+
+[Full example on GitHub](https://github.com/leandrocp/lumis/tree/main/crates/lumis/examples/laravel)
+
+The example is an editor that highlights code as you type. The filename picks the language, and the editor shows which one it picked.
+
+## Add dependencies
+
+```toml
+[dependencies]
+laravel-rust = "0.1.2"
+lumis = "0.19"
+```
+
+## Render the highlighted code in a view
+
+```rust
+use laravel::prelude::*;
+use laravel::view::{Html, View};
+use lumis::languages::Language;
+use lumis::{HtmlInlineBuilder, themes};
+
+fn editor(filename: Option<&str>, code: &str) -> View {
+    let language = Language::guess(filename, code);
+
+    let formatter = HtmlInlineBuilder::new()
+        .language(language)
+        .theme(themes::get("catppuccin_mocha").ok())
+        .build()
+        .expect("the formatter has a language and a theme");
+
+    view(
+        "editor",
+        data! { filename => filename.unwrap_or_default(), code, language => language.name() },
+    )
+    .with_html("highlighted", Html::raw(lumis::highlight(code, formatter)))
+}
+```
+
+`Language::guess` reads the language from the filename, such as `main.rs` or `Dockerfile`. When the filename is blank, it detects the language from a shebang or from the code. `with_html` passes Lumis' output to the view without escaping it again.
+
+The view wraps the label and the code in a block:
+
+```html
+<div id="output">
+    {% block output %}
+        <span class="language">{{ language }}</span>
+        {{ highlighted }}
+    {% endblock %}
+</div>
+```
+
+## Highlight as you type
+
+The page posts the filename and code to an endpoint on every edit. The endpoint renders only the `output` block, and the page swaps it in:
+
+```rust
+#[laravel::input]
+#[validate(anyone)]
+pub struct Source {
+    pub filename: Option<String>,
+    pub code: Option<String>,
+}
+
+pub async fn highlight(Valid(source): Valid<Source>) -> View {
+    editor(source.filename.as_deref(), &source.code.unwrap_or_default()).fragment("output")
+}
+```
+
+Laravel trims every input string by default, which strips the code's leading indentation. Exempt the `code` field:
+
+```rust
+use laravel::http::middleware::TrimStrings;
+
+Application::configure()
+    .with_routing(|routing, _| {
+        routing.api(|route| {
+            route.post("/highlight", highlight);
+        });
+    })
+    .with_middleware(|middleware, _| {
+        middleware.replace(TrimStrings::except(["code"]));
+    })
+```
