@@ -1300,6 +1300,7 @@ npm-vite|packages/javascript/vite
 npm-react|packages/javascript/react
 npm-cli|packages/javascript/cli
 hex-lumis|packages/elixir/lumis|.github/workflows/elixir-release.yml
+maven-lumis|packages/java/lumis|crates/lumis|crates/lumis-core|crates/lumis-wasm-runtime
 npm-wasm-bundle-backend|wasm-bundles.json|languages.toml|templates/wasm
 npm-wasm-bundle-full|wasm-bundles.json|languages.toml|templates/wasm
 npm-wasm-bundle-system|wasm-bundles.json|languages.toml|templates/wasm
@@ -1709,6 +1710,12 @@ IFS='|' read -r -a package_paths <<< "${entry#*|}"
 directory="${package_paths[0]}"
 changelog="$directory/CHANGELOG.md"
 template="$(mise run release-template)"
+
+# With no tag to start from, the shared paths would list their whole history
+# as this package's first release.
+if [ -z "$(git tag --list "$package/v*")" ]; then
+    package_paths=("$directory")
+fi
 
 include_args=()
 for path in "${package_paths[@]}"; do
