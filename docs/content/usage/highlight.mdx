@@ -70,6 +70,7 @@ Lumis.highlight!(
   <Tab value="Java">
 
 ```java
+import sh.lumis.Formatter;
 import sh.lumis.Lang;
 import sh.lumis.Lumis;
 import sh.lumis.Theme;
@@ -79,6 +80,7 @@ var lumis = Lumis.builder().build();
 var highlighter = lumis.highlighter()
     .withLang(Lang.JAVASCRIPT)
     .withTheme(Theme.CATPPUCCIN_FRAPPE)
+    .withFormatter(Formatter.HTML_INLINE)
     .build();
 
 var html = highlighter.highlight("const x = 1").string();

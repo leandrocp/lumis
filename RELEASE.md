@@ -440,8 +440,10 @@ and `crates/lumis-wasm-runtime` release it too, with no wait for crates.io.
 `java-release.yml` publishes on the `maven-lumis/v*` tag. It builds the WebAssembly
 module from the tagged tree and runs `mvn -Prelease deploy`, which needs the secrets
 `MAVEN_CENTRAL_USERNAME`, `MAVEN_CENTRAL_PASSWORD`, `MAVEN_GPG_PRIVATE_KEY` and
-`MAVEN_GPG_PASSPHRASE`. Central publishes the upload without a manual step and
-never deletes a version, so a failed publish after upload is a patch release.
+`MAVEN_GPG_PASSPHRASE`. Central publishes the upload without a manual step. A
+deployment that fails validation stays unpublished: drop it in the Central Portal
+and re-run the tag. A version Central has published cannot be removed, so fix that
+with a patch release.
 
 ## CI on the release commit
 
