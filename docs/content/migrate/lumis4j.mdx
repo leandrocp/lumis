@@ -9,7 +9,7 @@ keywords:
 
 The Java package moved from `io.roastedroot:lumis4j` to `sh.lumis:lumis`. The
 `Lumis`, `Highlighter` and `Formatter` APIs are unchanged; the dependency, the
-package name and some enum constants are not.
+package name and some themes are not.
 
 ## Change the dependency
 
@@ -47,10 +47,12 @@ import sh.lumis.Lumis;
 import sh.lumis.Theme;
 ```
 
-## Renamed languages
+## Deprecated language constants
 
-Seven `Lang` constants were renamed. The language names they map to are the
-same, so `withLang(String)` calls need no change.
+Seven `Lang` constants have new names. The old names still compile but are
+deprecated, so move to the new ones. A `switch` over `Lang` is the exception:
+its `case` labels must use the new names. The language names they map to are
+the same, so `withLang(String)` calls need no change.
 
 | Before                | After                |
 | --------------------- | -------------------- |
