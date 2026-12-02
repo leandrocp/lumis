@@ -130,6 +130,48 @@ public enum Lang {
     ZIG("zig"),
     ZSH("zsh");
 
+    /**
+     * @deprecated Use {@link #ASM}.
+     */
+    @Deprecated
+    public static final Lang ASSEMBLY = ASM;
+
+    /**
+     * @deprecated Use {@link #COMMONLISP}.
+     */
+    @Deprecated
+    public static final Lang COMMON_LISP = COMMONLISP;
+
+    /**
+     * @deprecated Use {@link #CSHARP}.
+     */
+    @Deprecated
+    public static final Lang C_SHARP = CSHARP;
+
+    /**
+     * @deprecated Use {@link #FSHARP}.
+     */
+    @Deprecated
+    public static final Lang F_SHARP = FSHARP;
+
+    /**
+     * @deprecated Use {@link #OBJC}.
+     */
+    @Deprecated
+    public static final Lang OBJ_C = OBJC;
+
+    /**
+     * @deprecated Use {@link #PROTOBUF}.
+     */
+    @Deprecated
+    public static final Lang PROTO_BUF = PROTOBUF;
+
+    /**
+     * @deprecated Use {@link #SYSTEMVERILOG}.
+     */
+    @Deprecated
+    public static final Lang SYSTEM_VERILOG = SYSTEMVERILOG;
+
     private final String value;
 
     Lang(String value) {

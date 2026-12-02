@@ -9,6 +9,18 @@ pub(crate) const THEME: &str = "packages/java/lumis/src/main/java/sh/lumis/Theme
 // Plaintext is declared in `crates/lumis-core/build.rs`, not in `languages.toml`.
 const PLAINTEXT_ALIASES: [&str; 4] = ["plaintext", "text", "txt", "plain"];
 
+// Constant names `io.roastedroot:lumis4j` used before constants were derived from
+// the language id, kept so code written against it still compiles.
+const DEPRECATED_LANG_CONSTANTS: [(&str, &str); 7] = [
+    ("ASSEMBLY", "asm"),
+    ("COMMON_LISP", "commonlisp"),
+    ("C_SHARP", "csharp"),
+    ("F_SHARP", "fsharp"),
+    ("OBJ_C", "objc"),
+    ("PROTO_BUF", "protobuf"),
+    ("SYSTEM_VERILOG", "systemverilog"),
+];
+
 /// Renders the Java `Lang` enum: a constant per language id and a lookup entry per alias.
 pub(crate) fn render_lang(parsers: &BTreeMap<String, ParserInfo>) -> Result<String> {
     let mut constants = vec![r#"PLAINTEXT("")"#.to_string()];
@@ -24,6 +36,18 @@ pub(crate) fn render_lang(parsers: &BTreeMap<String, ParserInfo>) -> Result<Stri
         }
     }
     check_aliases(parsers, &aliases)?;
+    let mut deprecated = String::new();
+    for (name, id) in DEPRECATED_LANG_CONSTANTS {
+        ensure!(
+            parsers.contains_key(id),
+            "deprecated `{name}` names unknown language `{id}`"
+        );
+        let constant = constant(id)?;
+        write!(
+            deprecated,
+            "\n    /**\n     * @deprecated Use {{@link #{constant}}}.\n     */\n    @Deprecated\n    public static final Lang {name} = {constant};\n"
+        )?;
+    }
     let mut lookups = String::new();
     for (alias, constant) in &aliases {
         writeln!(lookups, r#"        langs.put("{alias}", {constant});"#)?;
@@ -33,6 +57,7 @@ pub(crate) fn render_lang(parsers: &BTreeMap<String, ParserInfo>) -> Result<Stri
         "langs-gen-catalog",
         "Lang",
         &constants,
+        &deprecated,
         &lookups,
     ))
 }
@@ -48,6 +73,7 @@ pub(crate) fn render_theme<'a>(names: impl IntoIterator<Item = &'a str>) -> Resu
         "docs-gen-themes-md",
         "Theme",
         &constants,
+        "",
         "",
     ))
 }
@@ -81,6 +107,7 @@ fn render_enum(
     task: &str,
     name: &str,
     constants: &[String],
+    deprecated: &str,
     lookups: &str,
 ) -> String {
     let variable = name.to_lowercase();
@@ -98,7 +125,7 @@ import java.util.Map;
 
 public enum {name} {{
 {constants};
-
+{deprecated}
     private final String value;
 
     {name}(String value) {{
@@ -148,13 +175,24 @@ mod tests {
 
     #[test]
     fn lang_has_a_constant_per_id_and_a_lookup_per_alias() {
-        let output = render_lang(&parsers(&[("csharp", &["c#"]), ("asm", &[])])).unwrap();
+        let mut ids = DEPRECATED_LANG_CONSTANTS.map(|(_, id)| (id, &[][..]));
+        ids[2] = ("csharp", &["c#"]);
+        let output = render_lang(&parsers(&ids)).unwrap();
 
-        assert!(
-            output.contains("    PLAINTEXT(\"\"),\n    ASM(\"asm\"),\n    CSHARP(\"csharp\");\n")
-        );
+        assert!(output.contains("    PLAINTEXT(\"\"),\n    ASM(\"asm\"),\n    COMMONLISP(\"commonlisp\"),\n    CSHARP(\"csharp\"),\n"));
         assert!(output.contains("        langs.put(\"text\", PLAINTEXT);\n"));
         assert!(output.contains("        langs.put(\"c#\", CSHARP);\n"));
+    }
+
+    #[test]
+    fn lang_keeps_lumis4j_constant_names_as_deprecated_aliases() {
+        let ids = DEPRECATED_LANG_CONSTANTS.map(|(_, id)| (id, &[][..]));
+        let output = render_lang(&parsers(&ids)).unwrap();
+
+        assert!(output.contains(
+            "    /**\n     * @deprecated Use {@link #CSHARP}.\n     */\n    @Deprecated\n    public static final Lang C_SHARP = CSHARP;\n"
+        ));
+        assert!(render_lang(&parsers(&ids[1..])).is_err());
     }
 
     #[test]
