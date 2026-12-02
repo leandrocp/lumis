@@ -1,0 +1,80 @@
+---
+title: Lumis4J to sh.lumis
+description: Move a Java project from io.roastedroot:lumis4j to sh.lumis:lumis.
+keywords:
+  - lumis4j
+  - io.roastedroot
+  - java
+---
+
+The Java package moved from `io.roastedroot:lumis4j` to `sh.lumis:lumis`. The
+`Lumis`, `Highlighter` and `Formatter` APIs are unchanged; the dependency, the
+package name and some enum constants are not.
+
+## Change the dependency
+
+```xml title="Before"
+<dependency>
+  <groupId>io.roastedroot</groupId>
+  <artifactId>lumis4j</artifactId>
+  <version>0.0.10</version>
+</dependency>
+```
+
+```xml title="After"
+<dependency>
+  <groupId>sh.lumis</groupId>
+  <artifactId>lumis</artifactId>
+  <version>0.1.0</version>
+</dependency>
+```
+
+For Gradle, replace `io.roastedroot:lumis4j` with `sh.lumis:lumis:0.1.0`.
+
+## Change imports
+
+```java title="Before"
+import io.roastedroot.lumis4j.core.Formatter;
+import io.roastedroot.lumis4j.core.Lang;
+import io.roastedroot.lumis4j.core.Lumis;
+import io.roastedroot.lumis4j.core.Theme;
+```
+
+```java title="After"
+import sh.lumis.Formatter;
+import sh.lumis.Lang;
+import sh.lumis.Lumis;
+import sh.lumis.Theme;
+```
+
+## Renamed languages
+
+Seven `Lang` constants were renamed. The language names they map to are the
+same, so `withLang(String)` calls need no change.
+
+| Before                | After                |
+| --------------------- | -------------------- |
+| `Lang.ASSEMBLY`       | `Lang.ASM`           |
+| `Lang.COMMON_LISP`    | `Lang.COMMONLISP`    |
+| `Lang.C_SHARP`        | `Lang.CSHARP`        |
+| `Lang.F_SHARP`        | `Lang.FSHARP`        |
+| `Lang.OBJ_C`          | `Lang.OBJC`          |
+| `Lang.PROTO_BUF`      | `Lang.PROTOBUF`      |
+| `Lang.SYSTEM_VERILOG` | `Lang.SYSTEMVERILOG` |
+
+## Removed themes
+
+These themes are no longer bundled, so neither the constant nor the name passed
+to `withTheme(String)` works. Pick another theme from the
+[theme catalog](/reference/themes).
+
+`ASTRODARK`, `ASTROJUPITER`, `ASTROLIGHT`, `ASTROMARS`, `AYU_DARK`,
+`AYU_LIGHT`, `AYU_MIRAGE`, `BLULOCO_DARK`, `BLULOCO_LIGHT`, `DARKPLUS`,
+`DUCKBONES_DARK`, `DUCKBONES_LIGHT`, `KANAGAWABONES_DARK`,
+`KANAGAWABONES_LIGHT`, `MATERIAL_DARKER`, `MATERIAL_DEEP_OCEAN`,
+`MATERIAL_LIGHTER`, `MATERIAL_OCEANIC`, `MATERIAL_PALENIGHT`,
+`MODUS_OPERANDI`, `MODUS_VIVENDI`, `MOONLIGHT`, `NEON_DARK`, `NEON_DEFAULT`,
+`NEON_DOOM`, `NEON_LIGHT`, `NEOSOLARIZED_DARK`, `NEOSOLARIZED_LIGHT`,
+`NO_CLOWN_FIESTA`, `NORDBONES_DARK`, `NORDBONES_LIGHT`, `POIMANDRES`,
+`SOLARIZED_OSAKA_STORM`, `TOKYODARK`, `VIMBONES_DARK`, `VIMBONES_LIGHT`,
+`YORUMI`.
