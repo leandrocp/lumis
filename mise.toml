@@ -1710,6 +1710,12 @@ directory="${package_paths[0]}"
 changelog="$directory/CHANGELOG.md"
 template="$(mise run release-template)"
 
+# With no tag to start from, the shared paths would list their whole history
+# as this package's first release.
+if [ -z "$(git tag --list "$package/v*")" ]; then
+    package_paths=("$directory")
+fi
+
 include_args=()
 for path in "${package_paths[@]}"; do
     include_args+=(--include-path "$path" --include-path "$path/**/*")

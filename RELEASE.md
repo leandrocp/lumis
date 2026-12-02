@@ -33,7 +33,8 @@ gh pr edit 123 --add-label release:patch
 ```
 
 Bundles keep their registry-based patch versioning and do not accept these
-overrides. A first release keeps the version its manifest already declares.
+overrides. A first release keeps the version its manifest already declares, and
+its notes cover only commits to the package's own directory.
 
 To reproduce a selection locally, save the open PR metadata and pass it through
 the same tasks CI uses:
