@@ -45,7 +45,7 @@ pub(crate) fn render_lang(parsers: &BTreeMap<String, ParserInfo>) -> Result<Stri
         let constant = constant(id)?;
         write!(
             deprecated,
-            "\n    /**\n     * @deprecated Use {{@link #{constant}}}.\n     */\n    @Deprecated\n    public static final Lang {name} = {constant};\n"
+            "\n    /**\n     * @deprecated Use {{@link #{constant}}}.\n     */\n    @Deprecated public static final Lang {name} = {constant};\n"
         )?;
     }
     let mut lookups = String::new();
@@ -190,7 +190,7 @@ mod tests {
         let output = render_lang(&parsers(&ids)).unwrap();
 
         assert!(output.contains(
-            "    /**\n     * @deprecated Use {@link #CSHARP}.\n     */\n    @Deprecated\n    public static final Lang C_SHARP = CSHARP;\n"
+            "    /**\n     * @deprecated Use {@link #CSHARP}.\n     */\n    @Deprecated public static final Lang C_SHARP = CSHARP;\n"
         ));
         assert!(render_lang(&parsers(&ids[1..])).is_err());
     }
