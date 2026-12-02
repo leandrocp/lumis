@@ -18,7 +18,7 @@ import { Tabs, Tab } from 'fumadocs-ui/components/tabs';
 
 Lumis is a syntax highlighter built on [Tree-sitter](https://tree-sitter.github.io/tree-sitter/) and [Neovim themes](https://github.com/topics/neovim-colorscheme).
 
-Lumis supports **8 runtimes**: CLI, Rust, Elixir, JavaScript / TypeScript, Browsers / CDN, [Edge / Workers](/usage/edge), and community-maintained [Java](/usage/java) and [Python](/usage/python). The community packages have their own APIs and release schedules.
+Lumis supports **8 runtimes**: CLI, Rust, Elixir, JavaScript / TypeScript, Browsers / CDN, [Edge / Workers](/usage/edge), [Java](/usage/java), and community-maintained [Python](/usage/python). The Python package has its own API and release schedule.
 
 The examples below cover the first-party runtimes and Lumis4J. See the [fastpylight guide](/usage/python) for Python examples.
 
@@ -62,9 +62,9 @@ end
 
 ```xml title="pom.xml"
 <dependency>
-  <groupId>io.roastedroot</groupId>
-  <artifactId>lumis4j</artifactId>
-  <version>0.0.7</version>
+  <groupId>sh.lumis</groupId>
+  <artifactId>lumis</artifactId>
+  <version>0.1.0</version>
 </dependency>
 ```
 
@@ -146,7 +146,7 @@ language = "javascript"
   <Tab value="Java">
 
 ```java
-import io.roastedroot.lumis4j.core.Lang;
+import sh.lumis.Lang;
 
 var lang = Lang.JAVASCRIPT;
 ```
@@ -213,7 +213,7 @@ theme = "catppuccin_frappe"
   <Tab value="Java">
 
 ```java
-import io.roastedroot.lumis4j.core.Theme;
+import sh.lumis.Theme;
 
 var theme = Theme.CATPPUCCIN_FRAPPE;
 ```
@@ -281,7 +281,7 @@ formatter =
   <Tab value="Java">
 
 ```java
-import io.roastedroot.lumis4j.core.Formatter;
+import sh.lumis.Formatter;
 
 var formatter = Formatter.HTML_INLINE;
 ```
@@ -369,10 +369,10 @@ html =
   <Tab value="Java">
 
 ```java
-import io.roastedroot.lumis4j.core.Formatter;
-import io.roastedroot.lumis4j.core.Lang;
-import io.roastedroot.lumis4j.core.Lumis;
-import io.roastedroot.lumis4j.core.Theme;
+import sh.lumis.Formatter;
+import sh.lumis.Lang;
+import sh.lumis.Lumis;
+import sh.lumis.Theme;
 
 var lumis = Lumis.builder().build();
 
@@ -445,7 +445,7 @@ export default {
 - [200+ themes](/reference/themes) sourced from Neovim colorschemes, or [one you generate](/recipes/generate-theme-from-neovim-colorscheme)
 - 5 formatters: [HTML Inline](/formatters/html-inline), [HTML Linked](/formatters/html-linked), [HTML Multi-Themes](/formatters/html-multi-themes), [Terminal](/formatters/terminal), and [BBCode Scoped](/formatters/bbcode), or [one you write](/formatters/custom)
 - [handles incomplete code](/usage/highlight#incomplete-code), useful for streaming
-- 8 runtimes: [CLI](/usage/cli), [Rust](/usage/rust), [Elixir](/usage/elixir), [JavaScript / TypeScript](/usage/javascript), [Browsers / CDN](/recipes/browser-cdn), [Edge / Workers](/usage/edge), community-maintained [Java](/usage/java) and [Python](/usage/python)
+- 8 runtimes: [CLI](/usage/cli), [Rust](/usage/rust), [Elixir](/usage/elixir), [JavaScript / TypeScript](/usage/javascript), [Browsers / CDN](/recipes/browser-cdn), [Edge / Workers](/usage/edge), [Java](/usage/java), and community-maintained [Python](/usage/python)
 
 ## Community
 
