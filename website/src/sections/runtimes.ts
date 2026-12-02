@@ -65,11 +65,11 @@ const RUNTIME_LINKS = [
   },
   {
     name: "Java",
-    install: "io.roastedroot:lumis4j:0.0.7",
+    install: "sh.lumis:lumis:0.1.0",
     links: [
       { label: "Guide", href: "https://docs.lumis.sh/usage/java" },
-      { label: "Maven", href: "https://central.sonatype.com/search?q=io.roastedroot%3Alumis4j" },
-      { label: "Source", href: "https://github.com/roastedroot/lumis4j" },
+      { label: "Maven", href: "https://central.sonatype.com/artifact/sh.lumis/lumis" },
+      { label: "Source", href: "https://github.com/leandrocp/lumis/tree/main/packages/java/lumis" },
     ],
   },
   {
