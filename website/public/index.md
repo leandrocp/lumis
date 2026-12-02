@@ -1,11 +1,11 @@
 ---
 title: Lumis - Syntax Highlighter
-description: Syntax highlighting with Tree-sitter and Neovim themes in 8 runtimes, including community-maintained Java and Python packages.
+description: Syntax highlighting with Tree-sitter and Neovim themes in 8 runtimes, including a community-maintained Python package.
 ---
 
 # Lumis
 
-Lumis is a syntax highlighter powered by Tree-sitter. It supports 8 runtimes: CLI, Rust, Elixir, JavaScript / TypeScript, browsers, edge and worker hosts, Java, and Python. [Lumis4J](https://github.com/roastedroot/lumis4j) (Java) and [fastpylight](https://github.com/AnswerDotAI/fastpylight) (Python) are community packages with their own APIs and releases.
+Lumis is a syntax highlighter powered by Tree-sitter. It supports 8 runtimes: CLI, Rust, Elixir, JavaScript / TypeScript, browsers, edge and worker hosts, Java, and Python. [fastpylight](https://github.com/AnswerDotAI/fastpylight) (Python) is a community package with its own API and releases.
 
 [Documentation](https://docs.lumis.sh) · [GitHub](https://github.com/leandrocp/lumis) · [Showcase](https://lumis.sh/showcase/) · [Visual comparison](https://lumis.sh/comparison/)
 
@@ -27,7 +27,7 @@ Lumis is a syntax highlighter powered by Tree-sitter. It supports 8 runtimes: CL
 | Browsers / CDN          | `https://cdn.jsdelivr.net/npm/@lumis-sh/lumis/+esm`                             |
 | Edge / Workers          | `npm install @lumis-sh/lumis` ([guide](https://docs.lumis.sh/usage/edge))       |
 | Elixir                  | `{:lumis, "~> 0.10"}` plus a parser such as `{:lumis_wasm_elixir, "~> 0.26.0"}` |
-| Java (community)        | `io.roastedroot:lumis4j:0.0.7`                                                  |
+| Java                    | `sh.lumis:lumis:0.1.0`                                                          |
 | Python (community)      | `pip install fastpylight`                                                       |
 
 ## Quick start
@@ -74,7 +74,7 @@ Install one parser, such as `@lumis-sh/wasm-html`, or a preset bundle such as `@
 
 ### Community runtimes
 
-roastedroot maintains [Lumis4J](https://github.com/roastedroot/lumis4j) for Java. Answer.AI maintains [fastpylight](https://github.com/AnswerDotAI/fastpylight) for Python. Check the [community runtime guides](https://docs.lumis.sh/community#community-runtimes) for supported features and examples.
+Answer.AI maintains [fastpylight](https://github.com/AnswerDotAI/fastpylight) for Python. Check the [community runtime guide](https://docs.lumis.sh/community#community-runtimes) for supported features and examples.
 
 ### Used by
 
@@ -100,6 +100,6 @@ roastedroot maintains [Lumis4J](https://github.com/roastedroot/lumis4j) for Java
 - [Rust crate](https://crates.io/crates/lumis)
 - [JavaScript / TypeScript package](https://www.npmjs.com/package/@lumis-sh/lumis)
 - [Elixir package](https://hex.pm/packages/lumis)
+- [Java package](https://central.sonatype.com/artifact/sh.lumis/lumis)
 - [Python package (community)](https://pypi.org/project/fastpylight/)
-- [Java package (community)](https://central.sonatype.com/artifact/io.roastedroot/lumis4j)
 - [Source code](https://github.com/leandrocp/lumis)
