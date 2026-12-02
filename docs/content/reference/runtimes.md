@@ -1,6 +1,6 @@
 ---
 title: Runtimes
-description: Eight Lumis runtimes, including community-maintained Java and Python packages.
+description: Eight Lumis runtimes, including the community-maintained Python package.
 keywords:
   - lumis
   - docs.rs
@@ -12,7 +12,7 @@ keywords:
 
 
 
-Lumis supports **8 runtimes**. Six are maintained in this repository; the community maintains the Java and Python packages.
+Lumis supports **8 runtimes**. Seven are maintained in this repository; the community maintains the Python package.
 
 ## First-party runtimes
 
@@ -24,6 +24,7 @@ Lumis supports **8 runtimes**. Six are maintained in this repository; the commun
 | JavaScript / TypeScript | `@lumis-sh/lumis` | [npm](https://www.npmjs.com/package/@lumis-sh/lumis) |
 | Browsers / CDN | `@lumis-sh/lumis` | [npm](https://www.npmjs.com/package/@lumis-sh/lumis) |
 | Edge / Workers | `@lumis-sh/lumis` | [Guide](/usage/edge) |
+| Java | `sh.lumis:lumis` | [Maven Central](https://central.sonatype.com/artifact/sh.lumis/lumis) |
 
 `@lumis-sh/lumis` has one JavaScript and TypeScript API with bundled declarations.
 It covers Node.js, Bun, Deno, browsers, and edge and worker hosts. The
@@ -40,11 +41,10 @@ blocking it, and the standalone CLI can prepare the directory ahead of time.
 
 ## Community-maintained runtimes
 
-These packages use Lumis's highlighting engine and have their own APIs and releases. Check their documentation for supported features and installation instructions.
+This package uses Lumis's highlighting engine and has its own API and releases. Check their documentation for supported features and installation instructions.
 
 | Runtime | Package | Maintainer | Guide |
 | --- | --- | --- | --- |
-| Java | [Lumis4J](https://github.com/roastedroot/lumis4j) | [roastedroot](https://github.com/roastedroot) | [Java](/usage/java) |
 | Python | [fastpylight](https://github.com/AnswerDotAI/fastpylight) | [Answer.AI](https://github.com/AnswerDotAI) | [Python](/usage/python) |
 
 ## Themes
