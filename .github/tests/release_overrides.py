@@ -206,3 +206,23 @@ class ReleaseOverridesTest(unittest.TestCase):
         expected = POM.replace("<version>1.2.3</version>", "<version>1.2.4</version>", 1)
         self.assertEqual((self.root / "java/pom.xml").read_text(), expected)
         self.assertIn("maven-example/v1.2.4", (self.root / "java/CHANGELOG.md").read_text())
+
+    def test_first_release_notes_cover_only_the_package_directory(self):
+        config = self.root / "mise.toml"
+        config.write_text(config.read_text().replace("maven-example|java", "maven-example|java|crate"))
+        self.git("tag", "-d", "maven-example/v1.2.3")
+        (self.root / "crate/core.txt").write_text("shared\n")
+        self.commit("feat: shared core feature")
+        (self.root / "java/api.txt").write_text("java\n")
+        self.commit("feat: java package feature")
+        self.assertIn("maven-example 1.2.3", self.plan().stdout.splitlines())
+        self.run_command("mise", "run", "release-prepare", "maven-example", "1.2.3")
+        notes = (self.root / "java/CHANGELOG.md").read_text()
+        self.assertIn("java package feature", notes)
+        self.assertNotIn("shared core feature", notes)
+        self.assertEqual((self.root / "java/pom.xml").read_text(), POM)
+        self.git("tag", "maven-example/v1.2.3")
+        (self.root / "crate/core.txt").write_text("shared again\n")
+        self.commit("fix: shared core fix")
+        self.run_command("mise", "run", "release-prepare", "maven-example", "1.2.4")
+        self.assertIn("shared core fix", (self.root / "java/CHANGELOG.md").read_text())
