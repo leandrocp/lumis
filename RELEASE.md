@@ -434,16 +434,18 @@ their directory and a matching `checksum-Elixir.Lumis.Native.exs` in the package
 
 `maven-lumis` releases `sh.lumis:lumis` through a release pull request like any
 other package; `release-prepare` sets the version in `pom.xml`. Its jar embeds the
-`lumis` crate built from source, so changes under `crates/lumis`, `crates/lumis-core`
-and `crates/lumis-wasm-runtime` release it too, with no wait for crates.io.
+`lumis` crate built from source, with every language and its processed queries, so
+changes under `crates/lumis`, `crates/lumis-core`, `crates/lumis-wasm-runtime`,
+`queries/processed` and `languages.toml` release it too, with no wait for crates.io.
 
 `java-release.yml` publishes on the `maven-lumis/v*` tag. It builds the WebAssembly
 module from the tagged tree and runs `mvn -Prelease deploy`, which needs the secrets
 `MAVEN_CENTRAL_USERNAME`, `MAVEN_CENTRAL_PASSWORD`, `MAVEN_GPG_PRIVATE_KEY` and
 `MAVEN_GPG_PASSPHRASE`. Central publishes the upload without a manual step. A
-deployment that fails validation stays unpublished: drop it in the Central Portal
-and re-run the tag. A version Central has published cannot be removed, so fix that
-with a patch release.
+deployment that fails validation stays unpublished: drop it in the Central Portal.
+A re-run of the tag rebuilds the same tree, so it only helps with a transient
+failure; for a rejected artifact, follow [Failed release](#failed-release). A
+version Central has published cannot be removed, so fix that with a patch release.
 
 ## CI on the release commit
 
