@@ -62,8 +62,9 @@ mise run release-prepare npm-lumis 0.10.1 --bump patch
 11. npm-react                    needs 7
 12. npm-cli
 13. hex-lumis                    needs 1 and 3 published to crates.io
-14. npm-wasm-bundle-*            needs its members on npm
-15. hex-wasm-bundle-*            needs its members on Hex
+14. maven-lumis
+15. npm-wasm-bundle-*            needs its members on npm
+16. hex-wasm-bundle-*            needs its members on Hex
 ```
 
 Merge order is publish order; nothing enforces it. This is every releasable package —
@@ -183,7 +184,6 @@ mise exec -- git-cliff --config cliff.toml --body-file "$template" --github-repo
   a dependency bump is a judgement call; prepare it by hand. The generated npm CLI
   binary update is an exception: it triggers a patch release even with `chore`.
 - The version file is already ahead of the tag — a merged release awaiting its tag.
-- No `<package>/v*` tag exists — cut the first release by hand.
 
 Below `1.0.0` only a breaking change bumps the minor; `feat` bumps the patch.
 
@@ -432,10 +432,20 @@ their directory and a matching `checksum-Elixir.Lumis.Native.exs` in the package
 
 ## Java package
 
-`java-release.yml` publishes `sh.lumis:lumis` to Maven Central on a `maven-lumis/v*`
-tag. It builds the WebAssembly module from the tagged tree and runs
-`mvn -Prelease deploy`, which needs the secrets `MAVEN_CENTRAL_USERNAME`,
-`MAVEN_CENTRAL_PASSWORD`, `MAVEN_GPG_PRIVATE_KEY` and `MAVEN_GPG_PASSPHRASE`.
+`maven-lumis` releases `sh.lumis:lumis` through a release pull request like any
+other package; `release-prepare` sets the version in `pom.xml`. Its jar embeds the
+`lumis` crate built from source, with every language and its processed queries, so
+changes under `crates/lumis`, `crates/lumis-core`, `crates/lumis-wasm-runtime`,
+`queries/processed` and `languages.toml` release it too, with no wait for crates.io.
+
+`java-release.yml` publishes on the `maven-lumis/v*` tag. It builds the WebAssembly
+module from the tagged tree and runs `mvn -Prelease deploy`, which needs the secrets
+`MAVEN_CENTRAL_USERNAME`, `MAVEN_CENTRAL_PASSWORD`, `MAVEN_GPG_PRIVATE_KEY` and
+`MAVEN_GPG_PASSPHRASE`. Central publishes the upload without a manual step. A
+deployment that fails validation stays unpublished: drop it in the Central Portal.
+A re-run of the tag rebuilds the same tree, so it only helps with a transient
+failure; for a rejected artifact, follow [Failed release](#failed-release). A
+version Central has published cannot be removed, so fix that with a patch release.
 
 ## CI on the release commit
 
