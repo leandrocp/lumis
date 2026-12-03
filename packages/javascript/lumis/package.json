@@ -214,11 +214,11 @@
     "@lumis-sh/wasm-json": "0.26.5",
     "@microsoft/api-extractor": "^7.60.1",
     "@playwright/test": "1.65.1",
-    "@types/node": "^26.6.6",
+    "@types/node": "^26.6.11",
     "@types/semver": "7.8.0",
-    "html-validate": "^11.21.1",
-    "oxfmt": "^0.79.0",
-    "oxlint": "1.94.0",
+    "html-validate": "^11.22.1",
+    "oxfmt": "^0.80.0",
+    "oxlint": "1.95.0",
     "oxlint-tsgolint": "7.0.2008",
     "smol-toml": "^1.9.1",
     "tsup": "^9.0.0",
@@ -226,7 +226,7 @@
     "typedoc": "^0.28.20",
     "typescript": "^6.0.3",
     "vite": "^8.3.8",
-    "vitest": "^5.1.1",
+    "vitest": "^5.1.2",
     "web-tree-sitter": "0.27.2"
   }
 }
