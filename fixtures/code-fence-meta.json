@@ -14,7 +14,8 @@
     "Every other word is returned in `unrecognized`, in order and unchanged.",
     "",
     "`highlightLines` holds inclusive `[start, end]` pairs. A malformed part is",
-    "dropped on its own; a value with no valid part is absent.",
+    "dropped on its own; a value with no valid part is absent. A line number",
+    "above 4294967295 (`u32::MAX`) is malformed, so every runtime and target agrees.",
     "`highlightLinesStyle` is `\"theme\"` or the CSS written."
   ],
   "cases": [
@@ -97,6 +98,11 @@
       "name": "a line number past any integer",
       "meta": "highlight_lines=99999999999999999999999,2",
       "expected": { "highlightLines": [[2, 2]] }
+    },
+    {
+      "name": "the largest line number is u32::MAX",
+      "meta": "highlight_lines=4294967295,4294967296,9007199254740993,2",
+      "expected": { "highlightLines": [[4294967295, 4294967295], [2, 2]] }
     },
     {
       "name": "a negative line number",

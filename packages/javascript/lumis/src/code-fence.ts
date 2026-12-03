@@ -183,14 +183,17 @@ function lineRange(part: string): [number, number] | undefined {
   return [start, end];
 }
 
-/** A line number as Rust's `usize` parses one: an optional `+`, then ASCII digits. */
+/** Rust's bound on a line number, `u32::MAX`, which every target can hold. */
+const MAX_LINE = 4_294_967_295;
+
+/** A line number as Rust's `u32` parses one: an optional `+`, then ASCII digits. */
 function lineNumber(text: string): number | undefined {
   const trimmed = trimAscii(text);
   const digits = trimmed.startsWith("+") ? trimmed.slice(1) : trimmed;
   if (!/^[0-9]+$/u.test(digits)) return undefined;
 
   const value = Number(digits);
-  return Number.isSafeInteger(value) ? value : undefined;
+  return value <= MAX_LINE ? value : undefined;
 }
 
 function trimAscii(text: string): string {

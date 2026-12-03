@@ -250,10 +250,15 @@ fn parse_line_range(part: &str) -> Result<RangeInclusive<usize>, LineRangeError>
     Ok(start..=end)
 }
 
+/// A line number fits in a `u32` on every target, so a 32-bit build and the
+/// JavaScript port, whose numbers are exact only up to 2^53, read the same
+/// lines as a 64-bit one.
 fn line_number(text: &str) -> Result<usize, LineRangeError> {
     let text = text.trim_ascii();
-    text.parse()
-        .map_err(|_| LineRangeError::InvalidNumber(text.to_string()))
+    text.parse::<u32>()
+        .ok()
+        .and_then(|line| usize::try_from(line).ok())
+        .ok_or_else(|| LineRangeError::InvalidNumber(text.to_string()))
 }
 
 #[cfg(test)]

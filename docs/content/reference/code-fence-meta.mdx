@@ -36,9 +36,9 @@ An option is unset when the meta leaves it out, or gives it an empty or invalid
 value. When an option appears twice, the last one wins.
 
 In `highlight_lines`, a part that is not a line or a range is dropped on its
-own: `highlight_lines="1, oops, 3-5"` highlights lines 1 and 3 to 5. Zero and a
-range that ends before it starts are invalid. Lines past the end of the code
-highlight nothing.
+own: `highlight_lines="1, oops, 3-5"` highlights lines 1 and 3 to 5. Zero, a
+line above 4294967295, and a range that ends before it starts are invalid.
+Lines past the end of the code highlight nothing.
 
 `include_highlights` on its own or `=true` turns it on, `=false` turns it off,
 and any other value leaves it unset.
