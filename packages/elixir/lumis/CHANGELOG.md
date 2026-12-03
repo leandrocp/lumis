@@ -1,3 +1,9 @@
+## [0.10.12](https://github.com/leandrocp/lumis/compare/hex-lumis/v0.10.11...hex-lumis/v0.10.12) (2026-12-03)
+
+### Features
+
+- **themes:** Update themes in [\#2140](https://github.com/leandrocp/lumis/pull/2140)
+
 ## [0.10.11](https://github.com/leandrocp/lumis/compare/hex-lumis/v0.10.10...hex-lumis/v0.10.11) (2026-11-23)
 
 ### Features
