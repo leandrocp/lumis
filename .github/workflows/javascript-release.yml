@@ -29,7 +29,7 @@ jobs:
         include:
           - package: darwin-arm64
             target: aarch64-apple-darwin
-            os: macos-latest
+            os: macos-15
             library: liblumis_js_native.dylib
           - package: darwin-x64
             target: x86_64-apple-darwin
@@ -129,7 +129,7 @@ jobs:
         include:
           - package: darwin-arm64
             target: aarch64-apple-darwin
-            os: macos-latest
+            os: macos-15
           - package: darwin-x64
             target: x86_64-apple-darwin
             os: macos-15-intel
