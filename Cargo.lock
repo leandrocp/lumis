@@ -1708,7 +1708,7 @@ dependencies = [
 
 [[package]]
 name = "lumis"
-version = "0.19.7"
+version = "0.19.8"
 dependencies = [
  "ansi-to-tui",
  "cc",
