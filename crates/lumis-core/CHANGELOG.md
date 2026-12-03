@@ -1,3 +1,10 @@
+## [6.5.0](https://github.com/leandrocp/lumis/compare/cargo-lumis-core/v6.4.0...cargo-lumis-core/v6.5.0) (2026-12-03)
+
+### Features
+
+- **themes:** Update themes in [\#2140](https://github.com/leandrocp/lumis/pull/2140)
+- **core:** Parse code fence meta in lumis-core in [\#2072](https://github.com/leandrocp/lumis/pull/2072)
+
 ## [6.4.0](https://github.com/leandrocp/lumis/compare/cargo-lumis-core/v6.3.0...cargo-lumis-core/v6.4.0) (2026-11-23)
 
 ### Features
