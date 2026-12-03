@@ -1,3 +1,5 @@
+## [0.1.0](https://github.com/leandrocp/lumis/compare/maven-lumis/v0.1.0...maven-lumis/v0.1.0) (2026-12-03)
+
 ## [0.1.0](https://github.com/leandrocp/lumis/tree/maven-lumis/v0.1.0) (2026-12-03)
 
 ### Features
