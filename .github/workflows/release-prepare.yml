@@ -139,7 +139,7 @@ jobs:
           toolchain: stable
 
       - name: Install cargo-edit
-        uses: taiki-e/install-action@v2.90.8
+        uses: taiki-e/install-action@v2.90.10
         with:
           tool: cargo-edit
 
