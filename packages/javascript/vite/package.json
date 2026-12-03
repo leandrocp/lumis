@@ -51,13 +51,13 @@
     "@lumis-sh/lumis": "workspace:^",
     "@lumis-sh/themes": "workspace:^",
     "@microsoft/api-extractor": "^7.60.1",
-    "oxfmt": "^0.79.0",
-    "oxlint": "1.94.0",
+    "oxfmt": "^0.80.0",
+    "oxlint": "1.95.0",
     "oxlint-tsgolint": "7.0.2008",
     "tsup": "^9.0.0",
     "typescript": "^6.0.3",
     "vite": "^8.3.8",
-    "vitest": "^5.1.1"
+    "vitest": "^5.1.2"
   },
   "peerDependencies": {
     "@lumis-sh/lumis": "workspace:^",

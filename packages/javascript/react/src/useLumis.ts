@@ -28,12 +28,45 @@ function normalizeError(error: unknown): Error {
     : new Error("Failed to render code block", { cause: error });
 }
 
-export function useLumis(options: UseLumisOptions): UseLumisResult {
-  const [asyncContent, setAsyncContent] = useState<ReactNode>();
-  const [asyncError, setAsyncError] = useState<Error>();
-  const highlighter = getHighlighter(options.highlighter);
+interface AsyncState {
+  request: LumisRequest;
+  content?: ReactNode;
+  error?: Error;
+}
 
-  const syncState = useMemo(() => {
+interface LumisRequest {
+  highlighter: ReturnType<typeof getHighlighter>;
+  renderOptions: LumisRenderOptions;
+}
+
+interface SyncState {
+  content: ReactNode | null;
+  error: Error | undefined;
+  needsLoad: boolean;
+}
+
+// Async results apply only to the request that produced them and only while a load is needed.
+function toResult(syncState: SyncState, asyncState: AsyncState | undefined): UseLumisResult {
+  if (!syncState.needsLoad) {
+    return { content: syncState.content, error: syncState.error, isLoading: false };
+  }
+
+  const content = asyncState?.content ?? null;
+  const error = asyncState?.error ?? syncState.error;
+  return { content, error, isLoading: content == null && error == null };
+}
+
+export function useLumis(options: UseLumisOptions): UseLumisResult {
+  const [asyncState, setAsyncState] = useState<AsyncState>();
+  const highlighter = getHighlighter(options.highlighter);
+  const { children, formatter, inline, attrs } = options;
+  // A new request identity whenever an input changes keys the async state to its inputs.
+  const request = useMemo<LumisRequest>(
+    () => ({ highlighter, renderOptions: { children, formatter, inline, attrs } }),
+    [highlighter, children, formatter, inline, attrs],
+  );
+
+  const syncState = useMemo((): SyncState => {
     if (isHighlighterPromise(highlighter)) {
       return {
         content: null,
@@ -96,46 +129,31 @@ export function useLumis(options: UseLumisOptions): UseLumisResult {
     }
   }, [highlighter, options.children, options.formatter, options.inline, options.attrs]);
 
+  const { needsLoad } = syncState;
+
   useEffect((): ReturnType<EffectCallback> => {
-    if (!syncState.needsLoad) {
-      setAsyncContent(undefined);
-      setAsyncError(undefined);
+    if (!needsLoad) {
       return undefined;
     }
 
     let active = true;
 
-    setAsyncContent(undefined);
-    setAsyncError(undefined);
-
-    void highlightToReactNode(highlighter, options)
+    void highlightToReactNode(request.highlighter, request.renderOptions)
       .then((content) => {
         if (active) {
-          setAsyncContent(content);
+          setAsyncState({ request, content });
         }
       })
       .catch((error: unknown) => {
         if (active) {
-          setAsyncError(normalizeError(error));
+          setAsyncState({ request, error: normalizeError(error) });
         }
       });
 
     return () => {
       active = false;
     };
-    // oxlint-disable-next-line react-hooks/exhaustive-deps -- `options` is a fresh object every render; the fields the effect reads are listed instead.
-  }, [
-    highlighter,
-    options.children,
-    options.formatter,
-    options.inline,
-    options.attrs,
-    syncState.needsLoad,
-  ]);
+  }, [needsLoad, request]);
 
-  return {
-    content: syncState.needsLoad ? (asyncContent ?? null) : syncState.content,
-    error: asyncError ?? syncState.error,
-    isLoading: syncState.needsLoad && asyncContent == null && asyncError == null,
-  };
+  return toResult(syncState, asyncState?.request === request ? asyncState : undefined);
 }
