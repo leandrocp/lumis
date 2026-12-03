@@ -37,7 +37,7 @@
     {
       "id": "pierre-highlights",
       "label": "Highlights",
-      "version": "@pierre/highlights 0.5.2",
+      "version": "@pierre/highlights 0.6.0",
       "theme": "Highlights' bundled Catppuccin themes, which match catppuccin/zed"
     },
     {
@@ -297,7 +297,7 @@
       "tokens": {
         "lumis": 6306,
         "highlight-js": 1336,
-        "pierre-highlights": 5755,
+        "pierre-highlights": 5655,
         "prism": 4774,
         "shiki": 6189,
         "speed-highlight": 2718,
@@ -316,8 +316,8 @@
           "frappe": "3d435b2bf1b6cdb0a3a00f62c0062c697b829f5223117470b9b77d127b7e8896"
         },
         "pierre-highlights": {
-          "latte": "e0a8c95855fa801145be793117b3516a1de2d6ef8bdaa177e8788a5b2c703833",
-          "frappe": "24d400f2ecf8b940f763c6a73729b7c634b34b4c7240874697e77993235e3b84"
+          "latte": "895d6a23b4e06e9fe468fed17c516197f06ec62a8ef79f82f65f8e8ee867f922",
+          "frappe": "004ed3d4aefe1afd8f0fec65929f379acb3dba5cde16ae8c8f52e1ce27915580"
         },
         "prism": {
           "latte": "96035a5ccfc9649de23ed6a9c25c17ce332f9e04f68ff2f34f79fa92eff0955b",
@@ -387,8 +387,8 @@
           "frappe": "cdfd2fd302ad69c9f32c751a22b3f94263c995bd87bf68ee75be2b03d95adede"
         },
         "pierre-highlights": {
-          "latte": "0ea14e9c943b84420b1f3e40e5829aa670c4fadcea9f255d1e6a23f21b30c431",
-          "frappe": "8b4cf9b15f63378dc6ca40fb66ad64fc3fcff329d599cbbb66bb79a299a47869"
+          "latte": "5231c76ca3d41743dab5c7f8ff41cd96251aa7b71775b5bb0c62b48023bbd48d",
+          "frappe": "debd364e963061d4d4daa1d9971307048f5861c86dbe9a337e1bdf967b4968f1"
         },
         "prism": {
           "latte": "32fb0a40213471ad0d530893a81d5757301b9c2af3b1d137a3f5db8b8cf337c4",
@@ -454,8 +454,8 @@
           "frappe": "d73c1db1b50454013e21a9240eec8203029c93427412b6ecf18ee172723944a9"
         },
         "pierre-highlights": {
-          "latte": "94e78393346ef93030a69ab43398054eb009e0911383bc60c6b84ee669ab3903",
-          "frappe": "18e48b2d389d738b27812b15d995dc6d29cca89ef0c0414e2cfadfea891d64db"
+          "latte": "07970f3dad28a4cbf547dca9dd71e135d73f5950c82de03f1bb6ba8bddb2f066",
+          "frappe": "9a7d7f1c9371672f892e299741a00518b829d27625907fe22073f64c4fe33db1"
         },
         "prism": {
           "latte": "948845deded5ff9c50392a9e5a31dc354c12b0790c84a0255f52faab9f409cf1",
