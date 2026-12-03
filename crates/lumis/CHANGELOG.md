@@ -1,3 +1,17 @@
+## [0.19.8](https://github.com/leandrocp/lumis/compare/cargo-lumis/v0.19.7...cargo-lumis/v0.19.8) (2026-12-03)
+
+### Features
+
+- Update lang scala in [\#2141](https://github.com/leandrocp/lumis/pull/2141)
+- Update lang nushell in [\#2142](https://github.com/leandrocp/lumis/pull/2142)
+- **themes:** Update themes in [\#2140](https://github.com/leandrocp/lumis/pull/2140)
+- Update lang carve in [\#2137](https://github.com/leandrocp/lumis/pull/2137)
+- **core:** Parse code fence meta in lumis-core in [\#2072](https://github.com/leandrocp/lumis/pull/2072)
+
+### Documentation
+
+- **examples:** Add Laravel for Rust integration example in [\#2148](https://github.com/leandrocp/lumis/pull/2148)
+
 ## [0.19.7](https://github.com/leandrocp/lumis/compare/cargo-lumis/v0.19.6...cargo-lumis/v0.19.7) (2026-11-23)
 
 ### Features
