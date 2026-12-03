@@ -34,7 +34,7 @@ jobs:
       matrix:
         include:
           - target: aarch64-apple-darwin
-            os: macos-latest
+            os: macos-15
           - target: x86_64-apple-darwin
             os: macos-15-intel
           # Built on an x86_64 runner on purpose: the host and the target
