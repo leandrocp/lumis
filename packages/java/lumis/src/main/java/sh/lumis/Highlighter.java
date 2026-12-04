@@ -4,7 +4,6 @@ import java.nio.charset.StandardCharsets;
 
 public final class Highlighter {
     private static final Theme DEFAULT_THEME = Theme.GITHUB_DARK;
-    private static final Lang DEFAULT_LANG = Lang.PLAINTEXT;
     private static final Formatter DEFAULT_FORMATTER = Formatter.TERMINAL;
 
     private final Lumis lumis;
@@ -33,7 +32,7 @@ public final class Highlighter {
         return lumis.highlight(
                 code,
                 theme.value().getBytes(StandardCharsets.UTF_8),
-                lang.value().getBytes(StandardCharsets.UTF_8),
+                lang != null ? lang.value().getBytes(StandardCharsets.UTF_8) : new byte[0],
                 formatter.value());
     }
 
@@ -81,11 +80,7 @@ public final class Highlighter {
                                 "Theme is not supported by the selected formatter");
                 }
             }
-            return new Highlighter(
-                    lumis,
-                    theme != null ? theme : DEFAULT_THEME,
-                    lang != null ? lang : DEFAULT_LANG,
-                    selected);
+            return new Highlighter(lumis, theme != null ? theme : DEFAULT_THEME, lang, selected);
         }
     }
 }

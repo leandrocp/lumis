@@ -5,7 +5,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 public enum Lang {
-    PLAINTEXT(""),
+    PLAINTEXT("plaintext"),
     ANGULAR("angular"),
     ARDUINO("arduino"),
     ASM("asm"),
@@ -182,7 +182,7 @@ public enum Lang {
         for (Lang lang : Lang.values()) {
             langs.put(lang.value(), lang);
         }
-        langs.put("plaintext", PLAINTEXT);
+        langs.put("", PLAINTEXT);
         langs.put("text", PLAINTEXT);
         langs.put("txt", PLAINTEXT);
         langs.put("plain", PLAINTEXT);

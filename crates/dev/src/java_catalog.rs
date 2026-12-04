@@ -7,7 +7,8 @@ pub(crate) const LANG: &str = "packages/java/lumis/src/main/java/sh/lumis/Lang.j
 pub(crate) const THEME: &str = "packages/java/lumis/src/main/java/sh/lumis/Theme.java";
 
 // Plaintext is declared in `crates/lumis-core/build.rs`, not in `languages.toml`.
-const PLAINTEXT_ALIASES: [&str; 4] = ["plaintext", "text", "txt", "plain"];
+// `""` was the constant's value in lumis4j, so it stays a name for plaintext.
+const PLAINTEXT_ALIASES: [&str; 4] = ["", "text", "txt", "plain"];
 
 // Constant names `io.roastedroot:lumis4j` used before constants were derived from
 // the language id, kept so code written against it still compiles.
@@ -23,7 +24,7 @@ const DEPRECATED_LANG_CONSTANTS: [(&str, &str); 7] = [
 
 /// Renders the Java `Lang` enum: a constant per language id and a lookup entry per alias.
 pub(crate) fn render_lang(parsers: &BTreeMap<String, ParserInfo>) -> Result<String> {
-    let mut constants = vec![r#"PLAINTEXT("")"#.to_string()];
+    let mut constants = vec![r#"PLAINTEXT("plaintext")"#.to_string()];
     let mut aliases: Vec<(&str, String)> = PLAINTEXT_ALIASES
         .iter()
         .map(|alias| (*alias, "PLAINTEXT".to_string()))
@@ -179,7 +180,8 @@ mod tests {
         ids[2] = ("csharp", &["c#"]);
         let output = render_lang(&parsers(&ids)).unwrap();
 
-        assert!(output.contains("    PLAINTEXT(\"\"),\n    ASM(\"asm\"),\n    COMMONLISP(\"commonlisp\"),\n    CSHARP(\"csharp\"),\n"));
+        assert!(output.contains("    PLAINTEXT(\"plaintext\"),\n    ASM(\"asm\"),\n    COMMONLISP(\"commonlisp\"),\n    CSHARP(\"csharp\"),\n"));
+        assert!(output.contains("        langs.put(\"\", PLAINTEXT);\n"));
         assert!(output.contains("        langs.put(\"text\", PLAINTEXT);\n"));
         assert!(output.contains("        langs.put(\"c#\", CSHARP);\n"));
     }
