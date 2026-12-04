@@ -10,6 +10,8 @@ export const HIGHLIGHT_NAMES: string[] = [
   "attribute.typescript",
   "attribute.zig",
   "boolean",
+  "boolean.false",
+  "boolean.true",
   "boolean.yaml",
   "character",
   "character.special",

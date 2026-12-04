@@ -1519,11 +1519,12 @@ mod tests {
     }
 
     fn install_json(runtime: &Runtime, injections: &str) {
+        install_json_query(runtime, "(string) @string", injections);
+    }
+
+    fn install_json_query(runtime: &Runtime, highlights: &str, injections: &str) {
         let language = tree_sitter::Language::new(tree_sitter_json::LANGUAGE);
-        let mut highlight =
-            HighlightConfiguration::new(language, "json", "(string) @string", injections, "")
-                .unwrap();
-        highlight.configure(&HIGHLIGHT_NAMES);
+        let highlight = compile_highlight(language, "json", highlights, injections, "").unwrap();
         Arc::make_mut(&mut runtime.catalog.write().unwrap().languages).insert(
             "json".into(),
             Arc::new(LoadedLanguage {
@@ -1938,6 +1939,23 @@ mod tests {
         for thread in threads {
             thread.join().unwrap();
         }
+    }
+
+    #[test]
+    fn boolean_subtype_captures_keep_their_scope() {
+        let runtime = Runtime::with_worker_limit(1).unwrap();
+        install_json_query(
+            &runtime,
+            "(true) @boolean.true\n(false) @boolean.false\n(string) @string",
+            "",
+        );
+
+        let events = runtime
+            .highlight(r#"[true, false, "true"]"#, "json", false)
+            .unwrap();
+        let scopes: Vec<_> = events.iter().filter_map(HighlightEvent::scope).collect();
+
+        assert_eq!(scopes, ["boolean.true", "boolean.false", "string"]);
     }
 
     #[test]
