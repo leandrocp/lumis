@@ -50,7 +50,7 @@ public class ApiParityTest {
         var capabilities = new TreeSet<String>();
         for (var capability : manifest.path("capabilities")) {
             var name = capability.path("name").asText();
-            var spelled = capability.path("spelling").has(RUNTIME);
+            var spelled = !javaSpellings(capability).isEmpty();
             capabilities.add(name);
             if (spelled && waived.contains(name)) {
                 problems.add(name + " has a Java spelling and a waiver; drop the waiver");
@@ -138,15 +138,31 @@ public class ApiParityTest {
 
     private static Set<String> spellings() {
         var spellings = new TreeSet<String>();
-        for (var capability : manifest.path("capabilities")) {
-            var spelling = capability.path("spelling").path(RUNTIME);
-            if (spelling.isArray()) {
-                spelling.forEach(name -> spellings.add(name.asText()));
-            } else if (spelling.isTextual()) {
-                spellings.add(spelling.asText());
-            }
-        }
+        manifest.path("capabilities")
+                .forEach(capability -> spellings.addAll(javaSpellings(capability)));
         return spellings;
+    }
+
+    // A spelling is one name or a list of them. An empty list would count a capability as
+    // spelled while resolving no member, so it is rejected rather than read as no spelling.
+    private static List<String> javaSpellings(JsonNode capability) {
+        var spelling = capability.path("spelling").path(RUNTIME);
+        var names = new ArrayList<String>();
+        if (spelling.isMissingNode()) {
+            return names;
+        }
+        Iterable<JsonNode> nodes = spelling.isArray() ? spelling : List.of(spelling);
+        for (var node : nodes) {
+            assertTrue(
+                    node.isTextual() && !node.asText().isEmpty(),
+                    capability.path("name").asText()
+                            + " has a malformed Java spelling: "
+                            + spelling);
+            names.add(node.asText());
+        }
+        assertFalse(
+                names.isEmpty(), capability.path("name").asText() + " has an empty Java spelling");
+        return names;
     }
 
     private static Set<String> names(JsonNode section) {
