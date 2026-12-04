@@ -11,6 +11,9 @@ const HTML_INLINE: i32 = 2;
 const HTML_LINKED: i32 = 3;
 const BBCODE: i32 = 4;
 
+const OK: u8 = 0;
+const ERROR: u8 = 1;
+
 extern "C" {
     fn malloc(size: usize) -> *mut c_void;
     fn free(ptr: *mut c_void);
@@ -31,6 +34,9 @@ pub unsafe extern "C" fn wasm_free(ptr: *mut u8) {
 
 /// Takes ownership of the three argument buffers and returns `pointer << 32 | length`.
 ///
+/// The response's first byte is [`OK`], followed by the highlighted output, or
+/// [`ERROR`], followed by a UTF-8 message.
+///
 /// # Safety
 ///
 /// Each pointer must come from [`wasm_malloc`] and hold its length in initialised bytes.
@@ -44,21 +50,35 @@ pub unsafe extern "C" fn highlight(
     lang_len: usize,
     formatter_type: i32,
 ) -> i64 {
-    let code = unsafe { consume_string(code_ptr, code_len) };
-    let theme_name = unsafe { consume_string(theme_ptr, theme_len) };
-    let lang = unsafe { consume_string(lang_ptr, lang_len) };
+    let code = unsafe { consume_bytes(code_ptr, code_len) };
+    let theme_name = unsafe { consume_bytes(theme_ptr, theme_len) };
+    let lang = unsafe { consume_bytes(lang_ptr, lang_len) };
 
-    let theme = match themes::get(&theme_name) {
-        Ok(theme) => theme,
-        Err(error) => {
-            return leak_string(&format!("error: theme `{theme_name}` not found: {error}"));
-        }
-    };
-    let language = Language::guess(Some(&lang), "");
+    let mut response = vec![OK];
+    if let Err(message) = render(&mut response, code, theme_name, lang, formatter_type) {
+        response = vec![ERROR];
+        response.extend_from_slice(message.as_bytes());
+    }
+    leak_bytes(&response)
+}
+
+fn render(
+    output: &mut Vec<u8>,
+    code: Vec<u8>,
+    theme_name: Vec<u8>,
+    lang: Vec<u8>,
+    formatter_type: i32,
+) -> Result<(), String> {
+    let code = utf8(code, "source")?;
+    let theme = themes::get(&utf8(theme_name, "theme name")?).map_err(|error| error.to_string())?;
+    let language = Language::guess(Some(&utf8(lang, "language")?), "");
     let formatter = build_formatter(language, theme, formatter_type)
-        .unwrap_or_else(|| panic!("error: invalid formatter type: {formatter_type}"));
+        .ok_or_else(|| format!("invalid formatter type: {formatter_type}"))?;
+    lumis::write_highlight(output, &code, formatter).map_err(|error| error.to_string())
+}
 
-    leak_string(&lumis::highlight(&code, formatter))
+fn utf8(bytes: Vec<u8>, what: &str) -> Result<String, String> {
+    String::from_utf8(bytes).map_err(|error| format!("{what} is not valid UTF-8: {error}"))
 }
 
 /// Language ids, one per line, as `pointer << 32 | length`.
@@ -68,7 +88,7 @@ pub extern "C" fn available_languages() -> i64 {
         .iter()
         .map(|language| language.id)
         .collect();
-    leak_string(&ids.join("\n"))
+    leak_bytes(ids.join("\n").as_bytes())
 }
 
 /// Theme names, one per line, as `pointer << 32 | length`.
@@ -77,7 +97,7 @@ pub extern "C" fn available_themes() -> i64 {
     let names: Vec<&str> = themes::available_themes()
         .map(|theme| theme.name.as_str())
         .collect();
-    leak_string(&names.join("\n"))
+    leak_bytes(names.join("\n").as_bytes())
 }
 
 fn build_formatter(
@@ -117,19 +137,18 @@ fn build_formatter(
     Some(formatter)
 }
 
-fn leak_string(text: &str) -> i64 {
-    let len = text.len();
+fn leak_bytes(bytes: &[u8]) -> i64 {
+    let len = bytes.len();
     let ptr = wasm_malloc(len);
     assert!(!ptr.is_null(), "error: allocation failed");
-    unsafe { ptr::copy_nonoverlapping(text.as_ptr(), ptr, len) };
+    unsafe { ptr::copy_nonoverlapping(bytes.as_ptr(), ptr, len) };
     (((ptr as usize as u64) << 32) | len as u64).cast_signed()
 }
 
-unsafe fn consume_string(ptr: *mut u8, len: usize) -> String {
-    let bytes = unsafe { std::slice::from_raw_parts(ptr, len) };
-    let text = std::str::from_utf8(bytes).expect("UTF-8").to_owned();
+unsafe fn consume_bytes(ptr: *mut u8, len: usize) -> Vec<u8> {
+    let bytes = unsafe { std::slice::from_raw_parts(ptr, len) }.to_vec();
     unsafe { wasm_free(ptr) };
-    text
+    bytes
 }
 
 // Wizer snapshots the module after this runs, so no grammar is initialised at load time.

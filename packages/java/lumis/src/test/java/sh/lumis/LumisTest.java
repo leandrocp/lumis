@@ -1,10 +1,11 @@
 package sh.lumis;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.nio.charset.CharacterCodingException;
+import java.nio.charset.StandardCharsets;
 import org.approvaltests.Approvals;
 import org.approvaltests.core.Options;
 import org.junit.jupiter.api.Test;
@@ -275,10 +276,45 @@ public class LumisTest {
     public void invalidUtf8IsAFailure() {
         var highlighter = Lumis.builder().build().highlighter().build();
 
-        var result = highlighter.highlight(new byte[] {(byte) 0xff});
+        var result = highlighter.highlight(new byte[] {'o', 'k', (byte) 0xff});
 
         assertTrue(result.failure());
-        assertTrue(result.error() instanceof CharacterCodingException);
+        assertTrue(result.error() instanceof IllegalArgumentException);
+        assertEquals(
+                "source is not valid UTF-8: invalid utf-8 sequence of 1 bytes from index 2",
+                result.error().getMessage());
         assertTrue(highlighter.highlight("ok").success());
+    }
+
+    @Test
+    public void unknownThemeIsAFailure() {
+        var lumis = Lumis.builder().build();
+
+        var result =
+                lumis.highlight(
+                        "ok".getBytes(StandardCharsets.UTF_8),
+                        "draculaa".getBytes(StandardCharsets.UTF_8),
+                        Lang.PLAINTEXT.value().getBytes(StandardCharsets.UTF_8),
+                        Formatter.TERMINAL.value());
+
+        assertTrue(result.failure());
+        assertEquals("theme 'draculaa' not found", result.error().getMessage());
+        assertTrue(lumis.highlighter().build().highlight("ok").success());
+    }
+
+    @Test
+    public void unknownFormatterIsAFailure() {
+        var lumis = Lumis.builder().build();
+
+        var result =
+                lumis.highlight(
+                        "ok".getBytes(StandardCharsets.UTF_8),
+                        Theme.GITHUB_DARK.value().getBytes(StandardCharsets.UTF_8),
+                        Lang.PLAINTEXT.value().getBytes(StandardCharsets.UTF_8),
+                        0);
+
+        assertTrue(result.failure());
+        assertEquals("invalid formatter type: 0", result.error().getMessage());
+        assertTrue(lumis.highlighter().build().highlight("ok").success());
     }
 }

@@ -1,7 +1,5 @@
 package sh.lumis;
 
-import java.nio.ByteBuffer;
-import java.nio.charset.CharacterCodingException;
 import java.nio.charset.StandardCharsets;
 
 public final class Highlighter {
@@ -28,12 +26,6 @@ public final class Highlighter {
     }
 
     public LumisResult highlight(byte[] code) {
-        // The module traps on invalid UTF-8 without freeing its argument buffers.
-        try {
-            StandardCharsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(code));
-        } catch (CharacterCodingException e) {
-            return new LumisResult(e);
-        }
         return run(code);
     }
 
