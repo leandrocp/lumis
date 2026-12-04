@@ -21,6 +21,12 @@
     "  language modules and the theme module. Types are erased.",
     "- Elixir: the Lumis module exported functions. @doc false is not public;",
     "  qualified spellings resolve the named module.",
+    "- Java: every public method and field of every public class written in",
+    "  sh.lumis, nested classes included. Java has no free functions, so a",
+    "  spelling is Class.member. Methods inherited from Object or Enum, overrides",
+    "  of Object's, enum constants and the compiler's values() and valueOf() are",
+    "  exempt, and so are the classes Endive generates from the WebAssembly",
+    "  module, which change with every build.",
     "",
     "Rust and Elixir domain capabilities outside those scanned surfaces are",
     "also checked by being CALLED. The manifest need not classify every helper",
@@ -31,8 +37,7 @@
     "and catalog functions remain supported alongside the shorter module names.",
     "",
     "The CLI exposes commands rather than library modules; formatter-options.json",
-    "pins its flags. The Java package remains in scope for API parity, but these",
-    "tests do not scan it yet.",
+    "pins its flags.",
     "",
     "Output contracts live in conformance fixtures, language-guess-cases.json,",
     "language-detection.json, language-lookup.json and theme-choice-cases.json.",
@@ -73,6 +78,19 @@
         "elixir": [
           "highlight",
           "highlight!"
+        ],
+        "java": [
+          "Lumis.highlighter",
+          "Highlighter.Builder.withLang",
+          "Highlighter.Builder.withTheme",
+          "Highlighter.Builder.withFormatter",
+          "Highlighter.Builder.build",
+          "Highlighter.highlight",
+          "LumisResult.string",
+          "LumisResult.bytes",
+          "LumisResult.success",
+          "LumisResult.failure",
+          "LumisResult.error"
         ]
       }
     },
@@ -154,9 +172,10 @@
       "spelling": {
         "rust": "themes::get",
         "javascript": "themes.get",
-        "elixir": "Theme.get"
+        "elixir": "Theme.get",
+        "java": "Theme.fromString"
       },
-      "$comment": "Look up a built-in theme by exact name. Absence uses the runtime's existing missing-value convention."
+      "$comment": "Look up a built-in theme by exact name. Absence uses the runtime's existing missing-value convention. Java's returns an enum constant naming the theme, not the theme's data (#2176)."
     },
     {
       "name": "parse_code_fence_meta",
@@ -194,6 +213,15 @@
       "default_options": "The validated default keyword list. Options are a `NimbleOptions` schema here, so a caller can read the defaults back; Rust's are a typed builder's `Default` and JavaScript's an object literal, neither of which is a function.",
       "validate_options!": "Checks a keyword list against the same schema before `highlight/2` does, so a caller can fail early on user input. Rust's builder and JavaScript's types reject the same mistakes at compile time.",
       "Languages.loaded": "Reports the languages loaded into the VM. See languages.loaded under javascript."
+    },
+    "java": {
+      "Lumis.builder": "Java runs Lumis inside one WebAssembly instance, compiled to bytecode, that takes seconds to build and owns one memory, so a caller builds it once and reuses it. The other runtimes call into a process-wide runtime and have nothing to construct.",
+      "Lumis.Builder.build": "See `Lumis.builder`.",
+      "Lumis.close": "Releases the instance's WASI resources, so `Lumis` works in try-with-resources. See `Lumis.builder`.",
+      "Lang.value": "The language id a `Lang` constant stands for, which is the string the WebAssembly module's `highlight` export takes.",
+      "Lang.fromString": "Turns a language id or alias into the `Lang` constant `withLang` takes, because Java names languages with an enum. It matches exactly and resolves no extension or path, so it is neither `guess` nor `language_info`; both are waived.",
+      "Theme.value": "The theme name a `Theme` constant stands for, which is the string the WebAssembly module's `highlight` export takes.",
+      "Formatter.value": "The code the WebAssembly module's `highlight` export takes to select a formatter."
     }
   },
   "waived": {
@@ -205,11 +233,24 @@
       "",
       "Unlike `formatter-options.json` and `formatter-helpers.json`, whose tests",
       "assert this section is empty, this one is not. `highlight_iter` is the gap",
-      "#1544 was opened about; `parse_code_fence_meta` has no Elixir caller."
+      "#1544 was opened about; `parse_code_fence_meta` has no Elixir caller.",
+      "Java's waivers are the gaps #2186 tracks, each naming the issue that",
+      "closes it."
     ],
     "elixir": {
       "highlight_iter": "Not implemented. Rust has `highlight_iter/4` and JavaScript has `highlightIter`; Elixir has no flat per-token walk, only the nested stream from `highlight_events/3`. It is implementable on top of that, so this waiver is a gap and not a boundary, and dropping it is the point.",
       "parse_code_fence_meta": "No caller. Elixir reads Markdown through MDEx, whose NIF links `lumis-core` and can call `code_fence` directly (leandrocp/mdex_native#149 moves it there); a public wrapper would be a NIF kept only for symmetry. Add it when an Elixir pipeline outside MDEx needs it."
+    },
+    "java": {
+      "available_languages": "Not public. `Lumis` lists the module's languages, but only to the package's own tests. Tracked in #2174.",
+      "available_themes": "Not public. `Lumis` lists the module's themes, but only to the package's own tests. Tracked in #2176.",
+      "guess": "Not implemented. Nothing public resolves a name, alias or path to a language with a plain-text fallback; `Lang.fromString` matches ids and aliases exactly and throws otherwise. Tracked in #2174.",
+      "language_info": "Not implemented. `Lang.fromString` resolves ids and aliases to a constant, but not extensions or paths, and a `Lang` carries no metadata beyond its id. Tracked in #2174.",
+      "highlight_events": "Not implemented. Java returns formatter output only. Tracked in #2180.",
+      "highlight_iter": "Not implemented. Java returns formatter output only. Tracked in #2180.",
+      "closest_theme": "Not implemented. Java's `Theme` is an enum of built-in theme names, with no colors to compare. Tracked in #2182.",
+      "map_theme_styles": "Not implemented. Java's `Theme` is an enum of built-in theme names, with no styles to map. Tracked in #2182.",
+      "parse_code_fence_meta": "Not implemented. #2183 decides whether Java adds it or keeps this waiver for a reason, as Elixir does."
     }
   },
   "deprecated": {
@@ -230,6 +271,15 @@
       "available_languages": "Languages.available",
       "available_themes": "Theme.available",
       "loaded_languages": "Languages.loaded"
+    },
+    "java": {
+      "Lang.ASSEMBLY": "Lang.ASM",
+      "Lang.COMMON_LISP": "Lang.COMMONLISP",
+      "Lang.C_SHARP": "Lang.CSHARP",
+      "Lang.F_SHARP": "Lang.FSHARP",
+      "Lang.OBJ_C": "Lang.OBJC",
+      "Lang.PROTO_BUF": "Lang.PROTOBUF",
+      "Lang.SYSTEM_VERILOG": "Lang.SYSTEMVERILOG"
     }
   }
 }
