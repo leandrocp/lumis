@@ -329,6 +329,7 @@ a function one runtime lacks raises no error where it does exist.
 | Rust | `crates/lumis/tests/api_parity.rs` | calls every capability by name, so a missing one fails to compile, then parses `lib.rs` and `highlight.rs` for the reverse direction |
 | Elixir | `packages/elixir/lumis/test/api_parity_test.exs` | reflects on `Lumis`, resolves qualified module spellings, and checks deprecated root delegates |
 | JavaScript | `packages/javascript/lumis/test/api-parity.test.ts` | checks root, language, and theme value exports for Node and browsers, including compatibility alias identity |
+| Java | `packages/java/lumis/src/test/java/sh/lumis/ApiParityTest.java` | reflects on every public method and field of every public class in `sh.lumis`, and checks that each deprecated `Lang` alias is `@Deprecated` and the same constant as its replacement |
 
 Every one of them checks both directions. A capability in the manifest that the
 runtime lacks fails, and a public top-level function the manifest does not
@@ -353,7 +354,9 @@ Chromium, Firefox, and WebKit builds before running the browser tests.
 `waived` is not empty here. Elixir has no flat `highlight_iter`, which is the gap
 [#1544](https://github.com/leandrocp/lumis/issues/1544) was opened about, and no
 `parse_code_fence_meta`, because Elixir reads Markdown through MDEx, whose NIF
-links `lumis-core` and can call `code_fence` directly.
+links `lumis-core` and can call `code_fence` directly. Java's waivers are the
+gaps [#2186](https://github.com/leandrocp/lumis/issues/2186) tracks, and each
+names the issue that closes it. Its check runs in `mise run test-java`.
 
 The CLI is not in this manifest. Its top level is a set of commands rather than
 functions, and the formatter option manifest already pins its flags.

@@ -56,6 +56,7 @@
 
     <junit.version>5.14.4</junit.version>
     <approvaltests.version>30.1.1</approvaltests.version>
+    <jackson.version>2.23.0</jackson.version>
 
     <endive.version>1.0.0</endive.version>
   </properties>
@@ -76,6 +77,12 @@
       <groupId>com.approvaltests</groupId>
       <artifactId>approvaltests</artifactId>
       <version>${approvaltests.version}</version>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>com.fasterxml.jackson.core</groupId>
+      <artifactId>jackson-databind</artifactId>
+      <version>${jackson.version}</version>
       <scope>test</scope>
     </dependency>
     <dependency>

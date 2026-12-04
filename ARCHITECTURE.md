@@ -557,7 +557,8 @@ and `Lumis.Theme`. The root keeps highlighting and deprecated compatibility
 aliases. Language modules share the root runtime; importing the root does not
 pull in the full theme catalog. `fixtures/api.json` records the canonical names,
 runtime-specific operations, and aliases. The Java package retains its
-separate enum API until it adopts these operations.
+separate enum API until it adopts these operations; the manifest records that
+API as it stands, with a waiver for each operation it lacks.
 
 `Theme::map_styles`, `Lumis.Theme.map_styles/2`, and JavaScript's `mapStyles`
 transform existing theme entries before formatting. Rust defines the contract;
