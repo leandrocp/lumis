@@ -8,6 +8,8 @@ import run.endive.wasi.WasiOptions;
 import run.endive.wasi.WasiPreview1;
 
 public final class Lumis implements AutoCloseable {
+    private static final byte ERROR = 1;
+
     private final Instance instance;
     private final WasiPreview1 wasi;
     private final Lumis_ModuleExports exports;
@@ -43,7 +45,7 @@ public final class Lumis implements AutoCloseable {
             var langPtr = exports.wasmMalloc(lang.length);
             exports.memory().write(langPtr, lang);
 
-            var resultPtr =
+            var response =
                     exports.highlight(
                             codePtr,
                             code.length,
@@ -53,8 +55,13 @@ public final class Lumis implements AutoCloseable {
                             lang.length,
                             formatter);
 
-            var result = unpackResult(resultPtr);
-            return new LumisResult(result);
+            var failed = instance.memory().read(address(response)) == ERROR;
+            var payload = unpackResult(response, 1);
+            if (failed) {
+                return new LumisResult(
+                        new IllegalArgumentException(new String(payload, StandardCharsets.UTF_8)));
+            }
+            return new LumisResult(payload);
         } catch (RuntimeException e) {
             return new LumisResult(e);
         }
@@ -69,15 +76,19 @@ public final class Lumis implements AutoCloseable {
     }
 
     private List<String> lines(long packed) {
-        return List.of(new String(unpackResult(packed), StandardCharsets.UTF_8).split("\n"));
+        return List.of(new String(unpackResult(packed, 0), StandardCharsets.UTF_8).split("\n"));
     }
 
-    private byte[] unpackResult(long packed) {
-        var addr = (int) ((packed >>> 32) & 0xFFFFFFFFL);
+    private byte[] unpackResult(long packed, int skip) {
+        var addr = address(packed);
         var len = (int) (packed & 0xFFFFFFFFL);
-        var result = instance.memory().readBytes(addr, len);
+        var result = instance.memory().readBytes(addr + skip, len - skip);
         exports.wasmFree(addr);
         return result;
+    }
+
+    private static int address(long packed) {
+        return (int) ((packed >>> 32) & 0xFFFFFFFFL);
     }
 
     @Override
