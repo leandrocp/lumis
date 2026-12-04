@@ -221,6 +221,8 @@ class ReleaseOverridesTest(unittest.TestCase):
         self.assertIn("java package feature", notes)
         self.assertNotIn("shared core feature", notes)
         self.assertEqual((self.root / "java/pom.xml").read_text(), POM)
+        self.commit("chore(release): maven-example 1.2.3 (#12)")
+        self.assertNotIn("maven-example 1.2.3", self.plan().stdout.splitlines())
         self.git("tag", "maven-example/v1.2.3")
         (self.root / "crate/core.txt").write_text("shared again\n")
         self.commit("fix: shared core fix")
