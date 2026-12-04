@@ -184,6 +184,38 @@ Prefer guideline-compliant naming, error behavior, builder patterns, documentati
 
 `unknown` belongs at genuinely untrusted boundaries, not throughout the implementation. Do not widen a known structure to `Record<string, unknown>` or use assertions to make parsed JSON, TOML, dynamic imports, native data, or other external values look typed. Validate the input and construct a named or discriminated domain value before passing it inward. When another API already defines the shape, derive it with utilities such as `Parameters`, `ReturnType`, or `Pick` instead of recreating it as a generic property bag.
 
+### Java is a binding over one WebAssembly module
+
+`packages/java/lumis` publishes `sh.lumis:lumis` and has no native library. `packages/java/lumis/wasm` links the `lumis` crate with every language into one `wasm32-wasip1` module, and Endive's Maven plugin compiles that module to JVM bytecode when the jar is built. `Lumis.java` copies bytes into the module's memory and reads the response back. That is all the Java side does.
+
+- **Behavior belongs in Rust.** Language lookup, detection, theme resolution and formatting run in `lumis`, reached through `wasm/src/lib.rs`. A Java method that decides something about a language or a theme, instead of passing bytes across, is a second implementation. Extend the exports in `lib.rs` instead.
+- **The module reports failures; it does not trap.** A Rust panic inside the module becomes a Wasm trap, which leaves the instance's allocator in an unknown state. `highlight` answers with a status byte followed by the output or a UTF-8 message, and `Lumis` turns the message into a failed `LumisResult`. Code in `lib.rs` returns an error for anything that came from Java; it does not `expect` or `unwrap` it.
+- **`Lang.java` and `Theme.java` are generated.** Edit `languages.toml` or `themes/themes.lua` and run `mise run langs-gen-catalog` or `mise run docs-gen-themes-md`. `CatalogTest` fails when an enum and the module disagree.
+- **Endive's generated classes are not API.** `LumisModule`, `Lumis_ModuleExports` and the other generated classes are public in `sh.lumis` because Endive generates them that way, and they expose the module's allocator and memory. `ApiParityTest` does not scan them. Do not use them from docs or examples.
+- **A new public member goes through `fixtures/api.json`.** `ApiParityTest` reflects on every public class written in `src/main/java/sh/lumis` and fails on a member the manifest does not list as a spelling, `runtime_only` or `deprecated`.
+
+The jar targets Java 11 with `<release>11</release>`, which also rejects any API newer than 11, so `src/main` cannot use records, sealed types, `switch` patterns or text blocks. Develop on JDK 21 or later: the Spotless profile activates on 17 and the Checkstyle profile on 21, and on an older JDK they are silently skipped. CI tests on 11 and 25.
+
+The module has to exist before Maven can build anything:
+
+```sh
+mise run setup-java-wasm
+mise run fmt-java
+mise run lint-java
+mise run test-java
+```
+
+`setup-java-wasm` needs the `wasm32-wasip1` Rust target and writes `packages/java/lumis/lumis.wasm`. Run it again after any change under `crates/`, `queries/` or `packages/java/lumis/wasm/`, or the tests run against a stale module. `test-java` runs `mvn verify` from the package directory, which the tests that read `../../../fixtures/` depend on. `mise run fmt`, `lint` and `test` do not include these tasks, so run them when you touch the package.
+
+Formatting is google-java-format in AOSP style through Spotless, with no wildcard imports; run `fmt-java` rather than formatting by hand. Checkstyle's rules live in `pom.xml` and fail the build, including cyclomatic complexity at 9 and no `catch (Exception e)`.
+
+Approval tests compare output with `src/test/resources/sh/lumis/*.approved.*`. After an intended output change, regenerate them with `APPROVAL_TESTS_USE_REPORTER=AutoApproveReporter mise run test-java` and review the diff like any other fixture.
+
+- **A `Lumis` owns one Wasm instance.** It takes seconds to build, it is `AutoCloseable`, and it is not synchronized. A new test class builds one in `@BeforeAll` and closes it in `@AfterAll`, rather than one per test.
+- **Public types are `final` and fields `private final`.** Builders are the only mutable objects. Keep helpers package-private; that is the closest Java gets to `pub(crate)`.
+- **Failures follow the existing shape until [#2172](https://github.com/leandrocp/lumis/issues/2172) settles it.** `highlight` returns a `LumisResult`, and lookups and builder misuse throw `IllegalArgumentException`. Do not add a second error convention.
+- **The jar's runtime dependencies are `run.endive:runtime` and `run.endive:wasi`.** Anything else is test scope: JUnit 5, ApprovalTests and Jackson, which reads the shared fixtures.
+
 ### Tree-sitter is the driver
 
 Lumis is a Tree-sitter-based syntax highlighter. Language behavior must respect Tree-sitter's design, mechanics, and query model rather than bypassing them with ad hoc text scanning.
