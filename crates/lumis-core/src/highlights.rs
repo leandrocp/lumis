@@ -3,7 +3,7 @@
 // Do not edit.
 
 /// Tree-sitter highlight scope names.
-pub const HIGHLIGHT_NAMES: [&str; 295] = [
+pub const HIGHLIGHT_NAMES: [&str; 297] = [
     "attribute",
     "attribute.builtin",
     "attribute.c_sharp",
@@ -11,6 +11,8 @@ pub const HIGHLIGHT_NAMES: [&str; 295] = [
     "attribute.typescript",
     "attribute.zig",
     "boolean",
+    "boolean.false",
+    "boolean.true",
     "boolean.yaml",
     "character",
     "character.special",
@@ -304,7 +306,7 @@ pub const HIGHLIGHT_NAMES: [&str; 295] = [
 /// CSS class names for syntax highlighting.
 ///
 /// Each class name corresponds to a scope name in [`HIGHLIGHT_NAMES`] at the same index.
-pub const CLASSES: [&str; 295] = [
+pub const CLASSES: [&str; 297] = [
     "attribute",
     "attribute-builtin",
     "attribute-c_sharp",
@@ -312,6 +314,8 @@ pub const CLASSES: [&str; 295] = [
     "attribute-typescript",
     "attribute-zig",
     "boolean",
+    "boolean-false",
+    "boolean-true",
     "boolean-yaml",
     "character",
     "character-special",
