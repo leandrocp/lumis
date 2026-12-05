@@ -177,6 +177,8 @@ unsafe extern "C" {
     fn tree_sitter_luadoc() -> *const ();
     #[cfg(feature = "lang-dot")]
     fn tree_sitter_dot() -> *const ();
+    #[cfg(feature = "lang-man")]
+    fn tree_sitter_man() -> *const ();
     #[cfg(feature = "lang-mermaid")]
     fn tree_sitter_mermaid() -> *const ();
     #[cfg(feature = "lang-nim")]
@@ -386,6 +388,8 @@ impl LanguageConfig for Language {
             Language::OCamlInterface => &OCAML_INTERFACE_CONFIG,
             #[cfg(feature = "lang-make")]
             Language::Make => &MAKE_CONFIG,
+            #[cfg(feature = "lang-man")]
+            Language::Man => &MAN_CONFIG,
             #[cfg(feature = "lang-matlab")]
             Language::Matlab => &MATLAB_CONFIG,
             #[cfg(feature = "lang-markdown")]
@@ -1549,6 +1553,21 @@ static MAKE_CONFIG: LazyLock<HighlightConfiguration> = LazyLock::new(|| {
     config
 });
 
+#[cfg(feature = "lang-man")]
+static MAN_CONFIG: LazyLock<HighlightConfiguration> = LazyLock::new(|| {
+    let language_fn = unsafe { tree_sitter_language::LanguageFn::from_raw(tree_sitter_man) };
+    let mut config = HighlightConfiguration::new(
+        tree_sitter::Language::new(language_fn),
+        "man",
+        MAN_HIGHLIGHTS,
+        MAN_INJECTIONS,
+        MAN_LOCALS,
+    )
+    .expect("failed to create man highlight configuration");
+    config.configure(&HIGHLIGHT_NAMES);
+    config
+});
+
 #[cfg(feature = "lang-matlab")]
 static MATLAB_CONFIG: LazyLock<HighlightConfiguration> = LazyLock::new(|| {
     let mut config = HighlightConfiguration::new(
@@ -2656,6 +2675,8 @@ mod tests {
         test_luadoc_config_loads => (Language::Luadoc, "LuaDoc", "luadoc.lua");
         #[cfg(feature = "lang-make")]
         test_make_config_loads => (Language::Make, "Make", "make.mk");
+        #[cfg(feature = "lang-man")]
+        test_man_config_loads => (Language::Man, "Man page", "man.txt");
         #[cfg(feature = "lang-matlab")]
         test_matlab_config_loads => (Language::Matlab, "MATLAB", "matlab.m");
         #[cfg(feature = "lang-markdown")]

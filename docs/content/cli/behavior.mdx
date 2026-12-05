@@ -33,6 +33,14 @@ Pass `--language` when you already know the correct parser and do not want detec
 lumis highlight main.txt --language rust
 ```
 
+For a rendered Unix manual page, select `man` (or `manpage`). This parser reads
+the text produced by the manual formatter. `col -bx` removes overstrikes and
+expands tabs, preserving the columns used to identify headings and options.
+
+```bash
+man 1 ls | col -bx | lumis highlight --language man | less -R
+```
+
 ## When to rely on auto-detection
 
 Omit `--language` when the path, shebang, or source content should drive detection.

@@ -24,6 +24,18 @@
     "expected": "slim"
   },
   {
+    "name": "explicit man language selects rendered manual text",
+    "hint": "man",
+    "source": "NAME\n       man - display a manual page\n",
+    "expected": "man"
+  },
+  {
+    "name": "man script filename selects the shell grammar",
+    "hint": "bin/man",
+    "source": "printf '%s' manual\n",
+    "expected": "bash"
+  },
+  {
     "name": "Django fence label selects its own grammar",
     "hint": "django",
     "source": "{% load static %}\n{{ title }}\n",

@@ -747,7 +747,13 @@ mod tests {
                 }
 
                 if let Some(owner) = id_matching_glob(&name) {
-                    assert_eq!(owner, id, "`{name}` names {id} but is {owner}'s file name");
+                    // The man language highlights rendered text; a file named
+                    // man is traditionally a shell script. The CLI knows
+                    // whether the caller supplied a filename or a language.
+                    assert!(
+                        owner == id || (name.as_str(), id, owner) == ("man", "man", "bash"),
+                        "`{name}` names {id} but is {owner}'s file name"
+                    );
                 }
 
                 if let Some(owner) = id_matching_glob(&format!("*.{name}")) {

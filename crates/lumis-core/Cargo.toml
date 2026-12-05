@@ -96,6 +96,7 @@ all-languages = [
     "lang-lua",
     "lang-luadoc",
     "lang-make",
+    "lang-man",
     "lang-matlab",
     "lang-mermaid",
     "lang-markdown",
@@ -226,6 +227,7 @@ lang-llvm = []
 lang-lua = []
 lang-luadoc = []
 lang-make = []
+lang-man = []
 lang-matlab = []
 lang-markdown = []
 lang-markdown-inline = []

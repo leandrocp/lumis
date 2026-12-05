@@ -13,7 +13,8 @@ fn every_glob_resolves_the_same_through_both_views() {
     for language in Language::iter() {
         for glob in language.globs() {
             // `*.rs` stands in for a file named `x.rs`; `Dockerfile` already is one.
-            let path = glob.replace('*', "x");
+            // Qualify the path so `from_str` cannot read a basename as a language id.
+            let path = format!("./{}", glob.replace('*', "x"));
 
             let resolved = language_id_for_filename(&path);
             let parsed = Language::from_str(&path).ok().map(|found| found.id_name());

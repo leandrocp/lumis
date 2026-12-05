@@ -52,6 +52,7 @@ export const bundledLanguages: LanguageBundle = {
   llvm: lazy("llvm", [], () => import("../langs/llvm.js")),
   lua: lazy("lua", [], () => import("../langs/lua.js")),
   make: lazy("make", [], () => import("../langs/make.js")),
+  man: lazy("man", ["manpage"], () => import("../langs/man.js")),
   markdown: lazy("markdown", [], () => import("../langs/markdown.js")),
   markdown_inline: lazy("markdown_inline", [], () => import("../langs/markdown_inline.js")),
   mdx: lazy("mdx", [], () => import("../langs/mdx.js")),

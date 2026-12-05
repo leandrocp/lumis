@@ -75,6 +75,7 @@ public enum Lang {
     LUA("lua"),
     LUADOC("luadoc"),
     MAKE("make"),
+    MAN("man"),
     MARKDOWN("markdown"),
     MARKDOWN_INLINE("markdown_inline"),
     MATLAB("matlab"),
@@ -214,6 +215,7 @@ public enum Lang {
         langs.put("jsonld", JSON);
         langs.put("tex", LATEX);
         langs.put("lean4", LEAN);
+        langs.put("manpage", MAN);
         langs.put("nu", NUSHELL);
         langs.put("objective-c", OBJC);
         langs.put("pwsh", POWERSHELL);
