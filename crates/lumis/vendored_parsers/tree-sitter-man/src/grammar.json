@@ -78,7 +78,7 @@
       "members": [
         {
           "type": "PATTERN",
-          "value": " {7} *"
+          "value": " {5} *"
         },
         {
           "type": "CHOICE",
@@ -134,38 +134,46 @@
       ]
     },
     "section_heading": {
-      "type": "SEQ",
-      "members": [
-        {
-          "type": "ALIAS",
-          "content": {
-            "type": "PATTERN",
-            "value": "\\S[^\\r\\n]*\\r?\\n"
+      "type": "PREC_RIGHT",
+      "value": 0,
+      "content": {
+        "type": "SEQ",
+        "members": [
+          {
+            "type": "ALIAS",
+            "content": {
+              "type": "PATTERN",
+              "value": "\\S[^\\r\\n]*\\r?\\n"
+            },
+            "named": true,
+            "value": "section_title"
           },
-          "named": true,
-          "value": "section_title"
-        },
-        {
-          "type": "REPEAT",
-          "content": {
-            "type": "CHOICE",
-            "members": [
-              {
-                "type": "SYMBOL",
-                "name": "block"
-              },
-              {
-                "type": "SYMBOL",
-                "name": "subsection_heading"
-              },
-              {
-                "type": "SYMBOL",
-                "name": "option_section"
-              }
-            ]
+          {
+            "type": "REPEAT",
+            "content": {
+              "type": "CHOICE",
+              "members": [
+                {
+                  "type": "SYMBOL",
+                  "name": "block"
+                },
+                {
+                  "type": "SYMBOL",
+                  "name": "subsection_heading"
+                },
+                {
+                  "type": "SYMBOL",
+                  "name": "option_section"
+                },
+                {
+                  "type": "PATTERN",
+                  "value": "\\r?\\n"
+                }
+              ]
+            }
           }
-        }
-      ]
+        ]
+      }
     },
     "subsection_heading": {
       "type": "PREC_RIGHT",
@@ -223,7 +231,7 @@
             "type": "ALIAS",
             "content": {
               "type": "PATTERN",
-              "value": " {7}([-+]\\S+( +[A-Z]+| +<\\S+>)?, +)*[-+]\\S+( +[A-Z]+\\s*\\r?\\n| +<\\S+>\\s*\\r?\\n)?"
+              "value": "(?: {5}| {7})([-+]\\S+( +[^\\s,]+)?, +)*[-+]\\S+( +[A-Z]+\\s*\\r?\\n| +<\\S+>\\s*\\r?\\n)?"
             },
             "named": true,
             "value": "option"

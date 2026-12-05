@@ -510,8 +510,8 @@ globs = [
 
 # Rendered manual text is selected explicitly. Raw roff sources use .1, .2, etc.
 [parsers.man]
-git = "https://github.com/ribru17/tree-sitter-man.git"
-rev = "e332ea95d5c921d1108a46d1b2b0f017079e1fd8"
+git = "https://github.com/lanej/tree-sitter-man.git"
+rev = "2acdbc5cd6154a5cb80177051b2590cefd383256"
 version = "1.0.0"
 display_name = "Man page"
 aliases = ["manpage"]
