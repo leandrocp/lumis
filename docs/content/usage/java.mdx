@@ -61,7 +61,16 @@ Theme.CATPPUCCIN_MOCHA
 Theme.ONEDARK
 ```
 
-`withLang` also takes a language name or alias such as `"c#"`, and `withTheme` takes a theme name. The language is not detected: without `withLang`, the code is highlighted as plain text. The default theme is `github_dark`.
+`withLang` also takes a language name or alias such as `"c#"`, and `withTheme` takes a theme name. The default theme is `github_dark`.
+
+Without `withLang`, the language is detected from the source: an Emacs mode line such as `-*- mode: ruby -*-`, a shebang such as `#!/usr/bin/env python`, an HTML doctype or an XML declaration. Anything else is highlighted as plain text. `withLang(Lang.PLAINTEXT)` turns detection off.
+
+```java
+var highlighter = lumis.highlighter().withFormatter(Formatter.HTML_INLINE).build();
+
+// <pre class="lumis" ...><code class="language-python" ...>
+var html = highlighter.highlight("#!/usr/bin/env python\nprint(1)\n").string();
+```
 
 ## Custom themes
 

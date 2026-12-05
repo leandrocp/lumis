@@ -6,7 +6,7 @@ description: Let Lumis infer the language from content, filename, or shebang.
 import { Tabs, Tab } from 'fumadocs-ui/components/tabs';
 
 
-<Tabs groupId="runtime" persist items={['JavaScript / TypeScript', 'Rust', 'Elixir', 'CLI']}>
+<Tabs groupId="runtime" persist items={['JavaScript / TypeScript', 'Rust', 'Elixir', 'Java', 'CLI']}>
   <Tab value="JavaScript / TypeScript">
 
 ```js
@@ -30,6 +30,17 @@ let lang = languages::guess(Some("script.sh"), source);
 
 ```elixir
 Lumis.highlight!("#!/usr/bin/env bash\necho 'hello'")
+```
+
+  </Tab>
+  <Tab value="Java">
+
+```java
+var html = lumis.highlighter()
+    .withFormatter(Formatter.HTML_INLINE)
+    .build()
+    .highlight("#!/usr/bin/env bash\necho 'hello'")
+    .string();
 ```
 
   </Tab>

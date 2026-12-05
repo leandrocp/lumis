@@ -13,10 +13,8 @@ public class CatalogTest {
     public void langEnumMatchesModule() {
         try (var lumis = Lumis.builder().build()) {
             var module = new TreeSet<>(lumis.availableLanguages());
-            module.remove("plaintext");
             var declared =
                     Arrays.stream(Lang.values())
-                            .filter(lang -> lang != Lang.PLAINTEXT)
                             .map(Lang::value)
                             .collect(Collectors.toCollection(TreeSet::new));
 

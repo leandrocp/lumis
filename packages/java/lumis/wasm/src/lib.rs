@@ -33,6 +33,7 @@ pub unsafe extern "C" fn wasm_free(ptr: *mut u8) {
 }
 
 /// Takes ownership of the three argument buffers and returns `pointer << 32 | length`.
+/// An empty language detects the language from the code.
 ///
 /// The response's first byte is [`OK`], followed by the highlighted output, or
 /// [`ERROR`], followed by a UTF-8 message.
@@ -71,7 +72,8 @@ fn render(
 ) -> Result<(), String> {
     let code = utf8(code, "source")?;
     let theme = themes::get(&utf8(theme_name, "theme name")?).map_err(|error| error.to_string())?;
-    let language = Language::guess(Some(&utf8(lang, "language")?), "");
+    let lang = utf8(lang, "language")?;
+    let language = Language::guess(Some(lang.as_str()).filter(|lang| !lang.is_empty()), &code);
     let formatter = build_formatter(language, theme, formatter_type)
         .ok_or_else(|| format!("invalid formatter type: {formatter_type}"))?;
     lumis::write_highlight(output, &code, formatter).map_err(|error| error.to_string())
