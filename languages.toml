@@ -39,6 +39,11 @@ git = "https://github.com/tree-sitter-grammars/tree-sitter-make.git"
 rev = "70613f3d812cbabbd7f38d104d60a409c4008b43"
 path = "queries"
 
+[queries.man]
+git = "https://github.com/ribru17/tree-sitter-man.git"
+rev = "e332ea95d5c921d1108a46d1b2b0f017079e1fd8"
+path = "queries/man"
+
 [queries.nix]
 git = "https://github.com/nix-community/tree-sitter-nix.git"
 rev = "c688ab22826442c8c489dafac5e912002dd9a8a2"
@@ -502,6 +507,14 @@ globs = [
   "Makefile.am", "Makefile.boot", "Makefile.frag", "Makefile*.in",
   "Makefile.inc", "Makefile.wat", "makefile", "makefile.sco", "mkfile",
 ]
+
+# Rendered manual text is selected explicitly. Raw roff sources use .1, .2, etc.
+[parsers.man]
+git = "https://github.com/ribru17/tree-sitter-man.git"
+rev = "e332ea95d5c921d1108a46d1b2b0f017079e1fd8"
+version = "1.0.0"
+display_name = "Man page"
+aliases = ["manpage"]
 
 [parsers.markdown]
 git = "https://github.com/tree-sitter-grammars/tree-sitter-markdown.git"
