@@ -38,8 +38,7 @@ const report = {
   excluded: [
     {
       runtime: "Java",
-      reason:
-        "The Java package has no multi-theme formatter or line-number/highlight options.",
+      reason: "The Java package has no multi-theme formatter or line-number/highlight options.",
     },
   ],
   html: {},
