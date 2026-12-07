@@ -184,6 +184,8 @@ mise exec -- git-cliff --config cliff.toml --body-file "$template" --github-repo
   a dependency bump is a judgement call; prepare it by hand. The generated npm CLI
   binary update is an exception: it triggers a patch release even with `chore`.
 - The version file is already ahead of the tag — a merged release awaiting its tag.
+  For a first release, which has no tag yet, the merged `chore(release)` commit
+  for the declared version marks the same state.
 
 Below `1.0.0` only a breaking change bumps the minor; `feat` bumps the patch.
 
