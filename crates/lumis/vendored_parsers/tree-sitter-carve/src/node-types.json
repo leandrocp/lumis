@@ -970,6 +970,10 @@
           "named": true
         },
         {
+          "type": "leaf_extension",
+          "named": true
+        },
+        {
           "type": "link_reference_definition",
           "named": true
         },
@@ -1249,6 +1253,10 @@
         },
         {
           "type": "insert",
+          "named": true
+        },
+        {
+          "type": "leaf_extension",
           "named": true
         },
         {
@@ -1604,6 +1612,10 @@
           "named": true
         },
         {
+          "type": "leaf_extension",
+          "named": true
+        },
+        {
           "type": "link_reference_definition",
           "named": true
         },
@@ -1881,6 +1893,10 @@
         },
         {
           "type": "include_directive",
+          "named": true
+        },
+        {
+          "type": "leaf_extension",
           "named": true
         },
         {
@@ -2645,6 +2661,52 @@
     }
   },
   {
+    "type": "leaf_extension",
+    "named": true,
+    "fields": {
+      "attribute": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": "inline_attribute",
+            "named": true
+          }
+        ]
+      },
+      "label": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "content",
+            "named": true
+          }
+        ]
+      },
+      "name": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "extension_name",
+            "named": true
+          }
+        ]
+      }
+    },
+    "children": {
+      "multiple": false,
+      "required": true,
+      "types": [
+        {
+          "type": "leaf_extension_marker_begin",
+          "named": true
+        }
+      ]
+    }
+  },
+  {
     "type": "link_reference_definition",
     "named": true,
     "fields": {
@@ -3122,6 +3184,10 @@
           "named": true
         },
         {
+          "type": "leaf_extension",
+          "named": true
+        },
+        {
           "type": "link_reference_definition",
           "named": true
         },
@@ -3226,6 +3292,10 @@
         },
         {
           "type": "include_directive",
+          "named": true
+        },
+        {
+          "type": "leaf_extension",
           "named": true
         },
         {
@@ -3780,6 +3850,10 @@
         },
         {
           "type": "include_directive",
+          "named": true
+        },
+        {
+          "type": "leaf_extension",
           "named": true
         },
         {
@@ -5029,6 +5103,10 @@
     "named": true
   },
   {
+    "type": "extension_name",
+    "named": true
+  },
+  {
     "type": "figure_group_marker",
     "named": true
   },
@@ -5102,6 +5180,10 @@
   },
   {
     "type": "language_marker",
+    "named": true
+  },
+  {
+    "type": "leaf_extension_marker_begin",
     "named": true
   },
   {
