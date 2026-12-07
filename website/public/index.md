@@ -11,7 +11,7 @@ Lumis is a syntax highlighter powered by Tree-sitter. It supports 8 runtimes: CL
 
 ## At a glance
 
-- 8 runtimes: 6 first-party and 2 community-maintained
+- 8 runtimes: 7 first-party and 1 community-maintained
 - 110+ compiled Tree-sitter grammars with highlight and injection queries
 - 200+ themes generated from Neovim colorschemes
 - HTML inline, HTML linked, multi-theme HTML, terminal, and BBCode formatters, plus custom formatters
@@ -90,7 +90,7 @@ Answer.AI maintains [fastpylight](https://github.com/AnswerDotAI/fastpylight) fo
 ### Mentions
 
 - [Lumis: Syntax Highlighter powered by Tree-sitter](https://blog.master.dev/lumis-syntax-highlighter-powered-by-tree-sitter/): Chris Coyier, Master.dev.
-- [Syntax highlighting in Java, without the pain](https://chicory.dev/blog/syntax-highlight/): Andrea Peruffo, on building Lumis4J.
+- [Syntax highlighting in Java, without the pain](https://chicory.dev/blog/syntax-highlight/): Andrea Peruffo, on building Lumis4J, now the Java package.
 - [Leandro Pereira on MDEx](https://www.youtube.com/watch?v=IyDNtqlClhU): Elixir Mentor interview covering MDEx, Lumis, and open source.
 
 [All mentions](https://docs.lumis.sh/community#mentions). To add your project or a mention, send a PR to the [Community page](https://github.com/leandrocp/lumis/blob/main/docs/content/community.md).
