@@ -111,7 +111,7 @@ fn a_type_inside_another_attribute_is_not_a_type() {
         r#"<script data-note=" type=text/plain">"#,
         r#"<script data-note=' type=text/plain'>"#,
         r#"<script nonce={nonce(@conn, " type=x")} defer>"#,
-        r#"<script :type={Phoenix.LiveView.ColocatedHook} name=".Hook">"#,
+        r#"<script data={%{foo: %{bar: 1}}} defer>"#,
     ] {
         let html = render(&format!("{start_tag}\n  const answer = 42;\n</script>\n"));
 
@@ -144,6 +144,8 @@ fn a_type_highlights_quoted_or_not() {
     for start_tag in [
         "<script type=text/plain>",
         "<script defer type = 'text/plain'>",
+        r#"<script data={%{foo: 1}} type="text/plain">"#,
+        r#"<script data-a="x" type="text/plain" data-b>"#,
     ] {
         let html = render(&format!("{start_tag}\n  const answer = 42;\n</script>\n"));
 

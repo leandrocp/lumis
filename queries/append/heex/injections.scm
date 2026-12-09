@@ -3,28 +3,32 @@
 ; has no {, < or &: inject JavaScript and CSS there. A body with braces is
 ; split into text and expression nodes, which needs the grammar to treat it
 ; as raw text (phoenixframework/tree-sitter-heex#37).
-; <script> and <style> without a type attribute, as in HTML. The regex steps
-; over each attribute and its value, quoted, {expression} or bare, so a
-; " type=" inside a value is not taken for one. A colocated hook's
-; :type={...} is not a type attribute either.
+; <script> and <style> without a type attribute, as in HTML. @_attr captures
+; the name of every attribute, and none may be "type".
 ((tag
-  (start_tag) @_start_tag
+  (start_tag
+    (tag_name) @_tag_name
+    (attribute
+      (attribute_name) @_attr)*)
   .
   (text) @injection.content
   .
   (end_tag))
-  (#match? @_start_tag "^<script[\\s/>]")
-  (#not-match? @_start_tag "^<script(\\s+(\\{[^}]*\\}|[^\\s=>/\\x22'{}]+(\\s*=\\s*(\\x22[^\\x22]*\\x22|'[^']*'|\\{[^}]*\\}|[^\\s>\\x22'{}]+))?))*\\s+type\\s*=")
+  (#eq? @_tag_name "script")
+  (#not-any-of? @_attr "type")
   (#set! injection.language "javascript"))
 
 ((tag
-  (start_tag) @_start_tag
+  (start_tag
+    (tag_name) @_tag_name
+    (attribute
+      (attribute_name) @_attr)*)
   .
   (text) @injection.content
   .
   (end_tag))
-  (#match? @_start_tag "^<style[\\s/>]")
-  (#not-match? @_start_tag "^<style(\\s+(\\{[^}]*\\}|[^\\s=>/\\x22'{}]+(\\s*=\\s*(\\x22[^\\x22]*\\x22|'[^']*'|\\{[^}]*\\}|[^\\s>\\x22'{}]+))?))*\\s+type\\s*=")
+  (#eq? @_tag_name "style")
+  (#not-any-of? @_attr "type")
   (#set! injection.language "css"))
 
 ; <script type="module"> and the JavaScript MIME types, <style type="text/css">,
