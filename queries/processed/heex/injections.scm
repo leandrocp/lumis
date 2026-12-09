@@ -35,24 +35,59 @@
 ; has no {, < or &: inject JavaScript and CSS there. A body with braces is
 ; split into text and expression nodes, which needs the grammar to treat it
 ; as raw text (phoenixframework/tree-sitter-heex#37).
+; <script> and <style> without a type attribute, as in HTML. A colocated
+; hook's :type={...} is not one: no whitespace comes right before "type".
+((tag
+  (start_tag) @_no_type
+  .
+  (text) @injection.content
+  .
+  (end_tag))
+  (#match? @_no_type "^<script[\\t-\\r >]")
+  (#not-match? @_no_type "[\\t-\\r ]type[\\t-\\r ]*=")
+  (#set! injection.language "javascript"))
+
+((tag
+  (start_tag) @_no_type
+  .
+  (text) @injection.content
+  .
+  (end_tag))
+  (#match? @_no_type "^<style[\\t-\\r >]")
+  (#not-match? @_no_type "[\\t-\\r ]type[\\t-\\r ]*=")
+  (#set! injection.language "css"))
+
+; <script type="module"> and the JavaScript MIME types, <style type="text/css">
 ((tag
   (start_tag
-    (tag_name) @_tag_name)
+    (tag_name) @_tag_name
+    (attribute
+      (attribute_name) @_attr
+      (quoted_attribute_value
+        (attribute_value) @_type)))
   .
   (text) @injection.content
   .
   (end_tag))
   (#eq? @_tag_name "script")
+  (#eq? @_attr "type")
+  (#any-of? @_type "module" "text/javascript" "application/javascript")
   (#set! injection.language "javascript"))
 
 ((tag
   (start_tag
-    (tag_name) @_tag_name)
+    (tag_name) @_tag_name
+    (attribute
+      (attribute_name) @_attr
+      (quoted_attribute_value
+        (attribute_value) @_type)))
   .
   (text) @injection.content
   .
   (end_tag))
   (#eq? @_tag_name "style")
+  (#eq? @_attr "type")
+  (#eq? @_type "text/css")
   (#set! injection.language "css"))
 
 ; style="..." and onEVENT="..." attributes, as tree-sitter-heex's own queries

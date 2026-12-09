@@ -61,6 +61,51 @@ fn style_and_event_attributes_highlight_as_css_and_javascript() {
 }
 
 #[test]
+fn a_script_with_a_javascript_type_highlights_as_javascript() {
+    for script_type in ["text/javascript", "application/javascript"] {
+        let html = render(&format!(
+            "<script type=\"{script_type}\">\n  const answer = 42;\n</script>\n"
+        ));
+
+        assert!(
+            html.contains(r#"<span class="l-keyword">const</span>"#),
+            "{html}"
+        );
+    }
+}
+
+#[test]
+fn a_script_with_another_type_keeps_its_text() {
+    for script_type in ["text/plain", "text/template", "application/ld+json"] {
+        let html = render(&format!(
+            "<script type=\"{script_type}\">\n  const answer = 42;\n</script>\n"
+        ));
+
+        assert!(
+            !html.contains(r#"<span class="l-keyword">const</span>"#),
+            "{html}"
+        );
+    }
+}
+
+#[test]
+fn a_style_with_another_type_keeps_its_text() {
+    let html = render("<style type=\"text/less\">\n  p.lead:hover\n</style>\n");
+
+    assert!(!html.contains(r#"<span class="l-tag">p</span>"#), "{html}");
+}
+
+#[test]
+fn an_attribute_named_like_a_tag_is_not_a_type() {
+    let html = render("<script data-type=\"x\">\n  const answer = 42;\n</script>\n");
+
+    assert!(
+        html.contains(r#"<span class="l-keyword">const</span>"#),
+        "{html}"
+    );
+}
+
+#[test]
 fn other_tags_keep_their_text() {
     let html = render("<p>const answer = 42;</p>\n");
 

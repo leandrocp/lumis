@@ -200,7 +200,7 @@ can appear. Languages that inject nothing are not listed.
 | groovy | comment | no |
 | haskell | comment, css, graphql, html, javascript, json, python, sql, typescript | yes |
 | hcl | comment | yes |
-| heex | comment, elixir | no |
+| heex | comment, css, elixir, javascript | no |
 | html | comment, css, javascript, json, python, regex, toml | yes |
 | htmldjango | comment, html | no |
 | http | comment, graphql, javascript, json, xml | yes |
