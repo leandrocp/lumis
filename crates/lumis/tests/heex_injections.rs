@@ -106,6 +106,61 @@ fn an_attribute_named_like_a_tag_is_not_a_type() {
 }
 
 #[test]
+fn a_type_inside_another_attribute_is_not_a_type() {
+    for start_tag in [
+        r#"<script data-note=" type=text/plain">"#,
+        r#"<script data-note=' type=text/plain'>"#,
+        r#"<script nonce={nonce(@conn, " type=x")} defer>"#,
+        r#"<script :type={Phoenix.LiveView.ColocatedHook} name=".Hook">"#,
+    ] {
+        let html = render(&format!("{start_tag}\n  const answer = 42;\n</script>\n"));
+
+        assert!(
+            html.contains(r#"<span class="l-keyword">const</span>"#),
+            "{html}"
+        );
+    }
+
+    let html = render("<style data-note=\" type=text/less\">\n  p.lead:hover\n</style>\n");
+
+    assert!(html.contains(r#"<span class="l-tag">p</span>"#), "{html}");
+}
+
+#[test]
+fn a_type_highlights_quoted_or_not() {
+    for start_tag in [
+        r#"<script type="module">"#,
+        "<script type=module>",
+        "<script type='module'>",
+    ] {
+        let html = render(&format!("{start_tag}\n  const answer = 42;\n</script>\n"));
+
+        assert!(
+            html.contains(r#"<span class="l-keyword">const</span>"#),
+            "{html}"
+        );
+    }
+
+    for start_tag in [
+        "<script type=text/plain>",
+        "<script defer type = 'text/plain'>",
+    ] {
+        let html = render(&format!("{start_tag}\n  const answer = 42;\n</script>\n"));
+
+        assert!(
+            !html.contains(r#"<span class="l-keyword">const</span>"#),
+            "{html}"
+        );
+    }
+
+    for start_tag in [r#"<style type="text/css">"#, "<style type=text/css>"] {
+        let html = render(&format!("{start_tag}\n  p.lead:hover\n</style>\n"));
+
+        assert!(html.contains(r#"<span class="l-tag">p</span>"#), "{html}");
+    }
+}
+
+#[test]
 fn other_tags_keep_their_text() {
     let html = render("<p>const answer = 42;</p>\n");
 

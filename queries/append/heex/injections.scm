@@ -3,36 +3,42 @@
 ; has no {, < or &: inject JavaScript and CSS there. A body with braces is
 ; split into text and expression nodes, which needs the grammar to treat it
 ; as raw text (phoenixframework/tree-sitter-heex#37).
-; <script> and <style> without a type attribute, as in HTML. A colocated
-; hook's :type={...} is not one: no whitespace comes right before "type".
+; <script> and <style> without a type attribute, as in HTML. The regex steps
+; over each attribute and its value, quoted, {expression} or bare, so a
+; " type=" inside a value is not taken for one. A colocated hook's
+; :type={...} is not a type attribute either.
 ((tag
-  (start_tag) @_no_type
+  (start_tag) @_start_tag
   .
   (text) @injection.content
   .
   (end_tag))
-  (#lua-match? @_no_type "^<script[%s>]")
-  (#not-lua-match? @_no_type "%stype%s*=")
+  (#match? @_start_tag "^<script[\\s/>]")
+  (#not-match? @_start_tag "^<script(\\s+(\\{[^}]*\\}|[^\\s=>/\\x22'{}]+(\\s*=\\s*(\\x22[^\\x22]*\\x22|'[^']*'|\\{[^}]*\\}|[^\\s>\\x22'{}]+))?))*\\s+type\\s*=")
   (#set! injection.language "javascript"))
 
 ((tag
-  (start_tag) @_no_type
+  (start_tag) @_start_tag
   .
   (text) @injection.content
   .
   (end_tag))
-  (#lua-match? @_no_type "^<style[%s>]")
-  (#not-lua-match? @_no_type "%stype%s*=")
+  (#match? @_start_tag "^<style[\\s/>]")
+  (#not-match? @_start_tag "^<style(\\s+(\\{[^}]*\\}|[^\\s=>/\\x22'{}]+(\\s*=\\s*(\\x22[^\\x22]*\\x22|'[^']*'|\\{[^}]*\\}|[^\\s>\\x22'{}]+))?))*\\s+type\\s*=")
   (#set! injection.language "css"))
 
-; <script type="module"> and the JavaScript MIME types, <style type="text/css">
+; <script type="module"> and the JavaScript MIME types, <style type="text/css">,
+; quoted or not
 ((tag
   (start_tag
     (tag_name) @_tag_name
     (attribute
       (attribute_name) @_attr
-      (quoted_attribute_value
-        (attribute_value) @_type)))
+      [
+        (attribute_value) @_type
+        (quoted_attribute_value
+          (attribute_value) @_type)
+      ]))
   .
   (text) @injection.content
   .
@@ -47,8 +53,11 @@
     (tag_name) @_tag_name
     (attribute
       (attribute_name) @_attr
-      (quoted_attribute_value
-        (attribute_value) @_type)))
+      [
+        (attribute_value) @_type
+        (quoted_attribute_value
+          (attribute_value) @_type)
+      ]))
   .
   (text) @injection.content
   .
