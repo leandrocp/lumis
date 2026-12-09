@@ -4,7 +4,9 @@
 ; split into text and expression nodes, which needs the grammar to treat it
 ; as raw text (phoenixframework/tree-sitter-heex#37).
 ; <script> and <style> without a type attribute, as in HTML. @_attr captures
-; the name of every attribute, and none may be "type".
+; the name of every attribute, and #not-eq? on a quantified capture requires
+; all of them to differ from "type". (#not-any-of? would not do: for several
+; names, web-tree-sitter only checks that not all of them are in the list.)
 ((tag
   (start_tag
     (tag_name) @_tag_name
@@ -15,7 +17,7 @@
   .
   (end_tag))
   (#eq? @_tag_name "script")
-  (#not-any-of? @_attr "type")
+  (#not-eq? @_attr "type")
   (#set! injection.language "javascript"))
 
 ((tag
@@ -28,7 +30,7 @@
   .
   (end_tag))
   (#eq? @_tag_name "style")
-  (#not-any-of? @_attr "type")
+  (#not-eq? @_attr "type")
   (#set! injection.language "css"))
 
 ; <script type="module"> and the JavaScript MIME types, <style type="text/css">,

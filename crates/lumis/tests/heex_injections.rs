@@ -144,6 +144,8 @@ fn a_type_highlights_quoted_or_not() {
     for start_tag in [
         "<script type=text/plain>",
         "<script defer type = 'text/plain'>",
+        r#"<script defer type="text/plain">"#,
+        r#"<script defer async type="text/plain" data-x>"#,
         r#"<script data={%{foo: 1}} type="text/plain">"#,
         r#"<script data-a="x" type="text/plain" data-b>"#,
     ] {
