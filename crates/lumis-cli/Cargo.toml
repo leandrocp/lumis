@@ -53,7 +53,7 @@ xterm-color = "1.0.2"
 rustix = { version = "1", features = ["event"] }
 
 [target.'cfg(windows)'.dependencies]
-windows-sys = { version = "0.61", features = ["Win32_System_Console", "Win32_System_Threading"] }
+windows-sys = { version = "0.101", features = ["Win32_System_Console", "Win32_System_Threading"] }
 
 [build-dependencies]
 serde_json = "1"
