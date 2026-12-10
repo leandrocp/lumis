@@ -396,7 +396,7 @@ toml = "1.1"
 xz2 = "0.1"
 
 [dev-dependencies]
-ansi-to-tui = "8"
+ansi-to-tui = "9"
 pretty_assertions = "1.4"
 ratatui = "0.30"
 ratatui-core = "0.1"
