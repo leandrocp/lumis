@@ -1,3 +1,9 @@
+## [6.5.1](https://github.com/leandrocp/lumis/compare/cargo-lumis-core/v6.5.0...cargo-lumis-core/v6.5.1) (2026-12-10)
+
+### Bug Fixes
+
+- Register boolean.true and boolean.false highlight scopes in [\#2191](https://github.com/leandrocp/lumis/pull/2191)
+
 ## [6.5.0](https://github.com/leandrocp/lumis/compare/cargo-lumis-core/v6.4.0...cargo-lumis-core/v6.5.0) (2026-12-03)
 
 ### Features
