@@ -1,3 +1,9 @@
+## [0.6.8](https://github.com/leandrocp/lumis/compare/cargo-lumis-wasm-runtime/v0.6.7...cargo-lumis-wasm-runtime/v0.6.8) (2026-12-10)
+
+### Bug Fixes
+
+- Register boolean.true and boolean.false highlight scopes in [\#2191](https://github.com/leandrocp/lumis/pull/2191)
+
 ## [0.6.7](https://github.com/leandrocp/lumis/compare/cargo-lumis-wasm-runtime/v0.6.6...cargo-lumis-wasm-runtime/v0.6.7) (2026-12-03)
 
 ### Bug Fixes
