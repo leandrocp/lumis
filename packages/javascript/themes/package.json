@@ -50,10 +50,10 @@
     "prepack": "pnpm run build"
   },
   "devDependencies": {
-    "@microsoft/api-extractor": "^7.60.1",
-    "oxfmt": "^0.80.0",
-    "oxlint": "1.95.0",
-    "oxlint-tsgolint": "7.0.2008",
+    "@microsoft/api-extractor": "^7.60.2",
+    "oxfmt": "^0.81.0",
+    "oxlint": "1.96.0",
+    "oxlint-tsgolint": "7.0.2009",
     "tsup": "^9.0",
     "tsx": "^4.23",
     "typescript": "^6.0"
