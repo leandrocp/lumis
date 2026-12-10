@@ -35,7 +35,7 @@
     "@lumis-sh/wasm-rust": "0.26.5",
     "@lumis-sh/wasm-tsx": "0.26.3",
     "@pierre/highlights": "0.6.0",
-    "@speed-highlight/core": "2.1.0",
+    "@speed-highlight/core": "2.2.3",
     "@tanstack/highlight": "1.2.12",
     "@wooorm/starry-night": "3.11.0",
     "hast-util-to-html": "9.0.7",

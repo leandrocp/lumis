@@ -77,8 +77,8 @@ importers:
         specifier: 0.6.0
         version: 0.6.0
       '@speed-highlight/core':
-        specifier: 2.1.0
-        version: 2.1.0
+        specifier: 2.2.3
+        version: 2.2.3
       '@tanstack/highlight':
         specifier: 1.2.12
         version: 1.2.12
@@ -1547,8 +1547,8 @@ packages:
     peerDependencies:
       ajv: ^8.0.0
 
-  '@speed-highlight/core@2.1.0':
-    resolution: {integrity: sha512-KLoDVy82Hm3N09SLf1L5HoqPo+oIPsPn6C5K3Iz3VTSFygs6vV1Rn3kLyV+D5uyMW3wXtGGFzfJ+kKcFtSSBUQ==}
+  '@speed-highlight/core@2.2.3':
+    resolution: {integrity: sha512-EpkCezv93PeAV09F3ZgZTn5VYilnqx/Uo9b3j8w1Ib83z+wkDqk9tIEc80ZTyKUWZOruzogisv9em6hYUpD87Q==}
 
   '@standard-schema/spec@1.1.0':
     resolution: {integrity: sha512-l2aFy5jALhniG5HgqrD6jXLi/rUWrKvqN/qJx6yoJsgKhblVd+iqqU4RCXavm/jPityDo5TCvKMnpjKnOriy0w==}
@@ -3411,7 +3411,7 @@ snapshots:
     dependencies:
       ajv: 8.20.0
 
-  '@speed-highlight/core@2.1.0': {}
+  '@speed-highlight/core@2.2.3': {}
 
   '@standard-schema/spec@1.1.0':
     optional: true
