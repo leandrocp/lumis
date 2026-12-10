@@ -47,7 +47,7 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      - uses: jdx/mise-action@v5.3.0
+      - uses: jdx/mise-action@v5.5.0
 
       # The bundle packages' plan stages the bundles and compares them in `crates/dev`.
       - uses: dtolnay/rust-toolchain@v1
@@ -64,7 +64,7 @@ jobs:
         with:
           version: 11.15.1
 
-      - uses: actions/setup-node@v7.1.0
+      - uses: actions/setup-node@v7.2.0
         with:
           node-version: "lts/*"
 
@@ -139,15 +139,15 @@ jobs:
           toolchain: stable
 
       - name: Install cargo-edit
-        uses: taiki-e/install-action@v2.90.10
+        uses: taiki-e/install-action@v2.90.12
         with:
           tool: cargo-edit
 
-      - uses: actions/setup-node@v7.1.0
+      - uses: actions/setup-node@v7.2.0
         with:
           node-version: "lts/*"
 
-      - uses: jdx/mise-action@v5.3.0
+      - uses: jdx/mise-action@v5.5.0
 
       # Only crate and bundle releases build `crates/dev`. Caching the other jobs
       # would store an empty target directory under the same key.
