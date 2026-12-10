@@ -95,7 +95,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: jdx/mise-action@v5.3.0
+      - uses: jdx/mise-action@v5.5.0
 
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@v1
@@ -150,7 +150,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: jdx/mise-action@v5.3.0
+      - uses: jdx/mise-action@v5.5.0
 
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@v1
@@ -260,7 +260,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: jdx/mise-action@v5.3.0
+      - uses: jdx/mise-action@v5.5.0
 
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@v1
@@ -283,7 +283,7 @@ jobs:
         with:
           version: 11.15.1
 
-      - uses: actions/setup-node@v7.1.0
+      - uses: actions/setup-node@v7.2.0
         with:
           node-version: 'lts/*'
           cache: 'pnpm'
@@ -419,14 +419,14 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: jdx/mise-action@v5.3.0
+      - uses: jdx/mise-action@v5.5.0
 
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@v1
         with:
           toolchain: stable
 
-      - uses: actions/setup-node@v7.1.0
+      - uses: actions/setup-node@v7.2.0
         with:
           node-version: "lts/*"
           registry-url: "https://registry.npmjs.org"
@@ -456,7 +456,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: jdx/mise-action@v5.3.0
+      - uses: jdx/mise-action@v5.5.0
         with:
           install: false
 

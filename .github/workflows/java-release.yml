@@ -33,7 +33,7 @@ jobs:
           toolchain: stable
           targets: wasm32-wasip1
 
-      - uses: jdx/mise-action@v5.3.0
+      - uses: jdx/mise-action@v5.5.0
         with:
           install: false
 

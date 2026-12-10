@@ -79,8 +79,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7.0.1
-      - uses: jdx/mise-action@v5.3.0
-      - uses: actions/setup-node@v7.1.0
+      - uses: jdx/mise-action@v5.5.0
+      - uses: actions/setup-node@v7.2.0
         with:
           node-version: "lts/*"
       - run: mise run test-release-overrides
@@ -122,7 +122,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7.0.1
-      - uses: jdx/mise-action@v5.3.0
+      - uses: jdx/mise-action@v5.5.0
       - run: mise run fmt-lua -- --check
       - run: mise run lint-lua
 
@@ -139,11 +139,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7.0.1
-      - uses: jdx/mise-action@v5.3.0
+      - uses: jdx/mise-action@v5.5.0
       - uses: pnpm/action-setup@v6.1.1
         with:
           version: 11.15.1
-      - uses: actions/setup-node@v7.1.0
+      - uses: actions/setup-node@v7.2.0
         with:
           node-version: 'lts/*'
           cache: 'pnpm'

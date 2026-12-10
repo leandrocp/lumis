@@ -31,7 +31,7 @@ jobs:
         with:
           toolchain: stable
 
-      - uses: jdx/mise-action@v5.3.0
+      - uses: jdx/mise-action@v5.5.0
 
       - name: Check crate dependency requirements
         run: mise run check-crate-deps
@@ -93,7 +93,7 @@ jobs:
         with:
           ref: main
 
-      - uses: actions/setup-node@v7.1.0
+      - uses: actions/setup-node@v7.2.0
         with:
           node-version: "lts/*"
 
@@ -144,7 +144,7 @@ jobs:
         with:
           toolchain: stable
 
-      - uses: jdx/mise-action@v5.3.0
+      - uses: jdx/mise-action@v5.5.0
         with:
           install: false
 
