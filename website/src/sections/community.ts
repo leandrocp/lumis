@@ -48,7 +48,7 @@ const MENTIONS = [
     title: "Syntax highlighting in Java, without the pain",
     href: "https://chicory.dev/blog/syntax-highlight/",
     source: "Andrea Peruffo · Chicory",
-    description: "How Lumis4J brings Lumis to the JVM through WebAssembly.",
+    description: "How Lumis4J, now the Java package, brings Lumis to the JVM through WebAssembly.",
   },
   {
     title: "Leandro Pereira on MDEx",

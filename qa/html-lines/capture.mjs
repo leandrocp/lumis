@@ -38,8 +38,7 @@ const report = {
   excluded: [
     {
       runtime: "Java",
-      reason:
-        "lumis4j is external to this repository, pins lumis 0.9.0, and has no multi-theme formatter or line-number/highlight options. No current-PR Java binary is available.",
+      reason: "The Java package has no multi-theme formatter or line-number/highlight options.",
     },
   ],
   html: {},

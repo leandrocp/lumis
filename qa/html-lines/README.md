@@ -65,8 +65,6 @@ Images live in `generated/{chromium,firefox,webkit}/`; per-runtime HTML lives in
 `generated/html/`. Matching files are separate captures; Git deduplicates their
 identical contents. `target/html-line-qa/` contains disposable intermediate data.
 
-Java is explicitly excluded. It is maintained in
-[`roastedroot/lumis4j`](https://github.com/roastedroot/lumis4j), outside this
-repository. Its current bridge pins Lumis 0.9.0 and exposes neither multi-theme
+Java is explicitly excluded. The Java package exposes neither multi-theme
 formatting nor line-number/highlight options, so it cannot exercise this
 matrix.

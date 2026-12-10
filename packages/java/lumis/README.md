@@ -53,7 +53,7 @@ The language, theme and formatter are optional. The
 A [JBang](https://www.jbang.dev) script highlights files with the package:
 
 ```bash
-jbang https://github.com/leandrocp/lumis/blob/main/packages/java/lumis/jbang/lumis4j.java --theme dracula --format html-inline App.java
+jbang https://github.com/leandrocp/lumis/blob/main/packages/java/lumis/jbang/highlight.java --theme dracula --format html-inline App.java
 ```
 
 ## Documentation
