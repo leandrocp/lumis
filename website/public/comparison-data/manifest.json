@@ -55,7 +55,7 @@
     {
       "id": "speed-highlight",
       "label": "speed-highlight",
-      "version": "@speed-highlight/core 2.1.0",
+      "version": "@speed-highlight/core 2.2.3",
       "theme": "@catppuccin/highlightjs 1.0.1 colours, mapped onto its token classes by this repository"
     },
     {
