@@ -77,8 +77,8 @@ importers:
         specifier: 0.6.0
         version: 0.6.0
       '@speed-highlight/core':
-        specifier: 2.1.0
-        version: 2.1.0
+        specifier: 2.2.3
+        version: 2.2.3
       '@tanstack/highlight':
         specifier: 1.2.12
         version: 1.2.12
@@ -189,7 +189,7 @@ importers:
         version: link:../themes
       '@lumis-sh/wasm-json':
         specifier: 0.26.5
-        version: 0.26.5(@lumis-sh/lumis@0.10.10)
+        version: 0.26.5(@lumis-sh/lumis@0.10.11)
       '@microsoft/api-extractor':
         specifier: ^7.60.1
         version: 7.60.1(@types/node@26.6.11)
@@ -717,60 +717,60 @@ packages:
   '@jridgewell/trace-mapping@0.3.31':
     resolution: {integrity: sha512-zzNR+SdQSDJzc8joaeP8QQoCQr8NuYx2dIIytl1QeBEZHJ9uW6hebsrYgbz8hJwUQao3TWCMtmfV8Nu1twOLAw==}
 
-  '@lumis-sh/lumis-native-darwin-arm64@0.10.10':
-    resolution: {integrity: sha512-fmFvOMAzTGeCVlcA21vCftAjz1R1caQcJM90rZ9qd0AXZCEdlJe6jJswLoMZJ27zi4nXDA3t0gOKMN1I7eSsBA==}
+  '@lumis-sh/lumis-native-darwin-arm64@0.10.11':
+    resolution: {integrity: sha512-2SPgx56K6WOC8giBZubJatr23Gj0iS+1DcXeN3e970BQeSSzVK5nYiFPLEarG2T4mluQigPlQphoDoa3W2JQug==}
     engines: {node: '>=18'}
     cpu: [arm64]
     os: [darwin]
 
-  '@lumis-sh/lumis-native-darwin-x64@0.10.10':
-    resolution: {integrity: sha512-QsShzP4CK31LAZCRW57oITWCrMfv/XV274vhmShdt6MgXpltvXUSd5qoSfB4yHaVKBi2NaYUnJcPPrCFIaEq8A==}
+  '@lumis-sh/lumis-native-darwin-x64@0.10.11':
+    resolution: {integrity: sha512-rDNKK/FKR3c47aJbvRzXAiCTOTKunkzVHqmoYjsY4Pc9Zr8dx91df7Ree/VwHu1/mNSvSGIJo8IbmOyWiVOABA==}
     engines: {node: '>=18'}
     cpu: [x64]
     os: [darwin]
 
-  '@lumis-sh/lumis-native-linux-arm64-gnu@0.10.10':
-    resolution: {integrity: sha512-gH/giCteOgjUk2GVWCr6LIbdopQcShs8ztk5WZg9UEPF4AmKZxlH8kLsEYzayqikbuR7VJizzERSZ2ATbtHgxQ==}
+  '@lumis-sh/lumis-native-linux-arm64-gnu@0.10.11':
+    resolution: {integrity: sha512-QjlEvTlvMBlJn1+Au2Dz5uQxHBSbSAnX/lTfdwGHYBz3DpdqEQvTkFKVRJgCIzT7BeMubnxT85TvcE10wEy0PQ==}
     engines: {node: '>=18'}
     cpu: [arm64]
     os: [linux]
     libc: [glibc]
 
-  '@lumis-sh/lumis-native-linux-arm64-musl@0.10.10':
-    resolution: {integrity: sha512-ZdqPRLDLsunosYopc48DDw+BUzLLUIXTiGWo/kcYQgav/QzOcHtwkJf9d1Yyq9eiV70mwmEewJj6TMNCX4G4Qg==}
+  '@lumis-sh/lumis-native-linux-arm64-musl@0.10.11':
+    resolution: {integrity: sha512-X5lvBNKFCYSsOBhklyXMiFhtI6SF4WtluyaKh5EArHpNLfbMmig3PqcyHyFt2KvVADQ1HAKj6qQiW/Yckk7/4w==}
     engines: {node: '>=18'}
     cpu: [arm64]
     os: [linux]
     libc: [musl]
 
-  '@lumis-sh/lumis-native-linux-x64-gnu@0.10.10':
-    resolution: {integrity: sha512-FJxaconFuILDOHEIfCdzKXHSmkC28bkrWxUYOnGZOJ+M69ZnvABH1zPXAI3GUHPEBVIaKzIWvQeAH0MAA12PDQ==}
+  '@lumis-sh/lumis-native-linux-x64-gnu@0.10.11':
+    resolution: {integrity: sha512-sS4J39RP5aoaKco46OksiJEIOBx3SQJytM6HjgsWmufgcl88GND+Jg1U/IHHsZlJYs3cnTo1+jxswag3P6LZ0A==}
     engines: {node: '>=18'}
     cpu: [x64]
     os: [linux]
     libc: [glibc]
 
-  '@lumis-sh/lumis-native-linux-x64-musl@0.10.10':
-    resolution: {integrity: sha512-TxyuZIWjtqsZrQb/q0+4VB3NVpkufE62RuFxalj4JhoLnPm6N5Dg6F73xGTCwfWt6gAXRPeSvK1wByd0fSbhpg==}
+  '@lumis-sh/lumis-native-linux-x64-musl@0.10.11':
+    resolution: {integrity: sha512-zZfsJp0liTo/IhkeCCgZJEub/EqidrnLprjpZfhiWQkHwn+I4VlLM1H8Zi+gq87ZL8QXBTjYCLO6d4LU+uD5Jg==}
     engines: {node: '>=18'}
     cpu: [x64]
     os: [linux]
     libc: [musl]
 
-  '@lumis-sh/lumis-native-win32-arm64-msvc@0.10.10':
-    resolution: {integrity: sha512-HTYBivPCxzjjEg/5fuOj2mPBKdpwh4LClDK/nWkiyoHlrG3mYbrneG+ME2omvIHYsb1POJewdlxwubMtGKUSnw==}
+  '@lumis-sh/lumis-native-win32-arm64-msvc@0.10.11':
+    resolution: {integrity: sha512-btU3cTZc0+nRf7BEhXb01MM3NfuACbf2tNFCtXh/ipkBLsiX21ZN6nV+gj/lbUy5mdfglO0sbVz7S0BdQ6aZug==}
     engines: {node: '>=18'}
     cpu: [arm64]
     os: [win32]
 
-  '@lumis-sh/lumis-native-win32-x64-msvc@0.10.10':
-    resolution: {integrity: sha512-9/CLdhK0eWE7Cr+SegOp1eiWhHNyDrPlzE15Ep1jYJBQt7E6HRXiHhXDLaVqJzJmqQSsi/CH712W5EhCLmUenQ==}
+  '@lumis-sh/lumis-native-win32-x64-msvc@0.10.11':
+    resolution: {integrity: sha512-pCPLsLd2z6DnIPCxJrOxys2aifqaFBuZt+iF1Z58U2mgHkFhKHOcKq9v2Eu1HOuPblnIqMIp7wdPMzEBra5UTg==}
     engines: {node: '>=18'}
     cpu: [x64]
     os: [win32]
 
-  '@lumis-sh/lumis@0.10.10':
-    resolution: {integrity: sha512-NsX6hZj84IKWHcSvgG+k1Z7m1FohCP/4/eYJ5mHImrwoEc1vS7sMEIVNeR0Y7x2wukaGNTRtSQ4ZyevtCN/QKA==}
+  '@lumis-sh/lumis@0.10.11':
+    resolution: {integrity: sha512-wj1ZIwMm7gvNC092n5LrBqxm66n7Sodt9hfwftwvdKPsl+EHUzVq5/KwSUSMerJEIMyPbTi1GcgB3XbhfncYOQ==}
     engines: {node: '>=18'}
 
   '@lumis-sh/wasm-bash@0.26.6':
@@ -1563,8 +1563,8 @@ packages:
     peerDependencies:
       ajv: ^8.0.0
 
-  '@speed-highlight/core@2.1.0':
-    resolution: {integrity: sha512-KLoDVy82Hm3N09SLf1L5HoqPo+oIPsPn6C5K3Iz3VTSFygs6vV1Rn3kLyV+D5uyMW3wXtGGFzfJ+kKcFtSSBUQ==}
+  '@speed-highlight/core@2.2.3':
+    resolution: {integrity: sha512-EpkCezv93PeAV09F3ZgZTn5VYilnqx/Uo9b3j8w1Ib83z+wkDqk9tIEc80ZTyKUWZOruzogisv9em6hYUpD87Q==}
 
   '@standard-schema/spec@1.1.0':
     resolution: {integrity: sha512-l2aFy5jALhniG5HgqrD6jXLi/rUWrKvqN/qJx6yoJsgKhblVd+iqqU4RCXavm/jPityDo5TCvKMnpjKnOriy0w==}
@@ -2907,44 +2907,44 @@ snapshots:
       '@jridgewell/resolve-uri': 3.1.3
       '@jridgewell/sourcemap-codec': 1.6.0
 
-  '@lumis-sh/lumis-native-darwin-arm64@0.10.10':
+  '@lumis-sh/lumis-native-darwin-arm64@0.10.11':
     optional: true
 
-  '@lumis-sh/lumis-native-darwin-x64@0.10.10':
+  '@lumis-sh/lumis-native-darwin-x64@0.10.11':
     optional: true
 
-  '@lumis-sh/lumis-native-linux-arm64-gnu@0.10.10':
+  '@lumis-sh/lumis-native-linux-arm64-gnu@0.10.11':
     optional: true
 
-  '@lumis-sh/lumis-native-linux-arm64-musl@0.10.10':
+  '@lumis-sh/lumis-native-linux-arm64-musl@0.10.11':
     optional: true
 
-  '@lumis-sh/lumis-native-linux-x64-gnu@0.10.10':
+  '@lumis-sh/lumis-native-linux-x64-gnu@0.10.11':
     optional: true
 
-  '@lumis-sh/lumis-native-linux-x64-musl@0.10.10':
+  '@lumis-sh/lumis-native-linux-x64-musl@0.10.11':
     optional: true
 
-  '@lumis-sh/lumis-native-win32-arm64-msvc@0.10.10':
+  '@lumis-sh/lumis-native-win32-arm64-msvc@0.10.11':
     optional: true
 
-  '@lumis-sh/lumis-native-win32-x64-msvc@0.10.10':
+  '@lumis-sh/lumis-native-win32-x64-msvc@0.10.11':
     optional: true
 
-  '@lumis-sh/lumis@0.10.10':
+  '@lumis-sh/lumis@0.10.11':
     dependencies:
       '@noble/hashes': 2.4.0
       pathe: 2.0.3
       semver: 7.8.6
     optionalDependencies:
-      '@lumis-sh/lumis-native-darwin-arm64': 0.10.10
-      '@lumis-sh/lumis-native-darwin-x64': 0.10.10
-      '@lumis-sh/lumis-native-linux-arm64-gnu': 0.10.10
-      '@lumis-sh/lumis-native-linux-arm64-musl': 0.10.10
-      '@lumis-sh/lumis-native-linux-x64-gnu': 0.10.10
-      '@lumis-sh/lumis-native-linux-x64-musl': 0.10.10
-      '@lumis-sh/lumis-native-win32-arm64-msvc': 0.10.10
-      '@lumis-sh/lumis-native-win32-x64-msvc': 0.10.10
+      '@lumis-sh/lumis-native-darwin-arm64': 0.10.11
+      '@lumis-sh/lumis-native-darwin-x64': 0.10.11
+      '@lumis-sh/lumis-native-linux-arm64-gnu': 0.10.11
+      '@lumis-sh/lumis-native-linux-arm64-musl': 0.10.11
+      '@lumis-sh/lumis-native-linux-x64-gnu': 0.10.11
+      '@lumis-sh/lumis-native-linux-x64-musl': 0.10.11
+      '@lumis-sh/lumis-native-win32-arm64-msvc': 0.10.11
+      '@lumis-sh/lumis-native-win32-x64-msvc': 0.10.11
     optional: true
 
   '@lumis-sh/wasm-bash@0.26.6(@lumis-sh/lumis@packages+javascript+lumis)':
@@ -2991,9 +2991,9 @@ snapshots:
     optionalDependencies:
       '@lumis-sh/lumis': link:packages/javascript/lumis
 
-  '@lumis-sh/wasm-json@0.26.5(@lumis-sh/lumis@0.10.10)':
+  '@lumis-sh/wasm-json@0.26.5(@lumis-sh/lumis@0.10.11)':
     optionalDependencies:
-      '@lumis-sh/lumis': 0.10.10
+      '@lumis-sh/lumis': 0.10.11
 
   '@lumis-sh/wasm-json@0.26.5(@lumis-sh/lumis@packages+javascript+lumis)':
     optionalDependencies:
@@ -3444,7 +3444,7 @@ snapshots:
     dependencies:
       ajv: 8.20.0
 
-  '@speed-highlight/core@2.1.0': {}
+  '@speed-highlight/core@2.2.3': {}
 
   '@standard-schema/spec@1.1.0':
     optional: true
