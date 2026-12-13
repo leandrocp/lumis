@@ -1,3 +1,14 @@
+## [0.10.12](https://github.com/leandrocp/lumis/compare/npm-lumis/v0.10.11...npm-lumis/v0.10.12) (2026-12-13)
+
+### Features
+
+- **languages:** Add rendered man page support by @lanej in [\#2199](https://github.com/leandrocp/lumis/pull/2199)
+- List the CSS variables a multi-theme formatter writes in [\#2212](https://github.com/leandrocp/lumis/pull/2212)
+
+### Bug Fixes
+
+- Register boolean.true and boolean.false highlight scopes in [\#2191](https://github.com/leandrocp/lumis/pull/2191)
+
 ## [0.10.11](https://github.com/leandrocp/lumis/compare/npm-lumis/v0.10.10...npm-lumis/v0.10.11) (2026-12-03)
 
 ### Features
