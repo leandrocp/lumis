@@ -1,8 +1,8 @@
-//! HEEx highlights the contents of `<script>` and `<style>` tags, and `style`
+//! `HEEx` highlights the contents of `<script>` and `<style>` tags, and `style`
 //! and `onEVENT` attributes, as JavaScript and CSS.
 //!
 //! Upstream queries inject neither. The pinned grammar parses these contents
-//! as HEEx, so only a body without `{`, `<` or `&` is one node that can be
+//! as `HEEx`, so only a body without `{`, `<` or `&` is one node that can be
 //! injected: a colocated hook's braces still need the grammar to read the body
 //! as raw text (phoenixframework/tree-sitter-heex#37).
 #![cfg(all(
@@ -41,8 +41,8 @@ fn a_style_body_highlights_as_css() {
     let html = render("<style>\n  p.lead:hover\n</style>\n");
 
     assert!(html.contains(r#"<span class="l-tag">p</span>"#), "{html}");
-    assert!(html.contains(r#"lead</span>"#), "{html}");
-    assert!(!html.contains(r#">p.lead:hover<"#), "{html}");
+    assert!(html.contains(r"lead</span>"), "{html}");
+    assert!(!html.contains(r">p.lead:hover<"), "{html}");
 }
 
 #[test]
@@ -109,9 +109,9 @@ fn an_attribute_named_like_a_tag_is_not_a_type() {
 fn a_type_inside_another_attribute_is_not_a_type() {
     for start_tag in [
         r#"<script data-note=" type=text/plain">"#,
-        r#"<script data-note=' type=text/plain'>"#,
+        r"<script data-note=' type=text/plain'>",
         r#"<script nonce={nonce(@conn, " type=x")} defer>"#,
-        r#"<script data={%{foo: %{bar: 1}}} defer>"#,
+        r"<script data={%{foo: %{bar: 1}}} defer>",
     ] {
         let html = render(&format!("{start_tag}\n  const answer = 42;\n</script>\n"));
 
