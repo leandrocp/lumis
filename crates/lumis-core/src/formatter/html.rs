@@ -100,6 +100,21 @@ pub fn sanitize_theme_name(name: &str) -> String {
         .collect()
 }
 
+const THEME_CSS_VARIABLE_SUFFIXES: [&str; 5] =
+    ["", "-bg", "-font-style", "-font-weight", "-text-decoration"];
+
+/// Every CSS custom property the multi-theme formatter can write for one theme.
+///
+/// A sanitizer that filters `style` properties by exact name, such as Ammonia's
+/// `filter_style_properties`, needs this list to keep multi-theme output.
+pub fn css_variable_names(css_variable_prefix: &str, theme_name: &str) -> Vec<String> {
+    let base = format!("{css_variable_prefix}-{}", sanitize_theme_name(theme_name));
+    THEME_CSS_VARIABLE_SUFFIXES
+        .iter()
+        .map(|suffix| format!("{base}{suffix}"))
+        .collect()
+}
+
 /// Get the CSS text-decoration value from a `TextDecoration` struct.
 pub fn text_decoration(td: &TextDecoration) -> &'static str {
     match (td.underline, td.strikethrough) {

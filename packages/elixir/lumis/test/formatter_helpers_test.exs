@@ -159,6 +159,8 @@ defmodule Lumis.FormatterHelpersTest do
         "style_to_css" => HTML.style_to_css(style),
         "text_decoration" => HTML.text_decoration(style.text_decoration),
         "sanitize_theme_name" => HTML.sanitize_theme_name(html["themeName"]),
+        "css_variable_names" =>
+          Jason.encode!(HTML.css_variable_names("--lumis", html["themeName"])),
         "open_span" =>
           HTML.open_span(%{html["scope"] => HTML.span_linked_attrs(html["scope"])}, html["scope"]),
         "span_inline_attrs" => HTML.open_span(inline_attrs, html["scope"]),

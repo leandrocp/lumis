@@ -101,7 +101,7 @@ impl HtmlMultiThemesBuilder {
             css_variable_prefix: self
                 .css_variable_prefix
                 .take()
-                .unwrap_or_else(|| "--lumis".to_string()),
+                .unwrap_or_else(|| HtmlMultiThemes::DEFAULT_CSS_VARIABLE_PREFIX.to_string()),
             pre_class: self.pre_class.take().flatten(),
             pre_attrs: self.pre_attrs.take().unwrap_or_default(),
             code_attrs: self.code_attrs.take().unwrap_or_default(),
@@ -115,6 +115,13 @@ impl HtmlMultiThemesBuilder {
 
         if result.themes.is_empty() {
             return Err("At least one theme is required".to_string());
+        }
+
+        if !result.css_variable_prefix.starts_with("--") {
+            return Err(format!(
+                "css_variable_prefix must start with `--`, got {:?}",
+                result.css_variable_prefix
+            ));
         }
 
         match &result.default_theme {
@@ -175,7 +182,7 @@ impl Default for HtmlMultiThemes {
             structure: crate::formatter::html::HtmlStructure::Block,
             themes: HashMap::new(),
             default_theme: None,
-            css_variable_prefix: "--lumis".to_string(),
+            css_variable_prefix: Self::DEFAULT_CSS_VARIABLE_PREFIX.to_string(),
             pre_class: None,
             pre_attrs: Vec::new(),
             code_attrs: Vec::new(),
@@ -190,6 +197,9 @@ impl Default for HtmlMultiThemes {
 }
 
 impl HtmlMultiThemes {
+    /// The `css_variable_prefix` used when none is given.
+    pub const DEFAULT_CSS_VARIABLE_PREFIX: &'static str = "--lumis";
+
     /// Creates a block formatter with explicit options for multiple themes.
     ///
     /// Each theme's styles are rendered as they are. Use
@@ -601,6 +611,121 @@ mod tests {
             attr_value(&line_tag, "style"),
             crate::formatter::html::LINE_LAYOUT
         );
+    }
+
+    fn css_variables_in(style: &str) -> impl Iterator<Item = String> + '_ {
+        style
+            .split(';')
+            .filter_map(|declaration| declaration.trim().split_once(':'))
+            .map(|(property, _)| property.trim())
+            .filter(|property| property.starts_with("--"))
+            .map(str::to_string)
+    }
+
+    /// Every custom property the `<pre>` and span helpers write for `themes`,
+    /// over every scope the themes style and every default-theme mode.
+    fn written_css_variables(themes: &HashMap<String, Theme>, prefix: &str) -> Vec<String> {
+        use crate::formatter::html::{multi_themes_pre_attrs, span_multi_themes_attrs, AttrValue};
+
+        let scopes: std::collections::BTreeSet<&str> = themes
+            .values()
+            .flat_map(|theme| theme.highlights.keys().map(String::as_str))
+            .collect();
+        let light_dark_themes: HashMap<String, Theme> = themes
+            .iter()
+            .filter(|(name, _)| *name == "light" || *name == "dark")
+            .map(|(name, theme)| (name.clone(), theme.clone()))
+            .collect();
+        let modes = [
+            (themes, None),
+            (themes, Some("dark")),
+            (&light_dark_themes, Some("light-dark()")),
+        ];
+
+        let mut written = Vec::new();
+        for (themes, default_theme) in modes {
+            for (_, value) in multi_themes_pre_attrs(None, themes, default_theme, prefix, &[]) {
+                if let AttrValue::Value(value) = value {
+                    written.extend(css_variables_in(&value));
+                }
+            }
+            for (scope, include_highlights) in scopes.iter().flat_map(|s| [(s, false), (s, true)]) {
+                let attrs = span_multi_themes_attrs(
+                    scope,
+                    None,
+                    themes,
+                    default_theme,
+                    prefix,
+                    include_highlights,
+                );
+                written.extend(css_variables_in(&attrs));
+            }
+        }
+        written
+    }
+
+    #[test]
+    fn css_variable_names_lists_every_variable_the_formatter_writes() {
+        use crate::formatter::html::css_variable_names;
+        use crate::themes::{TextDecoration, UnderlineStyle};
+
+        let mut light = crate::themes::get("catppuccin_latte").unwrap();
+        let dark = crate::themes::get("catppuccin_mocha").unwrap();
+        let keyword = light.highlights.get_mut("keyword").unwrap();
+        keyword.bold = true;
+        keyword.italic = true;
+        keyword.text_decoration = TextDecoration {
+            underline: UnderlineStyle::Wavy,
+            strikethrough: true,
+        };
+
+        let mut themes = HashMap::new();
+        themes.insert("light".to_string(), light);
+        themes.insert("dark".to_string(), dark.clone());
+        themes.insert("my theme.v1".to_string(), dark);
+
+        let prefix = "--custom";
+        let allowed: std::collections::HashSet<String> = themes
+            .keys()
+            .flat_map(|name| css_variable_names(prefix, name))
+            .collect();
+        let written = written_css_variables(&themes, prefix);
+
+        assert!(
+            written.len() > 1000,
+            "found only {} variables",
+            written.len()
+        );
+        for suffix in ["-bg", "-font-style", "-font-weight", "-text-decoration"] {
+            assert!(
+                written.iter().any(|name| name.ends_with(suffix)),
+                "no variable ends with {suffix}"
+            );
+        }
+        let missing: std::collections::BTreeSet<&String> = written
+            .iter()
+            .filter(|name| !allowed.contains(*name))
+            .collect();
+        assert!(missing.is_empty(), "not listed: {missing:?}");
+    }
+
+    #[test]
+    fn rejects_a_css_variable_prefix_that_is_not_a_custom_property() {
+        let mut themes = HashMap::new();
+        themes.insert(
+            "dark".to_string(),
+            crate::themes::get("catppuccin_mocha").unwrap(),
+        );
+
+        let Err(error) = HtmlMultiThemesBuilder::new()
+            .themes(themes)
+            .css_variable_prefix("background")
+            .build()
+        else {
+            panic!("a prefix without `--` must be rejected");
+        };
+
+        assert!(error.contains("css_variable_prefix"), "{error}");
     }
 
     #[test]

@@ -83,9 +83,10 @@ export function htmlLinked(options: HtmlLinkedOptions = {}): HtmlLinkedFormatter
  * ```
  */
 /**
- * The same three rejections as `HtmlMultiThemesBuilder::build` in Rust. Without
- * them an unknown `defaultTheme` renders a `<pre>` with no color, and
- * `light-dark()` with a theme missing renders black-on-white placeholders.
+ * The same rejections as `HtmlMultiThemesBuilder::build` in Rust. Without
+ * them an unknown `defaultTheme` renders a `<pre>` with no color,
+ * `light-dark()` with a theme missing renders black-on-white placeholders, and
+ * a `cssVariablePrefix` without `--` writes ordinary CSS properties.
  */
 function validateMultiThemes(options: HtmlMultiThemesOptions): void {
   const names = Object.keys(options.themes ?? {});
@@ -93,6 +94,8 @@ function validateMultiThemes(options: HtmlMultiThemesOptions): void {
   if (names.length === 0) {
     throw new Error("htmlMultiThemes requires at least one theme");
   }
+
+  validateCssVariablePrefix(options.cssVariablePrefix);
 
   const { defaultTheme } = options;
   if (defaultTheme === undefined) {
@@ -113,6 +116,12 @@ function validateMultiThemes(options: HtmlMultiThemesOptions): void {
     throw new Error(
       `htmlMultiThemes defaultTheme "${defaultTheme}" is not one of the themes given (${names.join(", ")})`,
     );
+  }
+}
+
+function validateCssVariablePrefix(prefix: string | undefined): void {
+  if (prefix !== undefined && !prefix.startsWith("--")) {
+    throw new Error(`htmlMultiThemes cssVariablePrefix must start with "--", got "${prefix}"`);
   }
 }
 

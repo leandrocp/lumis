@@ -386,7 +386,11 @@ impl ExFormatterOption {
                     .language(language)
                     .structure(structure.into())
                     .themes(themes_map)
-                    .css_variable_prefix(css_variable_prefix.as_deref().unwrap_or("--lumis"))
+                    .css_variable_prefix(
+                        css_variable_prefix.as_deref().unwrap_or(
+                            crate::formatter::HtmlMultiThemes::DEFAULT_CSS_VARIABLE_PREFIX,
+                        ),
+                    )
                     .pre_class(pre_class)
                     .pre_attrs(attr_values(pre_attrs))
                     .code_attrs(attr_values(code_attrs))

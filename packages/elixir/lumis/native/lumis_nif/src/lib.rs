@@ -1464,6 +1464,11 @@ fn html_sanitize_theme_name(name: &str) -> String {
 }
 
 #[cfg_attr(not(test), rustler::nif)]
+fn html_css_variable_names(css_variable_prefix: &str, theme_name: &str) -> Vec<String> {
+    lumis_core::formatter::html::css_variable_names(css_variable_prefix, theme_name)
+}
+
+#[cfg_attr(not(test), rustler::nif)]
 fn html_text_decoration(text_decoration: ExTextDecoration) -> &'static str {
     lumis_core::formatter::html::text_decoration(&text_decoration.into())
 }

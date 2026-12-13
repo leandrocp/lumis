@@ -156,6 +156,7 @@ function contractOutputs(): Record<string, Record<string, string>> {
       style_to_css: html.styleToCss(input.style, { italic: true }),
       text_decoration: html.textDecoration(input.style),
       sanitize_theme_name: html.sanitizeThemeName(htmlInput.themeName),
+      css_variable_names: JSON.stringify(html.cssVariableNames("--lumis", htmlInput.themeName)),
       open_span: html.openSpanTag({ class: html.scopeToClass(htmlInput.scope) }),
       span_inline_attrs: html.openSpanTag(
         html.spanInlineAttrs({
