@@ -1,3 +1,15 @@
+## [0.19.9](https://github.com/leandrocp/lumis/compare/cargo-lumis/v0.19.8...cargo-lumis/v0.19.9) (2026-12-13)
+
+### Features
+
+- Update lang carve in [\#2200](https://github.com/leandrocp/lumis/pull/2200)
+- **languages:** Add rendered man page support by @lanej in [\#2199](https://github.com/leandrocp/lumis/pull/2199)
+- List the CSS variables a multi-theme formatter writes in [\#2212](https://github.com/leandrocp/lumis/pull/2212)
+
+### Bug Fixes
+
+- **heex:** Inject JavaScript and CSS into script and style tags by @iruoy in [\#2204](https://github.com/leandrocp/lumis/pull/2204)
+
 ## [0.19.8](https://github.com/leandrocp/lumis/compare/cargo-lumis/v0.19.7...cargo-lumis/v0.19.8) (2026-12-03)
 
 ### Features
