@@ -1,3 +1,14 @@
+## [6.6.0](https://github.com/leandrocp/lumis/compare/cargo-lumis-core/v6.5.0...cargo-lumis-core/v6.6.0) (2026-12-13)
+
+### Features
+
+- **languages:** Add rendered man page support by @lanej in [\#2199](https://github.com/leandrocp/lumis/pull/2199)
+- List the CSS variables a multi-theme formatter writes in [\#2212](https://github.com/leandrocp/lumis/pull/2212)
+
+### Bug Fixes
+
+- Register boolean.true and boolean.false highlight scopes in [\#2191](https://github.com/leandrocp/lumis/pull/2191)
+
 ## [6.5.0](https://github.com/leandrocp/lumis/compare/cargo-lumis-core/v6.4.0...cargo-lumis-core/v6.5.0) (2026-12-03)
 
 ### Features
