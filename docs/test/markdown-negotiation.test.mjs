@@ -7,7 +7,7 @@ import { after, before, test } from "node:test";
 const require = createRequire(import.meta.url);
 const nextVersion = require("next/package.json").version;
 const varyHeaderTodo =
-  nextVersion.startsWith("16.4.") && "https://github.com/vercel/next.js/issues/85999";
+  nextVersion.startsWith("16.5.") && "https://github.com/vercel/next.js/issues/85999";
 let server;
 const address = { origin: undefined };
 
