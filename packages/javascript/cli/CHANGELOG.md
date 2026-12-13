@@ -1,3 +1,9 @@
+## [0.6.17](https://github.com/leandrocp/lumis/compare/npm-cli/v0.6.16...npm-cli/v0.6.17) (2026-12-13)
+
+### Dependencies
+
+- **javascript:** Update npm CLI binary to 0.8.12 in [\#2218](https://github.com/leandrocp/lumis/pull/2218)
+
 ## [0.6.16](https://github.com/leandrocp/lumis/compare/npm-cli/v0.6.15...npm-cli/v0.6.16) (2026-12-03)
 
 ### Dependencies
