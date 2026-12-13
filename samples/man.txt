@@ -1,0 +1,19 @@
+SCAN(1)                          User Commands                         SCAN(1)
+
+NAME
+       scan - find matching entries
+
+SYNOPSIS
+       scan [options] file
+
+OPTIONS
+       -q, --quiet
+              Suppress the summary.
+
+       -v, --verbose
+              Print each entry.
+
+SEE ALSO
+       sort(1), uniq(1)
+
+Example                            June 2025                           SCAN(1)

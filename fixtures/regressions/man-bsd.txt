@@ -1,0 +1,16 @@
+SCAN(1)                     General Commands Manual                    SCAN(1)
+
+NAME
+     scan – find matching entries
+
+SYNOPSIS
+     scan [-qv] file
+
+OPTIONS
+     -q  Suppress the summary.
+     -v  Print each entry.
+
+SEE ALSO
+     sort(1), uniq(1)
+
+Darwin                           June 1, 2025                           Darwin

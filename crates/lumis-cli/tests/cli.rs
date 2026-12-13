@@ -576,6 +576,19 @@ fn dump_tree_autodetects_language_from_path() {
 }
 
 #[test]
+fn bare_man_filename_still_selects_bash() {
+    let tmp = tempfile::tempdir().unwrap();
+    write_file(&tmp.path().join("man"), "printf '%s\\n' manual\n");
+
+    cmd()
+        .current_dir(tmp.path())
+        .args(["dump", "tree", "man"])
+        .assert()
+        .success()
+        .stdout(predicate::str::starts_with("[program] language: bash,"));
+}
+
+#[test]
 fn dump_tree_supports_canonical_sexp_format() {
     cmd()
         .arg("--data-dir")

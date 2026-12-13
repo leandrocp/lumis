@@ -39,6 +39,8 @@
   { "input": "carve", "expected": "carve", "parser": "carve", "packageName": "@lumis-sh/wasm-carve", "hexPackageName": "lumis_wasm_carve" },
   { "input": "crv", "expected": "carve", "parser": "carve", "packageName": "@lumis-sh/wasm-carve", "hexPackageName": "lumis_wasm_carve" },
   { "input": "notes/doc.crv", "expected": "carve", "parser": "carve", "packageName": "@lumis-sh/wasm-carve", "hexPackageName": "lumis_wasm_carve" },
+  { "input": "man", "expected": "man", "parser": "man", "packageName": "@lumis-sh/wasm-man", "hexPackageName": "lumis_wasm_man" },
+  { "input": "manpage", "expected": "man", "parser": "man", "packageName": "@lumis-sh/wasm-man", "hexPackageName": "lumis_wasm_man" },
   { "input": "text", "expected": "plaintext", "parser": null, "packageName": null, "hexPackageName": null },
   { "input": "", "expected": "plaintext", "parser": null, "packageName": null, "hexPackageName": null },
   { "input": "  \t\n", "expected": "plaintext", "parser": null, "packageName": null, "hexPackageName": null },

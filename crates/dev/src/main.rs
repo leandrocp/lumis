@@ -4187,7 +4187,15 @@ fn stage_wasm(name: &str, version: Option<&str>) -> Result<()> {
 fn prepare_publish_dir(out: &str, wasm_file: &str, wasm_name: &str) -> Result<()> {
     let _ = fs::remove_dir_all(out);
     fs::create_dir_all(out)?;
-    fs::copy("templates/wasm/LICENSE", format!("{out}/LICENSE"))?;
+    let mut license = fs::read_to_string("templates/wasm/LICENSE")?;
+    let parser_license = Path::new("crates/lumis/vendored_parsers")
+        .join(wasm_name)
+        .join("LICENSE");
+    if parser_license.try_exists()? {
+        license.push('\n');
+        license.push_str(&fs::read_to_string(parser_license)?);
+    }
+    fs::write(format!("{out}/LICENSE"), license)?;
     fs::copy(wasm_file, format!("{out}/{wasm_name}.wasm"))?;
     Ok(())
 }
