@@ -1609,6 +1609,10 @@ while IFS= read -r entry; do
     # package with no tag has never been released, and its manifest already
     # declares the version the first release will carry.
     if [ -z "$tag" ]; then
+        if git log --format=%s | sed -E 's/ \(#[0-9]+\)$//' | grep -xF "chore(release): $package $current" > /dev/null; then
+            printf 'skipping %s: %s is already prepared and has no tag yet\n' "$package" "$current" >&2
+            continue
+        fi
         printf '%s %s\n' "$package" "$current"
         continue
     fi
