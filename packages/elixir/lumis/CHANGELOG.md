@@ -1,3 +1,9 @@
+## [0.10.13](https://github.com/leandrocp/lumis/compare/hex-lumis/v0.10.12...hex-lumis/v0.10.13) (2026-12-13)
+
+### Features
+
+- List the CSS variables a multi-theme formatter writes in [\#2212](https://github.com/leandrocp/lumis/pull/2212)
+
 ## [0.10.12](https://github.com/leandrocp/lumis/compare/hex-lumis/v0.10.11...hex-lumis/v0.10.12) (2026-12-03)
 
 ### Features
