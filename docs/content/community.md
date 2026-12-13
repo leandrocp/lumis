@@ -13,8 +13,6 @@ The community maintains the Python package. It has its own API and releases; che
 
 See the [runtime reference](/reference/runtimes) for all 8 runtimes.
 
-For Kotlin on the JVM, see [kmp-play's Lumis4J example](https://github.com/sureshg/kmp-play/blob/main/jvm/app/src/App.kt).
-
 ## Used by
 
 Each entry links to source code or the project's own write-up. Optional integrations are noted.
@@ -113,6 +111,14 @@ These projects use or describe Autumnus, Lumis's former name. We haven't verifie
 | [Nacre](https://github.com/vectorian-rs/nacre) | Highlights Markdown code blocks in a local dashboard for the Beads issue tracker. | [Markdown renderer](https://github.com/vectorian-rs/nacre/blob/main/src/markdown.rs) |
 | [Ievgen Pyrogov's website](https://ievgenpyrogov.com) | The author describes using Autumnus through MDEx and Tableau for blog code blocks. | [Author's write-up](https://ievgenpyrogov.com/this-website/) |
 
+### Earlier Lumis4J integrations
+
+These projects use `io.roastedroot:lumis4j`, the Java package's former coordinates. [Lumis4J to sh.lumis](/migrate/lumis4j) covers the move.
+
+| Project | How it uses Lumis4J | Integration |
+| --- | --- | --- |
+| [kmp-play](https://github.com/sureshg/kmp-play) | Highlights a Kotlin snippet for the terminal from its JVM app. | [Kotlin source](https://github.com/sureshg/kmp-play/blob/main/jvm/app/src/App.kt) |
+
 ### Extensions
 
 - [NSIS language support](https://github.com/idleberg/nsis-org/tree/main/packages/lumis) provides a community language package for the JavaScript runtime. Try the [live demo](https://idleberg.github.io/nsis-org/lumis/).
@@ -126,7 +132,7 @@ Some earlier coverage uses the project's former name, Autumnus.
 | Article or interview | Author or publication | What it covers |
 | --- | --- | --- |
 | [Lumis: Syntax Highlighter powered by Tree-sitter](https://blog.master.dev/lumis-syntax-highlighter-powered-by-tree-sitter/) | Chris Coyier, Master.dev · July 16, 2026 | A short introduction to Lumis, its runtimes, and server-side highlighting. |
-| [Syntax highlighting in Java, without the pain](https://chicory.dev/blog/syntax-highlight/) | Andrea Peruffo, Chicory · February 2, 2026 | How Lumis4J uses WebAssembly to run on the JVM and Wizer to reduce startup work. |
+| [Syntax highlighting in Java, without the pain](https://chicory.dev/blog/syntax-highlight/) | Andrea Peruffo, Chicory · February 2, 2026 | How Lumis4J, now the Java package, uses WebAssembly to run on the JVM and Wizer to reduce startup work. |
 | [Leandro Pereira on MDEx](https://www.youtube.com/watch?v=IyDNtqlClhU) | Elixir Mentor · March 2026 | An interview with Lumis's author about MDEx, Lumis, open source, and AI. |
 | [A personal site is never finished](https://lobotuerto.com/blog/a-personal-site-is-never-finished) | lobo_tuerto · July 23, 2026 | How the author uses MDEx and Lumis to render Markdown in a Phoenix blog. |
 | [Rendering math and highlighting code](https://shettysach.github.io/rendering-math-and-highlighting-code/index.html) | Sachith Shetty · June 5, 2025 | A Rust site's approach to code highlighting with CSS classes. The article names Lumis; its examples use the earlier Autumnus API. |

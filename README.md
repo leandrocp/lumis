@@ -30,7 +30,7 @@
 
 - **110+ Tree-sitter languages** - Fast, accurate, and updated syntax parsing
 - **200+ built-in Neovim themes** - Updated and curated themes from the Neovim community
-- **8 runtimes** - CLI, Rust, Elixir, JavaScript / TypeScript, Browsers / CDN, and Edge / Workers, plus community-maintained Java and Python packages
+- **8 runtimes** - CLI, Rust, Elixir, JavaScript / TypeScript, Browsers / CDN, Edge / Workers, and Java, plus a community-maintained Python package
 - **Built-in formatters** - HTML (inline/linked), Terminal (ANSI), Multi-theme (light/dark), BBCode
 - **Custom formatters** - Build your own output
 - **Language auto-detection** - File extension, shebang, and emacs-mode support
@@ -217,7 +217,7 @@ Use [fastpylight](https://github.com/AnswerDotAI/fastpylight) for Python. See th
 ### Mentions
 
 - [Lumis: Syntax Highlighter powered by Tree-sitter](https://blog.master.dev/lumis-syntax-highlighter-powered-by-tree-sitter/): Chris Coyier, Master.dev.
-- [Syntax highlighting in Java, without the pain](https://chicory.dev/blog/syntax-highlight/): Andrea Peruffo, on building Lumis4J.
+- [Syntax highlighting in Java, without the pain](https://chicory.dev/blog/syntax-highlight/): Andrea Peruffo, on building Lumis4J, now the Java package.
 - [Leandro Pereira on MDEx](https://www.youtube.com/watch?v=IyDNtqlClhU): Elixir Mentor interview covering MDEx, Lumis, and open source.
 
 [All mentions](https://docs.lumis.sh/community#mentions). To add your project or a mention, send a PR to the [Community page](docs/content/community.md).

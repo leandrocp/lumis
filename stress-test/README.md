@@ -42,8 +42,7 @@ mise run stress -- --runtime elixir --profile adversarial --timeout-storm
 ```
 
 The available runtime ids are `rust`, `cli`, `javascript-native`,
-`javascript-wasm`, `browser`, and `elixir`. Java is maintained in the separate
-`lumis4j` repository, so this suite cannot exercise it at all.
+`javascript-wasm`, `browser`, and `elixir`. There is no Java lane yet.
 
 The `Stress test` workflow runs the same command on `workflow_dispatch` only,
 because a full run is 18 jobs that are expected to exceed their budgets.

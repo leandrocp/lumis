@@ -25,9 +25,9 @@ import picocli.CommandLine.Command;
 import picocli.CommandLine.Option;
 import picocli.CommandLine.Parameters;
 
-@Command(name = "lumis4j", mixinStandardHelpOptions = true,
-    description = "Syntax-highlight files using lumis4j (Tree-sitter + Neovim themes)")
-public class lumis4j implements Callable<Integer> {
+@Command(name = "highlight", mixinStandardHelpOptions = true,
+    description = "Syntax-highlight files using Lumis (Tree-sitter + Neovim themes)")
+public class highlight implements Callable<Integer> {
 
     @Option(names = "--theme", description = "Theme name (e.g. github_dark, dracula, catppuccin_mocha)")
     String themeName;
@@ -184,12 +184,12 @@ public class lumis4j implements Callable<Integer> {
                 label = "stdin";
             } else {
                 if (!Files.exists(file)) {
-                    err.println("lumis4j: " + file + ": no such file");
+                    err.println("highlight: " + file + ": no such file");
                     failed = true;
                     continue;
                 }
                 if (Files.isDirectory(file)) {
-                    err.println("lumis4j: " + file + ": is a directory");
+                    err.println("highlight: " + file + ": is a directory");
                     failed = true;
                     continue;
                 }
@@ -211,7 +211,7 @@ public class lumis4j implements Callable<Integer> {
     }
 
     public static void main(String... args) {
-        int exitCode = new CommandLine(new lumis4j()).execute(args);
+        int exitCode = new CommandLine(new highlight()).execute(args);
         exit(exitCode);
     }
 }
