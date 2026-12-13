@@ -245,6 +245,10 @@
         { "name": "text_decoration", "expected": "underline wavy line-through" },
         { "name": "sanitize_theme_name", "expected": "Catppuccin-Mocha-" },
         {
+          "name": "css_variable_names",
+          "expected": "[\"--lumis-Catppuccin-Mocha-\",\"--lumis-Catppuccin-Mocha--bg\",\"--lumis-Catppuccin-Mocha--font-style\",\"--lumis-Catppuccin-Mocha--font-weight\",\"--lumis-Catppuccin-Mocha--text-decoration\"]"
+        },
+        {
           "name": "open_span",
           "spelling": { "javascript": "openSpanTag" },
           "expected": "<span class=\"l-keyword\">"

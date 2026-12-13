@@ -305,8 +305,6 @@ struct MultiThemeArgs {
     css_variable_prefix: Option<String>,
 }
 
-const DEFAULT_CSS_VARIABLE_PREFIX: &str = "--lumis";
-
 impl HighlightArgs {
     fn formatter(&self) -> Formatter {
         self.formatter.unwrap_or_default()
@@ -1575,7 +1573,7 @@ fn render_html_multi_themes(
         .themes(theme_map)
         .css_variable_prefix(
             css_variable_prefix
-                .unwrap_or(DEFAULT_CSS_VARIABLE_PREFIX)
+                .unwrap_or(lumis_core::formatter::HtmlMultiThemes::DEFAULT_CSS_VARIABLE_PREFIX)
                 .to_string(),
         )
         .pre_class(pre_class)

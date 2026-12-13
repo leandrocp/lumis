@@ -160,6 +160,31 @@ pub fn sanitize_theme_name(name: &str) -> String {
     lumis_core::formatter::html::sanitize_theme_name(name)
 }
 
+/// Every CSS custom property the multi-theme formatter can write for one theme.
+///
+/// A sanitizer that filters `style` properties by exact name needs this list to
+/// keep multi-theme output.
+///
+/// # Example
+///
+/// ```rust
+/// use lumis::html;
+///
+/// assert_eq!(
+///     html::css_variable_names("--lumis", "dark"),
+///     [
+///         "--lumis-dark",
+///         "--lumis-dark-bg",
+///         "--lumis-dark-font-style",
+///         "--lumis-dark-font-weight",
+///         "--lumis-dark-text-decoration",
+///     ]
+/// );
+/// ```
+pub fn css_variable_names(css_variable_prefix: &str, theme_name: &str) -> Vec<String> {
+    lumis_core::formatter::html::css_variable_names(css_variable_prefix, theme_name)
+}
+
 use crate::themes::TextDecoration;
 
 /// Get the CSS text-decoration value from a `TextDecoration` struct.

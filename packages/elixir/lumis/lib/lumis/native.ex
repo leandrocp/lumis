@@ -137,6 +137,10 @@ defmodule Lumis.Native do
   def html_escape_braces(_text), do: :erlang.nif_error(:nif_not_loaded)
   def html_classes, do: :erlang.nif_error(:nif_not_loaded)
   def html_sanitize_theme_name(_name), do: :erlang.nif_error(:nif_not_loaded)
+
+  def html_css_variable_names(_css_variable_prefix, _theme_name),
+    do: :erlang.nif_error(:nif_not_loaded)
+
   def html_text_decoration(_text_decoration), do: :erlang.nif_error(:nif_not_loaded)
   def html_style_to_css(_style, _italic, _separator), do: :erlang.nif_error(:nif_not_loaded)
 

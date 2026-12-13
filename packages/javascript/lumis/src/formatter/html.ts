@@ -153,6 +153,26 @@ export function getScopedThemeStyle(
  * // "underline wavy line-through"
  * ```
  */
+const THEME_CSS_VARIABLE_SUFFIXES = ["", "-bg", "-font-style", "-font-weight", "-text-decoration"];
+
+/**
+ * Every CSS custom property the multi-theme formatter can write for one theme.
+ *
+ * A sanitizer that filters `style` properties by exact name needs this list to
+ * keep multi-theme output.
+ *
+ * @example
+ * ```ts
+ * cssVariableNames('--lumis', 'dark')
+ * // ["--lumis-dark", "--lumis-dark-bg", "--lumis-dark-font-style",
+ * //  "--lumis-dark-font-weight", "--lumis-dark-text-decoration"]
+ * ```
+ */
+export function cssVariableNames(cssVariablePrefix: string, themeName: string): string[] {
+  const base = `${cssVariablePrefix}-${sanitizeThemeName(themeName)}`;
+  return THEME_CSS_VARIABLE_SUFFIXES.map((suffix) => `${base}${suffix}`);
+}
+
 export function textDecoration(style: HighlightStyle): string {
   const underline = getUnderlineDecoration(style);
 

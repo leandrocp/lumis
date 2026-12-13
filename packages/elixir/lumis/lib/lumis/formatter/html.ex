@@ -464,6 +464,21 @@ defmodule Lumis.Formatter.HTML do
   def sanitize_theme_name(name) when is_binary(name), do: Native.html_sanitize_theme_name(name)
 
   @doc """
+  Every CSS custom property the multi-theme formatter can write for one theme.
+
+  A sanitizer that filters `style` properties by exact name needs this list to
+  keep multi-theme output.
+
+      iex> Lumis.Formatter.HTML.css_variable_names("--lumis", "dark")
+      ["--lumis-dark", "--lumis-dark-bg", "--lumis-dark-font-style", "--lumis-dark-font-weight", "--lumis-dark-text-decoration"]
+
+  """
+  @spec css_variable_names(String.t(), String.t()) :: [String.t()]
+  def css_variable_names(css_variable_prefix, theme_name)
+      when is_binary(css_variable_prefix) and is_binary(theme_name),
+      do: Native.html_css_variable_names(css_variable_prefix, theme_name)
+
+  @doc """
   The CSS `text-decoration` value for a `Lumis.Theme.TextDecoration`.
 
       iex> Lumis.Formatter.HTML.text_decoration(%Lumis.Theme.TextDecoration{underline: :wavy, strikethrough: true})

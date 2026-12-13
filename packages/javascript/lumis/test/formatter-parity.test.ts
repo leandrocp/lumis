@@ -155,6 +155,15 @@ describe("D5 htmlMultiThemes validation", () => {
     ).not.toThrow();
   });
 
+  it("rejects a cssVariablePrefix that is not a custom property", () => {
+    expect(() =>
+      htmlMultiThemes({ themes: { light: theme }, cssVariablePrefix: "background" }),
+    ).toThrow(/must start with "--"/u);
+    expect(() =>
+      htmlMultiThemes({ themes: { light: theme }, cssVariablePrefix: "--custom" }),
+    ).not.toThrow();
+  });
+
   it("accepts a themes map with no defaultTheme, the CSS-variables-only mode", () => {
     expect(() => htmlMultiThemes({ themes: { light: theme } })).not.toThrow();
   });

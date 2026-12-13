@@ -428,6 +428,11 @@ fn exercised_helpers(
                     html::sanitize_theme_name(&input.theme_name),
                 ),
                 (
+                    "css_variable_names",
+                    serde_json::to_string(&html::css_variable_names("--lumis", &input.theme_name))
+                        .unwrap(),
+                ),
+                (
                     "open_span",
                     html::open_span(&html::span_linked_attrs(&input.scope)),
                 ),
