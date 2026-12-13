@@ -218,7 +218,7 @@
       }
     },
     "full": {
-      "version": "0.2.1",
+      "version": "0.2.2",
       "dependencies": {
         "lumis_wasm_angular": "~> 0.26.0",
         "lumis_wasm_asm": "~> 0.26.0",
@@ -281,6 +281,7 @@
         "lumis_wasm_lua": "~> 0.26.0",
         "lumis_wasm_luadoc": "~> 0.26.0",
         "lumis_wasm_make": "~> 0.26.0",
+        "lumis_wasm_man": "~> 0.26.0",
         "lumis_wasm_markdown": "~> 0.26.0",
         "lumis_wasm_markdown_inline": "~> 0.26.0",
         "lumis_wasm_matlab": "~> 0.26.0",
