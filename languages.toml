@@ -31,7 +31,7 @@ path = "queries"
 
 [queries.lean]
 git = "https://github.com/Julian/tree-sitter-lean.git"
-rev = "f35fa9b1ad3edd22c2b07b61f569a6d9c8e07d6e"
+rev = "eb87b4b1387e7962652075f5d1506119a8dfdea4"
 path = "queries"
 
 [queries.make]
@@ -460,7 +460,7 @@ globs = ["*.aux", "*.cls", "*.sty", "*.tex"]
 
 [parsers.lean]
 git = "https://github.com/Julian/tree-sitter-lean.git"
-rev = "f35fa9b1ad3edd22c2b07b61f569a6d9c8e07d6e"
+rev = "eb87b4b1387e7962652075f5d1506119a8dfdea4"
 version = "0.2.0"
 # Regenerating the 47 MB parser.c outlasts the query CI job's timeout, and the
 # shipped one is already ABI 15; use the shipped parser.
