@@ -318,9 +318,9 @@ jobs:
               "packages/javascript/lumis/native/npm/$target/$filename"
           done
 
-      # The selector and main package pin these as optionalDependencies and pnpm
-      # rewrites `workspace:*` at pack time, so publishing either against an
-      # incomplete or drifted native set ships a tarball that cannot install.
+      # The main package pins these as optionalDependencies and pnpm rewrites
+      # `workspace:*` at pack time, so publishing it against an incomplete or
+      # drifted native set ships a tarball that cannot install.
       - name: Check native runtime packages are complete and in lockstep
         if: steps.pkg.outputs.filter == '@lumis-sh/lumis'
         run: node packages/javascript/scripts/check-native-versions.mjs
@@ -333,9 +333,6 @@ jobs:
           mkdir -p tarballs/platform
           packed=0
           for package_dir in packages/javascript/lumis/native/npm/*; do
-            if [ "$(basename "$package_dir")" = "meta" ]; then
-              continue
-            fi
             npm pack "$package_dir" --pack-destination tarballs/platform
             packed=$((packed + 1))
           done
@@ -343,18 +340,6 @@ jobs:
             echo "expected 8 platform packages, packed $packed" >&2
             exit 1
           fi
-
-      # `pnpm pack` rather than `npm pack`, because the selector's
-      # optionalDependencies are `workspace:*` and only pnpm rewrites them to
-      # the resolved version. `--fail-if-no-match` because `pnpm --filter` exits
-      # 0 when nothing matches, so a renamed or deleted selector would silently
-      # pack nothing and leave the main package depending on a version that does
-      # not exist.
-      - name: Pack native runtime selector
-        if: steps.pkg.outputs.filter == '@lumis-sh/lumis'
-        run: >-
-          pnpm --filter @lumis-sh/lumis-native --fail-if-no-match pack
-          --pack-destination tarballs/selector
 
       - name: Download CLI binaries
         if: steps.pkg.outputs.filter == '@lumis-sh/cli'
@@ -401,10 +386,10 @@ jobs:
         env:
           PACKAGE_FILTER: ${{ steps.pkg.outputs.filter }}
 
-      # Three directories rather than one, because publish order is load
-      # bearing: the selector's optionalDependencies name the platform packages
-      # and the main package's name the selector, so a dependency that is not on
-      # the registry yet ships a tarball that cannot install.
+      # Two directories rather than one, because publish order is load bearing:
+      # the main package's optionalDependencies name the platform packages, so a
+      # dependency that is not on the registry yet ships a tarball that cannot
+      # install.
       - uses: actions/upload-artifact@v7.0.2
         with:
           name: npm-tarballs
@@ -456,13 +441,6 @@ jobs:
         run: |
           shopt -s nullglob
           for tarball in tarballs/platform/*.tgz; do
-            npm publish "$tarball" --access public --provenance
-          done
-
-      - name: Publish the native runtime selector
-        run: |
-          shopt -s nullglob
-          for tarball in tarballs/selector/*.tgz; do
             npm publish "$tarball" --access public --provenance
           done
 

@@ -24,18 +24,16 @@ const PLATFORM_DIRS = [
   "win32-arm64-msvc",
   "win32-x64-msvc",
 ];
-const SELECTOR_DIR = "meta";
 const EXPECTED_PLATFORM_NAMES = PLATFORM_DIRS.map((target) => `@lumis-sh/lumis-native-${target}`);
 const EXPECTED_PLATFORM_NAME_SET = new Set(EXPECTED_PLATFORM_NAMES);
 
 // Directory -> the exact package name that directory must declare. A set would
 // let two directories swap names and still pass, and the release workflow
-// publishes by directory, so it would publish the selector name from a platform
-// directory before the selector step got there.
-const EXPECTED_NAME = new Map([
-  [SELECTOR_DIR, "@lumis-sh/lumis-native"],
-  ...PLATFORM_DIRS.map((target, index) => [target, EXPECTED_PLATFORM_NAMES[index]]),
-]);
+// publishes by directory, so a swapped pair would ship each binary under the
+// other's name.
+const EXPECTED_NAME = new Map(
+  PLATFORM_DIRS.map((target, index) => [target, EXPECTED_PLATFORM_NAMES[index]]),
+);
 
 function readJson(path) {
   return JSON.parse(readFileSync(path, "utf8"));
@@ -52,7 +50,7 @@ if (cargoVersion !== expected) {
 }
 
 const present = new Set(readdirSync(nativeNpmDir));
-for (const directory of [SELECTOR_DIR, ...PLATFORM_DIRS]) {
+for (const directory of PLATFORM_DIRS) {
   const relative = `packages/javascript/lumis/native/npm/${directory}`;
   if (!present.has(directory)) {
     problems.push(`${relative}: missing`);
@@ -77,35 +75,26 @@ for (const extra of present) {
   );
 }
 
-// The main package and the selector both pin the platform packages, and pnpm
-// rewrites `workspace:*` to the workspace version at pack time. A missing key
-// ships a tarball that cannot install; a key pinned to anything other than
-// `workspace:*` falls outside the release's lockstep version.
-function checkPlatformDependencies(label, dependencies) {
-  for (const name of EXPECTED_PLATFORM_NAMES) {
-    const range = dependencies?.[name];
-    if (range === undefined) {
-      problems.push(`${label}: ${name} is not an optionalDependency`);
-    } else if (range !== "workspace:*") {
-      problems.push(`${label}: ${name} is "${range}", expected "workspace:*"`);
-    }
-  }
-
-  for (const name of Object.keys(dependencies ?? {})) {
-    if (!EXPECTED_PLATFORM_NAME_SET.has(name)) {
-      problems.push(`${label}: unexpected optionalDependency ${name}`);
-    }
+// The main package pins the platform packages, and pnpm rewrites `workspace:*`
+// to the workspace version at pack time. A missing key ships a tarball that
+// cannot install; a key pinned to anything other than `workspace:*` falls
+// outside the release's lockstep version.
+const mainLabel = "packages/javascript/lumis/package.json";
+const dependencies = mainPackage.optionalDependencies;
+for (const name of EXPECTED_PLATFORM_NAMES) {
+  const range = dependencies?.[name];
+  if (range === undefined) {
+    problems.push(`${mainLabel}: ${name} is not an optionalDependency`);
+  } else if (range !== "workspace:*") {
+    problems.push(`${mainLabel}: ${name} is "${range}", expected "workspace:*"`);
   }
 }
 
-checkPlatformDependencies(
-  "packages/javascript/lumis/package.json",
-  mainPackage.optionalDependencies,
-);
-checkPlatformDependencies(
-  `packages/javascript/lumis/native/npm/${SELECTOR_DIR}/package.json`,
-  readJson(join(nativeNpmDir, SELECTOR_DIR, "package.json")).optionalDependencies,
-);
+for (const name of Object.keys(dependencies ?? {})) {
+  if (!EXPECTED_PLATFORM_NAME_SET.has(name)) {
+    problems.push(`${mainLabel}: unexpected optionalDependency ${name}`);
+  }
+}
 
 if (problems.length > 0) {
   console.error(
@@ -116,4 +105,4 @@ if (problems.length > 0) {
   process.exit(1);
 }
 
-console.log(`${PLATFORM_DIRS.length + 2} native manifests are at ${expected}`);
+console.log(`${PLATFORM_DIRS.length + 1} native manifests are at ${expected}`);

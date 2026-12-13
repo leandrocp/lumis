@@ -197,10 +197,8 @@ function isNativeBinding(value: unknown): value is NativeBinding {
 /**
  * The platform package name for a host, or `undefined` where none is published.
  *
- * `native/npm/meta/index.js` repeats this for installs that resolve the addon
- * through `@lumis-sh/lumis-native`, because that package ships alone and cannot
- * import from here. `test/native-targets.test.ts` pins the two together and to
- * the published set, so a new target has to be added in both places.
+ * `test/native-targets.test.ts` pins this to the published set, so a new target
+ * needs a platform package as well.
  */
 export function nativeTargetFor(
   platform: string,
@@ -238,11 +236,7 @@ export function loadAddon(): NativeBinding | undefined {
   if (!target) return undefined;
 
   const require = createRequire(import.meta.url);
-  const candidates = [
-    `../native/lumis-native.${target}.node`,
-    "@lumis-sh/lumis-native",
-    `@lumis-sh/lumis-native-${target}`,
-  ];
+  const candidates = [`../native/lumis-native.${target}.node`, `@lumis-sh/lumis-native-${target}`];
   for (const candidate of candidates) {
     try {
       const binding: unknown = require(candidate);
