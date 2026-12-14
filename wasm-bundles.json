@@ -23,7 +23,7 @@
       }
     },
     "full": {
-      "version": "0.2.1",
+      "version": "0.2.2",
       "bundleFormat": 3,
       "dependencies": {
         "@lumis-sh/wasm-angular": "^0.26.0",
@@ -87,6 +87,7 @@
         "@lumis-sh/wasm-lua": "^0.26.0",
         "@lumis-sh/wasm-luadoc": "^0.26.0",
         "@lumis-sh/wasm-make": "^0.26.0",
+        "@lumis-sh/wasm-man": "^0.26.0",
         "@lumis-sh/wasm-markdown": "^0.26.0",
         "@lumis-sh/wasm-markdown_inline": "^0.26.0",
         "@lumis-sh/wasm-matlab": "^0.26.0",
