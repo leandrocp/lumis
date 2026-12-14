@@ -681,9 +681,9 @@ emacs = ["rust"]
 
 [parsers.scala]
 git = "https://github.com/tree-sitter/tree-sitter-scala.git"
-rev = "c79c32802938e735c11877af1cff14a3ef88488e"
+rev = "2fa089df25c34d701f8cf1a3182c1cb6e5db72b3"
 crate = "tree-sitter-scala"
-version = "0.26.14"
+version = "0.26.15"
 globs = ["*.scala", "*.sbt", "*.sc"]
 emacs = ["scala"]
 
