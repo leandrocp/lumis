@@ -279,9 +279,9 @@ globs = ["*.erb"]
 
 [parsers.erlang]
 git = "https://github.com/WhatsApp/tree-sitter-erlang.git"
-rev = "d40106aa0d6077beea08c5e14b901d98ab79d224"
+rev = "050f27b277519c217b370b25e1977f1fa5da3027"
 crate = "tree-sitter-erlang"
-version = "0.22.0"
+version = "0.23.0"
 aliases = ["erl-sh", "erlang-repl"]
 globs = ["*.erl", "*.app", "*.app.src", "*.es", "*.escript", "*.hrl", "*.xrl", "*.yrl", "Emakefile", "rebar.config"]
 
