@@ -2,7 +2,7 @@
   "$schema": "https://lumis.sh/schemas/themes/v1.0.0.json",
   "name": "kanagawa_paper_light",
   "appearance": "light",
-  "revision": "ff898a8f70f5ada31db7987970a4f28b926ae685",
+  "revision": "988ea79eedab275d9542555a7a13f6a2d6fc8d2f",
   "license": "MIT",
   "highlights": {
     "attribute": {
@@ -366,7 +366,7 @@
       "fg": "#a1805e"
     },
     "variable.member": {
-      "fg": "#a36360"
+      "fg": "#6a7893"
     },
     "variable.parameter": {
       "fg": "#616569"

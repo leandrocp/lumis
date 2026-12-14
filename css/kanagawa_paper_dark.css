@@ -1,5 +1,5 @@
 /* kanagawa_paper_dark
- * revision: ff898a8f70f5ada31db7987970a4f28b926ae685
+ * revision: 988ea79eedab275d9542555a7a13f6a2d6fc8d2f
  * license: MIT
  */
 .lumis {
@@ -87,7 +87,7 @@
   font-weight: bold;
 }
 .l-function-builtin {
-  color: #c4b28a;
+  color: #7aa89f;
   font-weight: bold;
 }
 .l-function-call {
@@ -363,7 +363,7 @@
   color: #b6927b;
 }
 .l-variable-member {
-  color: #c4746e;
+  color: #c4b28a;
 }
 .l-variable-parameter {
   color: #a6a69c;

@@ -2,7 +2,7 @@
   "$schema": "https://lumis.sh/schemas/themes/v1.0.0.json",
   "name": "kanagawa_paper_dark",
   "appearance": "dark",
-  "revision": "ff898a8f70f5ada31db7987970a4f28b926ae685",
+  "revision": "988ea79eedab275d9542555a7a13f6a2d6fc8d2f",
   "license": "MIT",
   "highlights": {
     "attribute": {
@@ -86,7 +86,7 @@
       "bold": true
     },
     "function.builtin": {
-      "fg": "#c4b28a",
+      "fg": "#7aa89f",
       "bold": true
     },
     "function.call": {
@@ -366,7 +366,7 @@
       "fg": "#b6927b"
     },
     "variable.member": {
-      "fg": "#c4746e"
+      "fg": "#c4b28a"
     },
     "variable.parameter": {
       "fg": "#a6a69c"
