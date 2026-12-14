@@ -1,5 +1,10 @@
 [
   {
+    "type": ":",
+    "named": false,
+    "fields": {}
+  },
+  {
     "type": "abbreviation_definition",
     "named": true,
     "fields": {
@@ -406,6 +411,10 @@
           "named": true
         },
         {
+          "type": "operator_run",
+          "named": true
+        },
+        {
           "type": "quotation_marks",
           "named": true
         },
@@ -472,6 +481,11 @@
   {
     "type": "class",
     "named": false,
+    "fields": {}
+  },
+  {
+    "type": "class",
+    "named": true,
     "fields": {}
   },
   {
@@ -699,6 +713,10 @@
           "named": true
         },
         {
+          "type": "operator_run",
+          "named": true
+        },
+        {
           "type": "quotation_marks",
           "named": true
         },
@@ -850,6 +868,10 @@
           "named": true
         },
         {
+          "type": "braced_operator_run",
+          "named": true
+        },
+        {
           "type": "callout_list",
           "named": true
         },
@@ -995,6 +1017,10 @@
         },
         {
           "type": "note",
+          "named": true
+        },
+        {
+          "type": "operator_run",
           "named": true
         },
         {
@@ -1280,6 +1306,10 @@
           "named": true
         },
         {
+          "type": "operator_run",
+          "named": true
+        },
+        {
           "type": "paragraph",
           "named": true
         },
@@ -1550,6 +1580,7 @@
   {
     "type": "document",
     "named": true,
+    "root": true,
     "fields": {},
     "children": {
       "multiple": true,
@@ -2290,6 +2321,10 @@
           "named": true
         },
         {
+          "type": "operator_run",
+          "named": true
+        },
+        {
           "type": "quotation_marks",
           "named": true
         },
@@ -2442,6 +2477,11 @@
         }
       ]
     }
+  },
+  {
+    "type": "include_option_separator",
+    "named": true,
+    "fields": {}
   },
   {
     "type": "inline_attribute",
@@ -2901,6 +2941,10 @@
         },
         {
           "type": "note",
+          "named": true
+        },
+        {
+          "type": "operator_run",
           "named": true
         },
         {
@@ -3570,6 +3614,10 @@
         },
         {
           "type": "note",
+          "named": true
+        },
+        {
+          "type": "operator_run",
           "named": true
         },
         {
@@ -4405,6 +4453,10 @@
           "named": true
         },
         {
+          "type": "operator_run",
+          "named": true
+        },
+        {
           "type": "quotation_marks",
           "named": true
         },
@@ -4719,6 +4771,10 @@
           "named": true
         },
         {
+          "type": "operator_run",
+          "named": true
+        },
+        {
           "type": "quotation_marks",
           "named": true
         },
@@ -4955,10 +5011,6 @@
     "named": false
   },
   {
-    "type": ":",
-    "named": false
-  },
-  {
     "type": "<",
     "named": false
   },
@@ -5048,6 +5100,10 @@
   },
   {
     "type": "bold_italic_end",
+    "named": true
+  },
+  {
+    "type": "braced_operator_run",
     "named": true
   },
   {
@@ -5144,10 +5200,6 @@
   },
   {
     "type": "include_option_name",
-    "named": true
-  },
-  {
-    "type": "include_option_separator",
     "named": true
   },
   {
@@ -5312,6 +5364,10 @@
   },
   {
     "type": "math_marker_end",
+    "named": true
+  },
+  {
+    "type": "operator_run",
     "named": true
   },
   {
