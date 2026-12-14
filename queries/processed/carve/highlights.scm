@@ -177,6 +177,10 @@
   (quotation_marks)
 ] @string.special
 
+; Only a complete C2-I-115 arrow or C2-I-117 sign is smart punctuation.
+([(operator_run) (braced_operator_run)] @string.special
+  (#match? @string.special "^[<]---[>]$|^[<]--[>]$|^[<]---$|^[<]--$|^---[>]$|^--[>]$|^[<][=][=][=][>]$|^[<][=][=][>]$|^[<][=][=][=]$|^[<][=][=]$|^[=][=][=][>]$|^[=][=][>]$|^![=]$|^[<][=]$|^[>][=]$"))
+
 (list_item
   (term) @type.definition)
 
