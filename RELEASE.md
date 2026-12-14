@@ -235,12 +235,12 @@ and publishing a new version directly with a token is removed in January 2027 â€
 which is every `npm publish` here. Direct publish stays available to a trusted
 publisher; only the token path goes away.
 
-Trust is configured **per package**, and this repository publishes 142:
+Trust is configured **per package**, and this repository publishes 141:
 
 | | count | workflow |
 | --- | --- | --- |
 | `@lumis-sh/wasm-*` parsers | 113 | `wasm-release.yml` |
-| `@lumis-sh/lumis-native-*` and the selector | 9 | `javascript-release.yml` |
+| `@lumis-sh/lumis-native-*` platform packages | 8 | `javascript-release.yml` |
 | `@lumis-sh/cli-*` platform packages | 8 | `javascript-release.yml` |
 | `@lumis-sh/wasm-bundle-*` | 5 | `wasm-release.yml` |
 | `lumis`, `cli`, `themes`, `react`, `markdown-it-lumis`, `rehype-lumis`, `vite` | 7 | `javascript-release.yml` |
@@ -268,7 +268,7 @@ cannot run in CI, under a pipe, or with its output redirected to a file.
 
 Expect to answer the challenge several times. npm's approval lasts about five
 minutes and the calls are spaced two seconds apart as npm asks, so a full pass
-over 142 packages outlives it. The task notices and re-prompts rather than
+over 141 packages outlives it. The task notices and re-prompts rather than
 failing. The approval covers only the command that asked for it, so the read
 after the prompt gets through only when npm's authentication page was told to
 skip two-factor for the next few minutes; choose that, or the task stops.
@@ -317,7 +317,7 @@ anyone with write access can too. Note what that is worth: `workflow_dispatch`
 runs the workflow file **from the ref you pick**, so the guard is only as good
 as the file on that branch. npm's third, optional claim is a GitHub
 **environment**, which would move the check into repository settings where a
-branch cannot rewrite it. It is deliberately not used. Adding it later means revoking and re-adding all 142
+branch cannot rewrite it. It is deliberately not used. Adding it later means revoking and re-adding all 141
 configurations, so it is a decision to revisit as a whole, not per package.
 
 Two things do limit the damage:

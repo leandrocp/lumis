@@ -276,33 +276,6 @@ importers:
 
   packages/javascript/lumis/native/npm/linux-x64-musl: {}
 
-  packages/javascript/lumis/native/npm/meta:
-    optionalDependencies:
-      '@lumis-sh/lumis-native-darwin-arm64':
-        specifier: workspace:*
-        version: link:../darwin-arm64
-      '@lumis-sh/lumis-native-darwin-x64':
-        specifier: workspace:*
-        version: link:../darwin-x64
-      '@lumis-sh/lumis-native-linux-arm64-gnu':
-        specifier: workspace:*
-        version: link:../linux-arm64-gnu
-      '@lumis-sh/lumis-native-linux-arm64-musl':
-        specifier: workspace:*
-        version: link:../linux-arm64-musl
-      '@lumis-sh/lumis-native-linux-x64-gnu':
-        specifier: workspace:*
-        version: link:../linux-x64-gnu
-      '@lumis-sh/lumis-native-linux-x64-musl':
-        specifier: workspace:*
-        version: link:../linux-x64-musl
-      '@lumis-sh/lumis-native-win32-arm64-msvc':
-        specifier: workspace:*
-        version: link:../win32-arm64-msvc
-      '@lumis-sh/lumis-native-win32-x64-msvc':
-        specifier: workspace:*
-        version: link:../win32-x64-msvc
-
   packages/javascript/lumis/native/npm/win32-arm64-msvc: {}
 
   packages/javascript/lumis/native/npm/win32-x64-msvc: {}
