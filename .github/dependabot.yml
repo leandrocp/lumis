@@ -86,6 +86,13 @@ updates:
       dependencies:
         patterns:
           - "*"
+    ignore:
+      # JUnit 6 needs Java 17 to run, and the package supports Java 11, which
+      # CI tests on. Closing a grouped pull request does not ignore anything,
+      # so without this the bump returns every week (#2206, #2236).
+      - dependency-name: "org.junit.jupiter:*"
+        update-types:
+          - "version-update:semver-major"
 
   # The whole pnpm workspace, from its root. Dependabot reads
   # `pnpm-workspace.yaml` there and the `package.json` of every member it lists,
