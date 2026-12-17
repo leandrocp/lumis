@@ -214,7 +214,7 @@
     "@lumis-sh/wasm-json": "0.26.5",
     "@microsoft/api-extractor": "^7.61.0",
     "@playwright/test": "1.65.2",
-    "@types/node": "^26.6.11",
+    "@types/node": "^26.6.12",
     "@types/semver": "7.8.0",
     "html-validate": "^11.28.0",
     "oxfmt": "^0.82.0",

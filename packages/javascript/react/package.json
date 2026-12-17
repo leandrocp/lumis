@@ -60,7 +60,7 @@
     "@types/hast": "^3.0.4",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
-    "jsdom": "^31.0.1",
+    "jsdom": "^31.1.0",
     "oxfmt": "^0.82.0",
     "oxlint": "1.97.0",
     "oxlint-tsgolint": "7.0.2009",
