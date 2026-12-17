@@ -197,6 +197,9 @@
       <activation>
         <jdk>[21,)</jdk>
       </activation>
+      <properties>
+        <google-java-format.version>1.36.1</google-java-format.version>
+      </properties>
       <build>
         <plugins>
           <plugin>
