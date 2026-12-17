@@ -9,7 +9,7 @@ workflows:
         - 'actions/setup-node@v7.2.0'
         - 'actions/upload-artifact@v7.0.2'
         - 'jdx/mise-action@v5.6.0'
-        - 'swatinem/rust-cache@eedcf2fb1c22f010a0eb66b92f378c110977f266'
+        - 'swatinem/rust-cache@df37377b3192c40600c03a34012e0a8131f55926'
     '.github/workflows/cli-binary-release.yml':
         - 'actions/attest-build-provenance@v4.2.2'
         - 'actions/checkout@v7.0.1'
@@ -18,7 +18,7 @@ workflows:
     '.github/workflows/comparison-assets.yml':
         - 'actions/checkout@v7.0.1'
         - 'jdx/mise-action@v5.6.0'
-        - 'swatinem/rust-cache@eedcf2fb1c22f010a0eb66b92f378c110977f266'
+        - 'swatinem/rust-cache@df37377b3192c40600c03a34012e0a8131f55926'
     '.github/workflows/complexity.yml':
         - 'actions/checkout@v7.0.1'
         - 'jdx/mise-action@v5.6.0'
@@ -111,7 +111,7 @@ workflows:
         - 'peter-evans/create-pull-request@v8.1.3'
         - 'pnpm/action-setup@v6.1.1'
         - 'swatinem/rust-cache@v2.9.3'
-        - 'taiki-e/install-action@v2.90.18'
+        - 'taiki-e/install-action@v2.90.19'
     '.github/workflows/release-tag.yml':
         - 'actions/checkout@v7.0.1'
         - 'jdx/mise-action@v5.6.0'
@@ -243,9 +243,9 @@ dependencies:
         commit: 'sha1-88b783939ccdbabad21b9a37510aed7fad5f2e60'
         owner_id: 2242
         repo_id: 204253808
-    'swatinem/rust-cache@eedcf2fb1c22f010a0eb66b92f378c110977f266':
+    'swatinem/rust-cache@df37377b3192c40600c03a34012e0a8131f55926':
         ref: 'master'
-        commit: 'sha1-eedcf2fb1c22f010a0eb66b92f378c110977f266'
+        commit: 'sha1-df37377b3192c40600c03a34012e0a8131f55926'
         owner_id: 580492
         repo_id: 298565987
     'swatinem/rust-cache@v2.9.3':
@@ -253,9 +253,9 @@ dependencies:
         commit: 'sha1-d1527c8f67ef9af357290475d4af4b0fab8f12e0'
         owner_id: 580492
         repo_id: 298565987
-    'taiki-e/install-action@v2.90.18':
-        ref: 'v2.90.18'
-        commit: 'sha1-ddbdb3c12fbe943b2930a6348dda5ca57d70454f'
+    'taiki-e/install-action@v2.90.19':
+        ref: 'v2.90.19'
+        commit: 'sha1-b1bff72f9b577aab3eca17ec2d85fb5926c2c457'
         owner_id: 43724913
         repo_id: 442947557
     'taiki-e/upload-rust-binary-action@v1.30.2':
