@@ -49,10 +49,10 @@
   },
   "devDependencies": {
     "@lumis-sh/lumis": "workspace:^",
-    "@microsoft/api-extractor": "^7.60.2",
+    "@microsoft/api-extractor": "^7.61.0",
     "@types/hast": "^3.0.4",
-    "oxfmt": "^0.81.0",
-    "oxlint": "1.96.0",
+    "oxfmt": "^0.82.0",
+    "oxlint": "1.97.0",
     "oxlint-tsgolint": "7.0.2009",
     "tsup": "^9.0.0",
     "typescript": "^6.0.3",
