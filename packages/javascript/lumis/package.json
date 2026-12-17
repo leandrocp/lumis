@@ -192,7 +192,7 @@
     "prepack": "pnpm run build"
   },
   "dependencies": {
-    "@noble/hashes": "2.4.0",
+    "@noble/hashes": "2.5.0",
     "pathe": "2.0.3",
     "semver": "7.8.6"
   },
@@ -212,20 +212,20 @@
   "devDependencies": {
     "@lumis-sh/themes": "workspace:*",
     "@lumis-sh/wasm-json": "0.26.5",
-    "@microsoft/api-extractor": "^7.60.2",
+    "@microsoft/api-extractor": "^7.61.0",
     "@playwright/test": "1.65.2",
     "@types/node": "^26.6.11",
     "@types/semver": "7.8.0",
-    "html-validate": "^11.24.0",
-    "oxfmt": "^0.81.0",
-    "oxlint": "1.96.0",
+    "html-validate": "^11.28.0",
+    "oxfmt": "^0.82.0",
+    "oxlint": "1.97.0",
     "oxlint-tsgolint": "7.0.2009",
     "smol-toml": "^1.9.1",
     "tsup": "^9.0.0",
     "tsx": "^4.23.15",
     "typedoc": "^0.28.20",
     "typescript": "^6.0.3",
-    "vite": "^8.4.1",
+    "vite": "^8.4.2",
     "vitest": "^5.1.2",
     "web-tree-sitter": "0.27.3"
   }
