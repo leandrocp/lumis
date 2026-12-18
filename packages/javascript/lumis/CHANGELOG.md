@@ -1,3 +1,17 @@
+## [0.10.13](https://github.com/leandrocp/lumis/compare/npm-lumis/v0.10.12...npm-lumis/v0.10.13) (2026-12-18)
+
+### Features
+
+- **themes:** Update themes in [\#2226](https://github.com/leandrocp/lumis/pull/2226)
+
+### Code Refactoring
+
+- **javascript:** Stop publishing the @lumis-sh/lumis-native selector in [\#2220](https://github.com/leandrocp/lumis/pull/2220)
+
+### Dependencies
+
+- Upgrade Tree-sitter runtimes to 0.27.3 in [\#2222](https://github.com/leandrocp/lumis/pull/2222)
+
 ## [0.10.12](https://github.com/leandrocp/lumis/compare/npm-lumis/v0.10.11...npm-lumis/v0.10.12) (2026-12-13)
 
 ### Features
