@@ -1,3 +1,9 @@
+## [6.7.0](https://github.com/leandrocp/lumis/compare/cargo-lumis-core/v6.6.0...cargo-lumis-core/v6.7.0) (2026-12-18)
+
+### Features
+
+- **themes:** Update themes in [\#2226](https://github.com/leandrocp/lumis/pull/2226)
+
 ## [6.6.0](https://github.com/leandrocp/lumis/compare/cargo-lumis-core/v6.5.0...cargo-lumis-core/v6.6.0) (2026-12-13)
 
 ### Features
