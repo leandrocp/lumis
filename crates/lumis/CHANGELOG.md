@@ -1,3 +1,13 @@
+## [0.19.10](https://github.com/leandrocp/lumis/compare/cargo-lumis/v0.19.9...cargo-lumis/v0.19.10) (2026-12-18)
+
+### Features
+
+- Update lang carve in [\#2224](https://github.com/leandrocp/lumis/pull/2224)
+- Update lang erlang in [\#2223](https://github.com/leandrocp/lumis/pull/2223)
+- Update lang scala in [\#2227](https://github.com/leandrocp/lumis/pull/2227)
+- Update lang perl in [\#2229](https://github.com/leandrocp/lumis/pull/2229)
+- **themes:** Update themes in [\#2226](https://github.com/leandrocp/lumis/pull/2226)
+
 ## [0.19.9](https://github.com/leandrocp/lumis/compare/cargo-lumis/v0.19.8...cargo-lumis/v0.19.9) (2026-12-13)
 
 ### Features
