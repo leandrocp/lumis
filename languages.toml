@@ -61,7 +61,7 @@ path = "queries"
 
 [queries.sql]
 git = "https://github.com/derekstride/tree-sitter-sql.git"
-rev = "4cd7224bfcf1fee23227c4d626760341c9b26772"
+rev = "6d4b4c1d6000050a2dc6c3fb33b30cfdd8ae6a97"
 path = "queries"
 
 [queries.wat]
