@@ -2,7 +2,7 @@
   "$schema": "https://lumis.sh/schemas/themes/v1.0.0.json",
   "name": "flow_dark",
   "appearance": "dark",
-  "revision": "4863b14263a77f8efb79068f7078b6261c9cbda2",
+  "revision": "e49a774eb72fc2792536811c264215c0429c1d43",
   "license": "Apache-2.0",
   "highlights": {
     "attribute": {
@@ -62,7 +62,7 @@
       "bg": "#412528"
     },
     "diff.minus.word": {
-      "bg": "#330009"
+      "bg": "#6e3339"
     },
     "diff.plus": {
       "bg": "#284125"
@@ -212,7 +212,7 @@
       "fg": "#70c9db"
     },
     "markup.link.label": {
-      "fg": "#70afdb"
+      "fg": "#70dbc1"
     },
     "markup.link.url": {
       "underline": true
@@ -265,7 +265,7 @@
       "fg": "#7082db"
     },
     "normal": {
-      "fg": "#5e7b8d",
+      "fg": "#b9c7d0",
       "bg": "#1b2328"
     },
     "number": {
@@ -341,7 +341,7 @@
       "fg": "#70afdb"
     },
     "variable": {
-      "fg": "#5e7b8d"
+      "fg": "#b9c7d0"
     },
     "variable.builtin": {
       "fg": "#db7079"

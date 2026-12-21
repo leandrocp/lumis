@@ -1,5 +1,5 @@
 /* onedark_deep
- * revision: df4792accde9db0043121f32628bcf8e645d9aea
+ * revision: b011f0eb58f2ffb2d84dc10017e28f3adf6db5a3
  * license: MIT
  */
 .lumis {
@@ -15,11 +15,17 @@
 .l-boolean {
   color: #dd9046;
 }
+.l-boolean-go {
+  color: #c75ae8;
+}
 .l-character {
   color: #dd9046;
 }
 .l-character-special {
   color: #f65866;
+}
+.l-character-special-java {
+  color: #93a4c3;
 }
 .l-comment {
   color: #455574;
@@ -55,6 +61,12 @@
 .l-constant-builtin {
   color: #dd9046;
 }
+.l-constant-builtin-go {
+  color: #c75ae8;
+}
+.l-constant-go {
+  color: #93a4c3;
+}
 .l-constant-macro {
   color: #dd9046;
 }
@@ -82,6 +94,9 @@
 }
 .l-function-builtin {
   color: #34bfd0;
+}
+.l-function-builtin-go {
+  color: #41a7fc;
 }
 .l-function-call {
   color: #41a7fc;
@@ -338,6 +353,9 @@
 }
 .l-variable-builtin {
   color: #f65866;
+}
+.l-variable-builtin-java {
+  color: #c75ae8;
 }
 .l-variable-member {
   color: #34bfd0;

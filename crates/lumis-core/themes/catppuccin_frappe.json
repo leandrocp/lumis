@@ -2,7 +2,7 @@
   "$schema": "https://lumis.sh/schemas/themes/v1.0.0.json",
   "name": "catppuccin_frappe",
   "appearance": "dark",
-  "revision": "edefef779ab08ce1a4a404713e3012b0d202bd35",
+  "revision": "0fc09c2756ba025daca0ade5134665cadd78c5c9",
   "license": "MIT",
   "highlights": {
     "attribute": {
@@ -40,11 +40,11 @@
     },
     "comment.hint": {
       "fg": "#303446",
-      "bg": "#8caaee"
+      "bg": "#81c8be"
     },
     "comment.note": {
       "fg": "#303446",
-      "bg": "#8caaee"
+      "bg": "#f2d5cf"
     },
     "comment.todo": {
       "fg": "#303446",

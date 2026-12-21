@@ -1,5 +1,5 @@
 /* catppuccin_mocha
- * revision: edefef779ab08ce1a4a404713e3012b0d202bd35
+ * revision: 0fc09c2756ba025daca0ade5134665cadd78c5c9
  * license: MIT
  */
 .lumis {
@@ -41,11 +41,11 @@
 }
 .l-comment-hint {
   color: #1e1e2e;
-  background-color: #89b4fa;
+  background-color: #94e2d5;
 }
 .l-comment-note {
   color: #1e1e2e;
-  background-color: #89b4fa;
+  background-color: #f5e0dc;
 }
 .l-comment-todo {
   color: #1e1e2e;

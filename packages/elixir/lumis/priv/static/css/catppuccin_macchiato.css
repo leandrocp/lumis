@@ -1,5 +1,5 @@
 /* catppuccin_macchiato
- * revision: edefef779ab08ce1a4a404713e3012b0d202bd35
+ * revision: 0fc09c2756ba025daca0ade5134665cadd78c5c9
  * license: MIT
  */
 .lumis {
@@ -41,11 +41,11 @@
 }
 .l-comment-hint {
   color: #24273a;
-  background-color: #8aadf4;
+  background-color: #8bd5ca;
 }
 .l-comment-note {
   color: #24273a;
-  background-color: #8aadf4;
+  background-color: #f4dbd6;
 }
 .l-comment-todo {
   color: #24273a;
