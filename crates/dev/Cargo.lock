@@ -2196,9 +2196,9 @@ dependencies = [
 
 [[package]]
 name = "ts-parser-perl"
-version = "2.1.3"
+version = "2.1.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "5086850fa3d3f83dbd51d35efa22d9b8df42e557736323a9b2392bc1a481d38f"
+checksum = "84646e613a1fceede83453728d4ee3aa7339b816951e8f81a1ab4fa53a088197"
 dependencies = [
  "cc",
  "tree-sitter-language",

@@ -602,9 +602,9 @@ globs = ["*.mli"]
 
 [parsers.perl]
 git = "https://github.com/tree-sitter-perl/tree-sitter-perl.git"
-rev = "958801eabfa4c0e4e5d7fc618d76836b65ef43a9"
+rev = "3a6b22bc7882eac642be12e6ec92a2e7e79f50df"
 crate = "ts-parser-perl"
-version = "2.1.3"
+version = "2.1.4"
 generate = true
 globs = ["*.pm", "*.pl", "*.t"]
 emacs = ["perl"]
