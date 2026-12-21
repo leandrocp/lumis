@@ -6,7 +6,7 @@
 
 [queries.default]
 git = "https://github.com/nvim-treesitter/nvim-treesitter.git"
-rev = "194492ac65136f5ad94e1815624cc8c2c59851c1"
+rev = "ac130d8d0b6bbcd7e1bb77c350790739557b224b"
 path = "runtime/queries"
 
 [queries.iex]
