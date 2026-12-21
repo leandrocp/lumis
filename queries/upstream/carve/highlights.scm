@@ -6,23 +6,23 @@
 
 ((heading
   (marker) @_heading.marker) @markup.heading.2
-  (#match? @_heading.marker "^(##|==) +$"))
+  (#match? @_heading.marker "^(##|[=][=]) +$"))
 
 ((heading
   (marker) @_heading.marker) @markup.heading.3
-  (#match? @_heading.marker "^(###|===) +$"))
+  (#match? @_heading.marker "^(###|[=][=][=]) +$"))
 
 ((heading
   (marker) @_heading.marker) @markup.heading.4
-  (#match? @_heading.marker "^(####|====) +$"))
+  (#match? @_heading.marker "^(####|[=][=][=][=]) +$"))
 
 ((heading
   (marker) @_heading.marker) @markup.heading.5
-  (#match? @_heading.marker "^(#####|=====) +$"))
+  (#match? @_heading.marker "^(#####|[=][=][=][=][=]) +$"))
 
 ((heading
   (marker) @_heading.marker) @markup.heading.6
-  (#match? @_heading.marker "^(######|======) +$"))
+  (#match? @_heading.marker "^(######|[=][=][=][=][=][=]) +$"))
 
 (thematic_break) @string.special
 
@@ -101,12 +101,12 @@
 ; A native header cell is spelled `|=`, with no separator row, so the grammar
 ; leaves it a plain `table_cell`. The cell starts right after the pipe.
 ((table_cell) @markup.heading
-  (#match? @markup.heading "^="))
+  (#match? @markup.heading "^[=]"))
 
 ((table_cell
   .
   "=" @operator) @_cell
-  (#match? @_cell "^="))
+  (#match? @_cell "^[=]"))
 
 ; The cell's own attribute block, alignment included (`|{.x}`, `|={>}`).
 (table_cell_attributes) @attribute
@@ -334,6 +334,13 @@
   ] @punctuation.bracket)
 
 (block_attribute
+  [
+    "{"
+    "}"
+  ] @punctuation.bracket)
+
+; The attribute run that ends a fence or div opener (C2-B-254).
+(opener_attributes
   [
     "{"
     "}"
