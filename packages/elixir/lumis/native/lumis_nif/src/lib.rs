@@ -1139,6 +1139,54 @@ fn language_info(name: &str) -> Option<ExLanguageInfo<'static>> {
         .map(|language| ExLanguageInfo::from(language.info()))
 }
 
+/// `code_fence::parse_meta` with each field in a shape `Lumis.CodeFenceMeta`
+/// builds its struct from: line ranges as `{start, end}` pairs, and
+/// `highlight_lines_style` as `"theme"` or the CSS written, which is how the
+/// shared fixture spells it too.
+#[derive(Debug, NifMap)]
+pub struct ExCodeFenceMeta {
+    pub theme: Option<String>,
+    pub pre_class: Option<String>,
+    pub highlight_lines: Option<Vec<(usize, usize)>>,
+    pub highlight_lines_style: Option<String>,
+    pub highlight_lines_class: Option<String>,
+    pub include_highlights: Option<bool>,
+    pub unrecognized: Vec<(String, Option<String>)>,
+}
+
+impl From<lumis_core::code_fence::CodeFenceMeta> for ExCodeFenceMeta {
+    fn from(meta: lumis_core::code_fence::CodeFenceMeta) -> Self {
+        use lumis_core::formatter::html_inline::HighlightLinesStyle;
+
+        Self {
+            theme: meta.theme,
+            pre_class: meta.pre_class,
+            highlight_lines: meta.highlight_lines.map(|ranges| {
+                ranges
+                    .into_iter()
+                    .map(|range| (*range.start(), *range.end()))
+                    .collect()
+            }),
+            highlight_lines_style: meta.highlight_lines_style.map(|style| match style {
+                HighlightLinesStyle::Theme => "theme".to_string(),
+                HighlightLinesStyle::Style(css) => css,
+            }),
+            highlight_lines_class: meta.highlight_lines_class,
+            include_highlights: meta.include_highlights,
+            unrecognized: meta
+                .unrecognized
+                .into_iter()
+                .map(|attribute| (attribute.name, attribute.value))
+                .collect(),
+        }
+    }
+}
+
+#[cfg_attr(not(test), rustler::nif)]
+fn parse_code_fence_meta(meta: &str) -> ExCodeFenceMeta {
+    lumis_core::code_fence::parse_meta(meta).into()
+}
+
 #[cfg_attr(not(test), rustler::nif)]
 fn available_themes() -> Vec<ExThemeInfo<'static>> {
     // Rust's `available_themes` yields whole themes, which carry more than the

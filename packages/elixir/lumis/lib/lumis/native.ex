@@ -120,6 +120,7 @@ defmodule Lumis.Native do
   def load_languages_by_name(_names), do: :erlang.nif_error(:nif_not_loaded)
 
   def guess_language(_name, _source), do: :erlang.nif_error(:nif_not_loaded)
+  def parse_code_fence_meta(_meta), do: :erlang.nif_error(:nif_not_loaded)
   def has_language(_name), do: :erlang.nif_error(:nif_not_loaded)
   def loaded_languages, do: :erlang.nif_error(:nif_not_loaded)
   def highlight(_source, _options), do: :erlang.nif_error(:nif_not_loaded)

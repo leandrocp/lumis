@@ -233,13 +233,12 @@
       "",
       "Unlike `formatter-options.json` and `formatter-helpers.json`, whose tests",
       "assert this section is empty, this one is not. `highlight_iter` is the gap",
-      "#1544 was opened about; `parse_code_fence_meta` has no Elixir caller.",
+      "#1544 was opened about.",
       "Java's waivers are the gaps #2186 tracks, each naming the issue that",
       "closes it."
     ],
     "elixir": {
-      "highlight_iter": "Not implemented. Rust has `highlight_iter/4` and JavaScript has `highlightIter`; Elixir has no flat per-token walk, only the nested stream from `highlight_events/3`. It is implementable on top of that, so this waiver is a gap and not a boundary, and dropping it is the point.",
-      "parse_code_fence_meta": "No caller. Elixir reads Markdown through MDEx, whose NIF links `lumis-core` and can call `code_fence` directly (leandrocp/mdex_native#149 moves it there); a public wrapper would be a NIF kept only for symmetry. Add it when an Elixir pipeline outside MDEx needs it."
+      "highlight_iter": "Not implemented. Rust has `highlight_iter/4` and JavaScript has `highlightIter`; Elixir has no flat per-token walk, only the nested stream from `highlight_events/3`. It is implementable on top of that, so this waiver is a gap and not a boundary, and dropping it is the point."
     },
     "java": {
       "available_languages": "Not public. `Lumis` lists the module's languages, but only to the package's own tests. Tracked in #2174.",
@@ -250,7 +249,7 @@
       "highlight_iter": "Not implemented. Java returns formatter output only. Tracked in #2180.",
       "closest_theme": "Not implemented. Java's `Theme` is an enum of built-in theme names, with no colors to compare. Tracked in #2182.",
       "map_theme_styles": "Not implemented. Java's `Theme` is an enum of built-in theme names, with no styles to map. Tracked in #2182.",
-      "parse_code_fence_meta": "Not implemented. #2183 decides whether Java adds it or keeps this waiver for a reason, as Elixir does."
+      "parse_code_fence_meta": "Not implemented. #2183 decides whether Java adds it or keeps this waiver for a reason."
     }
   },
   "deprecated": {

@@ -1077,6 +1077,47 @@ defmodule Lumis do
   @spec available_themes() :: [theme_info()]
   def available_themes, do: Lumis.Theme.available()
 
+  @doc """
+  Reads the options in a Markdown code fence's meta, the info string after its
+  language.
+
+  Words are separated by ASCII whitespace and split into a name and a value at
+  their first `=`. Double or single quotes group text with spaces in it and are
+  removed; inside double quotes `\\"` and `\\\\` escape, and any other backslash
+  is kept. A quote with no closing match is ordinary text.
+
+  When a recognised name appears more than once, the last one wins. A malformed
+  part of `highlight_lines` is dropped on its own, so one typo does not turn the
+  rest off.
+
+  ## Example
+
+      iex> meta = Lumis.parse_code_fence_meta(~s(highlight_lines="1, 3-5" theme=github_dark title="app.ex"))
+      iex> {meta.theme, meta.highlight_lines, meta.unrecognized}
+      {"github_dark", [1..1, 3..5], [{"title", "app.ex"}]}
+
+  """
+  @spec parse_code_fence_meta(String.t()) :: Lumis.CodeFenceMeta.t()
+  def parse_code_fence_meta(meta) when is_binary(meta) do
+    parsed = Lumis.Native.parse_code_fence_meta(meta)
+
+    %Lumis.CodeFenceMeta{
+      theme: parsed.theme,
+      pre_class: parsed.pre_class,
+      highlight_lines:
+        parsed.highlight_lines &&
+          Enum.map(parsed.highlight_lines, fn {first, last} -> first..last end),
+      highlight_lines_style:
+        if(parsed.highlight_lines_style == "theme",
+          do: :theme,
+          else: parsed.highlight_lines_style
+        ),
+      highlight_lines_class: parsed.highlight_lines_class,
+      include_highlights: parsed.include_highlights,
+      unrecognized: parsed.unrecognized
+    }
+  end
+
   @deprecated "Use highlight/2 instead"
   def highlight(language, source, options) do
     IO.warn("""
