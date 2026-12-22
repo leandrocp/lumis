@@ -1036,15 +1036,18 @@ defmodule Lumis do
   def highlight_lines_type(%Range{first: first, last: last, step: step} = range) do
     max_step = Bitwise.bsl(1, 8 * :erlang.system_info(:wordsize) - 1)
 
-    if line?(first) and line?(last) and step >= -max_step and step < max_step,
-      do: {:ok, range},
-      else: {:error, "invalid highlight line range: #{inspect(range)}"}
+    if line?(first) and line?(last) and is_integer(step) and step >= -max_step and
+         step < max_step,
+       do: {:ok, range},
+       else: {:error, "invalid highlight line range: #{inspect(range)}"}
   end
 
   def highlight_lines_type(other),
     do: {:error, "invalid highlight line type: #{inspect(other)}"}
 
-  defp line?(line), do: line >= 0 and line < Bitwise.bsl(1, 8 * :erlang.system_info(:wordsize))
+  defp line?(line),
+    do:
+      is_integer(line) and line >= 0 and line < Bitwise.bsl(1, 8 * :erlang.system_info(:wordsize))
 
   @typedoc """
   #{NimbleOptions.docs(@options_schema)}
