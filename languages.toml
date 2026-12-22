@@ -1068,9 +1068,9 @@ globs = ["*.just", ".just", ".justfile", ".JUSTFILE", ".Justfile", "justfile", "
 
 [parsers.matlab]
 git = "https://github.com/acristoffers/tree-sitter-matlab.git"
-rev = "1bdb8cf5e73620892a199f659ceb9c06d02e4b2f"
+rev = "04fc94a9e317dc012e209b9370ec753e69c89834"
 crate = "tree-sitter-matlab"
-version = "1.3.4"
+version = "1.3.5"
 display_name = "MATLAB"
 globs = ["*.m"]
 
