@@ -58,6 +58,15 @@
 //   `injection.language` capture it is an alternative to, and is the only reason this file
 //   references `lumis_core`. Upstream has no equivalent, so the diff hunk injection queries
 //   cannot work without it.
+// - Every `@injection.content` capture of a match joins one injected document, as Neovim's
+//   `LanguageTree:_get_injection` adds each content node of a match to the same region.
+//   Upstream keeps only the last, so nvim-treesitter's ecma queries, which capture each
+//   `string_fragment` of `` html`<div>${a}</div>` `` around its substitutions, would parse
+//   `</div>` alone as an erroneous end tag. A pattern whose content capture repeats, as in
+//   `[(string_fragment) @injection.content (template_substitution)]+`, is read from
+//   `matches` in the combined-injections pass but still makes one layer per match. The
+//   capture stream also reports each shorter prefix of the repetition as its own match,
+//   which would stack one layer per prefix; Neovim reads injections from `iter_matches`.
 // - The combined-injections query is a `deep_clone` of the main query with every pattern but
 //   the combined injections disabled, where upstream compiles `injection_query` a second time.
 //   Injections come first in the concatenated source, so their pattern and capture indices are
@@ -116,8 +125,8 @@ use std::{
 use streaming_iterator::StreamingIterator;
 use thiserror::Error;
 use tree_sitter::{
-    Language, Node, ParseOptions, Parser, Point, Query, QueryCapture, QueryCursor,
-    QueryCursorOptions, QueryError, QueryPredicateArg, Range, Tree,
+    CaptureQuantifier, Language, Node, ParseOptions, Parser, Point, Query, QueryCapture,
+    QueryCursor, QueryCursorOptions, QueryError, QueryPredicateArg, Range, Tree,
 };
 
 const CANCELLATION_CHECK_INTERVAL: usize = 100;
@@ -1241,25 +1250,27 @@ impl HighlightConfiguration {
         }
 
         // Construct a separate query only when the injections actually contain
-        // `injection.combined` patterns. Compiling large injection queries twice
-        // is otherwise pure initialization overhead.
-        let has_combined_queries = (0..locals_pattern_index).any(|pattern_index| {
-            query
-                .property_settings(pattern_index)
-                .iter()
-                .any(|setting| &*setting.key == "injection.combined")
-        });
-        let combined_injections_query = if has_combined_queries {
+        // `injection.combined` or repeated-content patterns. Compiling large injection
+        // queries twice is otherwise pure initialization overhead.
+        let content_capture_index = query.capture_index_for_name("injection.content");
+        let read_from_matches: Vec<bool> = (0..locals_pattern_index)
+            .map(|pattern_index| {
+                is_combined_injection(&query, pattern_index)
+                    || content_capture_index.is_some_and(|capture_index| {
+                        matches!(
+                            query.capture_quantifiers(pattern_index)[capture_index as usize],
+                            CaptureQuantifier::OneOrMore | CaptureQuantifier::ZeroOrMore
+                        )
+                    })
+            })
+            .collect();
+        let combined_injections_query = if read_from_matches.contains(&true) {
             let mut combined_injections_query = query.deep_clone();
             for pattern_index in locals_pattern_index..query.pattern_count() {
                 combined_injections_query.disable_pattern(pattern_index);
             }
-            for pattern_index in 0..locals_pattern_index {
-                let combined = query
-                    .property_settings(pattern_index)
-                    .iter()
-                    .any(|setting| &*setting.key == "injection.combined");
-                if combined {
+            for (pattern_index, read_from_matches) in read_from_matches.into_iter().enumerate() {
+                if read_from_matches {
                     query.disable_pattern(pattern_index);
                 } else {
                     combined_injections_query.disable_pattern(pattern_index);
@@ -1465,13 +1476,14 @@ impl<'a> HighlightIterLayer<'a> {
                 let mut cursor = highlighter.cursors.pop().unwrap_or_default();
                 cursor.set_match_limit(highlighter.match_limit);
 
-                // Process combined injections.
+                // Process combined injections and injections whose content repeats.
                 if let Some(combined_injections_query) = &config.combined_injections_query {
                     let mut injections_by_pattern_index =
                         vec![
                             (None, Vec::<InjectionContent>::new(), false);
                             combined_injections_query.pattern_count()
                         ];
+                    let mut separate_injections = Vec::new();
                     let mut abandoned = progress(interrupt);
                     let mut matches = cursor.matches_with_options(
                         combined_injections_query,
@@ -1480,8 +1492,7 @@ impl<'a> HighlightIterLayer<'a> {
                         QueryCursorOptions::new().progress_callback(&mut abandoned),
                     );
                     while let Some(mat) = matches.next() {
-                        let entry = &mut injections_by_pattern_index[mat.pattern_index];
-                        let (language_name, content_node, include_children) = injection_for_match(
+                        let (language_name, contents, include_children) = injection_for_match(
                             config,
                             parent_name,
                             combined_injections_query,
@@ -1489,16 +1500,21 @@ impl<'a> HighlightIterLayer<'a> {
                             mat.captures(),
                             source,
                         );
+                        if !is_combined_injection(combined_injections_query, mat.pattern_index) {
+                            separate_injections.push((language_name, contents, include_children));
+                            continue;
+                        }
+                        let entry = &mut injections_by_pattern_index[mat.pattern_index];
                         if language_name.is_some() {
                             entry.0 = language_name;
                         }
-                        if let Some(content_node) = content_node {
-                            entry.1.push(content_node);
-                        }
+                        entry.1.extend(contents);
                         entry.2 = include_children;
                     }
                     interrupt.check()?;
                     for (lang_name, content_nodes, includes_children) in injections_by_pattern_index
+                        .into_iter()
+                        .chain(separate_injections)
                     {
                         if let (Some(lang_name), false) = (lang_name, content_nodes.is_empty()) {
                             if let Some(next_config) = (injection_callback)(lang_name) {
@@ -1850,7 +1866,7 @@ where
 
             // If this capture represents an injection, then process the injection.
             if layer.captures.pattern_index(match_) < layer.config.locals_pattern_index {
-                let (language_name, content_node, include_children) = injection_for_match(
+                let (language_name, contents, include_children) = injection_for_match(
                     layer.config,
                     Some(self.language_name),
                     &layer.config.query,
@@ -1869,7 +1885,7 @@ where
                 // the name. Either way a match can arrive with no content capture at
                 // all, and removing it would take its remaining captures with it, so
                 // leave it in the stream.
-                if content_node.is_none() {
+                if contents.is_empty() {
                     self.sort_layers();
                     continue 'main;
                 }
@@ -1880,11 +1896,11 @@ where
 
                 // If a language is found with the given name, then add a new language layer
                 // to the highlighted document.
-                if let (Some(language_name), Some(content_node)) = (language_name, content_node) {
+                if let Some(language_name) = language_name {
                     if let Some(config) = (self.injection_callback)(language_name) {
                         let ranges = HighlightIterLayer::intersect_ranges(
                             &self.layers[0].ranges,
-                            &[content_node],
+                            &contents,
                             include_children,
                         );
                         if !ranges.is_empty() {
@@ -2383,14 +2399,14 @@ fn injection_for_match<'a>(
     pattern_index: usize,
     captures: &[QueryCapture<'a>],
     source: &'a [u8],
-) -> (Option<&'a str>, Option<InjectionContent<'a>>, bool) {
+) -> (Option<&'a str>, Vec<InjectionContent<'a>>, bool) {
     let content_capture_index = config.injection_content_capture_index;
     let language_capture_index = config.injection_language_capture_index;
     let filename_capture_index = config.injection_filename_capture_index;
 
     let mut language_name: Option<&str> = None;
     let mut filename_language: Option<&'static str> = None;
-    let mut content_node = None;
+    let mut contents = Vec::new();
 
     for capture in captures {
         let index = Some(capture.index);
@@ -2420,7 +2436,7 @@ fn injection_for_match<'a>(
                     || capture.node.range(),
                     |offset| apply_range_offset(capture.node, *offset, source),
                 );
-            content_node = Some(InjectionContent {
+            contents.push(InjectionContent {
                 node: capture.node,
                 range,
             });
@@ -2470,7 +2486,14 @@ fn injection_for_match<'a>(
         }
     }
 
-    (language_name, content_node, include_children)
+    (language_name, contents, include_children)
+}
+
+fn is_combined_injection(query: &Query, pattern_index: usize) -> bool {
+    query
+        .property_settings(pattern_index)
+        .iter()
+        .any(|setting| &*setting.key == "injection.combined")
 }
 
 fn shrink_and_clear<T>(vec: &mut Vec<T>, capacity: usize) {
