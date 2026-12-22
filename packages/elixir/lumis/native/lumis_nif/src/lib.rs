@@ -1182,7 +1182,7 @@ impl From<lumis_core::code_fence::CodeFenceMeta> for ExCodeFenceMeta {
     }
 }
 
-#[cfg_attr(not(test), rustler::nif)]
+#[cfg_attr(not(test), rustler::nif(schedule = "DirtyCpu"))]
 fn parse_code_fence_meta(meta: &str) -> ExCodeFenceMeta {
     lumis_core::code_fence::parse_meta(meta).into()
 }
@@ -1425,7 +1425,7 @@ fn pre_attrs_impl(
     )
 }
 
-#[cfg_attr(not(test), rustler::nif)]
+#[cfg_attr(not(test), rustler::nif(schedule = "DirtyCpu"))]
 fn html_pre_attrs(
     pre_class: Option<String>,
     theme: Option<ExTheme>,
@@ -1453,7 +1453,7 @@ fn code_attrs_impl(
     )
 }
 
-#[cfg_attr(not(test), rustler::nif)]
+#[cfg_attr(not(test), rustler::nif(schedule = "DirtyCpu"))]
 fn html_code_attrs(
     language: &str,
     attrs: Vec<(String, ExAttrValue)>,
@@ -1468,7 +1468,7 @@ fn html_open_code_tag(language: &str, attrs: Vec<(String, ExAttrValue)>) -> NifR
 
 /// Render any opening tag from attributes, so a custom Elixir formatter has the
 /// escaping renderer the `*_attrs` helpers are built for.
-#[cfg_attr(not(test), rustler::nif)]
+#[cfg_attr(not(test), rustler::nif(schedule = "DirtyCpu"))]
 fn html_open_tag_from_attrs(name: &str, attrs: Vec<(String, ExAttrValue)>) -> NifResult<String> {
     html_open_tag(name, attr_values(attrs))
 }
@@ -1612,7 +1612,7 @@ fn multi_themes_pre_attrs_impl(
     )
 }
 
-#[cfg_attr(not(test), rustler::nif)]
+#[cfg_attr(not(test), rustler::nif(schedule = "DirtyCpu"))]
 fn html_multi_themes_pre_attrs(
     pre_class: Option<String>,
     themes_map: HashMap<String, ExTheme>,
