@@ -21,7 +21,7 @@ path = "queries"
 
 [queries.carve]
 git = "https://github.com/markup-carve/tree-sitter-carve.git"
-rev = "dd6156525a2cf87cd6cf8dc239c03976a9de341d"
+rev = "8df8b966aaf1249fe6cbacdcdb5629ec704c3c3c"
 path = "queries"
 
 [queries.gleam]
@@ -128,8 +128,8 @@ globs = ["Caddyfile", "caddyfile"]
 
 [parsers.carve]
 git = "https://github.com/markup-carve/tree-sitter-carve.git"
-rev = "dd6156525a2cf87cd6cf8dc239c03976a9de341d"
-version = "0.2.1"
+rev = "666cc4e938886c028022036bc9a052f9bb631dd1"
+version = "0.2.2"
 # The shipped 25 MB parser.c is already ABI 14; regenerating it is slow (see
 # lean), so use the shipped parser.
 generate = false
