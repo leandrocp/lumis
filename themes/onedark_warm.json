@@ -2,7 +2,7 @@
   "$schema": "https://lumis.sh/schemas/themes/v1.0.0.json",
   "name": "onedark_warm",
   "appearance": "dark",
-  "revision": "df4792accde9db0043121f32628bcf8e645d9aea",
+  "revision": "b011f0eb58f2ffb2d84dc10017e28f3adf6db5a3",
   "license": "MIT",
   "highlights": {
     "attribute": {
@@ -14,11 +14,17 @@
     "boolean": {
       "fg": "#c99a6e"
     },
+    "boolean.go": {
+      "fg": "#c27fd7"
+    },
     "character": {
       "fg": "#c99a6e"
     },
     "character.special": {
       "fg": "#e16d77"
+    },
+    "character.special.java": {
+      "fg": "#b1b4b9"
     },
     "comment": {
       "fg": "#646568",
@@ -54,6 +60,12 @@
     "constant.builtin": {
       "fg": "#c99a6e"
     },
+    "constant.builtin.go": {
+      "fg": "#c27fd7"
+    },
+    "constant.go": {
+      "fg": "#b1b4b9"
+    },
     "constant.macro": {
       "fg": "#c99a6e"
     },
@@ -81,6 +93,9 @@
     },
     "function.builtin": {
       "fg": "#5fafb9"
+    },
+    "function.builtin.go": {
+      "fg": "#68aee8"
     },
     "function.call": {
       "fg": "#68aee8"
@@ -341,6 +356,9 @@
     },
     "variable.builtin": {
       "fg": "#e16d77"
+    },
+    "variable.builtin.java": {
+      "fg": "#c27fd7"
     },
     "variable.member": {
       "fg": "#5fafb9"

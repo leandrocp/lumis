@@ -2,7 +2,7 @@
   "$schema": "https://lumis.sh/schemas/themes/v1.0.0.json",
   "name": "catppuccin_macchiato",
   "appearance": "dark",
-  "revision": "edefef779ab08ce1a4a404713e3012b0d202bd35",
+  "revision": "0fc09c2756ba025daca0ade5134665cadd78c5c9",
   "license": "MIT",
   "highlights": {
     "attribute": {
@@ -40,11 +40,11 @@
     },
     "comment.hint": {
       "fg": "#24273a",
-      "bg": "#8aadf4"
+      "bg": "#8bd5ca"
     },
     "comment.note": {
       "fg": "#24273a",
-      "bg": "#8aadf4"
+      "bg": "#f4dbd6"
     },
     "comment.todo": {
       "fg": "#24273a",

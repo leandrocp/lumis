@@ -1,9 +1,9 @@
 /* flow_dark
- * revision: 4863b14263a77f8efb79068f7078b6261c9cbda2
+ * revision: e49a774eb72fc2792536811c264215c0429c1d43
  * license: Apache-2.0
  */
 .lumis {
-  color: #5e7b8d;
+  color: #b9c7d0;
   background-color: #1b2328;
 }
 .l-attribute {
@@ -63,7 +63,7 @@
   background-color: #412528;
 }
 .l-diff-minus-word {
-  background-color: #330009;
+  background-color: #6e3339;
 }
 .l-diff-plus {
   background-color: #284125;
@@ -213,7 +213,7 @@
   color: #70c9db;
 }
 .l-markup-link-label {
-  color: #70afdb;
+  color: #70dbc1;
 }
 .l-markup-link-url {
   text-decoration: underline;
@@ -338,7 +338,7 @@
   color: #70afdb;
 }
 .l-variable {
-  color: #5e7b8d;
+  color: #b9c7d0;
 }
 .l-variable-builtin {
   color: #db7079;

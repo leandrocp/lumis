@@ -1,5 +1,5 @@
 /* flow_light
- * revision: 4863b14263a77f8efb79068f7078b6261c9cbda2
+ * revision: e49a774eb72fc2792536811c264215c0429c1d43
  * license: Apache-2.0
  */
 .lumis {
@@ -213,7 +213,7 @@
   color: #5eabba;
 }
 .l-markup-link-label {
-  color: #5e94ba;
+  color: #5ebaa3;
 }
 .l-markup-link-url {
   text-decoration: underline;
