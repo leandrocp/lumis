@@ -417,7 +417,7 @@ defmodule Lumis do
       default: [],
       keys: [
         time_limit: [
-          type: {:or, [:non_neg_integer, nil]},
+          type: {:or, [{:in, 0..18_446_744_073_709_551_615}, nil]},
           default: nil,
           doc: """
           How long one render may take, in milliseconds, `0` for no bound, or
@@ -1029,12 +1029,22 @@ defmodule Lumis do
   end
 
   @doc false
-  def highlight_lines_type(line) when is_integer(line), do: {:ok, line}
+  def highlight_lines_type(line) when is_integer(line) do
+    if line?(line), do: {:ok, line}, else: {:error, "invalid highlight line: #{line}"}
+  end
 
-  def highlight_lines_type(%Range{} = range), do: {:ok, range}
+  def highlight_lines_type(%Range{first: first, last: last, step: step} = range) do
+    max_step = Bitwise.bsl(1, 8 * :erlang.system_info(:wordsize) - 1)
+
+    if line?(first) and line?(last) and step >= -max_step and step < max_step,
+      do: {:ok, range},
+      else: {:error, "invalid highlight line range: #{inspect(range)}"}
+  end
 
   def highlight_lines_type(other),
     do: {:error, "invalid highlight line type: #{inspect(other)}"}
+
+  defp line?(line), do: line >= 0 and line < Bitwise.bsl(1, 8 * :erlang.system_info(:wordsize))
 
   @typedoc """
   #{NimbleOptions.docs(@options_schema)}
