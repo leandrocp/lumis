@@ -1378,10 +1378,18 @@ defmodule Lumis.LumisTest do
     end
 
     test "highlight lines the NIF cannot decode are refused" do
-      for formatter <- [:html_inline, :html_linked, :html_multi_themes, :terminal, :bbcode_scoped],
+      for {formatter, options} <- [
+            html_inline: [],
+            html_linked: [],
+            html_multi_themes: [themes: [light: "github_light", dark: "dracula"]],
+            terminal: [],
+            bbcode_scoped: []
+          ],
           lines <- [[-1], [18_446_744_073_709_551_616], [-2..3], [1..18_446_744_073_709_551_616]] do
-        assert_raise NimbleOptions.ValidationError, fn ->
-          Lumis.validate_options!(formatter: {formatter, highlight_lines: %{lines: lines}})
+        assert_raise NimbleOptions.ValidationError, ~r/invalid highlight line/, fn ->
+          Lumis.validate_options!(
+            formatter: {formatter, [highlight_lines: %{lines: lines}] ++ options}
+          )
         end
       end
     end
