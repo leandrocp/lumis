@@ -91,15 +91,20 @@ defmodule Lumis do
           | nil
 
   @typedoc """
-  HTML attributes represented as an ordered keyword list.
+  HTML attributes represented as an ordered list of `{name, value}` pairs.
+
+  A name is an atom or a string. A string name suits a name that comes from
+  user input, such as a Markdown attribute, which should not become an atom;
+  the helpers in `Lumis.Formatter.HTML` return it as a string, except `class`,
+  `style`, `translate` and `tabindex`, which they always return as atoms.
 
   A string value writes `name="value"`. `true` writes the bare `name` HTML gives
   boolean attributes such as `hidden`, and `false` removes an attribute Lumis
   would otherwise generate.
   """
-  @type html_attrs :: keyword(String.t() | boolean())
+  @type html_attrs :: [{atom() | String.t(), String.t() | boolean()}]
 
-  @html_attrs_error "HTML attributes must be a keyword list with string or boolean values"
+  @html_attrs_error "HTML attributes must be a list of {name, value} pairs, named by an atom or a string, with string or boolean values"
 
   @typedoc """
   What an HTML formatter writes around the highlighted tokens.
@@ -757,22 +762,20 @@ defmodule Lumis do
 
   @doc false
   def html_attrs_type(attrs) when is_list(attrs) do
-    cond do
-      not Keyword.keyword?(attrs) ->
-        {:error, @html_attrs_error}
-
-      not Enum.all?(attrs, fn {_name, value} -> is_binary(value) or is_boolean(value) end) ->
-        {:error, @html_attrs_error}
-
-      true ->
-        unnameable(attrs)
-    end
+    if Enum.all?(attrs, &html_attr?/1),
+      do: unnameable(attrs),
+      else: {:error, @html_attrs_error}
   end
 
   def html_attrs_type(_attrs), do: {:error, @html_attrs_error}
 
+  defp html_attr?({name, value}) when is_atom(name) or is_binary(name),
+    do: is_binary(value) or is_boolean(value)
+
+  defp html_attr?(_attr), do: false
+
   defp unnameable(attrs) do
-    case Enum.find(attrs, &(not HTML.valid_attr_name?(Atom.to_string(elem(&1, 0))))) do
+    case Enum.find(attrs, &(not HTML.valid_attr_name?(to_string(elem(&1, 0))))) do
       nil -> {:ok, attrs}
       {name, _value} -> {:error, "`#{name}` is not a name HTML can carry on an attribute"}
     end
@@ -1517,7 +1520,7 @@ defmodule Lumis do
   end
 
   defp encode_html_attrs(attrs) do
-    Enum.map(attrs, fn {name, value} -> {Atom.to_string(name), value} end)
+    Enum.map(attrs, fn {name, value} -> {to_string(name), value} end)
   end
 
   defp convert_theme_for_nif(opts) do

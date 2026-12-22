@@ -606,6 +606,15 @@ defmodule Lumis.LumisTest do
       end
     end
 
+    test "an attribute named by a string is written like one named by an atom" do
+      html =
+        Lumis.highlight!("value",
+          formatter: {:html_linked, language: "elixir", pre_attrs: [{"data-from-markdown", "1"}]}
+        )
+
+      assert html =~ ~s|<pre class="lumis" data-from-markdown="1">|
+    end
+
     test "an attribute name that would break out of the tag is refused" do
       assert_raise NimbleOptions.ValidationError,
                    ~r/`x onclick=alert\(1\)` is not a name HTML can carry on an attribute/,

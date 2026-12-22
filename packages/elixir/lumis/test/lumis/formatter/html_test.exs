@@ -145,6 +145,11 @@ defmodule Lumis.Formatter.HTMLTest do
              ]
     end
 
+    test "pre_attrs/1 returns a name given as a string as a string" do
+      assert HTML.pre_attrs(attrs: [{"data-never-an-atom", "1"}]) ==
+               [{:class, "lumis"}, {"data-never-an-atom", "1"}]
+    end
+
     test "code_attrs/2 merges classes and lets authored values override defaults" do
       assert HTML.code_attrs("elixir",
                class: "copyable language-elixir",
