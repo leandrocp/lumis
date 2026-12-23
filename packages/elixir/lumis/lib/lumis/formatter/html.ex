@@ -272,12 +272,14 @@ defmodule Lumis.Formatter.HTML do
   """
   @spec pre_attrs(keyword()) :: Lumis.html_attrs()
   def pre_attrs(options \\ []) when is_list(options) do
+    attrs = Keyword.get(options, :attrs, [])
+
     Native.html_pre_attrs(
       Keyword.get(options, :class),
       resolve_theme(Keyword.get(options, :theme)),
-      encode_attrs(Keyword.get(options, :attrs, []))
+      encode_attrs(attrs)
     )
-    |> decode_attrs()
+    |> decode_attrs(attrs)
   end
 
   @doc """
@@ -319,14 +321,16 @@ defmodule Lumis.Formatter.HTML do
   """
   @spec multi_themes_pre_attrs(keyword()) :: Lumis.html_attrs()
   def multi_themes_pre_attrs(options \\ []) when is_list(options) do
+    attrs = Keyword.get(options, :attrs, [])
+
     Native.html_multi_themes_pre_attrs(
       Keyword.get(options, :class),
       resolve_themes(Keyword.get(options, :themes, %{})),
       Keyword.get(options, :default_theme),
       css_variable_prefix(options),
-      encode_attrs(Keyword.get(options, :attrs, []))
+      encode_attrs(attrs)
     )
-    |> decode_attrs()
+    |> decode_attrs(attrs)
   end
 
   @doc """
@@ -400,7 +404,7 @@ defmodule Lumis.Formatter.HTML do
   @spec code_attrs(String.t() | nil, Lumis.html_attrs()) :: Lumis.html_attrs()
   def code_attrs(language, attrs \\ []) when is_list(attrs) do
     Native.html_code_attrs(language || "plaintext", encode_attrs(attrs))
-    |> decode_attrs()
+    |> decode_attrs(attrs)
   end
 
   @doc """
@@ -642,18 +646,31 @@ defmodule Lumis.Formatter.HTML do
 
   defp encode_attrs(attrs) do
     case Lumis.html_attrs_type(attrs) do
-      {:ok, attrs} -> Enum.map(attrs, fn {name, value} -> {Atom.to_string(name), value} end)
+      {:ok, attrs} -> Enum.map(attrs, fn {name, value} -> {to_string(name), value} end)
       {:error, message} -> raise ArgumentError, message
     end
   end
 
-  defp decode_attrs(attrs) do
+  # A name the caller gave as a string comes back as one, so a name from user
+  # input never becomes an atom.
+  defp decode_attrs(attrs, given) do
+    strings = for {name, _value} when is_binary(name) <- given, into: MapSet.new(), do: name
+
     Enum.map(attrs, fn
-      {"class", value} -> {:class, value}
-      {"style", value} -> {:style, value}
-      {"translate", value} -> {:translate, value}
-      {"tabindex", value} -> {:tabindex, value}
-      {name, value} -> {String.to_existing_atom(name), value}
+      {"class", value} ->
+        {:class, value}
+
+      {"style", value} ->
+        {:style, value}
+
+      {"translate", value} ->
+        {:translate, value}
+
+      {"tabindex", value} ->
+        {:tabindex, value}
+
+      {name, value} ->
+        if name in strings, do: {name, value}, else: {String.to_existing_atom(name), value}
     end)
   end
 

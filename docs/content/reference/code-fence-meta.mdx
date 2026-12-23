@@ -74,7 +74,7 @@ into HTML.
 
 ## Reading the options
 
-<Tabs groupId="runtime" persist items={['JavaScript / TypeScript', 'Rust']}>
+<Tabs groupId="runtime" persist items={['JavaScript / TypeScript', 'Elixir', 'Rust']}>
   <Tab value="JavaScript / TypeScript">
 
 ```ts
@@ -84,6 +84,16 @@ const meta = parseCodeFenceMeta('highlight_lines="1,3-5" theme=github_dark title
 meta.theme          // "github_dark"
 meta.highlightLines // [[1, 1], [3, 5]]
 meta.unrecognized   // [{ name: "title", value: "app.ex" }]
+```
+
+  </Tab>
+  <Tab value="Elixir">
+
+```elixir
+meta = Lumis.parse_code_fence_meta(~s(highlight_lines="1,3-5" theme=github_dark title="app.ex"))
+meta.theme             # "github_dark"
+meta.highlight_lines   # [1..1, 3..5]
+meta.unrecognized      # [{"title", "app.ex"}]
 ```
 
   </Tab>

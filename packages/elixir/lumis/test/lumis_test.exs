@@ -606,6 +606,15 @@ defmodule Lumis.LumisTest do
       end
     end
 
+    test "an attribute named by a string is written like one named by an atom" do
+      html =
+        Lumis.highlight!("value",
+          formatter: {:html_linked, language: "elixir", pre_attrs: [{"data-from-markdown", "1"}]}
+        )
+
+      assert html =~ ~s|<pre class="lumis" data-from-markdown="1">|
+    end
+
     test "an attribute name that would break out of the tag is refused" do
       assert_raise NimbleOptions.ValidationError,
                    ~r/`x onclick=alert\(1\)` is not a name HTML can carry on an attribute/,
@@ -1361,9 +1370,37 @@ defmodule Lumis.LumisTest do
                :time_limit
              ] == nil
 
-      for limit <- [-1, 1.5, "250"] do
+      for limit <- [-1, 1.5, "250", 18_446_744_073_709_551_616] do
         assert_raise NimbleOptions.ValidationError, fn ->
           Lumis.validate_options!(budget: [time_limit: limit])
+        end
+      end
+    end
+
+    for {formatter, options} <- [
+          html_inline: [],
+          html_linked: [],
+          html_multi_themes: [themes: [light: "github_light", dark: "dracula"]],
+          terminal: [],
+          bbcode_scoped: []
+        ],
+        lines <- [
+          [-1],
+          [18_446_744_073_709_551_616],
+          [-2..3],
+          [1..18_446_744_073_709_551_616],
+          [%Range{first: 1.5, last: 2, step: 1}],
+          [%Range{first: 1, last: 2, step: 1.0}]
+        ] do
+      @formatter formatter
+      @options options
+      @lines lines
+
+      test "highlight lines #{inspect(lines)} on #{formatter} are refused" do
+        assert_raise NimbleOptions.ValidationError, ~r/invalid highlight line/, fn ->
+          Lumis.validate_options!(
+            formatter: {@formatter, [highlight_lines: %{lines: @lines}] ++ @options}
+          )
         end
       end
     end

@@ -352,9 +352,7 @@ Vite prebundling against a packed consumer. The task installs the required
 Chromium, Firefox, and WebKit builds before running the browser tests.
 
 `waived` is not empty here. Elixir has no flat `highlight_iter`, which is the gap
-[#1544](https://github.com/leandrocp/lumis/issues/1544) was opened about, and no
-`parse_code_fence_meta`, because Elixir reads Markdown through MDEx, whose NIF
-links `lumis-core` and can call `code_fence` directly. Java's waivers are the
+[#1544](https://github.com/leandrocp/lumis/issues/1544) was opened about. Java's waivers are the
 gaps [#2186](https://github.com/leandrocp/lumis/issues/2186) tracks, and each
 names the issue that closes it. Its check runs in `mise run test-java`.
 
