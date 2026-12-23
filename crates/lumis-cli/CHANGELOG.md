@@ -1,3 +1,9 @@
+## [0.8.13](https://github.com/leandrocp/lumis/compare/cargo-lumis-cli/v0.8.12...cargo-lumis-cli/v0.8.13) (2026-12-23)
+
+### Features
+
+- Update default queries and lang csharp in [\#2249](https://github.com/leandrocp/lumis/pull/2249)
+
 ## [0.8.12](https://github.com/leandrocp/lumis/compare/cargo-lumis-cli/v0.8.11...cargo-lumis-cli/v0.8.12) (2026-12-13)
 
 ### Features
