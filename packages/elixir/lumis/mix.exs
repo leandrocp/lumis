@@ -56,7 +56,6 @@ defmodule Lumis.MixProject do
         native/lumis_nif/Cargo.*
         native/lumis_nif/Cross.toml
         priv/static/css
-        examples
         guides
         checksum-*.exs
         mix.exs
