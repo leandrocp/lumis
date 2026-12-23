@@ -6,7 +6,7 @@
 
 [queries.default]
 git = "https://github.com/nvim-treesitter/nvim-treesitter.git"
-rev = "194492ac65136f5ad94e1815624cc8c2c59851c1"
+rev = "ac130d8d0b6bbcd7e1bb77c350790739557b224b"
 path = "runtime/queries"
 
 [queries.iex]
@@ -183,9 +183,9 @@ emacs = ["c++"]
 
 [parsers.csharp]
 git = "https://github.com/tree-sitter/tree-sitter-c-sharp.git"
-rev = "d4bbe18103c3380c6454085e589d2610938da142"
+rev = "3db5b2b504ca9d7d2122d7b6867427960285e30b"
 crate = "tree-sitter-c-sharp"
-version = "0.24.0"
+version = "0.25.0"
 aliases = ["c#"]
 query_name = "c_sharp"
 variant = "CSharp"
