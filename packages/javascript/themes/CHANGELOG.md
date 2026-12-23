@@ -1,3 +1,10 @@
+## [0.4.9](https://github.com/leandrocp/lumis/compare/npm-themes/v0.4.8...npm-themes/v0.4.9) (2026-12-23)
+
+### Features
+
+- **themes:** Update themes in [\#2226](https://github.com/leandrocp/lumis/pull/2226)
+- **themes:** Update themes in [\#2250](https://github.com/leandrocp/lumis/pull/2250)
+
 ## [0.4.8](https://github.com/leandrocp/lumis/compare/npm-themes/v0.4.7...npm-themes/v0.4.8) (2026-12-03)
 
 ### Features
