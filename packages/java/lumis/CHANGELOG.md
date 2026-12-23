@@ -1,3 +1,21 @@
+## [0.2.1](https://github.com/leandrocp/lumis/compare/maven-lumis/v0.2.0...maven-lumis/v0.2.1) (2026-12-23)
+
+### Features
+
+- Update lang nushell in [\#2228](https://github.com/leandrocp/lumis/pull/2228)
+- Update lang carve in [\#2224](https://github.com/leandrocp/lumis/pull/2224)
+- Update lang erlang in [\#2223](https://github.com/leandrocp/lumis/pull/2223)
+- Update lang scala in [\#2227](https://github.com/leandrocp/lumis/pull/2227)
+- Update lang perl in [\#2229](https://github.com/leandrocp/lumis/pull/2229)
+- **themes:** Update themes in [\#2226](https://github.com/leandrocp/lumis/pull/2226)
+- Update default queries in [\#2225](https://github.com/leandrocp/lumis/pull/2225)
+- Update lang matlab in [\#2253](https://github.com/leandrocp/lumis/pull/2253)
+- Update lang perl in [\#2252](https://github.com/leandrocp/lumis/pull/2252)
+- **themes:** Update themes in [\#2250](https://github.com/leandrocp/lumis/pull/2250)
+- Update lang carve in [\#2248](https://github.com/leandrocp/lumis/pull/2248)
+- Update lang sql in [\#2251](https://github.com/leandrocp/lumis/pull/2251)
+- Update default queries and lang csharp in [\#2249](https://github.com/leandrocp/lumis/pull/2249)
+
 ## [0.2.0](https://github.com/leandrocp/lumis/compare/maven-lumis/v0.1.0...maven-lumis/v0.2.0) (2026-12-13)
 
 ### Features
