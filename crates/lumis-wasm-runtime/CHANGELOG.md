@@ -1,3 +1,9 @@
+## [0.6.9](https://github.com/leandrocp/lumis/compare/cargo-lumis-wasm-runtime/v0.6.8...cargo-lumis-wasm-runtime/v0.6.9) (2026-12-23)
+
+### Features
+
+- Update default queries and lang csharp in [\#2249](https://github.com/leandrocp/lumis/pull/2249)
+
 ## [0.6.8](https://github.com/leandrocp/lumis/compare/cargo-lumis-wasm-runtime/v0.6.7...cargo-lumis-wasm-runtime/v0.6.8) (2026-12-13)
 
 ### Features
