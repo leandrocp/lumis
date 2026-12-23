@@ -1,3 +1,15 @@
+## [0.10.14](https://github.com/leandrocp/lumis/compare/hex-lumis/v0.10.13...hex-lumis/v0.10.14) (2026-12-23)
+
+### Features
+
+- **themes:** Update themes in [\#2226](https://github.com/leandrocp/lumis/pull/2226)
+- **themes:** Update themes in [\#2250](https://github.com/leandrocp/lumis/pull/2250)
+- **elixir:** Read code fence meta and string attr names in [\#2254](https://github.com/leandrocp/lumis/pull/2254)
+
+### Dependencies
+
+- Upgrade Tree-sitter runtimes to 0.27.3 in [\#2222](https://github.com/leandrocp/lumis/pull/2222)
+
 ## [0.10.13](https://github.com/leandrocp/lumis/compare/hex-lumis/v0.10.12...hex-lumis/v0.10.13) (2026-12-13)
 
 ### Features
