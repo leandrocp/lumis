@@ -46,8 +46,8 @@
     "sugar-high": "2.7.1"
   },
   "devDependencies": {
-    "oxfmt": "^0.82.0",
-    "oxlint": "1.97.0"
+    "oxfmt": "^0.83.0",
+    "oxlint": "1.98.0"
   },
   "engines": {
     "node": ">=24"
