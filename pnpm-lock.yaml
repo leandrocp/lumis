@@ -89,8 +89,8 @@ importers:
         specifier: 9.0.7
         version: 9.0.7
       highlight.js:
-        specifier: 11.12.0
-        version: 11.12.0
+        specifier: 11.13.0
+        version: 11.13.0
       mitata:
         specifier: 1.0.34
         version: 1.0.34
@@ -101,8 +101,8 @@ importers:
         specifier: 4.6.1
         version: 4.6.1
       sugar-high:
-        specifier: 2.7.1
-        version: 2.7.1
+        specifier: 2.8.0
+        version: 2.8.0
     devDependencies:
       oxfmt:
         specifier: ^0.83.0
@@ -1880,9 +1880,9 @@ packages:
   hastscript@9.0.3:
     resolution: {integrity: sha512-1ALZXSmCGmW3h8AMz4R4+QKSKFi7sNgXLVwmwB8FYVtl1CwQ3WDkSAEY/d5tp1g/vbQgq2s1WlHgfO3jbw1TsA==}
 
-  highlight.js@11.12.0:
-    resolution: {integrity: sha512-nbfWpyRMcMrPMmDwJB+dhX/eiaPKtc2RB+0QZskqJ3WjRA/FDS0e9hZrx8EC/lbEv8gXy98FcDbNa/dspAaJMg==}
-    engines: {node: '>=12.0.0'}
+  highlight.js@11.13.0:
+    resolution: {integrity: sha512-eyn4tCkC3kKevzvqd8cCxa2q32BRvWj9unB3+4X+2O1JYYuet+bOcKi5eSmnj/T4efffovvinVoYZa0qO/PgQw==}
+    engines: {node: '>=20.0.0'}
 
   html-encoding-sniffer@7.0.0:
     resolution: {integrity: sha512-UikN5yr7xsCDAq87Or5or0PAlD3HJJOKVzM05az588WnpDJ4Ux7a2A53Qi6gofGg2/EtvF/H4hCi/TXfCW4Y6w==}
@@ -2457,8 +2457,8 @@ packages:
     engines: {node: '>=16 || 14 >=14.17'}
     hasBin: true
 
-  sugar-high@2.7.1:
-    resolution: {integrity: sha512-zAm12wQjl7Zx41MrOdX5qyFg2QH1y2GOk1K5sccVcStH5HKuCFxWoYEogptPEteF94RiHKBPXJ7CfuIc5IKv0w==}
+  sugar-high@2.8.0:
+    resolution: {integrity: sha512-tiuB19ISlqfAO0JiggnCuWhOC+IrB6Mh6bSTXY+BXQ42hGU8ArqSp+vNkC+lH0VrhyoW4c6dSJShbE94LOHoSg==}
 
   supports-color@8.1.1:
     resolution: {integrity: sha512-MpUEN2OodtUzxvKQl72cUF7RQ5EiHsGvSsVG0ia9c5RbWGL2CI4C7EpPS8UTBIplnlzZiNuV56w+FuNxy3ty2Q==}
@@ -3774,7 +3774,7 @@ snapshots:
       property-information: 7.2.0
       space-separated-tokens: 2.0.2
 
-  highlight.js@11.12.0: {}
+  highlight.js@11.13.0: {}
 
   html-encoding-sniffer@7.0.0(@noble/hashes@2.5.0):
     dependencies:
@@ -4501,7 +4501,7 @@ snapshots:
       tinyglobby: 0.2.17
       ts-interface-checker: 0.1.13
 
-  sugar-high@2.7.1: {}
+  sugar-high@2.8.0: {}
 
   supports-color@8.1.1:
     dependencies:
