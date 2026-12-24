@@ -39,11 +39,11 @@
     "@tanstack/highlight": "1.2.12",
     "@wooorm/starry-night": "3.12.0",
     "hast-util-to-html": "9.0.7",
-    "highlight.js": "11.12.0",
+    "highlight.js": "11.13.0",
     "mitata": "1.0.34",
     "prismjs": "1.30.0",
     "shiki": "4.6.1",
-    "sugar-high": "2.7.1"
+    "sugar-high": "2.8.0"
   },
   "devDependencies": {
     "oxfmt": "^0.83.0",
