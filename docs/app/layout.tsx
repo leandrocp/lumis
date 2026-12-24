@@ -55,12 +55,14 @@ export default function Layout({ children }: LayoutProps<"/">) {
       <body className="flex flex-col min-h-screen">
         <Script id="migrate-runtime-tab" strategy="beforeInteractive">
           {`try {
-            // Match the value stored by the docs tabs component.
-            const newValue = "JavaScript / TypeScript".toLowerCase().replace(" ", "-");
+            // Match the value stored by the docs tabs component. Fumadocs 17
+            // replaces every whitespace run, where 16 replaced only the first.
+            const escape = (value) => value.toLowerCase().replace(/\\s+/g, "-");
             for (const storage of [sessionStorage, localStorage]) {
-              if (storage.getItem("runtime") === "javascript") {
-                storage.setItem("runtime", newValue);
-              }
+              const value = storage.getItem("runtime");
+              if (value === null) continue;
+              const newValue = escape(value === "javascript" ? "JavaScript / TypeScript" : value);
+              if (newValue !== value) storage.setItem("runtime", newValue);
             }
           } catch {}`}
         </Script>
