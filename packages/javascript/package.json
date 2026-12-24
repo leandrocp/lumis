@@ -4,10 +4,10 @@
   "type": "module",
   "packageManager": "pnpm@11.15.1",
   "devDependencies": {
-    "@microsoft/api-extractor": "^7.61.0",
-    "oxfmt": "^0.82.0",
+    "@microsoft/api-extractor": "^7.61.1",
+    "oxfmt": "^0.83.0",
     "semver": "7.8.6",
     "smol-toml": "^1.9.1",
-    "tsx": "^4.23.15"
+    "tsx": "^4.23.16"
   }
 }
