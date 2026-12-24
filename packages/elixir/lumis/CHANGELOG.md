@@ -1,3 +1,9 @@
+## [0.10.15](https://github.com/leandrocp/lumis/compare/hex-lumis/v0.10.14...hex-lumis/v0.10.15) (2026-12-24)
+
+### Bug Fixes
+
+- **elixir:** Stop shipping examples in the Hex package in [\#2260](https://github.com/leandrocp/lumis/pull/2260)
+
 ## [0.10.14](https://github.com/leandrocp/lumis/compare/hex-lumis/v0.10.13...hex-lumis/v0.10.14) (2026-12-23)
 
 ### Features
