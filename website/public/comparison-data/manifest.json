@@ -31,7 +31,7 @@
     {
       "id": "highlight-js",
       "label": "highlight.js",
-      "version": "highlight.js 11.12.0",
+      "version": "highlight.js 11.13.0",
       "theme": "@catppuccin/highlightjs 1.0.1 stylesheets"
     },
     {
@@ -67,7 +67,7 @@
     {
       "id": "sugar-high",
       "label": "Sugar High",
-      "version": "sugar-high 2.7.1",
+      "version": "sugar-high 2.8.0",
       "theme": "@catppuccin/highlightjs 1.0.1 colours, mapped onto its token classes by this repository"
     },
     {
@@ -234,7 +234,6 @@
         "Comment"
       ],
       "unsupported": [
-        "sugar-high",
         "speed-highlight"
       ],
       "tokens": {
@@ -244,6 +243,7 @@
         "prism": 1928,
         "shiki": 3668,
         "starry-night": 2519,
+        "sugar-high": 2865,
         "syntect": 3242,
         "tanstack-highlight": 834
       },
@@ -272,6 +272,10 @@
           "latte": "4deed61580352ae209ca30294f85ceb597e819b865d2dabd665add9f4de357cc",
           "frappe": "c0849067e0448c711a4e5bd98fa4614725571a2accef60c4ee5f55d876feb37a"
         },
+        "sugar-high": {
+          "latte": "63674c587ced9734b3966633ecc280efd72c02b90ebf4276f66d1eb8157f4d2d",
+          "frappe": "fafcd232cd2aeaee8f62898ea534f71efb596fd6f461c9411783285e50de7f59"
+        },
         "syntect": {
           "latte": "a2abb6fa2adacf8d5632fe9a5644b6d7077de55d0daaadcfaa2bc4e0e9a6f11f",
           "frappe": "5eaf0e4a3befded462756d3d8744ef65dee234ff04de983ac77f5538e230e84b"
@@ -296,13 +300,13 @@
       "unsupported": [],
       "tokens": {
         "lumis": 6306,
-        "highlight-js": 1336,
+        "highlight-js": 1371,
         "pierre-highlights": 5655,
         "prism": 4774,
         "shiki": 6189,
         "speed-highlight": 2718,
         "starry-night": 2584,
-        "sugar-high": 7168,
+        "sugar-high": 7172,
         "syntect": 6824,
         "tanstack-highlight": 2355
       },
@@ -312,8 +316,8 @@
           "frappe": "1d100effcd30ce8f57ad5738d35790b13fe8e23d6ecaa5d0db6855471e2ea657"
         },
         "highlight-js": {
-          "latte": "5973d6cedb835d27fa908fe4ac6593a36fa807a792c42b31e454843bc5098d1a",
-          "frappe": "3d435b2bf1b6cdb0a3a00f62c0062c697b829f5223117470b9b77d127b7e8896"
+          "latte": "ae18b698bd3afe98c7ba81419a4a7710a99a2f07fe2ef81f715d9f43fa55fc81",
+          "frappe": "ff5de0189eb18d054874c2c87979ebaa66186398214d05b6ac96828a76b4794f"
         },
         "pierre-highlights": {
           "latte": "895d6a23b4e06e9fe468fed17c516197f06ec62a8ef79f82f65f8e8ee867f922",
@@ -336,8 +340,8 @@
           "frappe": "cfdd1f8ecabd8d3d510346e692399bf26e093f99dd17e5ff36940b3645d13ae4"
         },
         "sugar-high": {
-          "latte": "3b604ff41ebabfce48074587536c26df36113994090dc97412a493279686285a",
-          "frappe": "4265e5765694d7a6e21fce3288b45d470d598a2fe203cb14adb3413f6716381b"
+          "latte": "a838d742b783bdf6a14d855a2d721039542e27dc2d6187f24b83b864be4b63ce",
+          "frappe": "e6f201fe6ab831708e8e925f63802e7adf2f2e4716cb3c6161be772f156b5ab7"
         },
         "syntect": {
           "latte": "4ecb52594eb94ebd53209bec7302bcb07a6e46d8bef410ad65ac13c8551687f0",

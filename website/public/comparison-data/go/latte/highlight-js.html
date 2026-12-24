@@ -204,7 +204,7 @@
 <span class="hljs-comment">// JSON cannot represent cyclic data structures and Marshal does not</span>
 <span class="hljs-comment">// handle them. Passing cyclic structures to Marshal will result in</span>
 <span class="hljs-comment">// an error.</span>
-<span class="hljs-function"><span class="hljs-keyword">func</span> <span class="hljs-title">Marshal</span><span class="hljs-params">(v any)</span></span> ([]<span class="hljs-type">byte</span>, <span class="hljs-type">error</span>) {
+<span class="hljs-function"><span class="hljs-keyword">func</span> <span class="hljs-title">Marshal</span><span class="hljs-params">(v <span class="hljs-type">any</span>)</span></span> ([]<span class="hljs-type">byte</span>, <span class="hljs-type">error</span>) {
 	e := newEncodeState()
 	<span class="hljs-keyword">defer</span> encodeStatePool.Put(e)
 
@@ -220,7 +220,7 @@
 <span class="hljs-comment">// MarshalIndent is like [Marshal] but applies [Indent] to format the output.</span>
 <span class="hljs-comment">// Each JSON element in the output will begin on a new line beginning with prefix</span>
 <span class="hljs-comment">// followed by one or more copies of indent according to the indentation nesting.</span>
-<span class="hljs-function"><span class="hljs-keyword">func</span> <span class="hljs-title">MarshalIndent</span><span class="hljs-params">(v any, prefix, indent <span class="hljs-type">string</span>)</span></span> ([]<span class="hljs-type">byte</span>, <span class="hljs-type">error</span>) {
+<span class="hljs-function"><span class="hljs-keyword">func</span> <span class="hljs-title">MarshalIndent</span><span class="hljs-params">(v <span class="hljs-type">any</span>, prefix, indent <span class="hljs-type">string</span>)</span></span> ([]<span class="hljs-type">byte</span>, <span class="hljs-type">error</span>) {
 	b, err := Marshal(v)
 	<span class="hljs-keyword">if</span> err != <span class="hljs-literal">nil</span> {
 		<span class="hljs-keyword">return</span> <span class="hljs-literal">nil</span>, err
@@ -245,7 +245,7 @@
 	Type reflect.Type
 }
 
-<span class="hljs-function"><span class="hljs-keyword">func</span> <span class="hljs-params">(e *UnsupportedTypeError)</span></span> Error() <span class="hljs-type">string</span> {
+<span class="hljs-function"><span class="hljs-keyword">func</span> <span class="hljs-params">(e *UnsupportedTypeError)</span> <span class="hljs-title">Error</span><span class="hljs-params">()</span></span> <span class="hljs-type">string</span> {
 	<span class="hljs-keyword">return</span> <span class="hljs-string">&quot;json: unsupported type: &quot;</span> + e.Type.String()
 }
 
@@ -256,7 +256,7 @@
 	Str   <span class="hljs-type">string</span>
 }
 
-<span class="hljs-function"><span class="hljs-keyword">func</span> <span class="hljs-params">(e *UnsupportedValueError)</span></span> Error() <span class="hljs-type">string</span> {
+<span class="hljs-function"><span class="hljs-keyword">func</span> <span class="hljs-params">(e *UnsupportedValueError)</span> <span class="hljs-title">Error</span><span class="hljs-params">()</span></span> <span class="hljs-type">string</span> {
 	<span class="hljs-keyword">return</span> <span class="hljs-string">&quot;json: unsupported value: &quot;</span> + e.Str
 }
 
@@ -270,7 +270,7 @@
 	S <span class="hljs-type">string</span> <span class="hljs-comment">// the whole string value that caused the error</span>
 }
 
-<span class="hljs-function"><span class="hljs-keyword">func</span> <span class="hljs-params">(e *InvalidUTF8Error)</span></span> Error() <span class="hljs-type">string</span> {
+<span class="hljs-function"><span class="hljs-keyword">func</span> <span class="hljs-params">(e *InvalidUTF8Error)</span> <span class="hljs-title">Error</span><span class="hljs-params">()</span></span> <span class="hljs-type">string</span> {
 	<span class="hljs-keyword">return</span> <span class="hljs-string">&quot;json: invalid UTF-8 in string: &quot;</span> + strconv.Quote(e.S)
 }
 
@@ -282,7 +282,7 @@
 	sourceFunc <span class="hljs-type">string</span>
 }
 
-<span class="hljs-function"><span class="hljs-keyword">func</span> <span class="hljs-params">(e *MarshalerError)</span></span> Error() <span class="hljs-type">string</span> {
+<span class="hljs-function"><span class="hljs-keyword">func</span> <span class="hljs-params">(e *MarshalerError)</span> <span class="hljs-title">Error</span><span class="hljs-params">()</span></span> <span class="hljs-type">string</span> {
 	srcFunc := e.sourceFunc
 	<span class="hljs-keyword">if</span> srcFunc == <span class="hljs-string">&quot;&quot;</span> {
 		srcFunc = <span class="hljs-string">&quot;MarshalJSON&quot;</span>
@@ -293,7 +293,7 @@
 }
 
 <span class="hljs-comment">// Unwrap returns the underlying error.</span>
-<span class="hljs-function"><span class="hljs-keyword">func</span> <span class="hljs-params">(e *MarshalerError)</span></span> Unwrap() <span class="hljs-type">error</span> { <span class="hljs-keyword">return</span> e.Err }
+<span class="hljs-function"><span class="hljs-keyword">func</span> <span class="hljs-params">(e *MarshalerError)</span> <span class="hljs-title">Unwrap</span><span class="hljs-params">()</span></span> <span class="hljs-type">error</span> { <span class="hljs-keyword">return</span> e.Err }
 
 <span class="hljs-keyword">const</span> hex = <span class="hljs-string">&quot;0123456789abcdef&quot;</span>
 
@@ -307,7 +307,7 @@
 	<span class="hljs-comment">// startDetectingCyclesAfter, so that we skip the work if we&#x27;re within a</span>
 	<span class="hljs-comment">// reasonable amount of nested pointers deep.</span>
 	ptrLevel <span class="hljs-type">uint</span>
-	ptrSeen  <span class="hljs-keyword">map</span>[any]<span class="hljs-keyword">struct</span>{}
+	ptrSeen  <span class="hljs-keyword">map</span>[<span class="hljs-type">any</span>]<span class="hljs-keyword">struct</span>{}
 }
 
 <span class="hljs-keyword">const</span> startDetectingCyclesAfter = <span class="hljs-number">1000</span>
@@ -324,7 +324,7 @@
 		e.ptrLevel = <span class="hljs-number">0</span>
 		<span class="hljs-keyword">return</span> e
 	}
-	<span class="hljs-keyword">return</span> &amp;encodeState{ptrSeen: <span class="hljs-built_in">make</span>(<span class="hljs-keyword">map</span>[any]<span class="hljs-keyword">struct</span>{})}
+	<span class="hljs-keyword">return</span> &amp;encodeState{ptrSeen: <span class="hljs-built_in">make</span>(<span class="hljs-keyword">map</span>[<span class="hljs-type">any</span>]<span class="hljs-keyword">struct</span>{})}
 }
 
 <span class="hljs-comment">// jsonError is an error wrapper type for internal use only.</span>
@@ -332,7 +332,7 @@
 <span class="hljs-comment">// can distinguish intentional panics from this package.</span>
 <span class="hljs-keyword">type</span> jsonError <span class="hljs-keyword">struct</span>{ <span class="hljs-type">error</span> }
 
-<span class="hljs-function"><span class="hljs-keyword">func</span> <span class="hljs-params">(e *encodeState)</span></span> marshal(v any, opts encOpts) (err <span class="hljs-type">error</span>) {
+<span class="hljs-function"><span class="hljs-keyword">func</span> <span class="hljs-params">(e *encodeState)</span> <span class="hljs-title">marshal</span><span class="hljs-params">(v <span class="hljs-type">any</span>, opts encOpts)</span></span> (err <span class="hljs-type">error</span>) {
 	<span class="hljs-keyword">defer</span> <span class="hljs-function"><span class="hljs-keyword">func</span><span class="hljs-params">()</span></span> {
 		<span class="hljs-keyword">if</span> r := <span class="hljs-built_in">recover</span>(); r != <span class="hljs-literal">nil</span> {
 			<span class="hljs-keyword">if</span> je, ok := r.(jsonError); ok {
@@ -347,7 +347,7 @@
 }
 
 <span class="hljs-comment">// error aborts the encoding by panicking with err wrapped in jsonError.</span>
-<span class="hljs-function"><span class="hljs-keyword">func</span> <span class="hljs-params">(e *encodeState)</span></span> <span class="hljs-type">error</span>(err <span class="hljs-type">error</span>) {
+<span class="hljs-function"><span class="hljs-keyword">func</span> <span class="hljs-params">(e *encodeState)</span> <span class="hljs-title">error</span><span class="hljs-params">(err <span class="hljs-type">error</span>)</span></span> {
 	<span class="hljs-built_in">panic</span>(jsonError{err})
 }
 
@@ -365,7 +365,7 @@
 	<span class="hljs-keyword">return</span> <span class="hljs-literal">false</span>
 }
 
-<span class="hljs-function"><span class="hljs-keyword">func</span> <span class="hljs-params">(e *encodeState)</span></span> reflectValue(v reflect.Value, opts encOpts) {
+<span class="hljs-function"><span class="hljs-keyword">func</span> <span class="hljs-params">(e *encodeState)</span> <span class="hljs-title">reflectValue</span><span class="hljs-params">(v reflect.Value, opts encOpts)</span></span> {
 	valueEncoder(v)(e, v, opts)
 }
 
@@ -573,7 +573,7 @@
 
 <span class="hljs-keyword">type</span> floatEncoder <span class="hljs-type">int</span> <span class="hljs-comment">// number of bits</span>
 
-<span class="hljs-function"><span class="hljs-keyword">func</span> <span class="hljs-params">(bits floatEncoder)</span></span> encode(e *encodeState, v reflect.Value, opts encOpts) {
+<span class="hljs-function"><span class="hljs-keyword">func</span> <span class="hljs-params">(bits floatEncoder)</span> <span class="hljs-title">encode</span><span class="hljs-params">(e *encodeState, v reflect.Value, opts encOpts)</span></span> {
 	f := v.Float()
 	<span class="hljs-keyword">if</span> math.IsInf(f, <span class="hljs-number">0</span>) || math.IsNaN(f) {
 		e.<span class="hljs-type">error</span>(&amp;UnsupportedValueError{v, strconv.FormatFloat(f, <span class="hljs-string">&#x27;g&#x27;</span>, <span class="hljs-number">-1</span>, <span class="hljs-type">int</span>(bits))})
@@ -730,7 +730,7 @@
 	byFoldedName <span class="hljs-keyword">map</span>[<span class="hljs-type">string</span>]*field
 }
 
-<span class="hljs-function"><span class="hljs-keyword">func</span> <span class="hljs-params">(se structEncoder)</span></span> encode(e *encodeState, v reflect.Value, opts encOpts) {
+<span class="hljs-function"><span class="hljs-keyword">func</span> <span class="hljs-params">(se structEncoder)</span> <span class="hljs-title">encode</span><span class="hljs-params">(e *encodeState, v reflect.Value, opts encOpts)</span></span> {
 	next := <span class="hljs-type">byte</span>(<span class="hljs-string">&#x27;{&#x27;</span>)
 FieldLoop:
 	<span class="hljs-keyword">for</span> i := <span class="hljs-keyword">range</span> se.fields.list {
@@ -778,7 +778,7 @@ FieldLoop:
 	elemEnc encoderFunc
 }
 
-<span class="hljs-function"><span class="hljs-keyword">func</span> <span class="hljs-params">(me mapEncoder)</span></span> encode(e *encodeState, v reflect.Value, opts encOpts) {
+<span class="hljs-function"><span class="hljs-keyword">func</span> <span class="hljs-params">(me mapEncoder)</span> <span class="hljs-title">encode</span><span class="hljs-params">(e *encodeState, v reflect.Value, opts encOpts)</span></span> {
 	<span class="hljs-keyword">if</span> v.IsNil() {
 		e.WriteString(<span class="hljs-string">&quot;null&quot;</span>)
 		<span class="hljs-keyword">return</span>
@@ -856,7 +856,7 @@ FieldLoop:
 	arrayEnc encoderFunc
 }
 
-<span class="hljs-function"><span class="hljs-keyword">func</span> <span class="hljs-params">(se sliceEncoder)</span></span> encode(e *encodeState, v reflect.Value, opts encOpts) {
+<span class="hljs-function"><span class="hljs-keyword">func</span> <span class="hljs-params">(se sliceEncoder)</span> <span class="hljs-title">encode</span><span class="hljs-params">(e *encodeState, v reflect.Value, opts encOpts)</span></span> {
 	<span class="hljs-keyword">if</span> v.IsNil() {
 		e.WriteString(<span class="hljs-string">&quot;null&quot;</span>)
 		<span class="hljs-keyword">return</span>
@@ -867,7 +867,7 @@ FieldLoop:
 		<span class="hljs-comment">// Here we use a struct to memorize the pointer to the first element of the slice</span>
 		<span class="hljs-comment">// and its length.</span>
 		ptr := <span class="hljs-keyword">struct</span> {
-			ptr any <span class="hljs-comment">// always an unsafe.Pointer, but avoids a dependency on package unsafe</span>
+			ptr <span class="hljs-type">any</span> <span class="hljs-comment">// always an unsafe.Pointer, but avoids a dependency on package unsafe</span>
 			<span class="hljs-built_in">len</span> <span class="hljs-type">int</span>
 		}{v.UnsafePointer(), v.Len()}
 		<span class="hljs-keyword">if</span> _, ok := e.ptrSeen[ptr]; ok {
@@ -896,7 +896,7 @@ FieldLoop:
 	elemEnc encoderFunc
 }
 
-<span class="hljs-function"><span class="hljs-keyword">func</span> <span class="hljs-params">(ae arrayEncoder)</span></span> encode(e *encodeState, v reflect.Value, opts encOpts) {
+<span class="hljs-function"><span class="hljs-keyword">func</span> <span class="hljs-params">(ae arrayEncoder)</span> <span class="hljs-title">encode</span><span class="hljs-params">(e *encodeState, v reflect.Value, opts encOpts)</span></span> {
 	e.WriteByte(<span class="hljs-string">&#x27;[&#x27;</span>)
 	n := v.Len()
 	<span class="hljs-keyword">for</span> i := <span class="hljs-number">0</span>; i &lt; n; i++ {
@@ -917,7 +917,7 @@ FieldLoop:
 	elemEnc encoderFunc
 }
 
-<span class="hljs-function"><span class="hljs-keyword">func</span> <span class="hljs-params">(pe ptrEncoder)</span></span> encode(e *encodeState, v reflect.Value, opts encOpts) {
+<span class="hljs-function"><span class="hljs-keyword">func</span> <span class="hljs-params">(pe ptrEncoder)</span> <span class="hljs-title">encode</span><span class="hljs-params">(e *encodeState, v reflect.Value, opts encOpts)</span></span> {
 	<span class="hljs-keyword">if</span> v.IsNil() {
 		e.WriteString(<span class="hljs-string">&quot;null&quot;</span>)
 		<span class="hljs-keyword">return</span>
@@ -945,7 +945,7 @@ FieldLoop:
 	canAddrEnc, elseEnc encoderFunc
 }
 
-<span class="hljs-function"><span class="hljs-keyword">func</span> <span class="hljs-params">(ce condAddrEncoder)</span></span> encode(e *encodeState, v reflect.Value, opts encOpts) {
+<span class="hljs-function"><span class="hljs-keyword">func</span> <span class="hljs-params">(ce condAddrEncoder)</span> <span class="hljs-title">encode</span><span class="hljs-params">(e *encodeState, v reflect.Value, opts encOpts)</span></span> {
 	<span class="hljs-keyword">if</span> v.CanAddr() {
 		ce.canAddrEnc(e, v, opts)
 	} <span class="hljs-keyword">else</span> {
