@@ -71,6 +71,6 @@ directory, so a cache prepared here also starts Elixir and Node warm.
 ## Documentation
 
 - [CLI commands](https://docs.lumis.sh/cli/commands) — every command, flag and default
-- [CLI highlighting](https://docs.lumis.sh/usage/cli-highlight) and [behavior](https://docs.lumis.sh/usage/cli-behavior)
-- [Themes](https://docs.lumis.sh/usage/themes) — the theme list and custom themes
+- [CLI highlighting](https://docs.lumis.sh/usage/cli) and [behavior](https://docs.lumis.sh/cli/behavior)
+- [Themes](https://docs.lumis.sh/themes) — the theme list and custom themes
 - [Caching parsers](https://docs.lumis.sh/recipes/cache-parsers-cli)

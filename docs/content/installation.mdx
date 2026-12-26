@@ -56,8 +56,8 @@ end
 
 A parser is an ordinary dependency. Add one `lumis_wasm_*` package per language
 you highlight, or a bundle such as `{:lumis_wasm_bundle_web, "~> 0.1"}`. Nothing
-is fetched at runtime: a document's own language missing is an error, and a
-language injected inside it missing costs that block its highlighting. The
+is fetched at runtime: a language whose package is missing renders as plain
+text, whether it is the document's own or injected inside it. The
 [language catalog](/reference/languages) has every Hex package name.
 
 Lumis loads installed parsers as needed and reuses them across requests.
@@ -70,7 +70,7 @@ You can also [preload languages](/languages) at application startup.
 <dependency>
   <groupId>sh.lumis</groupId>
   <artifactId>lumis</artifactId>
-  <version>0.1.0</version>
+  <version>0.2.1</version>
 </dependency>
 ```
 

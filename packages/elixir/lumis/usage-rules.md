@@ -40,8 +40,8 @@ Lumis.highlight!("elixir", "defmodule MyApp do", [])
 - `highlight!/2` returns `html_string` or raises `Lumis.HighlightError`
 
 A missing parser is not an error. A language whose parser is not installed as a
-dependency still returns `{:ok, html}`, rendered as plain text with a warning in
-the log. Don't write a `Lumis.ParserError` clause around `highlight/2` — it will
+dependency still returns `{:ok, html}`, rendered as plain text, and nothing is
+logged. Don't write a `Lumis.ParserError` clause around `highlight/2` — it will
 never match. Use `Lumis.Languages.load/1` at boot to make a missing parser fatal.
 
 An error means the formatter itself failed. Match on `:reason`, never on the
@@ -112,7 +112,7 @@ Elixir:
 ```elixir
 def deps do
   [
-    {:lumis, "~> 0.9"},
+    {:lumis, "~> 0.10"},
     {:lumis_wasm_elixir, "~> 0.26.0"},
     {:lumis_wasm_bundle_web, "~> 0.1"}
   ]
@@ -121,8 +121,9 @@ end
 
 A bundle package installs a set of languages at once.
 
-A language no dependency supplies is never fetched. It answers `:not_installed`,
-and an injected one leaves its block plain rather than failing the document.
+A language no dependency supplies is never fetched. `Lumis.Languages.load/1`
+answers `{:error, :not_installed}` for it, and highlighting renders it as plain
+text.
 
 ### Parser Loading
 

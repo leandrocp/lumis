@@ -42,7 +42,7 @@ Add Lumis and a parser for each language you highlight:
 ```elixir
 def deps do
   [
-    {:lumis, "~> 0.9"},
+    {:lumis, "~> 0.10"},
     {:lumis_wasm_elixir, "~> 0.26.0"}
   ]
 end
@@ -73,13 +73,12 @@ A parser is an ordinary dependency: add `{:lumis_wasm_elixir, "~> 0.26.0"}` and
 needs, including languages injected inside it, and keeps them for every
 later request. Loading is global to the VM, so only the first process pays.
 
-A language no dependency supplies is not fetched. A document's own language
-missing is an error — `Lumis.ParserError` with the package to add — and a
-language injected inside it missing costs that block its highlighting, not the
-document. So add the ones a document can *inject* too, not only the ones it
-names: Markdown fences reach
-whatever language they label, HTML reaches `css` and `javascript`, and Elixir
-reaches `comment`. A bundle package installs a set at once, such as
+A language no dependency supplies is not fetched. `Lumis.highlight/2` still
+returns `{:ok, html}` and renders that language as plain text, without logging.
+To catch a missing parser at boot, call `Lumis.Languages.load/1`, which returns
+`{:error, :not_installed}`. Add the languages a document can *inject* too, not
+only the ones it names: Markdown fences reach whatever language they label, HTML
+reaches `css` and `javascript`, and Elixir reaches `comment`. A bundle package installs a set at once, such as
 `{:lumis_wasm_bundle_web, "~> 0.1"}`, and the language catalog at
 [docs.lumis.sh](https://docs.lumis.sh) lists every package name.
 

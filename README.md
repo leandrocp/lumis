@@ -137,7 +137,7 @@ See [Elixir integration](https://docs.lumis.sh/usage/elixir).
 <dependency>
   <groupId>sh.lumis</groupId>
   <artifactId>lumis</artifactId>
-  <version>0.1.0</version>
+  <version>0.2.1</version>
 </dependency>
 ```
 
@@ -187,11 +187,11 @@ Add the generated CSS to your page to apply the theme.
 |----------|---------| ------- | -----|
 | **CLI** | `curl -LsSf https://lumis.sh/install.sh \| sh` | [GitHub Releases](https://github.com/leandrocp/lumis/releases) | [Install](https://docs.lumis.sh/cli/install) |
 | **Rust** | `cargo add lumis` | [crates.io/lumis](https://crates.io/crates/lumis) | [README.md](crates/lumis/README.md) &bull; [docs.rs](https://docs.rs/lumis) |
-| **Elixir** | `{:lumis, "~> 0.9"}` | [hex.pm/lumis](https://hex.pm/packages/lumis) | [README.md](packages/elixir/lumis/README.md) &bull; [hexdocs](https://hexdocs.pm/lumis) |
+| **Elixir** | `{:lumis, "~> 0.10"}` | [hex.pm/lumis](https://hex.pm/packages/lumis) | [README.md](packages/elixir/lumis/README.md) &bull; [hexdocs](https://hexdocs.pm/lumis) |
 | **JavaScript / TypeScript** | `npm install @lumis-sh/lumis` | [npmjs.com/@lumis-sh/lumis](https://www.npmjs.com/package/@lumis-sh/lumis) | [README.md](packages/javascript/lumis/README.md) |
 | **Browsers / CDN** | `npm install @lumis-sh/lumis` | [npmjs.com/@lumis-sh/lumis](https://www.npmjs.com/package/@lumis-sh/lumis) | [README.md](packages/javascript/lumis/README.md) |
 | **Edge / Workers** | `npm install @lumis-sh/lumis` | [npmjs.com/@lumis-sh/lumis](https://www.npmjs.com/package/@lumis-sh/lumis) | [Edge guide](https://docs.lumis.sh/usage/edge) |
-| **Java** | `sh.lumis:lumis:0.1.0` | [sh.lumis/lumis](https://central.sonatype.com/artifact/sh.lumis/lumis) | [README.md](packages/java/lumis/README.md) &bull; [Java guide](https://docs.lumis.sh/usage/java) |
+| **Java** | `sh.lumis:lumis:0.2.1` | [sh.lumis/lumis](https://central.sonatype.com/artifact/sh.lumis/lumis) | [README.md](packages/java/lumis/README.md) &bull; [Java guide](https://docs.lumis.sh/usage/java) |
 | **Python (community)** | `pip install fastpylight` | [PyPI](https://pypi.org/project/fastpylight/) | [Python guide](https://docs.lumis.sh/usage/python) |
 
 ## Community

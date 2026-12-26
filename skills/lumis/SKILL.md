@@ -47,7 +47,7 @@ Keep parser packages (`lumis_wasm_*`, `@lumis-sh/wasm-*`) in the range the insta
 
 ## When a parser is missing
 
-- **Elixir**: `Lumis.highlight/2` returns `{:ok, html}` as plain text and logs a warning. Invalid options still raise, and `highlight!/2` raises `Lumis.HighlightError` only for formatter failures. To detect a missing parser, call `Lumis.Languages.load/1`, which returns a `Lumis.ParserError` with reason `:not_installed` (add the dependency) or `:parser_missing` (run `mix deps.get` again).
+- **Elixir**: `Lumis.highlight/2` returns `{:ok, html}` as plain text and logs nothing. Invalid options still raise, and `highlight!/2` raises `Lumis.HighlightError` only for formatter failures. To detect a missing parser, call `Lumis.Languages.load/1`, which returns `{:error, :not_installed}` when the dependency is absent.
 - **JavaScript and TypeScript**: on Node, a missing root language throws (`@lumis-sh/wasm-regex is not installed`); a missing injected language stays plain for that block with a one-time warning. Synchronous `hl.highlight()` and React throw `Language "x" is not loaded` until `createHighlighter({ languages })` or `hl.loadLanguage()` has loaded it. Browsers fetch nothing while highlighting, so load every language first.
 - **Rust**: a language whose `lang-*` feature is disabled renders as plain text without an error. Enable the features you need.
 - **CLI**: a missing parser is downloaded on demand; an unknown language exits non-zero with `unknown language: <name>`.
