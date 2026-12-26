@@ -1,3 +1,9 @@
+## [0.3.4](https://github.com/leandrocp/lumis/compare/npm-rehype-lumis/v0.3.3...npm-rehype-lumis/v0.3.4) (2026-12-26)
+
+### Features
+
+- **integrations:** Accept theme names in rehype-lumis and vite options in [\#2272](https://github.com/leandrocp/lumis/pull/2272)
+
 ## [0.3.3](https://github.com/leandrocp/lumis/compare/npm-rehype-lumis/v0.3.2...npm-rehype-lumis/v0.3.3) (2026-10-31)
 
 ### Features
