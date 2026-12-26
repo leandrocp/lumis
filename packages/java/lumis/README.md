@@ -12,12 +12,12 @@ native library: Lumis and every grammar are built as one WebAssembly module, whi
 <dependency>
     <groupId>sh.lumis</groupId>
     <artifactId>lumis</artifactId>
-    <version>0.1.0</version>
+    <version>0.2.1</version>
 </dependency>
 ```
 
 ```groovy
-implementation 'sh.lumis:lumis:0.1.0'
+implementation 'sh.lumis:lumis:0.2.1'
 ```
 
 Every language and theme ships in that one jar, so there are no parser packages to add.

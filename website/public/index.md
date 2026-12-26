@@ -27,7 +27,7 @@ Lumis is a syntax highlighter powered by Tree-sitter. It supports 8 runtimes: CL
 | Browsers / CDN          | `https://cdn.jsdelivr.net/npm/@lumis-sh/lumis/+esm`                             |
 | Edge / Workers          | `npm install @lumis-sh/lumis` ([guide](https://docs.lumis.sh/usage/edge))       |
 | Elixir                  | `{:lumis, "~> 0.10"}` plus a parser such as `{:lumis_wasm_elixir, "~> 0.26.0"}` |
-| Java                    | `sh.lumis:lumis:0.1.0`                                                          |
+| Java                    | `sh.lumis:lumis:0.2.1`                                                          |
 | Python (community)      | `pip install fastpylight`                                                       |
 
 ## Quick start

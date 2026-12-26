@@ -33,9 +33,9 @@ The Lumis skill itself is `skills/lumis/SKILL.md` at the repository root, which
 `/.well-known/agent-skills/lumis/SKILL.md` in the build and serves it there in
 development; there is no copy under `public/`.
 
-Lumis serves no protected API, so the site publishes no OAuth or OpenID Connect
-discovery document. Adding one would advertise an authorization server that does
-not exist.
+Lumis serves no protected API. `auth.md` and the OAuth metadata under
+`public/.well-known/` say so: they list no grant or response types, and the
+endpoints they name in `api/` issue no tokens.
 
 Cloudflare DNS points `lumis.sh` and `www.lumis.sh` to this Vercel project with
 proxying disabled. Vercel redirects `www.lumis.sh` to `lumis.sh`.

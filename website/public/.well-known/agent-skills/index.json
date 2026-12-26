@@ -6,7 +6,7 @@
       "type": "skill-md",
       "description": "Add Lumis syntax highlighting to Rust, Elixir, JavaScript, TypeScript, browser, Java, or CLI projects. Use when choosing a Lumis runtime, formatter, theme, language-loading strategy, or integration.",
       "url": "/.well-known/agent-skills/lumis/SKILL.md",
-      "digest": "sha256:2af167665abab4bfe26272ac0e1372a692ed32bc07d0389b23dc2b1a4b6fd95d"
+      "digest": "sha256:dd71c9340b6a9ef7b62184ad594a952615cfe91b254005dd6754ce0ec8825bf8"
     }
   ]
 }

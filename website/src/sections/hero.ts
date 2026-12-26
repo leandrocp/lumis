@@ -7,7 +7,7 @@ const installs = [
   ["browser", "https://cdn.jsdelivr.net/npm/@lumis-sh/lumis/+esm"],
   ["edge", "npm install @lumis-sh/lumis"],
   ["elixir", '{:lumis, "~> 0.10"}'],
-  ["java", "sh.lumis:lumis:0.1.0"],
+  ["java", "sh.lumis:lumis:0.2.1"],
   ["python", "pip install fastpylight"],
 ] as const;
 

@@ -65,7 +65,7 @@ const RUNTIME_LINKS = [
   },
   {
     name: "Java",
-    install: "sh.lumis:lumis:0.1.0",
+    install: "sh.lumis:lumis:0.2.1",
     links: [
       { label: "Guide", href: "https://docs.lumis.sh/usage/java" },
       { label: "Maven", href: "https://central.sonatype.com/artifact/sh.lumis/lumis" },
