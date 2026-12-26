@@ -1,11 +1,16 @@
 import createMDX from "@next/mdx";
-import { fileURLToPath } from "node:url";
-
-const rehypeLumisPath = fileURLToPath(new URL("./rehype-lumis.mjs", import.meta.url));
 
 const withMDX = createMDX({
   options: {
-    rehypePlugins: [rehypeLumisPath],
+    rehypePlugins: [
+      [
+        "@lumis-sh/rehype-lumis",
+        {
+          themes: { light: "github_light", dark: "github_dark" },
+          defaultTheme: "light-dark()",
+        },
+      ],
+    ],
   },
 });
 

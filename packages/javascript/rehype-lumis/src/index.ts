@@ -1,9 +1,9 @@
 import type { Element, ElementContent, Properties, Root, RootContent } from "hast";
-import type { Highlighter, LanguageInput } from "@lumis-sh/lumis";
+import type { Highlighter, LanguageInput, Theme } from "@lumis-sh/lumis";
 import type { Formatter, HtmlAttrs } from "@lumis-sh/lumis/formatters";
 import type { Plugin } from "unified";
 import { createHighlighter } from "@lumis-sh/lumis";
-import { toInline, withAttrs } from "@lumis-sh/lumis/formatters";
+import { htmlInline, htmlMultiThemes, toInline, withAttrs } from "@lumis-sh/lumis/formatters";
 import { openTag } from "@lumis-sh/lumis/formatters/html";
 import { fromHtml } from "hast-util-from-html";
 import { find, html as htmlSchema } from "property-information";
@@ -12,8 +12,37 @@ import { visit } from "unist-util-visit";
 
 const LANGUAGE_PREFIX = "language-";
 
-export interface RehypeLumisOptions {
-  formatter: (language: string | undefined) => Formatter;
+type CreateFormatter = (language: string | undefined) => Formatter;
+
+/** A theme object, or the name of a theme in the installed `@lumis-sh/themes` package. */
+export type ThemeInput = string | Theme;
+
+interface FormatterOptions {
+  /** Creates the formatter for each code block. Use it for anything `theme` and `themes` do not cover. */
+  formatter: CreateFormatter;
+  theme?: undefined;
+  themes?: undefined;
+  defaultTheme?: undefined;
+}
+
+interface ThemeOptions {
+  /** Highlight with `htmlInline` and this theme. */
+  theme: ThemeInput;
+  formatter?: undefined;
+  themes?: undefined;
+  defaultTheme?: undefined;
+}
+
+interface MultiThemesOptions {
+  /** Highlight with `htmlMultiThemes` and these themes. */
+  themes: Readonly<Record<string, ThemeInput>>;
+  /** The `defaultTheme` of `htmlMultiThemes`: a key of `themes`, or `"light-dark()"`. */
+  defaultTheme?: string;
+  formatter?: undefined;
+  theme?: undefined;
+}
+
+interface CommonOptions {
   languages?: LanguageInput[];
   /**
    * Language for unlabeled blocks, or false to leave them untouched.
@@ -27,6 +56,9 @@ export interface RehypeLumisOptions {
    */
   inlineCode?: boolean;
 }
+
+export type RehypeLumisOptions = CommonOptions &
+  (FormatterOptions | ThemeOptions | MultiThemesOptions);
 
 interface ParsedCodeBlock {
   code: string;
@@ -219,10 +251,69 @@ async function loadLanguage(
   }
 }
 
+function isThemeModule(module: unknown): module is { default: Theme } {
+  return (
+    typeof module === "object" &&
+    module !== null &&
+    "default" in module &&
+    typeof module.default === "object" &&
+    module.default !== null &&
+    "highlights" in module.default
+  );
+}
+
+async function loadTheme(theme: ThemeInput): Promise<Theme> {
+  if (typeof theme !== "string") return theme;
+
+  try {
+    // Without these comments a bundler that meets this package in browser code
+    // would pull in every theme.
+    const module: unknown = await import(
+      /* webpackIgnore: true */ /* turbopackIgnore: true */ /* @vite-ignore */ `@lumis-sh/themes/${theme}`
+    );
+    if (!isThemeModule(module)) throw new TypeError("The module does not export a theme");
+    return module.default;
+  } catch (error) {
+    throw new Error(
+      `rehype-lumis could not load the theme "${theme}". Check its name and that @lumis-sh/themes is installed. In browser code, pass the theme object instead.`,
+      { cause: error },
+    );
+  }
+}
+
+async function resolveFormatter(options: RehypeLumisOptions): Promise<CreateFormatter> {
+  const given = [options.formatter, options.theme, options.themes].filter(
+    (value) => value !== undefined,
+  );
+  if (given.length !== 1) {
+    throw new Error("rehype-lumis needs exactly one of `formatter`, `theme` or `themes`");
+  }
+
+  if (options.formatter) return options.formatter;
+
+  if (options.themes) {
+    const { defaultTheme } = options;
+    const themes = Object.fromEntries(
+      await Promise.all(
+        Object.entries(options.themes).map(
+          async ([name, theme]) => [name, await loadTheme(theme)] as const,
+        ),
+      ),
+    );
+    // Rejects an empty `themes` or an unknown `defaultTheme` here, where it fails
+    // the document instead of leaving every block plain.
+    htmlMultiThemes({ themes, defaultTheme });
+    return (language) => htmlMultiThemes({ language, themes, defaultTheme });
+  }
+
+  const theme = await loadTheme(options.theme);
+  return (language) => htmlInline({ language, theme });
+}
+
 async function renderBlock(
   highlighter: Highlighter,
   parsed: ParsedCodeBlock,
-  formatter: (language: string | undefined) => Formatter,
+  formatter: CreateFormatter,
 ): Promise<RootContent[]> {
   const resolved = await loadLanguage(highlighter, parsed.language);
 
@@ -246,7 +337,7 @@ async function renderBlock(
 async function renderInline(
   highlighter: Highlighter,
   parsed: ParsedInlineCode,
-  formatter: (language: string | undefined) => Formatter,
+  formatter: CreateFormatter,
 ): Promise<RootContent[] | undefined> {
   const resolved = await loadLanguage(highlighter, parsed.language);
   const inline = toInline(formatter(resolved), propertiesToAttrs(parsed.codeProperties));
@@ -262,11 +353,12 @@ function planRender(
   node: Element,
   parent: Element | Root,
   highlighter: Highlighter,
-  options: RehypeLumisOptions,
+  formatter: CreateFormatter,
+  options: CommonOptions,
 ): Render | undefined {
   if (node.tagName === "pre") {
     const parsed = parseCodeBlock(node, options.defaultLanguage ?? "plaintext");
-    return parsed && (() => renderBlock(highlighter, parsed, options.formatter));
+    return parsed && (() => renderBlock(highlighter, parsed, formatter));
   }
 
   // A `<code>` inside a `<pre>` is a block, highlighted or declined above.
@@ -274,7 +366,7 @@ function planRender(
   if (options.inlineCode !== true || node.tagName !== "code" || inParent) return undefined;
 
   const parsed = parseInlineCode(node);
-  return parsed && (() => renderInline(highlighter, parsed, options.formatter));
+  return parsed && (() => renderInline(highlighter, parsed, formatter));
 }
 
 const rehypeLumis: Plugin<[RehypeLumisOptions], Root> = function rehypeLumis(options) {
@@ -282,8 +374,11 @@ const rehypeLumis: Plugin<[RehypeLumisOptions], Root> = function rehypeLumis(opt
     languages: options.languages ?? [],
   });
 
+  let resolving: Promise<CreateFormatter> | undefined;
+
   return async function transform(tree) {
-    const highlighter = await setup;
+    resolving ??= resolveFormatter(options);
+    const [highlighter, formatter] = await Promise.all([setup, resolving]);
     const targets: Array<{ parent: Element | Root; index: number; render: Render }> = [];
 
     visit(tree, "element", (node, index, parent) => {
@@ -292,7 +387,7 @@ const rehypeLumis: Plugin<[RehypeLumisOptions], Root> = function rehypeLumis(opt
         return undefined;
       }
 
-      const render = planRender(node, parent, highlighter, options);
+      const render = planRender(node, parent, highlighter, formatter, options);
       if (!render) {
         // oxlint-disable-next-line unicorn/no-useless-undefined -- explicit no-op result keeps visitor returns consistent.
         return undefined;

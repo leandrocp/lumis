@@ -48,6 +48,17 @@ export default defineConfig({
 })
 ```
 
+You can also name the themes instead of importing them. `theme`, `themes` and `defaultTheme`
+work as in [rehype-lumis](/integrations/rehype-lumis#options), in place of `formatter`:
+
+```js
+lumis({
+  languages: [html, javascript],
+  themes: {light: 'github_light', dark: 'github_dark'},
+  defaultTheme: 'light-dark()',
+})
+```
+
 The plugin creates one highlighter per Vite plugin instance. It initializes that highlighter at
 build or dev-server startup and reuses it for every HTML transform. Put languages in `languages`
 to load their parsers during that startup. A language injected into another loads from its own

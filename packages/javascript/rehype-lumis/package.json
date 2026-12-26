@@ -49,6 +49,7 @@
   },
   "devDependencies": {
     "@lumis-sh/lumis": "workspace:^",
+    "@lumis-sh/themes": "workspace:^",
     "@microsoft/api-extractor": "^7.61.1",
     "@types/hast": "^3.0.4",
     "oxfmt": "^0.83.0",
@@ -59,6 +60,12 @@
     "vitest": "^5.1.2"
   },
   "peerDependencies": {
-    "@lumis-sh/lumis": "workspace:^"
+    "@lumis-sh/lumis": "workspace:^",
+    "@lumis-sh/themes": ">=0.4.0"
+  },
+  "peerDependenciesMeta": {
+    "@lumis-sh/themes": {
+      "optional": true
+    }
   }
 }

@@ -977,3 +977,59 @@ describe("inlineCode", () => {
     expect(tree).toEqual(snapshot);
   });
 });
+
+async function highlight(options: RehypeLumisOptions): Promise<Root> {
+  const tree = codeBlockTree({ codeClassName: ["language-javascript"] });
+  await rehypeLumis(options)(tree);
+  return tree;
+}
+
+describe("theme and themes options", () => {
+  it.each([["dracula"], [dracula]])("renders like htmlInline with theme %#", async (theme) => {
+    const tree = await highlight({ theme });
+
+    expect(tree).toEqual(
+      await highlight({ formatter: (language) => htmlInline({ language, theme: dracula }) }),
+    );
+    expect(style(assertLumisPreElement(tree))).toContain("#282a36");
+  });
+
+  it("renders like htmlMultiThemes, mixing names and theme objects", async () => {
+    const tree = await highlight({
+      themes: { light: githubLight, dark: "dracula" },
+      defaultTheme: "light-dark()",
+    });
+
+    expect(tree).toEqual(
+      await highlight({
+        formatter: (language) =>
+          htmlMultiThemes({
+            language,
+            themes: { light: githubLight, dark: dracula },
+            defaultTheme: "light-dark()",
+          }),
+      }),
+    );
+    expect(style(assertLumisPreElement(tree))).toContain("light-dark(");
+  });
+
+  it("fails the document when a theme name does not exist", async () => {
+    await expect(highlight({ theme: "no_such_theme" })).rejects.toThrow(
+      'could not load the theme "no_such_theme"',
+    );
+  });
+
+  it("fails the document when defaultTheme is not one of the themes", async () => {
+    await expect(
+      highlight({ themes: { light: "github_light" }, defaultTheme: "dark" }),
+    ).rejects.toThrow('defaultTheme "dark" is not one of the themes given');
+  });
+
+  // Plain JavaScript config, such as next.config.mjs, has no types to catch this.
+  it.each([{}, { theme: "dracula", themes: { dark: "dracula" } }])(
+    "fails the document unless exactly one of the three is given: %o",
+    async (options) => {
+      await expect(highlight(options as RehypeLumisOptions)).rejects.toThrow("exactly one of");
+    },
+  );
+});

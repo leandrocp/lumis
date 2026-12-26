@@ -68,6 +68,21 @@ for (const factory of [
   checkAttributes(reactOutput);
 }
 
+const namedThemes = {
+  themes: { light: "github_light", dark: "github_dark" },
+  defaultTheme: "light-dark()",
+};
+const rehypeThemed = toHtml(
+  await unified()
+    .use(rehypeLumis, namedThemes)
+    .run(fromHtml(html, { fragment: true })),
+);
+assert.match(rehypeThemed, /light-dark\(#1f2328, ?#e6edf3\)/u);
+assert.match(
+  await viteLumis(namedThemes).transformIndexHtml(html),
+  /light-dark\(#1f2328, ?#e6edf3\)/u,
+);
+
 console.log(
   "Four packed integrations share the consumer's Lumis; all three HTML formatters preserve attributes.",
 );

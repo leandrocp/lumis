@@ -36,6 +36,12 @@ processor.use(rehypeLumis, {
 })
 ```
 
+When you only need to choose themes, name them:
+
+```ts
+processor.use(rehypeLumis, {theme: 'catppuccin_latte'})
+```
+
 This plugin replaces `pre > code` blocks in HAST with Lumis HTML output.
 
 ## Full pipeline
@@ -66,9 +72,17 @@ const file = await unified()
 
 ## Options
 
-- `formatter` - required callback that receives the detected block language and returns a Lumis formatter
+Pass exactly one of `theme`, `themes` or `formatter`.
+
+- `theme` - one theme, rendered with [`htmlInline`](/formatters). A theme object, or the name of a theme in the installed `@lumis-sh/themes` package
+- `themes` - several themes by key, such as `{light: 'github_light', dark: 'github_dark'}`, rendered with [`htmlMultiThemes`](/recipes/light-dark). Each value is a theme object or name
+- `defaultTheme` - with `themes`, the key whose colors are written inline, or `'light-dark()'`. Without it, the output holds only CSS variables, and your CSS picks the theme
+- `formatter` - callback that receives the detected block language and returns a Lumis formatter, for anything `theme` and `themes` do not cover
 - `languages` - optional language definitions to register up front with `createHighlighter`
 - `defaultLanguage` - language for blocks that name none; defaults to `"plaintext"`. Set it to `false` to leave unlabeled blocks untouched. An omitted or `undefined` value uses the default.
+
+Theme names load from `@lumis-sh/themes` in Node. In code bundled for the browser,
+import the theme and pass the object. A name that does not exist fails the build.
 
 For example, use `defaultLanguage: 'elixir'` to highlight unlabeled fences as
 Elixir. A language named on the block takes precedence.

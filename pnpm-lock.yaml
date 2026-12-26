@@ -393,6 +393,9 @@ importers:
       '@lumis-sh/lumis':
         specifier: workspace:^
         version: link:../lumis
+      '@lumis-sh/themes':
+        specifier: workspace:^
+        version: link:../themes
       '@microsoft/api-extractor':
         specifier: ^7.61.1
         version: 7.61.1(@types/node@26.6.12)
