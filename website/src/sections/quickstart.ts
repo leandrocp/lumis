@@ -113,7 +113,7 @@ export default {
   {
     id: "java",
     label: "Java",
-    install: { language: "bash", code: `sh.lumis:lumis:0.1.0` },
+    install: { language: "bash", code: `sh.lumis:lumis:0.2.1` },
     usage: {
       language: "java",
       code: `import sh.lumis.Lumis;

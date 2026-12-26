@@ -27,16 +27,15 @@
 
 ## Installation
 
-```toml
-[dependencies]
-lumis = "0.1"
+```sh
+cargo add lumis
 ```
 
 All languages are on by default. To cut compile time and binary size, take only
 what you need:
 
-```toml
-lumis = { version = "0.1", default-features = false, features = ["lang-rust", "lang-bundle-web"] }
+```sh
+cargo add lumis --no-default-features --features lang-rust,lang-bundle-web
 ```
 
 Feature names are `lang-<name>` and `lang-bundle-<web|web-extra|system|backend|full>`;

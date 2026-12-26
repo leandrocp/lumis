@@ -57,9 +57,8 @@
 //! compilation times. You can reduce compilation time and binary size by enabling only
 //! the languages you need:
 //!
-//! ```toml
-//! [dependencies]
-//! lumis = { version = "0.1", default-features = false, features = ["lang-rust", "lang-javascript", "lang-bundle-web"] }
+//! ```sh
+//! cargo add lumis --no-default-features --features lang-rust,lang-javascript,lang-bundle-web
 //! ```
 //!
 //! Available features include per-language flags like `lang-rust`, `lang-javascript`,
@@ -68,9 +67,8 @@
 //!
 //! Use `all-languages` to enable all language support:
 //!
-//! ```toml
-//! [dependencies]
-//! lumis = { version = "0.1", features = ["all-languages"] }
+//! ```sh
+//! cargo add lumis --features all-languages
 //! ```
 //!
 //! ## Formatters
