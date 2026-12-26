@@ -282,9 +282,7 @@ async function loadTheme(theme: ThemeInput): Promise<Theme> {
 }
 
 async function resolveFormatter(options: RehypeLumisOptions): Promise<CreateFormatter> {
-  const given = [options.formatter, options.theme, options.themes].filter(
-    (value) => value !== undefined,
-  );
+  const given = [options.formatter, options.theme, options.themes].filter((value) => value != null);
   if (given.length !== 1) {
     throw new Error("rehype-lumis needs exactly one of `formatter`, `theme` or `themes`");
   }

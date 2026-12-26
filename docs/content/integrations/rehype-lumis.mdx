@@ -72,7 +72,11 @@ const file = await unified()
 
 ## Options
 
-Pass exactly one of `theme`, `themes` or `formatter`.
+Pass exactly one of `theme`, `themes` or `formatter`. The first two need
+`@lumis-sh/rehype-lumis` 0.3.4 or later.
+
+Theme names load from `@lumis-sh/themes` in Node. In code bundled for the browser,
+import the theme and pass the object. A name that does not exist fails the build.
 
 - `theme` - one theme, rendered with [`htmlInline`](/formatters). A theme object, or the name of a theme in the installed `@lumis-sh/themes` package
 - `themes` - several themes by key, such as `{light: 'github_light', dark: 'github_dark'}`, rendered with [`htmlMultiThemes`](/recipes/light-dark). Each value is a theme object or name
@@ -80,9 +84,6 @@ Pass exactly one of `theme`, `themes` or `formatter`.
 - `formatter` - callback that receives the detected block language and returns a Lumis formatter, for anything `theme` and `themes` do not cover
 - `languages` - optional language definitions to register up front with `createHighlighter`
 - `defaultLanguage` - language for blocks that name none; defaults to `"plaintext"`. Set it to `false` to leave unlabeled blocks untouched. An omitted or `undefined` value uses the default.
-
-Theme names load from `@lumis-sh/themes` in Node. In code bundled for the browser,
-import the theme and pass the object. A name that does not exist fails the build.
 
 For example, use `defaultLanguage: 'elixir'` to highlight unlabeled fences as
 Elixir. A language named on the block takes precedence.

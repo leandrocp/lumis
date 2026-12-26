@@ -59,6 +59,9 @@ lumis({
 })
 ```
 
+These options need `@lumis-sh/rehype-lumis` 0.3.4 or later, which `@lumis-sh/vite` installs. If your
+lockfile has an earlier version, run `npm update @lumis-sh/rehype-lumis`.
+
 The plugin creates one highlighter per Vite plugin instance. It initializes that highlighter at
 build or dev-server startup and reuses it for every HTML transform. Put languages in `languages`
 to load their parsers during that startup. A language injected into another loads from its own

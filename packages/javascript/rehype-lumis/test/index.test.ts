@@ -1026,10 +1026,12 @@ describe("theme and themes options", () => {
   });
 
   // Plain JavaScript config, such as next.config.mjs, has no types to catch this.
-  it.each([{}, { theme: "dracula", themes: { dark: "dracula" } }])(
+  it.each([{}, { formatter: null }, { theme: "dracula", themes: { dark: "dracula" } }])(
     "fails the document unless exactly one of the three is given: %o",
     async (options) => {
-      await expect(highlight(options as RehypeLumisOptions)).rejects.toThrow("exactly one of");
+      await expect(highlight(options as unknown as RehypeLumisOptions)).rejects.toThrow(
+        "exactly one of",
+      );
     },
   );
 });
