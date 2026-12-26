@@ -67,11 +67,14 @@ A parser package includes its WASM bytes, queries, and metadata. `mix.lock`
 pins the versions, and `mix release` includes their `priv/parsers` directories.
 There is no parser download or copy step to add to the release.
 
-A language whose parser is missing renders as plain text in `{:ok, output}`,
-whether it is the document's own language or an injected one. To detect a missing
-parser, call `Lumis.Languages.load/1`. One name returns `{:error, :not_installed}`;
-a list or a bundle returns a map of the names that failed, such as
-`{:error, %{"html" => :not_installed}}`.
+Since 0.9.1, a language whose parser is missing renders as plain text in
+`{:ok, output}`, whether it is the document's own language or an injected one. In
+0.9.0, `Lumis.highlight/2` returns `{:error, %Lumis.ParserError{}}` when the
+document's own parser is missing.
+
+To detect a missing parser, call `Lumis.Languages.load/1`. One name returns
+`{:error, :not_installed}`; a list or a bundle returns a map of the names that
+failed, such as `{:error, %{"html" => :not_installed}}`.
 
 If you vendor parser packages rather than installing Hex dependencies, point
 Lumis at their directories:
