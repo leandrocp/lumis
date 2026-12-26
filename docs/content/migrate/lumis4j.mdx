@@ -47,6 +47,13 @@ import sh.lumis.Lumis;
 import sh.lumis.Theme;
 ```
 
+## Language detection
+
+A `Highlighter` built without `withLang` detects the language from an Emacs mode
+line, a shebang, an HTML doctype or an XML declaration in the source. To always
+get plain text instead, call `withLang(Lang.PLAINTEXT)`. See
+[Java usage](/usage/java).
+
 ## Deprecated language constants
 
 Seven `Lang` constants have new names. The old names still compile but are

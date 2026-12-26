@@ -121,9 +121,10 @@ end
 
 A bundle package installs a set of languages at once.
 
-A language no dependency supplies is never fetched. `Lumis.Languages.load/1`
-answers `{:error, :not_installed}` for it, and highlighting renders it as plain
-text.
+A language no dependency supplies is never fetched, and highlighting renders it as
+plain text. `Lumis.Languages.load/1` answers `{:error, :not_installed}` for one
+name, and a map such as `{:error, %{"html" => :not_installed}}` for a list or a
+bundle.
 
 ### Parser Loading
 

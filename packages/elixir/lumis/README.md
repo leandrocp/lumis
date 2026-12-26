@@ -75,11 +75,14 @@ later request. Loading is global to the VM, so only the first process pays.
 
 A language no dependency supplies is not fetched. `Lumis.highlight/2` still
 returns `{:ok, html}` and renders that language as plain text, without logging.
-To catch a missing parser at boot, call `Lumis.Languages.load/1`, which returns
-`{:error, :not_installed}`. Add the languages a document can *inject* too, not
-only the ones it names: Markdown fences reach whatever language they label, HTML
-reaches `css` and `javascript`, and Elixir reaches `comment`. A bundle package installs a set at once, such as
-`{:lumis_wasm_bundle_web, "~> 0.1"}`, and the language catalog at
+To catch a missing parser at boot, call `Lumis.Languages.load/1`. One name returns
+`{:error, :not_installed}`; a list or a bundle returns a map of the names that
+failed, such as `{:error, %{"html" => :not_installed}}`.
+
+Add the languages a document can *inject* too, not only the ones it names:
+Markdown fences reach whatever language they label, HTML reaches `css` and
+`javascript`, and Elixir reaches `comment`. A bundle package installs a set at
+once, such as `{:lumis_wasm_bundle_web, "~> 0.1"}`, and the language catalog at
 [docs.lumis.sh](https://docs.lumis.sh) lists every package name.
 
 ```elixir

@@ -39,7 +39,8 @@ a [`Lumis.RenderError`](https://hexdocs.pm/lumis/Lumis.RenderError.html) with a
 A missing parser is not an error here: the output is plain text in
 `{:ok, output}`. To fail when a parser is missing, call
 [`Lumis.Languages.load/1`](https://hexdocs.pm/lumis/Lumis.Languages.html#load/1)
-at startup, which returns `{:error, :not_installed}`.
+at startup. One name returns `{:error, :not_installed}`; a list or a bundle returns
+a map of the names that failed, such as `{:error, %{"html" => :not_installed}}`.
 
 ## When you want the highlighted output directly
 

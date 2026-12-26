@@ -69,7 +69,9 @@ There is no parser download or copy step to add to the release.
 
 A language whose parser is missing renders as plain text in `{:ok, output}`,
 whether it is the document's own language or an injected one. To detect a missing
-parser, call `Lumis.Languages.load/1`, which returns `{:error, :not_installed}`.
+parser, call `Lumis.Languages.load/1`. One name returns `{:error, :not_installed}`;
+a list or a bundle returns a map of the names that failed, such as
+`{:error, %{"html" => :not_installed}}`.
 
 If you vendor parser packages rather than installing Hex dependencies, point
 Lumis at their directories:
