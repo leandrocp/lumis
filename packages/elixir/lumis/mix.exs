@@ -17,7 +17,8 @@ defmodule Lumis.MixProject do
       aliases: aliases(),
       name: "Lumis",
       homepage_url: "https://lumis.sh",
-      description: "Syntax highlighter powered by Tree-sitter and Neovim themes."
+      description:
+        "Syntax highlighter that renders source code as HTML or ANSI terminal output, with Tree-sitter parsers and Neovim themes."
     ]
   end
 

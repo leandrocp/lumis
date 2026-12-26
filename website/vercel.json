@@ -216,6 +216,11 @@
   ],
   "redirects": [
     {
+      "source": "/llms.txt",
+      "destination": "https://docs.lumis.sh/llms.txt",
+      "statusCode": 301
+    },
+    {
       "source": "/schemas/theme.json",
       "destination": "/schemas/themes/v1.0.0.json",
       "statusCode": 301

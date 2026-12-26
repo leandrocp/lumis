@@ -1,7 +1,7 @@
 {
   "name": "@lumis-sh/rehype-lumis",
   "version": "0.3.4",
-  "description": "rehype plugin for Lumis syntax highlighter",
+  "description": "rehype plugin that adds syntax highlighting to code blocks in Markdown and MDX, using Lumis",
   "author": "Leandro Pereira",
   "license": "MIT",
   "repository": {
@@ -13,6 +13,10 @@
   "homepage": "https://lumis.sh",
   "keywords": [
     "rehype",
+    "rehype-plugin",
+    "unified",
+    "markdown",
+    "mdx",
     "syntax-highlighting",
     "tree-sitter",
     "lumis-sh"

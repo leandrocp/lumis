@@ -7,8 +7,8 @@ license.workspace = true
 homepage.workspace = true
 repository.workspace = true
 authors.workspace = true
-description = "Syntax Highlighter CLI powered by Tree-sitter and Neovim themes"
-keywords = ["lumis", "syntax-highlighter", "tree-sitter", "neovim", "cli"]
+description = "Command line syntax highlighter that prints source code as terminal colors or HTML, with Tree-sitter parsers and Neovim themes"
+keywords = ["syntax-highlighting", "syntax-highlighter", "tree-sitter", "neovim", "cli"]
 categories = ["command-line-utilities", "text-processing"]
 include = [
   "/src/",

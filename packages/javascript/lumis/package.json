@@ -1,7 +1,7 @@
 {
   "name": "@lumis-sh/lumis",
   "version": "0.10.13",
-  "description": "Syntax Highlighter powered by Tree-sitter and Neovim themes",
+  "description": "Syntax highlighter for Node.js, browsers and edge workers. Renders code as HTML or ANSI with Tree-sitter parsers and Neovim themes",
   "author": "Leandro Pereira",
   "license": "MIT",
   "repository": {
@@ -15,6 +15,8 @@
     "syntax-highlighting",
     "code-highlighting",
     "highlighter",
+    "syntax-highlighter",
+    "highlight",
     "javascript",
     "typescript",
     "tree-sitter",
