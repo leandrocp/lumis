@@ -40,7 +40,10 @@ function dependency(directory, name) {
 
 try {
   const lumis = pack("lumis");
-  const dependencies = { [lumisName]: `file:${lumis.tarball}` };
+  const dependencies = {
+    [lumisName]: `file:${lumis.tarball}`,
+    "@lumis-sh/themes": `file:${pack("themes").tarball}`,
+  };
   for (const directory of integrations) {
     const { tarball, manifest } = pack(directory);
     assert.equal(

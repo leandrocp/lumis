@@ -27,19 +27,17 @@ npm install @lumis-sh/rehype-lumis \
 
 ## Configure `next.config.mjs`
 
-Wrap the configured plugin in a local module so Turbopack only sees a plain plugin reference:
-
-```js
+```js title="next.config.mjs"
 import createMDX from '@next/mdx'
-import {fileURLToPath} from 'node:url'
-
-const rehypeLumisPath = fileURLToPath(
-  new URL('./rehype-lumis.mjs', import.meta.url),
-)
 
 const withMDX = createMDX({
   options: {
-    rehypePlugins: [rehypeLumisPath],
+    rehypePlugins: [
+      ['@lumis-sh/rehype-lumis', {
+        themes: {light: 'github_light', dark: 'github_dark'},
+        defaultTheme: 'light-dark()',
+      }],
+    ],
   },
 })
 
@@ -48,22 +46,54 @@ export default withMDX({
 })
 ```
 
+The `theme`, `themes` and `defaultTheme` options need `@lumis-sh/rehype-lumis` 0.3.4 or later. Earlier versions ignore them and leave code blocks unhighlighted.
+
+Turbopack accepts only plain values in loader options, so name the plugin and the [themes](/reference/themes) as strings. Each code block loads its language from the installed parser packages.
+
+`light-dark()` follows the page's `color-scheme`. Set it in your global CSS, or the light colors are always used:
+
+```css
+:root {
+  color-scheme: light dark;
+}
+```
+
+For one theme, pass `theme: 'github_light'` instead of `themes` and `defaultTheme`.
+
+### Use a custom formatter
+
+A `formatter` function is not a plain value. To use one, put the plugin in a local module and pass that file's path in `rehypePlugins`:
+
 ```js title="rehype-lumis.mjs"
 import rehypeLumis from '@lumis-sh/rehype-lumis'
-import {htmlInline} from '@lumis-sh/lumis/formatters'
-import web from '@lumis-sh/wasm-bundle-web'
-import latte from '@lumis-sh/themes/catppuccin_latte'
+import {htmlLinked} from '@lumis-sh/lumis/formatters'
 
 export default function configuredRehypeLumis() {
   return rehypeLumis.call(this, {
-    formatter: (language) =>
-      htmlInline({language, theme: latte}),
-    languages: [web],
+    formatter: (language) => htmlLinked({language}),
   })
 }
 ```
 
-This avoids passing non-serializable formatter callbacks directly through the MDX loader options.
+```js title="next.config.mjs"
+import {fileURLToPath} from 'node:url'
+
+const rehypeLumisPath = fileURLToPath(
+  new URL('./rehype-lumis.mjs', import.meta.url),
+)
+
+const withMDX = createMDX({
+  options: {rehypePlugins: [rehypeLumisPath]},
+})
+```
+
+`htmlLinked` writes CSS classes instead of colors, so import a [theme stylesheet](/themes/css-files) in the root layout:
+
+```tsx title="app/layout.tsx"
+import '@lumis-sh/themes/css/github_light.css'
+```
+
+Turbopack caches compiled pages in `.next` and does not track this file. Delete `.next` after you change it.
 
 You also need `app/layout.tsx` and `mdx-components.tsx` at the project root for Next.js App Router MDX to work.
 

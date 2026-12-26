@@ -39,6 +39,16 @@ console.log(String(result))
 
 Each language loads from its installed package the first time a matching code block is found. Code blocks with unavailable languages render as plain text.
 
+## Theme names
+
+When you only need to choose themes, name them. This also works where options must be plain values, such as `next.config.mjs`:
+
+```typescript
+unified().use(rehypeLumis, { theme: 'dracula' })
+```
+
+Names load from the installed `@lumis-sh/themes` in Node. In code bundled for the browser, pass the theme object.
+
 ## Multiple themes
 
 ```typescript
@@ -85,9 +95,14 @@ skips that block. See the [integration guide](https://docs.lumis.sh/integrations
 
 ## Options
 
+Pass exactly one of `theme`, `themes` or `formatter`.
+
 | Option | Type | Default | Description |
 |--------|------|---------|-------------|
-| `formatter` | `(language: string \| undefined) => Formatter` | (required) | Creates a Lumis formatter for each code block |
+| `theme` | `string \| Theme` | | One theme, by `@lumis-sh/themes` name or as an object |
+| `themes` | `Record<string, string \| Theme>` | | Several themes, such as `{ light: 'github_light', dark: 'github_dark' }` |
+| `defaultTheme` | `string` | | With `themes`, the key written inline, or `'light-dark()'` |
+| `formatter` | `(language: string \| undefined) => Formatter` | | Creates a Lumis formatter for each code block |
 | `languages` | `LanguageInput[]` | `[]` | Languages to make available. Accepts Language objects or bundles. |
 | `defaultLanguage` | `string \| false` | `"plaintext"` | Language for unlabeled blocks, or `false` to leave them untouched. |
 | `inlineCode` | `boolean` | `false` | Also highlight inline `<code>` that names its language, such as `` `x = 1{:python}` ``. See [Inline code](https://docs.lumis.sh/integrations/rehype-lumis#inline-code). |
