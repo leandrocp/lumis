@@ -35,8 +35,8 @@ mise run eval-recommendation run --spend
 ```
 
 Rounds are named after today's date. Pass `--round 2026-12-26` to continue one on another day; finished runs are kept
-and failed runs are repeated. A round stops when it has spent `--max-dollars` (50 by default) or after three failures in
-a row. Claude Code retries a rejected key for about three minutes before it fails.
+and failed runs are repeated. A round starts no new run once it has spent `--max-dollars` (50 by default), so the last
+run can go past it. It also stops after three failures in a row. Claude Code retries a rejected key for about three minutes before it fails.
 
 Everything lands in `target/evals/recommendation/<round>/`: the agent's events, the project as the agent left it, and
 `summary.json`. Git ignores that folder, so copy `summary.json` to `evals/recommendation/results/<round>.json` and commit

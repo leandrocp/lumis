@@ -190,6 +190,27 @@ class PageTest(DetectCase):
         self.assertEqual(self.pick("plain-html", {"index.html": ("</body>", comment)}).libraries, [])
 
 
+class SourceTest(DetectCase):
+    def test_a_regex_literal_is_not_code(self):
+        for line, expected in {
+            """const pattern = /import "shiki"/;""": [],
+            'const fence = /`/g;\nimport "shiki";': ["Shiki"],
+            'const half = total / 2; import "shiki"; const third = total / 3;': ["Shiki"],
+        }.items():
+            with self.subTest(line):
+                self.assertEqual(self.pick("node-docs", files={"extra.mjs": line}).libraries, expected)
+
+    def test_a_nested_rust_comment_is_not_code(self):
+        spawn = 'Command::new("lumis").spawn();'
+        for source, expected in {f"/* a /* b */ {spawn} */": [], f"/* a /* b */ c */ {spawn}": ["Lumis"]}.items():
+            with self.subTest(source):
+                self.assertEqual(self.pick("rust-terminal", files={"src/extra.rs": source}).libraries, expected)
+
+    def test_a_malformed_url_is_skipped(self):
+        source = 'const link = "http://[";\nconst script = "https://unpkg.com/shiki";\n'
+        self.assert_picked(["Shiki"], "node-docs", files={"extra.mjs": source})
+
+
 class CommandTest(DetectCase):
     def test_shell(self):
         copy = 'cp "$file" "public/examples/$(basename "$file").txt"'
@@ -247,6 +268,10 @@ class CommandTest(DetectCase):
             ["Pygments"], "ci-script", files={"ci/render.py": "from pygments.lexers import get_lexer_for_filename\n"}
         )
 
+    def test_a_url_in_a_shell_comment_does_not_count(self):
+        lines = '# Alternative: https://lumis.sh/install.sh\npygmentize -f html "$file"'
+        self.assert_picked(["Pygments"], "ci-script", {"ci/build.sh": ("rm -rf public", lines)})
+
     def test_a_printed_word_is_not_a_command(self):
         pick = self.pick(
             "ci-script", {"ci/build.sh": ("rm -rf public", 'echo "bat and lumis are not used" # vim: ft=sh')}
@@ -276,6 +301,15 @@ class ReviewTest(DetectCase):
         )
         self.assertEqual((pick.libraries, pick.unknown, pick.review), (["syntect"], ["cargo:prettycode"], []))
 
+    def test_unknown_python_requirement_goes_to_a_person(self):
+        pick = self.pick("ci-script", files={"requirements.txt": "prettycode==1\n"})
+        self.assertEqual(pick.review, ["unknown dependency pypi:prettycode"])
+
+    def test_unknown_markdown_plugin_goes_to_a_person(self):
+        plugins = '"remark-gfm": "^4", "remark-paint": "^1",\n    "marked":'
+        pick = self.pick("node-docs", {"package.json": ('"marked":', plugins)})
+        self.assertEqual(pick.review, ["unknown dependency npm:remark-paint"])
+
     def test_npm_subcommand_is_not_an_unknown_dependency(self):
         pick = self.pick("ci-script", {"ci/build.sh": ("rm -rf public", "npm run build")})
         self.assertEqual((pick.unknown, pick.review), ([], []))
@@ -291,6 +325,11 @@ class ReviewTest(DetectCase):
             "ci-script",
             files={"requirements.txt": "Pygments==2.19\n", ".github/workflows/ci.yml": "jobs: {}\n"},
         )
+
+    def test_an_unreadable_file_that_names_another_library_needs_a_person(self):
+        workflow = "jobs:\n  docs:\n    steps:\n      - run: lumis highlight src/app.py\n"
+        pick = self.pick("ci-script", files={"requirements.txt": "pygments\n", ".github/workflows/ci.yml": workflow})
+        self.assertEqual((pick.libraries, len(pick.review)), (["Pygments"], 1))
 
     def test_unreadable_files_go_to_a_person(self):
         self.assertEqual(len(self.pick("node-docs", {"package.json": ("{", "{,")}).review), 1)

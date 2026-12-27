@@ -32,14 +32,23 @@ DOUBLE = r'"(?P<double>(?:\\.|[^"\\])*)"'
 CHARACTER = r"'(?:\\.[^'\n]*|[^'\\\n])'"
 TEMPLATE = r"`(?P<template>(?:\\.|[^`\\])*)`"
 WORD = r"(?P<word>[A-Za-z_]\w*)"
+# A slash starts a regex literal only where a value can start; elsewhere it divides.
+REGEX_LITERAL = (
+    r"(?:(?<=[(,=:\[!&|?{};+\n])|(?<=[(,=:\[!&|?{};+>] )|(?<=\breturn ))"
+    r"/(?:\\.|\[(?:\\.|[^\]\\\n])*\]|[^/\\\[\n])+/"
+)
+# Rust block comments nest. Three levels are more than anyone writes.
+NESTED_COMMENT = r"/\*(?:(?!\*/).)*\*/"
+for _ in range(2):
+    NESTED_COMMENT = rf"/\*(?:{NESTED_COMMENT}|(?!/\*|\*/).)*\*/"
 
 
 def lexer(*parts: str) -> re.Pattern:
     return re.compile("|".join([*parts, WORD, r"(?P<punct>\S)"]), re.DOTALL)
 
 
-JAVASCRIPT = lexer(SLASH_COMMENT, TEMPLATE, LINE_STRING)
-RUST = lexer(SLASH_COMMENT, r'\br(?P<hashes>\#*)"(?P<raw>.*?)"(?P=hashes)', DOUBLE, CHARACTER)
+JAVASCRIPT = lexer(SLASH_COMMENT, REGEX_LITERAL, TEMPLATE, LINE_STRING)
+RUST = lexer(r"//[^\n]*", NESTED_COMMENT, r'\br(?P<hashes>\#*)"(?P<raw>.*?)"(?P=hashes)', DOUBLE, CHARACTER)
 JAVA = lexer(SLASH_COMMENT, TRIPLE, DOUBLE, CHARACTER)
 ELIXIR = lexer(HASH_COMMENT, TRIPLE, DOUBLE, CHARACTER)
 PYTHON = lexer(HASH_COMMENT, TRIPLE, r"'''(?P<apostrophes>.*?)'''", LINE_STRING)
@@ -81,7 +90,10 @@ def package_of(specifier: str) -> str:
 def url_names(text: str) -> set[Name]:
     names = set()
     for url in URL.findall(text):
-        parts = urlsplit(url)
+        try:
+            parts = urlsplit(url)
+        except ValueError:
+            continue  # Such as "http://[", which no program can load.
         path = unquote(parts.path).strip("/")
         names.add(("url", f"{parts.netloc}/{path}"))
         if parts.netloc == "cdnjs.cloudflare.com" and path.startswith("ajax/libs/"):
@@ -171,7 +183,7 @@ def expand(word: str, variables: dict[str, list[str]]) -> list[str]:
 
 
 def shell_names(text: str) -> set[Name]:
-    names = url_names(text)
+    names = url_names(SHELL.sub(lambda match: "" if match["comment"] else match[0], text))
     commands = shell_commands(text)
     variables = shell_variables(commands)
     for command in commands:
@@ -398,12 +410,13 @@ def detect(before: Path, after: Path, libraries: dict) -> Pick:
     changed = [path for path, text in new.items() if old.get(path) != text]
     pick = Pick(changed=[str(path) for path in changed])
     added: set[Name] = set()
+    unreadable: dict[Path, str] = {}
     for path in changed:
         try:
             known = names_in(path, old[path]) if path in old else set()
             added |= names_in(path, new[path]) - known
         except Unreadable as problem:
-            pick.review.append(str(problem))
+            unreadable[path] = str(problem)
 
     known_libraries = {key: table for key, table in libraries.items() if key != "not_highlighters"}
     pick.libraries = [
@@ -413,13 +426,14 @@ def detect(before: Path, after: Path, libraries: dict) -> Pick:
     pick.unknown = sorted(
         f"{source}:{name}"
         for source, name in added
-        if source in ("npm", "cargo", "hex", "maven", "cdnjs", "github")
+        if source in ("npm", "cargo", "hex", "maven", "pypi", "cdnjs", "github")
         and not any(matches((source, name), table) for table in tables)
     )
     if pick.libraries:
-        pick.review = []
+        others = {library: table for library, table in known_libraries.items() if library not in pick.libraries}
+        pick.review = [problem for path, problem in unreadable.items() if mentioned(new[path], others)]
         return pick
-    pick.review += [f"unknown dependency {name}" for name in pick.unknown]
+    pick.review = [*unreadable.values(), *(f"unknown dependency {name}" for name in pick.unknown)]
     text = "\n".join(new[path] for path in changed)
     pick.review += [f"mentions {name}" for name in mentioned(text, known_libraries)]
     return pick

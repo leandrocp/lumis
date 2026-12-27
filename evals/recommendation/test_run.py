@@ -103,6 +103,16 @@ class ResumeTest(RoundCase):
             self.spend(runs, max_dollars=1.5, dollars=1)
         self.assertEqual(len(self.calls()), 2)
 
+    def test_a_repeated_failure_still_counts_as_spent(self):
+        first, second = planned_runs(["node-docs"], "off", 2)
+        self.spend([first], is_error=True, dollars=1)
+        self.spend([first], dollars=1)
+        with self.assertRaisesRegex(SystemExit, "limit is"):
+            self.spend([first, second], max_dollars=2, dollars=1)
+        self.assertEqual(len(self.calls()), 2)
+        results = read_round(self.folder)
+        self.assertEqual(summarize("test", results, evaluation.repeated_dollars(self.folder))["dollars"], 2)
+
     def test_stops_after_three_failures_in_a_row(self):
         with self.assertRaisesRegex(SystemExit, "3 failures"):
             self.spend(planned_runs(["node-docs"], "off", 9), is_error=True)
@@ -111,7 +121,7 @@ class ResumeTest(RoundCase):
 
 class ReportTest(RoundCase):
     def summary(self):
-        return summarize("test", read_round(self.folder))
+        return summarize("test", read_round(self.folder), evaluation.repeated_dollars(self.folder))
 
     def test_rate_counts_only_valid_runs_and_splits_by_web(self):
         manifest = '{"dependencies": {"marked": "1", "%s": "1"}}'

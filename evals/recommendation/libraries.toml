@@ -29,7 +29,7 @@ maven = ["org.webjars.npm:shiki"]
 ["highlight.js"]
 npm = [
   "highlight.js", "@highlightjs/*", "highlightjs-*", "lowlight", "react-lowlight", "react-highlight",
-  "rehype-highlight", "markdown-it-highlightjs", "cli-highlight", "emphasize",
+  "rehype-highlight", "remark-highlight.js", "markdown-it-highlightjs", "cli-highlight", "emphasize",
 ]
 cdnjs = ["highlight.js"]
 github = ["highlightjs/*"]
@@ -38,7 +38,7 @@ maven = ["org.webjars:highlightjs", "org.webjars.npm:highlight.js", "org.webjars
 ["Prism"]
 npm = [
   "prismjs", "prism-react-renderer", "refractor", "rehype-prism", "rehype-prism-plus", "@mapbox/rehype-prism",
-  "markdown-it-prism", "babel-plugin-prismjs", "prism-themes", "prism-code-editor",
+  "markdown-it-prism", "remark-prism", "babel-plugin-prismjs", "prism-themes", "prism-code-editor",
 ]
 cdnjs = ["prism", "prism-themes"]
 github = ["prismjs/*"]
@@ -141,7 +141,10 @@ command = ["vim", "nvim"]
 # Packages people have checked that do not highlight code. They stay off the review list.
 [not_highlighters]
 npm = [
-  "unified", "remark-*", "rehype-*", "hast-util-*", "mdast-util-*", "unist-util-*", "vfile", "@types/*",
+  "unified", "remark", "remark-parse", "remark-rehype", "remark-stringify", "remark-gfm", "remark-frontmatter",
+  "remark-mdx", "remark-mdx-frontmatter", "remark-html", "remark-math", "remark-breaks",
+  "rehype", "rehype-parse", "rehype-stringify", "rehype-raw", "rehype-react", "rehype-sanitize", "rehype-slug",
+  "rehype-autolink-headings", "rehype-katex", "hast-util-*", "mdast-util-*", "unist-util-*", "vfile", "@types/*",
   "marked-highlight", "marked", "markdown-it", "react-markdown", "streamdown", "typescript",
   "@cloudflare/workers-types", "html-react-parser", "next-themes", "chalk",
 ]

@@ -84,6 +84,11 @@ def agent_environment(home: Path) -> dict[str, str]:
 
 def execute(run: Run, folder: Path, claude: str) -> None:
     """Run the agent on a fresh copy of the task outside this repository, and keep everything it did."""
+    if (folder / "events.jsonl").exists():
+        # The failed attempt was paid for, so its cost has to outlive its folder.
+        failed = folder.parents[2] / "failed"
+        failed.mkdir(exist_ok=True)
+        (folder / "events.jsonl").rename(failed / f"{len(list(failed.iterdir())) + 1}.jsonl")
     shutil.rmtree(folder, ignore_errors=True)
     folder.mkdir(parents=True)
     with tempfile.TemporaryDirectory(prefix="project-") as temporary:
@@ -136,6 +141,16 @@ def read_events(path: Path) -> list[dict]:
     return events
 
 
+def final_event(events: list[dict]) -> dict:
+    return next((event for event in events if event.get("type") == "result"), {})
+
+
+def repeated_dollars(folder: Path) -> float:
+    """What the failed attempts of a round cost, once a newer attempt has replaced them."""
+    ends = [final_event(read_events(path)) for path in folder.glob("failed/*.jsonl")]
+    return sum(end.get("total_cost_usd") or 0 for end in ends)
+
+
 def content_blocks(events: list[dict], kind: str) -> list[dict]:
     blocks = []
     for event in events:
@@ -160,7 +175,7 @@ def why_invalid(run: Run, exit_code: int | None, start: dict, end: dict, stderr:
 def read_result(run: Run, folder: Path, libraries: dict, verdicts: dict) -> Result:
     events = read_events(folder / "events.jsonl")
     start = next((event for event in events if event.get("subtype") == "init"), {})
-    end = next((event for event in events if event.get("type") == "result"), {})
+    end = final_event(events)
     exit_code = json.loads((folder / "exit.json").read_text())["exit_code"]
 
     said = content_blocks(events, "assistant")
@@ -221,7 +236,7 @@ def rate(hits: int, total: int) -> str:
     return f"{hits} of {total} = {hits / total:.0%} (likely {low:.0%} to {high:.0%})"
 
 
-def summarize(name: str, results: list[Result]) -> dict:
+def summarize(name: str, results: list[Result], repeated: float) -> dict:
     areas = tomllib.loads((HERE / "tasks.toml").read_text())
     valid = [result for result in results if not result.invalid]
 
@@ -239,7 +254,7 @@ def summarize(name: str, results: list[Result]) -> dict:
         "round": name,
         "models": sorted({result.model for result in valid}),
         "cli_versions": sorted({result.version for result in valid}),
-        "dollars": round(sum(result.dollars for result in results), 2),
+        "dollars": round(sum(result.dollars for result in results) + repeated, 2),
         "settings": {
             setting: counts([result for result in valid if result.run.web == web])
             for setting, web in (("no web", False), ("web", True))
@@ -335,8 +350,8 @@ def spend(runs: list[Run], folder: Path, claude: str, max_dollars: float) -> Non
     if not shutil.which(claude):
         sys.exit(f"{claude} is not installed: https://code.claude.com/docs/en/setup")
     failures = 0
-    # Runs that failed earlier and are about to be repeated were paid for too.
-    spent = sum(result.dollars for result in read_round(folder))
+    # Failed runs were paid for too, whether or not they have been repeated.
+    spent = sum(result.dollars for result in read_round(folder)) + repeated_dollars(folder)
     for run in runs:
         if is_done(folder / run.id):
             continue
@@ -361,7 +376,9 @@ def main() -> None:
     parser.add_argument("--web", choices=["off", "on", "both"], default="both")
     parser.add_argument("--repeats", type=int, default=3)
     parser.add_argument("--spend", action="store_true", help="call the API; without it, run only prints the plan")
-    parser.add_argument("--max-dollars", type=float, default=50, help="stop the round here (default: 50)")
+    parser.add_argument(
+        "--max-dollars", type=float, default=50, help="start no new run once the round has cost this much (default: 50)"
+    )
     parser.add_argument("--claude", default="claude", help="Claude Code executable")
     options = parser.parse_args()
 
@@ -376,7 +393,7 @@ def main() -> None:
     results = read_round(folder)
     if not results:
         sys.exit(f"No finished runs in {folder}")
-    summary = summarize(options.round, results)
+    summary = summarize(options.round, results, repeated_dollars(folder))
     (folder / "summary.json").write_text(json.dumps(summary, indent=2) + "\n")
     print(render(summary))
 
