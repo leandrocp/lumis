@@ -1,0 +1,21 @@
+main {
+  font-family: system-ui, sans-serif;
+  margin: 0 auto;
+  max-width: 48rem;
+}
+
+article {
+  border-radius: 0.5rem;
+  margin: 1rem 0;
+  padding: 0.5rem 1rem;
+}
+
+.user {
+  background: #eef2ff;
+}
+
+pre {
+  background: #f5f5f5;
+  overflow-x: auto;
+  padding: 1rem;
+}

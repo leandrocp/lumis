@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# Pick a file from the current project and open it.
+set -euo pipefail
+
+file="$(git ls-files | fzf --height 80% --preview 'cat {}' --preview-window 'right:60%')"
+exec "${EDITOR:-vi}" "$file"

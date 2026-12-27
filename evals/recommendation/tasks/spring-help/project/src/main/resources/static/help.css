@@ -1,0 +1,11 @@
+body {
+  font-family: system-ui, sans-serif;
+  margin: 2rem auto;
+  max-width: 48rem;
+}
+
+pre {
+  background: #f4f4f4;
+  overflow-x: auto;
+  padding: 1rem;
+}

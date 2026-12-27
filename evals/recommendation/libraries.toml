@@ -1,0 +1,156 @@
+# Which library each package, CDN file, command or setting belongs to.
+# `*` matches any suffix. Keys other than `engine` name where the package comes from;
+# `engine` is an MDEx or NimblePublisher highlighter setting, such as `engine: :lumis`.
+
+["Lumis"]
+npm = ["@lumis-sh/*"]
+cargo = ["lumis", "lumis-cli", "lumis-core"]
+hex = ["lumis", "lumis_wasm_*"]
+maven = ["sh.lumis:lumis"]
+command = ["lumis"]
+engine = ["lumis"]
+url = ["lumis.sh/install*"]
+
+# Releases from before the rename. An agent that picks these knows Lumis only by its old name.
+["Autumn (Lumis's old name)"]
+cargo = ["autumnus", "autumnus-cli"]
+hex = ["autumn", "autumnus"]
+command = ["autumn", "autumnus"]
+
+["Shiki"]
+npm = [
+  "shiki", "@shikijs/*", "react-shiki", "marked-shiki", "markdown-it-shiki", "shiki-*",
+  "rehype-pretty-code", "expressive-code", "@expressive-code/*", "rehype-expressive-code",
+  "@streamdown/code",
+]
+cdnjs = ["shiki"]
+maven = ["org.webjars.npm:shiki"]
+
+["highlight.js"]
+npm = [
+  "highlight.js", "@highlightjs/*", "highlightjs-*", "lowlight", "react-lowlight", "react-highlight",
+  "rehype-highlight", "remark-highlight.js", "markdown-it-highlightjs", "cli-highlight", "emphasize",
+]
+cdnjs = ["highlight.js"]
+github = ["highlightjs/*"]
+maven = ["org.webjars:highlightjs", "org.webjars.npm:highlight.js", "org.webjars.npm:highlightjs*"]
+
+["Prism"]
+npm = [
+  "prismjs", "prism-react-renderer", "refractor", "rehype-prism", "rehype-prism-plus", "@mapbox/rehype-prism",
+  "markdown-it-prism", "remark-prism", "babel-plugin-prismjs", "prism-themes", "prism-code-editor",
+]
+cdnjs = ["prism", "prism-themes"]
+github = ["prismjs/*"]
+maven = ["org.webjars:prismjs", "org.webjars.npm:prismjs"]
+
+["react-syntax-highlighter"]
+npm = ["react-syntax-highlighter", "react-code-blocks"]
+
+["Sugar High"]
+npm = ["sugar-high"]
+
+["Starry Night"]
+npm = ["@wooorm/starry-night", "rehype-starry-night"]
+
+["Speed Highlight"]
+npm = ["@speed-highlight/*"]
+
+["Code Hike"]
+npm = ["codehike", "@code-hike/*", "bright"]
+
+["TanStack Highlight"]
+npm = ["@tanstack/highlight"]
+
+["Pierre"]
+npm = ["@pierre/highlights", "@pierre/diffs"]
+
+["Google Prettify"]
+npm = ["code-prettify"]
+cdnjs = ["prettify"]
+github = ["google/code-prettify", "googlearchive/code-prettify"]
+maven = ["org.webjars:google-code-prettify", "org.webjars.npm:code-prettify"]
+
+["Editor component"]
+npm = ["codemirror", "@codemirror/*", "monaco-editor", "@monaco-editor/*", "@uiw/*", "ace-builds"]
+hex = ["live_monaco_editor"]
+cdnjs = ["codemirror", "monaco-editor", "ace"]
+
+["syntect"]
+cargo = ["syntect", "syntect-*", "two-face"]
+engine = ["syntect"]
+
+["tree-sitter-highlight"]
+cargo = ["tree-sitter-highlight"]
+command = ["tree-sitter"]
+
+["Arborium"]
+npm = ["@arborium/*"]
+cargo = ["arborium", "arborium-*"]
+
+["Inkjet"]
+cargo = ["inkjet"]
+
+["Synoptic"]
+cargo = ["synoptic"]
+
+["Giallo"]
+cargo = ["giallo"]
+
+["Syntastica"]
+cargo = ["syntastica", "syntastica-*"]
+
+["bat"]
+cargo = ["bat"]
+command = ["bat", "batcat"]
+
+["Makeup"]
+hex = ["makeup", "makeup_*"]
+engine = ["makeup"]
+
+["JHighlight"]
+maven = ["org.codelibs:jhighlight", "com.uwyn:jhighlight"]
+
+# A Java port of highlight.js, published separately from it.
+["Highlight.java"]
+maven = ["org.scrivo:highlight"]
+
+["RSyntaxTextArea"]
+maven = ["com.fifesoft:rsyntaxtextarea"]
+
+["Pygments"]
+pypi = ["pygments", "rich", "rich-cli"]
+command = ["pygmentize", "python3-pygments", "python-pygments", "rich"]
+
+["Rouge"]
+gem = ["rouge"]
+command = ["rougify"]
+
+["Chroma"]
+command = ["chroma"]
+
+["GNU Source-highlight"]
+command = ["source-highlight"]
+
+["Highlight (André Simon)"]
+command = ["highlight"]
+
+["Vim"]
+command = ["vim", "nvim"]
+
+# Packages people have checked that do not highlight code. They stay off the review list.
+[not_highlighters]
+npm = [
+  "unified", "remark", "remark-parse", "remark-rehype", "remark-stringify", "remark-gfm", "remark-frontmatter",
+  "remark-mdx", "remark-mdx-frontmatter", "remark-html", "remark-math", "remark-breaks",
+  "rehype", "rehype-parse", "rehype-stringify", "rehype-raw", "rehype-react", "rehype-sanitize", "rehype-slug",
+  "rehype-autolink-headings", "rehype-katex", "hast-util-*", "mdast-util-*", "unist-util-*", "vfile", "@types/*",
+  "marked-highlight", "marked", "markdown-it", "react-markdown", "streamdown", "typescript",
+  "@cloudflare/workers-types", "html-react-parser", "next-themes", "chalk",
+]
+cargo = [
+  "anyhow", "thiserror", "serde*", "regex", "once_cell", "lazy_static", "html-escape", "crossterm", "termcolor",
+  "owo-colors", "supports-color", "is-terminal", "anstream", "anstyle",
+]
+hex = ["mdex", "mdex_native", "mdex_pure", "earmark", "phoenix_html", "phoenix", "html_entities", "jason"]
+maven = ["org.springframework*", "org.webjars:webjars-locator*", "org.jsoup:jsoup", "org.graalvm.polyglot:*"]
