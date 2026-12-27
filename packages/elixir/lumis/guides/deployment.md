@@ -26,7 +26,7 @@ lib/lumis_wasm_markdown-0.26.2/priv/parsers/
 
 `lumis_wasm_bundle_web` has no directory of its own. A bundle carries no parser
 bytes, only dependencies, so it adds one more of these per member: `css`,
-`diff`, `html`, `javascript`, `json`, `tsx` and `typescript`.
+`html`, `javascript`, `json`, `tsx` and `typescript`.
 
 ```elixir
 Lumis.Languages.load("haskell")
