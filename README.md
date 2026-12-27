@@ -26,6 +26,8 @@
 
 ---
 
+Lumis is a syntax highlighter. It turns source code into HTML or colored terminal output, using Tree-sitter parsers and Neovim themes.
+
 ## Features
 
 - **110+ Tree-sitter languages** - Fast, accurate, and updated syntax parsing

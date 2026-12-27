@@ -8,7 +8,7 @@
   <packaging>jar</packaging>
 
   <name>Lumis</name>
-  <description>Syntax highlighter powered by Tree-sitter and Neovim themes</description>
+  <description>Syntax highlighter that renders source code as HTML or ANSI terminal output, with Tree-sitter parsers and Neovim themes and no native library</description>
   <url>https://lumis.sh</url>
 
   <licenses>

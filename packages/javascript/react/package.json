@@ -1,7 +1,7 @@
 {
   "name": "@lumis-sh/react",
   "version": "0.4.3",
-  "description": "React integration for Lumis syntax highlighting",
+  "description": "React components, hook and server renderers for syntax highlighted code blocks, using Lumis",
   "author": "Leandro Pereira",
   "license": "MIT",
   "repository": {
@@ -15,6 +15,8 @@
     "react",
     "lumis-sh",
     "syntax-highlighting",
+    "syntax-highlighter",
+    "code-block",
     "tree-sitter"
   ],
   "sideEffects": false,

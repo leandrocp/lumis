@@ -1,7 +1,7 @@
 {
   "name": "@lumis-sh/markdown-it-lumis",
   "version": "0.3.3",
-  "description": "markdown-it plugin for Lumis syntax highlighter",
+  "description": "markdown-it plugin that adds syntax highlighting to fenced code blocks, using Lumis",
   "author": "Leandro Pereira",
   "license": "MIT",
   "repository": {
@@ -13,6 +13,8 @@
   "homepage": "https://lumis.sh",
   "keywords": [
     "markdown-it",
+    "markdown-it-plugin",
+    "markdown",
     "syntax-highlighting",
     "tree-sitter",
     "lumis-sh"

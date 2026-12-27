@@ -24,7 +24,7 @@ const nunito = Nunito({
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://docs.lumis.sh"),
-  title: { default: "Lumis Docs", template: "%s | Lumis Docs" },
+  title: { default: "Lumis Docs", template: "%s | Lumis syntax highlighter" },
   description: "One highlighter, 8 runtimes. Powered by Tree-sitter and Neovim themes.",
   applicationName: "Lumis Docs",
   icons: {
