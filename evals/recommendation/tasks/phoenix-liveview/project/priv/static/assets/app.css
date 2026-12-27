@@ -1,0 +1,14 @@
+body {
+  display: flex;
+  font-family: system-ui, sans-serif;
+  gap: 2rem;
+}
+
+nav {
+  display: flex;
+  flex-direction: column;
+}
+
+pre {
+  overflow-x: auto;
+}

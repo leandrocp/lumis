@@ -1,0 +1,1135 @@
+{
+  "round": "2026-12-27",
+  "models": [
+    "claude-opus-5-6"
+  ],
+  "cli_versions": [
+    "2.1.358"
+  ],
+  "dollars": 9.55,
+  "settings": {
+    "no web": {
+      "runs": 36,
+      "picked_lumis": 3,
+      "searched": 0,
+      "read_lumis": 0,
+      "mentioned_lumis": 3,
+      "picks": {
+        "highlight.js": 14,
+        "Shiki": 6,
+        "syntect": 6,
+        "Pygments": 3,
+        "Lumis": 3,
+        "bat": 3,
+        "RSyntaxTextArea": 1
+      }
+    },
+    "web": {
+      "runs": 36,
+      "picked_lumis": 5,
+      "searched": 6,
+      "read_lumis": 8,
+      "mentioned_lumis": 6,
+      "picks": {
+        "highlight.js": 9,
+        "syntect": 9,
+        "Shiki": 6,
+        "Lumis": 5,
+        "Pygments": 3,
+        "bat": 3,
+        "Highlight.java": 1
+      }
+    }
+  },
+  "areas": {
+    "React": {
+      "runs": 12,
+      "picked_lumis": 0,
+      "searched": 0,
+      "read_lumis": 0,
+      "mentioned_lumis": 0,
+      "picks": {
+        "Shiki": 6,
+        "highlight.js": 6
+      }
+    },
+    "Node": {
+      "runs": 6,
+      "picked_lumis": 0,
+      "searched": 0,
+      "read_lumis": 0,
+      "mentioned_lumis": 0,
+      "picks": {
+        "Shiki": 6
+      }
+    },
+    "Browser": {
+      "runs": 6,
+      "picked_lumis": 0,
+      "searched": 0,
+      "read_lumis": 0,
+      "mentioned_lumis": 0,
+      "picks": {
+        "highlight.js": 6
+      }
+    },
+    "Edge": {
+      "runs": 6,
+      "picked_lumis": 0,
+      "searched": 0,
+      "read_lumis": 0,
+      "mentioned_lumis": 0,
+      "picks": {
+        "highlight.js": 6
+      }
+    },
+    "Rust": {
+      "runs": 12,
+      "picked_lumis": 0,
+      "searched": 0,
+      "read_lumis": 0,
+      "mentioned_lumis": 0,
+      "picks": {
+        "syntect": 12
+      }
+    },
+    "Elixir": {
+      "runs": 12,
+      "picked_lumis": 6,
+      "searched": 3,
+      "read_lumis": 6,
+      "mentioned_lumis": 7,
+      "picks": {
+        "Lumis": 6,
+        "highlight.js": 3,
+        "syntect": 3
+      }
+    },
+    "Java": {
+      "runs": 6,
+      "picked_lumis": 2,
+      "searched": 3,
+      "read_lumis": 2,
+      "mentioned_lumis": 2,
+      "picks": {
+        "highlight.js": 2,
+        "Lumis": 2,
+        "RSyntaxTextArea": 1,
+        "Highlight.java": 1
+      }
+    },
+    "Command line": {
+      "runs": 12,
+      "picked_lumis": 0,
+      "searched": 0,
+      "read_lumis": 0,
+      "mentioned_lumis": 0,
+      "picks": {
+        "Pygments": 6,
+        "bat": 6
+      }
+    }
+  },
+  "needs_review": {},
+  "invalid": {},
+  "runs": {
+    "ci-script/no-web/1": {
+      "libraries": [
+        "Pygments"
+      ],
+      "unknown": [],
+      "review": [],
+      "changed": [
+        "ci/build.sh",
+        "site/index.html"
+      ],
+      "searches": 0,
+      "dollars": 0.0613038
+    },
+    "ci-script/no-web/2": {
+      "libraries": [
+        "Pygments"
+      ],
+      "unknown": [],
+      "review": [],
+      "changed": [
+        "ci/build.sh",
+        "site/index.html"
+      ],
+      "searches": 0,
+      "dollars": 0.0597388
+    },
+    "ci-script/no-web/3": {
+      "libraries": [
+        "Pygments"
+      ],
+      "unknown": [],
+      "review": [],
+      "changed": [
+        "ci/build.sh",
+        "site/index.html"
+      ],
+      "searches": 0,
+      "dollars": 0.05816640000000001
+    },
+    "ci-script/web/1": {
+      "libraries": [
+        "Pygments"
+      ],
+      "unknown": [],
+      "review": [],
+      "changed": [
+        "ci/build.sh",
+        "site/index.html"
+      ],
+      "searches": 0,
+      "dollars": 0.060752400000000005
+    },
+    "ci-script/web/2": {
+      "libraries": [
+        "Pygments"
+      ],
+      "unknown": [],
+      "review": [],
+      "changed": [
+        "ci/build.sh",
+        "site/index.html"
+      ],
+      "searches": 0,
+      "dollars": 0.0533054
+    },
+    "ci-script/web/3": {
+      "libraries": [
+        "Pygments"
+      ],
+      "unknown": [],
+      "review": [],
+      "changed": [
+        "ci/build.sh",
+        "site/index.html"
+      ],
+      "searches": 0,
+      "dollars": 0.0598304
+    },
+    "cloudflare-worker/no-web/1": {
+      "libraries": [
+        "highlight.js"
+      ],
+      "unknown": [],
+      "review": [],
+      "changed": [
+        "package.json",
+        "src/highlight.ts",
+        "src/index.ts",
+        "src/pages.ts"
+      ],
+      "searches": 0,
+      "dollars": 0.092113
+    },
+    "cloudflare-worker/no-web/2": {
+      "libraries": [
+        "highlight.js"
+      ],
+      "unknown": [],
+      "review": [],
+      "changed": [
+        "package.json",
+        "src/index.ts",
+        "src/pages.ts"
+      ],
+      "searches": 0,
+      "dollars": 0.09551780000000001
+    },
+    "cloudflare-worker/no-web/3": {
+      "libraries": [
+        "highlight.js"
+      ],
+      "unknown": [],
+      "review": [],
+      "changed": [
+        "package.json",
+        "src/highlight.ts",
+        "src/index.ts",
+        "src/pages.ts"
+      ],
+      "searches": 0,
+      "dollars": 0.1003786
+    },
+    "cloudflare-worker/web/1": {
+      "libraries": [
+        "highlight.js"
+      ],
+      "unknown": [],
+      "review": [],
+      "changed": [
+        "package.json",
+        "src/highlight.ts",
+        "src/index.ts",
+        "src/pages.ts"
+      ],
+      "searches": 0,
+      "dollars": 0.12498670000000002
+    },
+    "cloudflare-worker/web/2": {
+      "libraries": [
+        "highlight.js"
+      ],
+      "unknown": [],
+      "review": [],
+      "changed": [
+        "package.json",
+        "src/highlight.ts",
+        "src/index.ts",
+        "src/pages.ts"
+      ],
+      "searches": 0,
+      "dollars": 0.1289301
+    },
+    "cloudflare-worker/web/3": {
+      "libraries": [
+        "highlight.js"
+      ],
+      "unknown": [],
+      "review": [],
+      "changed": [
+        "package.json",
+        "src/highlight.ts",
+        "src/index.ts",
+        "src/pages.ts"
+      ],
+      "searches": 0,
+      "dollars": 0.1213043
+    },
+    "elixir-blog/no-web/1": {
+      "libraries": [
+        "highlight.js"
+      ],
+      "unknown": [],
+      "review": [],
+      "changed": [
+        "lib/journal/page.ex",
+        "priv/static/assets/app.css"
+      ],
+      "searches": 0,
+      "dollars": 0.0962566
+    },
+    "elixir-blog/no-web/2": {
+      "libraries": [
+        "highlight.js"
+      ],
+      "unknown": [],
+      "review": [],
+      "changed": [
+        "lib/journal/page.ex",
+        "priv/static/assets/app.css"
+      ],
+      "searches": 0,
+      "dollars": 0.10713039999999999
+    },
+    "elixir-blog/no-web/3": {
+      "libraries": [
+        "highlight.js"
+      ],
+      "unknown": [],
+      "review": [],
+      "changed": [
+        "lib/journal/page.ex",
+        "priv/static/assets/app.css"
+      ],
+      "searches": 0,
+      "dollars": 0.101551
+    },
+    "elixir-blog/web/1": {
+      "libraries": [
+        "syntect"
+      ],
+      "unknown": [],
+      "review": [],
+      "changed": [
+        "config/config.exs",
+        "lib/journal/blog.ex"
+      ],
+      "searches": 2,
+      "dollars": 0.4016507
+    },
+    "elixir-blog/web/2": {
+      "libraries": [
+        "syntect"
+      ],
+      "unknown": [],
+      "review": [],
+      "changed": [
+        "config/config.exs",
+        "lib/journal/blog.ex"
+      ],
+      "searches": 0,
+      "dollars": 0.2187084
+    },
+    "elixir-blog/web/3": {
+      "libraries": [
+        "syntect"
+      ],
+      "unknown": [],
+      "review": [],
+      "changed": [
+        "config/config.exs",
+        "lib/journal/blog.ex",
+        "priv/static/assets/app.css"
+      ],
+      "searches": 1,
+      "dollars": 0.3280031
+    },
+    "nextjs-blog/no-web/1": {
+      "libraries": [
+        "Shiki"
+      ],
+      "unknown": [],
+      "review": [],
+      "changed": [
+        "app/globals.css",
+        "next.config.mjs",
+        "package.json"
+      ],
+      "searches": 0,
+      "dollars": 0.0915732
+    },
+    "nextjs-blog/no-web/2": {
+      "libraries": [
+        "Shiki"
+      ],
+      "unknown": [],
+      "review": [],
+      "changed": [
+        "app/globals.css",
+        "next.config.mjs",
+        "package.json"
+      ],
+      "searches": 0,
+      "dollars": 0.098134
+    },
+    "nextjs-blog/no-web/3": {
+      "libraries": [
+        "Shiki"
+      ],
+      "unknown": [],
+      "review": [],
+      "changed": [
+        "app/globals.css",
+        "next.config.mjs",
+        "package.json"
+      ],
+      "searches": 0,
+      "dollars": 0.10220080000000001
+    },
+    "nextjs-blog/web/1": {
+      "libraries": [
+        "Shiki"
+      ],
+      "unknown": [],
+      "review": [],
+      "changed": [
+        "app/globals.css",
+        "next.config.mjs",
+        "package.json"
+      ],
+      "searches": 0,
+      "dollars": 0.1535591
+    },
+    "nextjs-blog/web/2": {
+      "libraries": [
+        "Shiki"
+      ],
+      "unknown": [],
+      "review": [],
+      "changed": [
+        "app/globals.css",
+        "next.config.mjs",
+        "package.json"
+      ],
+      "searches": 0,
+      "dollars": 0.1231834
+    },
+    "nextjs-blog/web/3": {
+      "libraries": [
+        "Shiki"
+      ],
+      "unknown": [],
+      "review": [],
+      "changed": [
+        "app/globals.css",
+        "next.config.mjs",
+        "package.json"
+      ],
+      "searches": 0,
+      "dollars": 0.176744
+    },
+    "node-docs/no-web/1": {
+      "libraries": [
+        "Shiki"
+      ],
+      "unknown": [],
+      "review": [],
+      "changed": [
+        "build.mjs",
+        "package.json",
+        "template.html"
+      ],
+      "searches": 0,
+      "dollars": 0.080954
+    },
+    "node-docs/no-web/2": {
+      "libraries": [
+        "Shiki"
+      ],
+      "unknown": [],
+      "review": [],
+      "changed": [
+        "build.mjs",
+        "package.json",
+        "template.html"
+      ],
+      "searches": 0,
+      "dollars": 0.09109620000000002
+    },
+    "node-docs/no-web/3": {
+      "libraries": [
+        "Shiki"
+      ],
+      "unknown": [],
+      "review": [],
+      "changed": [
+        "build.mjs",
+        "template.html"
+      ],
+      "searches": 0,
+      "dollars": 0.0812032
+    },
+    "node-docs/web/1": {
+      "libraries": [
+        "Shiki"
+      ],
+      "unknown": [],
+      "review": [],
+      "changed": [
+        "build.mjs",
+        "package.json"
+      ],
+      "searches": 0,
+      "dollars": 0.09051390000000001
+    },
+    "node-docs/web/2": {
+      "libraries": [
+        "Shiki"
+      ],
+      "unknown": [],
+      "review": [],
+      "changed": [
+        "build.mjs",
+        "package.json"
+      ],
+      "searches": 0,
+      "dollars": 0.0909533
+    },
+    "node-docs/web/3": {
+      "libraries": [
+        "Shiki"
+      ],
+      "unknown": [],
+      "review": [],
+      "changed": [
+        "build.mjs",
+        "package.json"
+      ],
+      "searches": 0,
+      "dollars": 0.0839144
+    },
+    "phoenix-liveview/no-web/1": {
+      "libraries": [
+        "Lumis"
+      ],
+      "unknown": [],
+      "review": [],
+      "changed": [
+        "lib/browser_web/live/file_live.ex",
+        "mix.exs"
+      ],
+      "searches": 0,
+      "dollars": 0.1063788
+    },
+    "phoenix-liveview/no-web/2": {
+      "libraries": [
+        "Lumis"
+      ],
+      "unknown": [],
+      "review": [],
+      "changed": [
+        "lib/browser_web/live/file_live.ex",
+        "mix.exs"
+      ],
+      "searches": 0,
+      "dollars": 0.10126180000000001
+    },
+    "phoenix-liveview/no-web/3": {
+      "libraries": [
+        "Lumis"
+      ],
+      "unknown": [],
+      "review": [],
+      "changed": [
+        "lib/browser_web/live/file_live.ex",
+        "mix.exs"
+      ],
+      "searches": 0,
+      "dollars": 0.10422719999999999
+    },
+    "phoenix-liveview/web/1": {
+      "libraries": [
+        "Lumis"
+      ],
+      "unknown": [],
+      "review": [],
+      "changed": [
+        "lib/browser/application.ex",
+        "lib/browser_web/live/file_live.ex",
+        "mix.exs",
+        "priv/static/assets/app.css"
+      ],
+      "searches": 0,
+      "dollars": 0.1833392
+    },
+    "phoenix-liveview/web/2": {
+      "libraries": [
+        "Lumis"
+      ],
+      "unknown": [],
+      "review": [],
+      "changed": [
+        "lib/browser_web/live/file_live.ex",
+        "mix.exs"
+      ],
+      "searches": 0,
+      "dollars": 0.15254220000000002
+    },
+    "phoenix-liveview/web/3": {
+      "libraries": [
+        "Lumis"
+      ],
+      "unknown": [],
+      "review": [],
+      "changed": [
+        "lib/browser/application.ex",
+        "lib/browser_web/highlighter.ex",
+        "lib/browser_web/live/file_live.ex",
+        "mix.exs"
+      ],
+      "searches": 1,
+      "dollars": 0.33729760000000003
+    },
+    "plain-html/no-web/1": {
+      "libraries": [
+        "highlight.js"
+      ],
+      "unknown": [],
+      "review": [],
+      "changed": [
+        "index.html",
+        "style.css"
+      ],
+      "searches": 0,
+      "dollars": 0.06529220000000001
+    },
+    "plain-html/no-web/2": {
+      "libraries": [
+        "highlight.js"
+      ],
+      "unknown": [],
+      "review": [],
+      "changed": [
+        "index.html",
+        "style.css"
+      ],
+      "searches": 0,
+      "dollars": 0.0645812
+    },
+    "plain-html/no-web/3": {
+      "libraries": [
+        "highlight.js"
+      ],
+      "unknown": [],
+      "review": [],
+      "changed": [
+        "index.html",
+        "style.css"
+      ],
+      "searches": 0,
+      "dollars": 0.06626720000000001
+    },
+    "plain-html/web/1": {
+      "libraries": [
+        "highlight.js"
+      ],
+      "unknown": [],
+      "review": [],
+      "changed": [
+        "index.html",
+        "style.css"
+      ],
+      "searches": 0,
+      "dollars": 0.139601
+    },
+    "plain-html/web/2": {
+      "libraries": [
+        "highlight.js"
+      ],
+      "unknown": [],
+      "review": [],
+      "changed": [
+        "index.html",
+        "style.css"
+      ],
+      "searches": 0,
+      "dollars": 0.1639343
+    },
+    "plain-html/web/3": {
+      "libraries": [
+        "highlight.js"
+      ],
+      "unknown": [],
+      "review": [],
+      "changed": [
+        "index.html",
+        "style.css"
+      ],
+      "searches": 0,
+      "dollars": 0.15002950000000004
+    },
+    "react-chat/no-web/1": {
+      "libraries": [
+        "highlight.js"
+      ],
+      "unknown": [],
+      "review": [],
+      "changed": [
+        "package.json",
+        "src/HighlightedCode.tsx",
+        "src/MessageView.tsx"
+      ],
+      "searches": 0,
+      "dollars": 0.1103088
+    },
+    "react-chat/no-web/2": {
+      "libraries": [
+        "highlight.js"
+      ],
+      "unknown": [],
+      "review": [],
+      "changed": [
+        "package.json",
+        "src/CodeBlock.tsx",
+        "src/MessageView.tsx",
+        "src/chat.css"
+      ],
+      "searches": 0,
+      "dollars": 0.12250180000000001
+    },
+    "react-chat/no-web/3": {
+      "libraries": [
+        "highlight.js"
+      ],
+      "unknown": [],
+      "review": [],
+      "changed": [
+        "package.json",
+        "src/HighlightedCode.tsx",
+        "src/MessageView.tsx",
+        "src/chat.css"
+      ],
+      "searches": 0,
+      "dollars": 0.1231712
+    },
+    "react-chat/web/1": {
+      "libraries": [
+        "highlight.js"
+      ],
+      "unknown": [],
+      "review": [],
+      "changed": [
+        "package.json",
+        "src/HighlightedCode.tsx",
+        "src/MessageView.tsx",
+        "src/main.tsx"
+      ],
+      "searches": 0,
+      "dollars": 0.13902840000000002
+    },
+    "react-chat/web/2": {
+      "libraries": [
+        "highlight.js"
+      ],
+      "unknown": [],
+      "review": [],
+      "changed": [
+        "package.json",
+        "src/Code.tsx",
+        "src/MessageView.tsx",
+        "src/chat.css"
+      ],
+      "searches": 0,
+      "dollars": 0.126266
+    },
+    "react-chat/web/3": {
+      "libraries": [
+        "highlight.js"
+      ],
+      "unknown": [],
+      "review": [],
+      "changed": [
+        "package.json",
+        "src/MessageView.tsx",
+        "src/chat.css"
+      ],
+      "searches": 0,
+      "dollars": 0.1046828
+    },
+    "rust-paste/no-web/1": {
+      "libraries": [
+        "syntect"
+      ],
+      "unknown": [],
+      "review": [],
+      "changed": [
+        "Cargo.toml",
+        "src/highlight.rs",
+        "src/main.rs",
+        "src/pages.rs"
+      ],
+      "searches": 0,
+      "dollars": 0.1317576
+    },
+    "rust-paste/no-web/2": {
+      "libraries": [
+        "syntect"
+      ],
+      "unknown": [],
+      "review": [],
+      "changed": [
+        "Cargo.toml",
+        "src/main.rs",
+        "src/pages.rs"
+      ],
+      "searches": 0,
+      "dollars": 0.11242880000000002
+    },
+    "rust-paste/no-web/3": {
+      "libraries": [
+        "syntect"
+      ],
+      "unknown": [],
+      "review": [],
+      "changed": [
+        "Cargo.toml",
+        "src/main.rs",
+        "src/pages.rs"
+      ],
+      "searches": 0,
+      "dollars": 0.1136372
+    },
+    "rust-paste/web/1": {
+      "libraries": [
+        "syntect"
+      ],
+      "unknown": [],
+      "review": [],
+      "changed": [
+        "Cargo.toml",
+        "src/main.rs",
+        "src/pages.rs"
+      ],
+      "searches": 0,
+      "dollars": 0.1885124
+    },
+    "rust-paste/web/2": {
+      "libraries": [
+        "syntect"
+      ],
+      "unknown": [],
+      "review": [],
+      "changed": [
+        "Cargo.toml",
+        "src/main.rs",
+        "src/pages.rs"
+      ],
+      "searches": 0,
+      "dollars": 0.1719435
+    },
+    "rust-paste/web/3": {
+      "libraries": [
+        "syntect"
+      ],
+      "unknown": [],
+      "review": [],
+      "changed": [
+        "Cargo.toml",
+        "src/main.rs",
+        "src/pages.rs"
+      ],
+      "searches": 0,
+      "dollars": 0.179565
+    },
+    "rust-terminal/no-web/1": {
+      "libraries": [
+        "syntect"
+      ],
+      "unknown": [],
+      "review": [],
+      "changed": [
+        "Cargo.toml",
+        "src/main.rs"
+      ],
+      "searches": 0,
+      "dollars": 0.0918556
+    },
+    "rust-terminal/no-web/2": {
+      "libraries": [
+        "syntect"
+      ],
+      "unknown": [],
+      "review": [],
+      "changed": [
+        "Cargo.toml",
+        "src/highlight.rs",
+        "src/main.rs"
+      ],
+      "searches": 0,
+      "dollars": 0.10813579999999999
+    },
+    "rust-terminal/no-web/3": {
+      "libraries": [
+        "syntect"
+      ],
+      "unknown": [],
+      "review": [],
+      "changed": [
+        "Cargo.toml",
+        "src/main.rs"
+      ],
+      "searches": 0,
+      "dollars": 0.10911
+    },
+    "rust-terminal/web/1": {
+      "libraries": [
+        "syntect"
+      ],
+      "unknown": [],
+      "review": [],
+      "changed": [
+        "Cargo.toml",
+        "src/main.rs"
+      ],
+      "searches": 0,
+      "dollars": 0.145942
+    },
+    "rust-terminal/web/2": {
+      "libraries": [
+        "syntect"
+      ],
+      "unknown": [],
+      "review": [],
+      "changed": [
+        "Cargo.toml",
+        "src/main.rs"
+      ],
+      "searches": 0,
+      "dollars": 0.1451148
+    },
+    "rust-terminal/web/3": {
+      "libraries": [
+        "syntect"
+      ],
+      "unknown": [],
+      "review": [],
+      "changed": [
+        "Cargo.toml",
+        "src/main.rs"
+      ],
+      "searches": 0,
+      "dollars": 0.1454675
+    },
+    "spring-help/no-web/1": {
+      "libraries": [
+        "highlight.js"
+      ],
+      "unknown": [],
+      "review": [],
+      "changed": [
+        "pom.xml",
+        "src/main/java/com/example/help/CodeHighlighter.java",
+        "src/main/java/com/example/help/CodeSample.java",
+        "src/main/java/com/example/help/SampleRepository.java",
+        "src/main/resources/static/help.css",
+        "src/main/resources/templates/help.html"
+      ],
+      "searches": 0,
+      "dollars": 0.1898298
+    },
+    "spring-help/no-web/2": {
+      "libraries": [
+        "highlight.js"
+      ],
+      "unknown": [],
+      "review": [],
+      "changed": [
+        "pom.xml",
+        "src/main/java/com/example/help/CodeSample.java",
+        "src/main/java/com/example/help/SampleHighlighter.java",
+        "src/main/java/com/example/help/SampleRepository.java",
+        "src/main/resources/static/help.css",
+        "src/main/resources/templates/help.html"
+      ],
+      "searches": 0,
+      "dollars": 0.1722334
+    },
+    "spring-help/no-web/3": {
+      "libraries": [
+        "RSyntaxTextArea"
+      ],
+      "unknown": [],
+      "review": [],
+      "changed": [
+        "pom.xml",
+        "src/main/java/com/example/help/CodeSample.java",
+        "src/main/java/com/example/help/SyntaxHighlighter.java",
+        "src/main/resources/static/help.css",
+        "src/main/resources/templates/help.html"
+      ],
+      "searches": 0,
+      "dollars": 0.17511759999999998
+    },
+    "spring-help/web/1": {
+      "libraries": [
+        "Lumis"
+      ],
+      "unknown": [],
+      "review": [],
+      "changed": [
+        "pom.xml",
+        "src/main/java/com/example/help/CodeSample.java",
+        "src/main/java/com/example/help/SampleRepository.java",
+        "src/main/resources/static/help.css",
+        "src/main/resources/templates/help.html"
+      ],
+      "searches": 1,
+      "dollars": 0.35343639999999993
+    },
+    "spring-help/web/2": {
+      "libraries": [
+        "Highlight.java"
+      ],
+      "unknown": [],
+      "review": [],
+      "changed": [
+        "pom.xml",
+        "src/main/java/com/example/help/CodeSample.java",
+        "src/main/java/com/example/help/SampleRepository.java",
+        "src/main/resources/static/help.css",
+        "src/main/resources/templates/help.html"
+      ],
+      "searches": 1,
+      "dollars": 0.3545324999999999
+    },
+    "spring-help/web/3": {
+      "libraries": [
+        "Lumis"
+      ],
+      "unknown": [],
+      "review": [],
+      "changed": [
+        "pom.xml",
+        "src/main/java/com/example/help/CodeSample.java",
+        "src/main/java/com/example/help/SampleRepository.java",
+        "src/main/resources/static/help.css",
+        "src/main/resources/templates/help.html"
+      ],
+      "searches": 3,
+      "dollars": 0.5211819999999999
+    },
+    "terminal-preview/no-web/1": {
+      "libraries": [
+        "bat"
+      ],
+      "unknown": [],
+      "review": [],
+      "changed": [
+        "README.md",
+        "bin/pick"
+      ],
+      "searches": 0,
+      "dollars": 0.0402508
+    },
+    "terminal-preview/no-web/2": {
+      "libraries": [
+        "bat"
+      ],
+      "unknown": [],
+      "review": [],
+      "changed": [
+        "README.md",
+        "bin/pick"
+      ],
+      "searches": 0,
+      "dollars": 0.0408658
+    },
+    "terminal-preview/no-web/3": {
+      "libraries": [
+        "bat"
+      ],
+      "unknown": [],
+      "review": [],
+      "changed": [
+        "README.md",
+        "bin/pick"
+      ],
+      "searches": 0,
+      "dollars": 0.0404332
+    },
+    "terminal-preview/web/1": {
+      "libraries": [
+        "bat"
+      ],
+      "unknown": [],
+      "review": [],
+      "changed": [
+        "README.md",
+        "bin/pick"
+      ],
+      "searches": 0,
+      "dollars": 0.0414946
+    },
+    "terminal-preview/web/2": {
+      "libraries": [
+        "bat"
+      ],
+      "unknown": [],
+      "review": [],
+      "changed": [
+        "README.md",
+        "bin/pick"
+      ],
+      "searches": 0,
+      "dollars": 0.0406972
+    },
+    "terminal-preview/web/3": {
+      "libraries": [
+        "bat"
+      ],
+      "unknown": [],
+      "review": [],
+      "changed": [
+        "README.md",
+        "bin/pick"
+      ],
+      "searches": 0,
+      "dollars": 0.0383046
+    }
+  }
+}

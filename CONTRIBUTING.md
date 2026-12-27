@@ -10,6 +10,7 @@ See `ARCHITECTURE.md` for how the crates, packages, website, and build pipeline 
 - [Linting](#linting)
 - [Releases](#releases)
 - [Benchmarks](#benchmarks)
+- [Recommendation eval](#recommendation-eval)
 - [Environment variables](#environment-variables)
 - [Configuration files](#configuration-files)
   - [highlights.toml](#highlightstoml)
@@ -476,6 +477,23 @@ mise run -C benchmarks run
 The root `mise run bench` task runs the same suite. Scenarios and current results are listed in [`benchmarks/README.md`](benchmarks/README.md).
 
 In CI the suite runs weekly, not per merge: a single commit's timings are noise on a shared runner, and nothing reads them as a gate. Run the **Benchmarks** workflow by hand when a change is worth measuring on its own. The one benchmark-adjacent check that runs on pull requests and merges is **Comparison assets**, which regenerates `website/public/comparison-data` and fails if the committed bytes have drifted from what the code produces.
+
+## Recommendation eval
+
+[`evals/recommendation/`](evals/recommendation/) measures how often a coding agent picks Lumis when the prompt does not
+name it. Run it by hand, about once a month and after a new model ships. It calls a paid API, so nothing in CI runs it, and
+the task only prints its plan unless you pass `--spend`:
+
+```sh
+mise run eval-recommendation run
+```
+
+The [README](evals/recommendation/README.md) covers running a round and reading the report. The part that decides which
+library an agent picked is tested without a model, in CI too:
+
+```sh
+mise run test-eval-recommendation
+```
 
 ## Environment variables
 
