@@ -1,0 +1,71 @@
+---
+title: Lumis vs Makeup
+description: Lumis gives Elixir apps 231 ready-made themes, inline or CSS colors, terminal output, and line highlighting. See how it compares with Makeup.
+keywords:
+  - lumis vs makeup
+  - makeup alternative
+  - elixir syntax highlighter
+---
+
+Lumis does what Makeup does, highlighted HTML with CSS classes, and adds inline
+colors, terminal output, 231 themes, and options for line numbers, highlighted
+lines, and diffs. It parses code with Tree-sitter, so it can tell a function call
+from a variable.
+
+## At a glance
+
+| | Lumis | Makeup |
+| --- | --- | --- |
+| HTML with CSS classes | Yes | Yes |
+| HTML with inline colors, for email and feeds | Yes | No |
+| Light and dark inline colors in one HTML output | Yes | No |
+| Terminal output | Yes | No |
+| Ready-made themes | 231 | 32 |
+| Line numbers and highlighted lines | Yes | No |
+| Changed words in a diff | Yes | No |
+| Rainbow brackets | Yes | No |
+| The same themes in JavaScript, Rust, Java, and a CLI | Yes | No |
+
+## Lumis tells more tokens apart
+
+In `Enum.map(items, &price(&1, opts))`, each library labels the names like this:
+
+| Code | Lumis | Makeup |
+| --- | --- | --- |
+| `Enum` | Module | Module |
+| `map`, `price` | Function call | Name |
+| `items`, `opts` | Variable | Name |
+
+Makeup gives function calls and variables the same class, so no Makeup theme can
+color them differently.
+
+## Try it
+
+```elixir title="mix.exs"
+def deps do
+  [
+    {:lumis, "~> 0.10"},
+    {:lumis_wasm_bundle_full, "~> 0.2"}
+  ]
+end
+```
+
+```elixir
+:ok = Lumis.Languages.load(["elixir"])
+
+Lumis.highlight!("Enum.map(items, &price(&1, opts))",
+  formatter: {:html_inline, language: "elixir", theme: "github_light"}
+)
+```
+
+The HTML is ready to show, with no stylesheet to add. To use CSS classes instead,
+change the formatter to [`:html_linked`](/formatters/html-linked) and load one of
+the [231 CSS theme files](/themes/css-files).
+
+## When to use Makeup
+
+Use Makeup when your project cannot use native code or when release size matters
+most. It is written in Elixir and adds about 1 MB to a release, against 21 MB for
+Lumis with one language.
+
+Checked on December 28, 2026, with Lumis 0.10.14 and Makeup 1.2.3.
