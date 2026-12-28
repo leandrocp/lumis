@@ -14,14 +14,18 @@ MDEx 0.14 requires that native version or later.
 MDEx also makes `:lumis` optional from 0.13. Applications upgrading from a
 release that supplied it automatically must declare it themselves.
 
+From 0.16, MDEx no longer depends on `:mdex_native`, so applications must declare
+that package too. MDEx raises `MDEx needs a parser` without it.
+
 ## Declare the highlighter and parsers
 
-Add Lumis and the languages your Markdown uses:
+Add MDEx's parser, Lumis, and the languages your Markdown uses:
 
 ```elixir title="mix.exs"
 def deps do
   [
-    {:mdex, "~> 0.14"},
+    {:mdex, "~> 0.16"},
+    {:mdex_native, "~> 0.5"},
     {:lumis, "~> 0.10"},
     {:lumis_wasm_elixir, "~> 0.26.0"},
     {:lumis_wasm_bundle_web, "~> 0.1"}
@@ -52,8 +56,8 @@ before converting the first document:
 
 This makes the installed parser directories available to the highlighter.
 Without it, a build can produce Lumis markup around plain, uncolored code.
-The [NimblePublisher guide](/integrations/nimble-publisher) shows a complete
-converter.
+The [NimblePublisher example project](https://github.com/leandrocp/lumis/tree/main/packages/elixir/lumis/examples/nimble_publisher)
+has a complete converter.
 
 ## Check integrations that pin MDEx
 
