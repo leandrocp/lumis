@@ -45,23 +45,9 @@ A fenced block whose language is not installed renders as plain text. Add its
 parser package or a bundle that contains it; package names are in the
 [language catalog](/reference/languages).
 
-## Start MDEx before compile-time rendering
-
-If a static-site build converts Markdown during `mix compile`, start MDEx
-before converting the first document:
-
-```elixir
-{:ok, _} = Application.ensure_all_started(:mdex)
-```
-
-This makes the installed parser directories available to the highlighter.
-Without it, a build can produce Lumis markup around plain, uncolored code.
-The [NimblePublisher example project](https://github.com/leandrocp/lumis/tree/main/packages/elixir/lumis/examples/nimble_publisher)
-has a complete converter.
-
 ## Check integrations that pin MDEx
 
 Tableau 0.30 requires `mdex ~> 0.11.1`, which cannot resolve alongside
-`mdex ~> 0.14`. Its converter therefore uses the older dependency and parser
+`mdex ~> 0.16`. Its converter therefore uses the older dependency and parser
 setup. Follow the [Tableau guide](/integrations/tableau) for that release;
 applying the dependency changes above requires a compatible Tableau version.
