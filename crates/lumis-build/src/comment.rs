@@ -4,9 +4,9 @@
 //! Most comments contain nothing the comment query colors, yet each one costs a
 //! parsed injection layer. The filter rejects a comment before that layer exists
 //! unless its text contains something a highlights pattern requires: an
-//! `#any-of?` or `#eq?` literal, a `#match?` regex, or a `uri` token. A pattern
-//! that requires none of those could color any comment, so it fails derivation
-//! instead of being guessed at.
+//! `#any-of?` or `#eq?` literal, a `#match?` regex, or a `uri` or `issue` token.
+//! A pattern that requires none of those could color any comment, so it fails
+//! derivation instead of being guessed at.
 
 use std::fmt;
 
@@ -15,9 +15,11 @@ use tree_sitter::{Node, Parser, Tree};
 
 use super::{escape_regex_for_query_string, escape_regex_literal, unescape_query_string};
 
-/// What the comment grammar lexes as a `uri`: `https?://` followed by at least
-/// one more character. Requiring only the scheme keeps the filter a superset.
-const URI_REGEX: &str = "https?://";
+/// The nodes whose text the comment grammar itself bounds, with a regex every
+/// such node matches. A `uri` is `https?://` and at least one more character;
+/// requiring only the scheme keeps the filter a superset. An `issue` is `#` and
+/// digits.
+const TOKEN_REGEXES: [(&str, &str); 2] = [("uri", "https?://"), ("issue", "#[0-9]+")];
 
 /// A query the comment injection filter cannot be derived from or attached to.
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -26,7 +28,7 @@ pub enum CommentFilterError {
     /// The query text does not parse as a Tree-sitter query.
     InvalidQuery,
     /// A highlights pattern that can match without requiring any literal,
-    /// regex, or `uri` token, so no filter can bound what it colors.
+    /// regex, `uri` or `issue` token, so no filter can bound what it colors.
     UnboundedPattern(String),
     /// A `#match?` regex that cannot be searched for inside a longer text.
     UnsupportedRegex(String),
@@ -41,7 +43,7 @@ impl fmt::Display for CommentFilterError {
             Self::InvalidQuery => write!(formatter, "query does not parse"),
             Self::UnboundedPattern(pattern) => write!(
                 formatter,
-                "comment highlights pattern requires no literal, regex or uri: {pattern}"
+                "comment highlights pattern requires no literal, regex, uri or issue: {pattern}"
             ),
             Self::UnsupportedRegex(regex) => {
                 write!(
@@ -67,15 +69,15 @@ impl std::error::Error for CommentFilterError {}
 /// # Errors
 ///
 /// Fails when a pattern can match without requiring a literal, a regex, or a
-/// `uri` token, or when one of its `#match?` regexes cannot be unanchored.
+/// `uri` or `issue` token, or when one of its `#match?` regexes cannot be unanchored.
 ///
 /// # Examples
 ///
 /// ```
 /// use lumis_build::comment_injection_filter;
 ///
-/// let query = r#"("text" @comment.todo (#any-of? @comment.todo "TODO" "WIP"))
-/// ("text" @number (#match? @number "^#[0-9]+$"))
+/// let query = r#"((name) @comment.todo (#any-of? @comment.todo "TODO" "WIP"))
+/// (issue) @number
 /// (uri) @string.special.url"#;
 /// assert_eq!(
 ///     comment_injection_filter(query).unwrap(),
@@ -127,9 +129,10 @@ pub fn comment_injection_filter(comment_highlights: &str) -> Result<String, Comm
 ///
 /// # Errors
 ///
-/// Fails when such a pattern combines its injections, or captures its content
-/// with a quantifier or inside an alternative, where a per-node `#match?` would
-/// not see what the comment parser sees.
+/// Fails when such a pattern combines its injections, or when a match can bind
+/// its content to several nodes or none, as with a quantifier or a capture in
+/// only some branches of an alternation. A per-node `#match?` would not see what
+/// the comment parser sees.
 ///
 /// # Examples
 ///
@@ -309,11 +312,14 @@ fn binds_mandatory_node(pattern: Node<'_>, name: &str, source: &str) -> bool {
 fn pattern_witnesses(pattern: Node<'_>, source: &str) -> Result<Vec<Witness>, CommentFilterError> {
     let mut witnesses = Vec::new();
     for node in descendants(pattern) {
-        if node.kind() == "named_node"
-            && identifier(node, "name", source) == Some("uri")
-            && is_mandatory(node)
-        {
-            witnesses.push(Witness::Regex(URI_REGEX.to_owned()));
+        if node.kind() == "named_node" && is_mandatory(node) {
+            let name = identifier(node, "name", source);
+            witnesses.extend(
+                TOKEN_REGEXES
+                    .iter()
+                    .filter(|(token, _)| name == Some(*token))
+                    .map(|(_, regex)| Witness::Regex((*regex).to_owned())),
+            );
         }
         if let Some((operator, parameters)) = predicate_parts(node, source) {
             witnesses.extend(predicate_witnesses(
@@ -449,31 +455,50 @@ fn is_comment_language_directive(node: Node<'_>, source: &str) -> bool {
 /// one document, and a quantified or optional capture can hand the parser
 /// several nodes or none, so neither is filtered.
 fn check_filterable(pattern: Node<'_>, source: &str) -> Result<(), CommentFilterError> {
-    let unsupported = || CommentFilterError::UnsupportedInjection(text(pattern, source).to_owned());
-    let nodes = descendants(pattern);
-
-    let combined = nodes.iter().any(|node| {
-        predicate_parts(*node, source).is_some_and(|(operator, parameters)| {
+    let combined = descendants(pattern).into_iter().any(|node| {
+        predicate_parts(node, source).is_some_and(|(operator, parameters)| {
             operator == "set!"
                 && parameters
                     .first()
                     .is_some_and(|key| text(*key, source) == "injection.combined")
         })
     });
-    let contents: Vec<Node<'_>> = nodes
-        .into_iter()
-        .filter(|node| {
-            capture_name(*node, source) == Some("injection.content") && is_binding(*node)
-        })
-        .filter_map(captured_node)
-        .collect();
-    let [content] = contents.as_slice() else {
-        return Err(unsupported());
-    };
-    if combined || !is_mandatory(*content) || content.child_by_field_name("quantifier").is_some() {
-        return Err(unsupported());
+    if combined || content_captures(pattern, source) != Some(1) {
+        return Err(CommentFilterError::UnsupportedInjection(
+            text(pattern, source).to_owned(),
+        ));
     }
     Ok(())
+}
+
+/// How many nodes every match of `node` binds to `@injection.content`, or
+/// `None` when matches differ. A `[...]` alternation matches one of its
+/// branches, so they have to agree.
+fn content_captures(node: Node<'_>, source: &str) -> Option<usize> {
+    let mut own = 0;
+    let mut nested = Vec::new();
+    let mut cursor = node.walk();
+    for child in node.named_children(&mut cursor) {
+        match child.kind() {
+            "capture" => {
+                own += usize::from(capture_name(child, source) == Some("injection.content"));
+            }
+            "predicate" | "quantifier" | "comment" => {}
+            _ => nested.push(content_captures(child, source)?),
+        }
+    }
+    let nested = if node.kind() == "list" {
+        let first = nested.first().copied().unwrap_or(0);
+        nested
+            .iter()
+            .all(|count| *count == first)
+            .then_some(first)?
+    } else {
+        nested.iter().sum()
+    };
+    let total = own + nested;
+    let quantified = node.child_by_field_name("quantifier").is_some();
+    (total == 0 || !quantified).then_some(total)
 }
 
 fn line_indent(source: &str, offset: usize) -> &str {
@@ -539,6 +564,9 @@ mod tests {
             "((comment)+ @injection.content (#set! injection.language \"comment\"))",
             "((comment) @injection.content (#set! injection.language \"comment\") (#set! injection.combined))",
             "(x (comment)? @injection.content (#set! injection.language \"comment\"))",
+            "((x (comment) @injection.content)+ (#set! injection.language \"comment\"))",
+            "([(comment) @injection.content (x)] (#set! injection.language \"comment\"))",
+            "([(x (comment) @injection.content) (y (comment)? @injection.content)] (#set! injection.language \"comment\"))",
         ] {
             assert!(
                 matches!(
@@ -548,6 +576,13 @@ mod tests {
                 "{query}"
             );
         }
+    }
+
+    #[test]
+    fn a_capture_in_every_branch_of_an_alternation_is_filtered() {
+        let query = "([\n  (comment (text) @injection.content)\n  (block (text) @injection.content)\n]\n  (#set! injection.language \"comment\"))";
+        let expected = "([\n  (comment (text) @injection.content)\n  (block (text) @injection.content)\n]\n  (#set! injection.language \"comment\")\n  (#match? @injection.content \"TODO\"))";
+        assert_eq!(filter_comment_injections(query, "TODO").unwrap(), expected);
     }
 
     #[test]

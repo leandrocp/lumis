@@ -12,12 +12,14 @@
   "do"
   "end"
   "ensure"
-  "module"
   "rescue"
   "then"
 ] @keyword
 
-"class" @keyword.type
+[
+  "class"
+  "module"
+] @keyword.type
 
 [
   "return"
@@ -233,13 +235,23 @@
   (comment)+ @comment.documentation
   .
   (body_statement
-    (class)))
+    .
+    [
+      (class)
+      (method)
+      (module)
+    ]))
 
 (class
   (comment)+ @comment.documentation
   .
   (body_statement
-    (method)))
+    .
+    [
+      (class)
+      (method)
+      (module)
+    ]))
 
 (body_statement
   (comment)+ @comment.documentation
@@ -253,7 +265,6 @@
   "=="
   "==="
   "<=>"
-  "=>"
   "->"
   ">>"
   "<<"
@@ -294,7 +305,18 @@
   "."
   "&."
   "::"
+  "=>"
 ] @punctuation.delimiter
+
+; pattern and rescue bindings
+[
+  (as_pattern
+    "=>" @operator)
+  (exception_variable
+    "=>" @operator)
+  (match_pattern
+    "=>" @operator)
+]
 
 (regex
   "/" @punctuation.bracket)

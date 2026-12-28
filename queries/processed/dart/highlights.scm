@@ -31,16 +31,15 @@
 (template_substitution
   "$" @punctuation.special
   "{" @punctuation.special
-  "}" @punctuation.special) @none
+  "}" @punctuation.special)
 
 (template_substitution
   "$" @punctuation.special
-  (identifier_dollar_escaped) @variable) @none
+  (identifier_dollar_escaped) @variable)
 
 (escape_sequence) @string.escape
 
 [
-  "=>"
   ".."
   "??"
   "=="
@@ -94,6 +93,7 @@
   ":"
   "?."
   "?"
+  "=>"
 ] @punctuation.delimiter
 
 ; Types
@@ -173,11 +173,12 @@
 [
   (hex_integer_literal)
   (decimal_integer_literal)
-  (decimal_floating_point_literal)
   ; TODO: inaccessible nodes
   ; (octal_integer_literal)
   ; (hex_floating_point_literal)
 ] @number
+
+(decimal_floating_point_literal) @number.float
 
 (symbol_literal) @string.special.symbol
 
@@ -215,20 +216,24 @@
   ; assert
   (case_builtin)
   "late"
-  "required"
   "on"
   "extends"
   "in"
-  "is"
-  "new"
   "super"
   "with"
 ] @keyword
 
 [
+  "is"
+  "new"
+] @keyword.operator
+
+[
   "class"
   "enum"
   "extension"
+  "interface"
+  "typedef"
 ] @keyword.type
 
 "return" @keyword.return
@@ -240,13 +245,11 @@
   "factory"
   "get"
   "implements"
-  "interface"
   "library"
   "operator"
   "mixin"
   "part"
   "set"
-  "typedef"
 ] @keyword
 
 [
@@ -267,6 +270,7 @@
   "final"
   "base"
   "sealed"
+  "required"
 ] @keyword.modifier
 
 ; when used as an identifier:
@@ -293,7 +297,6 @@
   "throw"
   "catch"
   "finally"
-  (break_statement)
 ] @keyword.exception
 
 [
@@ -301,4 +304,5 @@
   "while"
   "continue"
   "for"
+  (break_statement)
 ] @keyword.repeat

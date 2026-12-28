@@ -6,7 +6,7 @@
 
 [queries.default]
 git = "https://github.com/nvim-treesitter/nvim-treesitter.git"
-rev = "ac130d8d0b6bbcd7e1bb77c350790739557b224b"
+rev = "46378f2964dad5cbbfb2f35a6035561f782f4e30"
 path = "runtime/queries"
 
 [queries.iex]
@@ -153,9 +153,8 @@ variant = "CMake"
 globs = ["*.cmake", "*.cmake.in", "CMakeLists.txt"]
 
 [parsers.comment]
-git = "https://github.com/stsewd/tree-sitter-comment.git"
-rev = "689be73775bd2dd57b938b8e12bf50fec35a6ca3"
-crate = "tree-sitter-comment"
+git = "https://github.com/tree-sitter-grammars/tree-sitter-comment.git"
+rev = "4cc62e0581a5801917c9c90159e709c980a52858"
 version = "0.3.0"
 
 [parsers.commonlisp]
@@ -440,10 +439,11 @@ globs = [
 ]
 
 [parsers.julia]
-git = "https://github.com/tree-sitter/tree-sitter-julia.git"
-rev = "a8e1262997d5a45520a06cbe1b86c0737d507054"
-crate = "tree-sitter-julia"
+git = "https://github.com/tree-sitter-grammars/tree-sitter-julia.git"
+rev = "6a23d82eed30a608be3092a3097f0cb9ea7c8ffb"
 version = "0.23.1"
+# Upstream no longer commits parser.c.
+generate = true
 globs = ["*.jl"]
 emacs = ["julia"]
 
@@ -688,9 +688,9 @@ globs = ["*.scala", "*.sbt", "*.sc"]
 emacs = ["scala"]
 
 [parsers.scss]
-git = "https://github.com/serenadeai/tree-sitter-scss.git"
-rev = "c478c6868648eff49eb04a4df90d703dc45b312a"
-version = "1.0.0"
+git = "https://github.com/simeonoff/tree-sitter-scss.git"
+rev = "db0072fc9af1a2b488b646b4e6360e96541f495d"
+version = "0.2.0"
 variant = "SCSS"
 globs = ["*.scss"]
 emacs = ["scss"]
@@ -786,7 +786,7 @@ globs = ["*.typ", "*.typst"]
 
 [parsers.vim]
 git = "https://github.com/tree-sitter-grammars/tree-sitter-vim.git"
-rev = "3092fcd99eb87bbd0fc434aa03650ba58bd5b43b"
+rev = "ba41904fb44cf53e4ca8bc0ea93715c55ad02b74"
 version = "0.8.1"
 aliases = ["viml", "vimscript"]
 globs = ["*.vim", "*.viml"]

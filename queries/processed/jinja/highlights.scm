@@ -10,7 +10,7 @@
 
 (boolean_literal) @boolean
 
-(null_literal) @constant
+(null_literal) @constant.builtin
 
 "defined" @constant
 
@@ -175,7 +175,7 @@
   "+%}"
   "-%}"
   "%}"
-] @keyword.directive
+] @punctuation.special
 
 ; TODO: only match raw
 (raw_start) @keyword

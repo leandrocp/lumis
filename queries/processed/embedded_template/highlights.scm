@@ -10,4 +10,4 @@
   "%>"
   "-%>"
   "_%>"
-] @keyword
+] @punctuation.special

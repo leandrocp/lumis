@@ -33,7 +33,7 @@
 
 ; Constants
 ((identifier) @constant
-  (#match? @constant "^[A-Z][A-Z_0-9]+$"))
+  (#match? @constant "^_*[A-Z][A-Z0-9_]+$"))
 
 [
   "null"
@@ -100,8 +100,8 @@
   "..."
 ] @variable.builtin
 
-((identifier) @variable.builtin
-  (#eq? @variable.builtin "_"))
+((identifier) @character.special
+  (#eq? @character.special "_"))
 
 (calling_convention
   (identifier) @variable.builtin)
@@ -268,8 +268,8 @@
   "."
   ","
   ":"
-  "=>"
   "->"
+  "=>"
 ] @punctuation.delimiter
 
 (payload

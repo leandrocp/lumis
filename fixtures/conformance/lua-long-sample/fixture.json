@@ -14032,7 +14032,7 @@
     },
     {
       "type": "start",
-      "scope": "constant",
+      "scope": "variable",
       "language": "lua"
     },
     {
@@ -14246,7 +14246,7 @@
     },
     {
       "type": "start",
-      "scope": "constant",
+      "scope": "variable",
       "language": "lua"
     },
     {
@@ -14427,7 +14427,7 @@
     },
     {
       "type": "start",
-      "scope": "constant",
+      "scope": "variable",
       "language": "lua"
     },
     {

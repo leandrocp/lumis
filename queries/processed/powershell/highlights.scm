@@ -107,6 +107,8 @@
   "-not"
   "-bnot"
   "!"
+  "&&"
+  "||"
   "="
   "|"
   (pre_increment_expression)
@@ -115,6 +117,7 @@
   (post_decrement_expression)
   (comparison_operator)
   (assignement_operator)
+  (background_operator)
 ] @operator
 
 ; Generic types

@@ -209,11 +209,11 @@
 (file_descriptor) @operator
 
 (simple_expansion
-  "$" @punctuation.special) @none
+  "$" @punctuation.special)
 
 (expansion
   "${" @punctuation.special
-  "}" @punctuation.special) @none
+  "}" @punctuation.special)
 
 (expansion
   operator: _ @punctuation.special)
@@ -233,7 +233,7 @@
 (variable_name) @variable
 
 ((variable_name) @constant
-  (#match? @constant "^[A-Z][A-Z_0-9]*$"))
+  (#match? @constant "^_*[A-Z][A-Z0-9_]+$"))
 
 ((variable_name) @variable.builtin
   (#any-of? @variable.builtin

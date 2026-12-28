@@ -1,50 +1,26 @@
 ; This file is auto-generated. Do not edit.
-((tag
-  (name) @comment.todo 
-  ("(" @punctuation.bracket
-    (user) @constant
-    ")" @punctuation.bracket)?
-  ":" @punctuation.delimiter)
+((name) @comment.todo 
   (#any-of? @comment.todo "TODO" "WIP"))
 
-("text" @comment.todo 
-  (#any-of? @comment.todo "TODO" "WIP"))
-
-((tag
-  (name) @comment.note 
-  ("(" @punctuation.bracket
-    (user) @constant
-    ")" @punctuation.bracket)?
-  ":" @punctuation.delimiter)
+((name) @comment.note 
   (#any-of? @comment.note "NOTE" "XXX" "INFO" "DOCS" "PERF" "TEST"))
 
-("text" @comment.note 
-  (#any-of? @comment.note "NOTE" "XXX" "INFO" "DOCS" "PERF" "TEST"))
+((name) @comment.warning 
+  (#any-of? @comment.warning "HACK" "WARNING" "WARN" "FIX"))
+
+((name) @comment.error 
+  (#any-of? @comment.error "FIXME" "BUG" "ERROR"))
 
 ((tag
-  (name) @comment.warning 
+  (name) @_name
   ("(" @punctuation.bracket
     (user) @constant
     ")" @punctuation.bracket)?
   ":" @punctuation.delimiter)
-  (#any-of? @comment.warning "HACK" "WARNING" "WARN" "FIX"))
+  (#any-of? @_name
+    "TODO" "WIP" "NOTE" "XXX" "INFO" "DOCS" "PERF" "TEST" "HACK" "WARNING" "WARN" "FIX" "FIXME"
+    "BUG" "ERROR"))
 
-("text" @comment.warning 
-  (#any-of? @comment.warning "HACK" "WARNING" "WARN" "FIX"))
-
-((tag
-  (name) @comment.error 
-  ("(" @punctuation.bracket
-    (user) @constant
-    ")" @punctuation.bracket)?
-  ":" @punctuation.delimiter)
-  (#any-of? @comment.error "FIXME" "BUG" "ERROR"))
-
-("text" @comment.error 
-  (#any-of? @comment.error "FIXME" "BUG" "ERROR"))
-
-; Issue number (#123)
-("text" @number
-  (#match? @number "^#[0-9]+$"))
+(issue) @number
 
 (uri) @string.special.url 

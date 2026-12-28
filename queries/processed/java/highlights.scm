@@ -56,7 +56,6 @@
   "*="
   "/="
   "%="
-  "->"
   "^"
   "^="
   "&="
@@ -65,7 +64,6 @@
   ">>"
   ">>>"
   "<<"
-  "::"
 ] @operator
 
 ; Types
@@ -129,7 +127,7 @@
 
 ; Variables
 ((identifier) @constant
-  (#match? @constant "^[A-Z_][A-Z0-9_]+$"))
+  (#match? @constant "^_*[A-Z][A-Z0-9_]+$"))
 
 (this) @variable.builtin
 
@@ -170,7 +168,6 @@
 
 ; Keywords
 [
-  "assert"
   "default"
   "extends"
   "implements"
@@ -181,11 +178,17 @@
   "with"
 ] @keyword
 
+"assert" @keyword.debug
+
+(switch_label
+  "default" @keyword.conditional)
+
 [
   "record"
   "class"
   "enum"
   "interface"
+  "module"
 ] @keyword.type
 
 (synchronized_statement
@@ -252,7 +255,6 @@
 [
   "exports"
   "import"
-  "module"
   "opens"
   "package"
   "provides"
@@ -270,6 +272,8 @@
   "."
   "..."
   ","
+  "->"
+  "::"
 ] @punctuation.delimiter
 
 [

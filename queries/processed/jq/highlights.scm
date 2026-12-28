@@ -29,7 +29,7 @@
   "false"
 ] @boolean
 
-"null" @type.builtin
+"null" @constant.builtin
 
 ; Interpolation
 [
@@ -81,12 +81,15 @@
 
 ; Keywords
 [
-  "def"
   "as"
   "label"
-  "module"
-  "break"
 ] @keyword
+
+"module" @keyword.type
+
+"def" @keyword.function
+
+"break" @keyword.repeat
 
 [
   "import"
