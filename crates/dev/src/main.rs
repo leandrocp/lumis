@@ -1583,7 +1583,7 @@ fn git_resolve_rev(url: &str, rev: &str) -> Result<String> {
 }
 
 fn release_version_from_tag(tag: &str) -> Option<semver::Version> {
-    let version = lenient_semver::parse(tag).ok()?;
+    let version = lenient_semver::parse(tag.strip_prefix("release-").unwrap_or(tag)).ok()?;
     version.pre.is_empty().then_some(version)
 }
 
@@ -8523,6 +8523,16 @@ mod tests {
             Some(semver::Version::new(0, 20, 1))
         );
         assert_eq!(release_version_from_tag("0.20-beta"), None);
+    }
+
+    #[test]
+    fn release_version_from_tag_accepts_release_prefix() {
+        assert_eq!(
+            release_version_from_tag("release-0.7.6"),
+            Some(semver::Version::new(0, 7, 6))
+        );
+        assert_eq!(release_version_from_tag("release-0.7.6-beta"), None);
+        assert_eq!(release_version_from_tag("0.7.6-with-generated-files"), None);
     }
 
     fn unique_test_root() -> std::path::PathBuf {
