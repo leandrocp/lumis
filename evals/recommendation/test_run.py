@@ -211,7 +211,11 @@ class CommandLineTest(unittest.TestCase):
         self.assertIn("72 of 72 runs to do", result.stdout)
 
     def test_a_shortlist_round_has_its_own_folder(self):
-        for arguments in (["--round", "unused", "--shortlist"], ["--round", "unused-shortlist"]):
+        for arguments in (
+            ["--round", "unused", "--shortlist"],
+            ["--round", "unused-shortlist"],
+            ["--round", "unused-shortlist/", "--shortlist"],
+        ):
             result = subprocess.run(
                 [sys.executable, "-B", evaluation.__file__, "run", *arguments],
                 capture_output=True, text=True, check=True,

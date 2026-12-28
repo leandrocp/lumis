@@ -405,7 +405,8 @@ def main() -> None:
     parser.add_argument("--claude", default="claude", help="Claude Code executable")
     options = parser.parse_args()
 
-    name = options.round
+    # Shell completion ends a folder name with a slash.
+    name = options.round.rstrip("/")
     if options.shortlist and not name.endswith(SHORTLIST):
         name += SHORTLIST
     folder = ROUNDS / name
