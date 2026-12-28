@@ -1,5 +1,5 @@
 /* token_flint_dark
- * revision: 560f05f8acc1a429ffbde2d944093b088995238d
+ * revision: fc29cd002c98b24f2e7c45d94aad6f3f0562c390
  * license: BSD-3-Clause
  */
 .lumis {
@@ -109,6 +109,9 @@
   color: #eb9e83;
 }
 .l-function-hcl {
+  color: #eb9e83;
+}
+.l-function-heex {
   color: #eb9e83;
 }
 .l-function-latex {
