@@ -1,0 +1,97 @@
+---
+title: Lumis vs highlight.java
+description: Lumis highlights modern Java correctly and writes HTML with inline or CSS colors and terminal output on the JVM. See how it compares with highlight.java.
+keywords:
+  - lumis vs highlight.java
+  - highlight.java alternative
+  - java syntax highlighter
+---
+
+Lumis does what highlight.java does, highlighted HTML with CSS classes, and adds
+inline colors, terminal output, and 231 themes. It parses code with Tree-sitter, so
+it understands Java syntax that highlight.java misses. It needs no native library.
+
+## At a glance
+
+| | Lumis | highlight.java |
+| --- | --- | --- |
+| HTML with CSS classes | Yes | Yes |
+| HTML with inline colors, for email and reports | Yes | No |
+| Terminal output | Yes | No |
+| Ready-made themes | 231 | 97 |
+| Sealed types and `when` guards in Java | Yes | No |
+| CSS and JavaScript inside HTML attributes | Yes | No |
+| Terraform, Svelte, Vue, Zig, GraphQL, and Astro | Yes | No |
+| Java version | 11 or later | 17 or later |
+| The same themes in JavaScript, Rust, Elixir, and a CLI | Yes | No |
+
+## Lumis understands modern Java
+
+We highlighted this code with both:
+
+```java
+public sealed interface Shape permits Circle, Square {
+    static double area(Shape shape) {
+        return switch (shape) {
+            case Circle c when c.radius() > 0 -> Math.PI * c.radius();
+            case Square q -> q.side() * q.side();
+            default -> 0;
+        };
+    }
+}
+```
+
+| Code | Lumis | highlight.java |
+| --- | --- | --- |
+| `sealed`, `when` | Keyword | Not highlighted |
+| `permits` | Keyword | Labeled as a class name |
+| `Circle` and `Square` in the `case` lines | Type | Not highlighted |
+| `radius()`, `side()` | Method call | Not highlighted |
+
+## Try it
+
+```xml title="pom.xml"
+<dependency>
+  <groupId>sh.lumis</groupId>
+  <artifactId>lumis</artifactId>
+  <version>0.2.1</version>
+</dependency>
+```
+
+```java title="Example.java"
+import sh.lumis.Formatter;
+import sh.lumis.Lang;
+import sh.lumis.Lumis;
+import sh.lumis.Theme;
+
+public class Example {
+    public static void main(String[] args) {
+        try (Lumis lumis = Lumis.builder().build()) {
+            var highlighter = lumis.highlighter()
+                    .withLang(Lang.JAVA)
+                    .withTheme(Theme.GITHUB_LIGHT)
+                    .withFormatter(Formatter.HTML_INLINE)
+                    .build();
+
+            System.out.println(highlighter.highlight("record Point(int x) {}").string());
+        }
+    }
+}
+```
+
+The HTML is ready to show, with no stylesheet to add. To use CSS classes instead,
+change the formatter to `HTML_LINKED`, leave out the theme, and load one of the
+[CSS theme files](/themes/css-files). Every language and theme is in the one jar.
+
+`Lumis.builder().build()` takes about five seconds, so build one `Lumis` when your
+application starts and reuse it, from one thread at a time. The
+[Java guide](/usage/java) has more.
+
+## When to use highlight.java
+
+Use highlight.java when jar size or raw speed matters most. Its jar is 0.8 MB,
+against 18.4 MB for Lumis, and our four-line sample took 0.2 ms, against 4.6 ms. It
+can also guess the language of unlabeled code.
+
+Checked on December 28, 2026, with Lumis 0.2.1 and highlight.java 10.7.2, the newest
+versions on Maven Central.

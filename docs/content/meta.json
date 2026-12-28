@@ -10,6 +10,7 @@
     "formatters",
     "themes",
     "integrations",
+    "compare",
     "recipes",
     "cli",
     "advanced",
