@@ -16,14 +16,15 @@ blocks with Lumis. You add the parsers, turn Lumis on, and choose a theme.
 def deps do
   [
     {:nimble_publisher, "~> 2.2"},
-    {:lumis_wasm_bundle_full, "~> 0.2"}
+    {:lumis_wasm_bundle_common, "~> 0.1"}
   ]
 end
 ```
 
-To install only specific languages, replace the bundle with packages from the
-[languages list](/reference/languages), such as `{:lumis_wasm_elixir, "~> 0.26"}`.
-A code block whose language is not installed renders as plain text.
+The bundle has 20 common languages. To add others, or to install only specific
+languages, use packages from the [languages list](/reference/languages), such as
+`{:lumis_wasm_ruby, "~> 0.26"}`. A code block whose language is not installed
+renders as plain text.
 
 ## Turn on Lumis
 
