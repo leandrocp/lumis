@@ -256,7 +256,7 @@ defmodule Lumis.LanguagesTest do
           {bundle_atom(Path.basename(path, ".ts")), {Path.basename(path), names}}
         end)
 
-      assert map_size(published) == 5, "expected five published bundles"
+      assert map_size(published) == 6, "expected six published bundles"
 
       assert Map.keys(bundles) |> Enum.sort() == Map.keys(published) |> Enum.sort()
 
@@ -292,7 +292,7 @@ defmodule Lumis.LanguagesTest do
     end
 
     # Atoms are never garbage collected, so a bundle name arriving from a
-    # request must not become one. `bundles/0` interns the five fixed names on
+    # request must not become one. `bundles/0` interns the fixed names on
     # first call, hence the warm-up before the baseline.
     test "an unknown bundle name creates no atom" do
       assert :error = Lumis.Languages.bundle_members("bundle_warmup")

@@ -1310,11 +1310,13 @@ npm-cli|packages/javascript/cli
 hex-lumis|packages/elixir/lumis|.github/workflows/elixir-release.yml
 maven-lumis|packages/java/lumis|crates/lumis|crates/lumis-core|crates/lumis-wasm-runtime|queries/processed|languages.toml
 npm-wasm-bundle-backend|wasm-bundles.json|languages.toml|templates/wasm
+npm-wasm-bundle-common|wasm-bundles.json|languages.toml|templates/wasm
 npm-wasm-bundle-full|wasm-bundles.json|languages.toml|templates/wasm
 npm-wasm-bundle-system|wasm-bundles.json|languages.toml|templates/wasm
 npm-wasm-bundle-web|wasm-bundles.json|languages.toml|templates/wasm
 npm-wasm-bundle-web-extra|wasm-bundles.json|languages.toml|templates/wasm
 hex-wasm-bundle-backend|wasm-bundles.json|languages.toml|templates/wasm
+hex-wasm-bundle-common|wasm-bundles.json|languages.toml|templates/wasm
 hex-wasm-bundle-full|wasm-bundles.json|languages.toml|templates/wasm
 hex-wasm-bundle-system|wasm-bundles.json|languages.toml|templates/wasm
 hex-wasm-bundle-web|wasm-bundles.json|languages.toml|templates/wasm

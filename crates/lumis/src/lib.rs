@@ -62,8 +62,8 @@
 //! ```
 //!
 //! Available features include per-language flags like `lang-rust`, `lang-javascript`,
-//! `lang-html`, and bundle flags like `lang-bundle-web`, `lang-bundle-web-extra`,
-//! `lang-bundle-system`, `lang-bundle-backend`, and `lang-bundle-full`.
+//! `lang-html`, and bundle flags like `lang-bundle-common`, `lang-bundle-web`,
+//! `lang-bundle-web-extra`, `lang-bundle-system`, `lang-bundle-backend`, and `lang-bundle-full`.
 //!
 //! Use `all-languages` to enable all language support:
 //!

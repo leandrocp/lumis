@@ -37,7 +37,7 @@ afterAll(() => rmSync(out, { recursive: true, force: true }));
 
 describe("generated WASM bundle packages", () => {
   it("checks every declared bundle", () => {
-    expect(bundles.length).toBeGreaterThanOrEqual(5);
+    expect(bundles.length).toBeGreaterThanOrEqual(6);
   });
 
   it.each(bundles)(
@@ -64,7 +64,9 @@ describe("generated WASM bundle packages", () => {
       expect(manifest).toHaveProperty("lumis.bundleFormat", 3);
       expect(Object.keys(generated.default).sort()).toEqual([...ids].sort());
       expect(dependencies).not.toHaveProperty("@lumis-sh/wasm-plaintext");
-      expect(Object.hasOwn(dependencies, "@lumis-sh/wasm-diff")).toBe(name === "full");
+      expect(Object.hasOwn(dependencies, "@lumis-sh/wasm-diff")).toBe(
+        ["common", "full"].includes(name),
+      );
     },
   );
 });

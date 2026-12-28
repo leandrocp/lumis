@@ -38,7 +38,7 @@ what you need:
 cargo add lumis --no-default-features --features lang-rust,lang-bundle-web
 ```
 
-Feature names are `lang-<name>` and `lang-bundle-<web|web-extra|system|backend|full>`;
+Feature names are `lang-<name>` and `lang-bundle-<common|web|web-extra|system|backend|full>`;
 the full list is in [Cargo.toml](https://github.com/leandrocp/lumis/blob/main/crates/lumis/Cargo.toml).
 
 ## Usage

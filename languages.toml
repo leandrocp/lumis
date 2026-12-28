@@ -1165,6 +1165,34 @@ globs = ["*.vhd", "*.vhdl"]
 
 # -- Bundles
 
+[bundles.common]
+parsers = [
+  "bash",
+  "comment",
+  "css",
+  "diff",
+  "dockerfile",
+  "elixir",
+  "go",
+  "heex",
+  "html",
+  "java",
+  "javascript",
+  "json",
+  "markdown",
+  "markdown_inline",
+  "mdx",
+  "powershell",
+  "python",
+  "regex",
+  "rust",
+  "sql",
+  "toml",
+  "tsx",
+  "typescript",
+  "yaml",
+]
+
 [bundles.web]
 parsers = [
   "css",

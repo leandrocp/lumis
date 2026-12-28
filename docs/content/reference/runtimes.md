@@ -70,7 +70,7 @@ as `@lumis-sh/wasm-rust`, `@lumis-sh/wasm-javascript`, and
 integrity metadata at one version so the npm package, CLI, and Elixir load the same
 language definition.
 
-Preset bundle packages are also available, such as `@lumis-sh/wasm-bundle-web`, `@lumis-sh/wasm-bundle-web-extra`, `@lumis-sh/wasm-bundle-system`, and `@lumis-sh/wasm-bundle-backend`.
+Preset bundle packages are also available, such as `@lumis-sh/wasm-bundle-common`, `@lumis-sh/wasm-bundle-web`, `@lumis-sh/wasm-bundle-web-extra`, `@lumis-sh/wasm-bundle-system`, and `@lumis-sh/wasm-bundle-backend`.
 
 - package list: [Languages](/reference/languages)
 - each package's default export is its language, so `import rust from "@lumis-sh/wasm-rust"` is all a highlighter needs; a parser that serves more than one language exports each by name

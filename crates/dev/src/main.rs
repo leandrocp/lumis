@@ -3235,7 +3235,7 @@ fn gen_languages_md() -> Result<()> {
         table_lines.push("| Bundle | Languages |".to_string());
         table_lines.push("|--------|-----------|".to_string());
 
-        let preferred_order = ["web", "web-extra", "system", "backend", "full"];
+        let preferred_order = ["common", "web", "web-extra", "system", "backend", "full"];
         let mut bundle_names: Vec<_> = preferred_order
             .iter()
             .filter(|name| toml.bundles.contains_key(**name))
@@ -7511,7 +7511,7 @@ mod hex_wasm_tests {
         let toml: LanguagesToml = toml::from_str(&text).expect("languages.toml should parse");
 
         assert!(
-            toml.bundles.len() >= 5,
+            toml.bundles.len() >= 6,
             "found {} bundles; the corpus is meant to be every one declared",
             toml.bundles.len()
         );

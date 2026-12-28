@@ -273,6 +273,7 @@ can appear. Languages that inject nothing are not listed.
 
 | Bundle | Languages |
 |--------|-----------|
+| common | bash, comment, css, diff, dockerfile, elixir, go, heex, html, java, javascript, json, markdown, markdown_inline, mdx, powershell, python, regex, rust, sql, toml, tsx, typescript, yaml |
 | web | css, html, javascript, json, tsx, typescript |
 | web-extra | angular, astro, dart, eex, ejs, elm, erb, glimmer, graphql, heex, htmldjango, markdown, markdown_inline, mdx, php, prisma, scss, slim, surface, svelte, vue, xml |
 | system | asm, bash, c, cmake, cpp, go, llvm, make, rust, wat, zig, zsh |

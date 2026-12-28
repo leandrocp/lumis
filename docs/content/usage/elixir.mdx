@@ -150,8 +150,8 @@ demand regardless, the worst case is paying on the first request rather than an
 outage. Use `Lumis.Languages.load/1` when the caller does want the result.
 
 A `:bundle_*` atom names the same languages as the `@lumis-sh/wasm-bundle-*` package
-of that name — `:bundle_web`, `:bundle_web_extra`, `:bundle_system`, `:bundle_backend`
-and `:bundle_full` — so a bundle means the same thing in every runtime.
+of that name — `:bundle_common`, `:bundle_web`, `:bundle_web_extra`, `:bundle_system`,
+`:bundle_backend` and `:bundle_full` — so a bundle means the same thing in every runtime.
 `Lumis.Languages.bundles/0` returns the membership.
 
 Warm the languages you serve rather than `:bundle_full`. Every language in a

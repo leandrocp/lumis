@@ -78,7 +78,12 @@ defmodule Lumis.Languages do
 
   @typedoc "A language set shared with the `@lumis-sh/wasm-bundle-*` packages."
   @type bundle() ::
-          :bundle_web | :bundle_web_extra | :bundle_system | :bundle_backend | :bundle_full
+          :bundle_common
+          | :bundle_web
+          | :bundle_web_extra
+          | :bundle_system
+          | :bundle_backend
+          | :bundle_full
 
   @doc """
   Loads one language, a list of them, or a bundle.

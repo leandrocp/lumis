@@ -29,7 +29,7 @@ const cases = JSON.parse(
 
 describe("language name conformance", () => {
   it("expands every spelling of a bundle the same way", () => {
-    expect(cases.spellings.groups.length).toBeGreaterThanOrEqual(5);
+    expect(cases.spellings.groups.length).toBeGreaterThanOrEqual(6);
 
     for (const spellings of cases.spellings.groups) {
       const expected = expandBundles([spellings[0]]);

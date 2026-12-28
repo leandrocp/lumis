@@ -269,6 +269,7 @@ export interface LazyLanguage {
  * one:
  *
  * ```ts
+ * import common from '@lumis-sh/wasm-bundle-common'
  * import web from '@lumis-sh/wasm-bundle-web'
  * import webExtra from '@lumis-sh/wasm-bundle-web-extra'
  * import system from '@lumis-sh/wasm-bundle-system'
