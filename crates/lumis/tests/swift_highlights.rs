@@ -16,6 +16,12 @@ fn modifier_words_used_as_names_highlight_as_names() {
         ),
         ("f(override: 1)", "override", "variable.member"),
         ("func f(indirect: Int) {}", "indirect", "variable.parameter"),
+        ("func f<T>() where lazy: Q {}", "lazy", "variable.parameter"),
+        (
+            "func f<T>() where weak == Int {}",
+            "weak",
+            "variable.parameter",
+        ),
         ("func required() {}", "required", "function.method"),
         ("unowned()", "unowned", "function.call"),
         ("a.override()", "override", "function.call"),

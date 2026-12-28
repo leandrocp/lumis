@@ -20,6 +20,16 @@
   name: (simple_identifier
     _ @variable.parameter))
 
+(inheritance_constraint
+  (identifier
+    (simple_identifier
+      _ @variable.parameter)))
+
+(equality_constraint
+  (identifier
+    (simple_identifier
+      _ @variable.parameter)))
+
 (class_body
   (property_declaration
     (pattern
