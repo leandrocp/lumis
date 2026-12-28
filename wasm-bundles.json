@@ -218,6 +218,34 @@
         "lumis_wasm_typescript": "~> 0.26.0"
       }
     },
+    "common": {
+      "version": "0.1.0",
+      "dependencies": {
+        "lumis_wasm_bash": "~> 0.26.0",
+        "lumis_wasm_comment": "~> 0.26.0",
+        "lumis_wasm_css": "~> 0.26.0",
+        "lumis_wasm_diff": "~> 0.26.0",
+        "lumis_wasm_dockerfile": "~> 0.26.0",
+        "lumis_wasm_elixir": "~> 0.26.0",
+        "lumis_wasm_go": "~> 0.26.0",
+        "lumis_wasm_heex": "~> 0.26.0",
+        "lumis_wasm_html": "~> 0.26.0",
+        "lumis_wasm_java": "~> 0.26.0",
+        "lumis_wasm_javascript": "~> 0.26.0",
+        "lumis_wasm_json": "~> 0.26.0",
+        "lumis_wasm_markdown": "~> 0.26.0",
+        "lumis_wasm_markdown_inline": "~> 0.26.0",
+        "lumis_wasm_powershell": "~> 0.26.0",
+        "lumis_wasm_python": "~> 0.26.0",
+        "lumis_wasm_regex": "~> 0.26.0",
+        "lumis_wasm_rust": "~> 0.26.0",
+        "lumis_wasm_sql": "~> 0.26.0",
+        "lumis_wasm_toml": "~> 0.26.0",
+        "lumis_wasm_tsx": "~> 0.26.0",
+        "lumis_wasm_typescript": "~> 0.26.0",
+        "lumis_wasm_yaml": "~> 0.26.0"
+      }
+    },
     "full": {
       "version": "0.2.2",
       "dependencies": {
