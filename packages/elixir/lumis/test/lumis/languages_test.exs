@@ -256,7 +256,7 @@ defmodule Lumis.LanguagesTest do
           {bundle_atom(Path.basename(path, ".ts")), {Path.basename(path), names}}
         end)
 
-      assert map_size(published) == 5, "expected five published bundles"
+      assert map_size(published) == 6, "expected six published bundles"
 
       assert Map.keys(bundles) |> Enum.sort() == Map.keys(published) |> Enum.sort()
 

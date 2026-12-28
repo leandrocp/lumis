@@ -41,7 +41,7 @@ fn every_spelling_of_a_bundle_expands_the_same_way() {
     let groups = cases["spellings"]["groups"]
         .as_array()
         .expect("spellings.groups");
-    assert!(groups.len() >= 5, "the catalog has five bundles to cover");
+    assert!(groups.len() >= 6, "the catalog has six bundles to cover");
 
     for group in groups {
         let spellings = strings(group);

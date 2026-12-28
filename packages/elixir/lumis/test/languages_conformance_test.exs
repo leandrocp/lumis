@@ -19,7 +19,7 @@ defmodule Lumis.LanguagesConformanceTest do
 
   test "expands every spelling of a bundle the same way" do
     groups = get_in(@cases, ["spellings", "groups"])
-    assert length(groups) >= 5, "the catalog has five bundles to cover"
+    assert length(groups) >= 6, "the catalog has six bundles to cover"
 
     for [first | rest] <- groups do
       assert {:ok, expected} = expand([first])
