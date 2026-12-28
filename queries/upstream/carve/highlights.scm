@@ -99,14 +99,20 @@
   "+" @operator)
 
 ; A native header cell is spelled `|=`, with no separator row, so the grammar
-; leaves it a plain `table_cell`. The cell starts right after the pipe.
-((table_cell) @markup.heading
-  (#match? @markup.heading "^[=]"))
+; leaves it a plain `table_cell`. The cell starts right after the pipe, and an
+; `=` in front of any other character is text (`|=SUM(A1)|`).
+; A continuation row reads no cell prefix (C2-B-185).
+([
+  (table_row (table_cell) @markup.heading)
+  (table_header (table_cell) @markup.heading)
+]
+  (#match? @markup.heading "^[=]([ \\t{<>?~]|$)"))
 
-((table_cell
-  .
-  "=" @operator) @_cell
-  (#match? @_cell "^[=]"))
+([
+  (table_row (table_cell . "=" @operator) @_cell)
+  (table_header (table_cell . "=" @operator) @_cell)
+]
+  (#match? @_cell "^[=]([ \\t{<>?~]|$)"))
 
 ; The cell's own attribute block, alignment included (`|{.x}`, `|={>}`).
 (table_cell_attributes) @attribute

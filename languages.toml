@@ -21,7 +21,7 @@ path = "queries"
 
 [queries.carve]
 git = "https://github.com/markup-carve/tree-sitter-carve.git"
-rev = "8df8b966aaf1249fe6cbacdcdb5629ec704c3c3c"
+rev = "a27191d4918d866ab9b6884bb066d44474e0066f"
 path = "queries"
 
 [queries.gleam]
