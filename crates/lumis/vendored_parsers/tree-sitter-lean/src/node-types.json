@@ -2516,7 +2516,7 @@
     "named": true,
     "fields": {
       "target": {
-        "multiple": false,
+        "multiple": true,
         "required": false,
         "types": [
           {
@@ -2532,11 +2532,31 @@
             "named": true
           },
           {
+            "type": "app",
+            "named": true
+          },
+          {
             "type": "array_lit",
             "named": true
           },
           {
+            "type": "big_op_binder",
+            "named": true
+          },
+          {
+            "type": "binary_op",
+            "named": true
+          },
+          {
             "type": "bot_const",
+            "named": true
+          },
+          {
+            "type": "by",
+            "named": true
+          },
+          {
+            "type": "by_cases",
             "named": true
           },
           {
@@ -2556,11 +2576,19 @@
             "named": true
           },
           {
+            "type": "do_block",
+            "named": true
+          },
+          {
             "type": "dot_ident",
             "named": true
           },
           {
             "type": "empty_const",
+            "named": true
+          },
+          {
+            "type": "exists",
             "named": true
           },
           {
@@ -2576,7 +2604,19 @@
             "named": true
           },
           {
+            "type": "forall",
+            "named": true
+          },
+          {
+            "type": "fun",
+            "named": true
+          },
+          {
             "type": "goal_const",
+            "named": true
+          },
+          {
+            "type": "have",
             "named": true
           },
           {
@@ -2588,11 +2628,27 @@
             "named": true
           },
           {
+            "type": "if_then_else",
+            "named": true
+          },
+          {
+            "type": "induction",
+            "named": true
+          },
+          {
             "type": "interpolated_str",
             "named": true
           },
           {
+            "type": "let",
+            "named": true
+          },
+          {
             "type": "list_lit",
+            "named": true
+          },
+          {
+            "type": "match",
             "named": true
           },
           {
@@ -2620,7 +2676,15 @@
             "named": true
           },
           {
+            "type": "postfix_op",
+            "named": true
+          },
+          {
             "type": "prec_annotated",
+            "named": true
+          },
+          {
+            "type": "proj",
             "named": true
           },
           {
@@ -2656,6 +2720,14 @@
             "named": true
           },
           {
+            "type": "show",
+            "named": true
+          },
+          {
+            "type": "sigma",
+            "named": true
+          },
+          {
             "type": "sorry",
             "named": true
           },
@@ -2672,11 +2744,23 @@
             "named": true
           },
           {
+            "type": "subscript",
+            "named": true
+          },
+          {
             "type": "subtype_lit",
             "named": true
           },
           {
+            "type": "suffices",
+            "named": true
+          },
+          {
             "type": "synth_hole",
+            "named": true
+          },
+          {
+            "type": "tactic_case",
             "named": true
           },
           {
@@ -2689,6 +2773,14 @@
           },
           {
             "type": "type_const",
+            "named": true
+          },
+          {
+            "type": "unary_op",
+            "named": true
+          },
+          {
+            "type": "universe_app",
             "named": true
           }
         ]
@@ -37467,6 +37559,11 @@
     }
   },
   {
+    "type": "}}",
+    "named": false,
+    "fields": {}
+  },
+  {
     "type": "!",
     "named": false
   },
@@ -38323,10 +38420,6 @@
   },
   {
     "type": "}",
-    "named": false
-  },
-  {
-    "type": "}}",
     "named": false
   },
   {
