@@ -1,114 +1,93 @@
 ---
 title: NimblePublisher
-description: Use Lumis in NimblePublisher with MDEx through a custom HTML converter.
+description: Highlight code blocks in NimblePublisher posts with Lumis, using the built-in Markdown converter.
 keywords:
   - lumis nimble_publisher
   - nimblepublisher syntax highlighting
   - elixir markdown highlighting
-  - mdex lumis
 ---
 
+NimblePublisher 2.2 renders Markdown with `mdex_native`, which can highlight code
+blocks with Lumis. You add the parsers, turn Lumis on, and choose a theme.
 
+## Add the parsers
 
-[Full example on GitHub](https://github.com/leandrocp/lumis/tree/main/packages/elixir/lumis/examples/nimble_publisher)
-
-`NimblePublisher` ships with Makeup-based highlighting, but it also exposes a custom `html_converter` hook. That is the right integration point for Lumis.
-
-Use `MDEx` as the markdown engine inside that converter. This is cleaner than post-processing HTML, and it keeps syntax highlighting inside the markdown renderer where it belongs.
-
-## Keep `highlighters` empty
-
-Do not configure NimblePublisher's built-in highlighters when Lumis owns code blocks.
-
-```elixir
-use NimblePublisher,
-  build: Post,
-  from: Application.app_dir(:my_app, "priv/posts/**/*.md"),
-  as: :posts,
-  html_converter: MyApp.Blog.Markdown,
-  highlighters: []
-```
-
-## Add dependencies
-
-```elixir
+```elixir title="mix.exs"
 def deps do
   [
-    {:nimble_publisher, "~> 1.0"},
-    {:mdex, "~> 0.14"},
-    {:lumis, "~> 0.10"},
-    {:lumis_wasm_elixir, "~> 0.26.0"},
-    {:lumis_wasm_bundle_web, "~> 0.1"}
+    {:nimble_publisher, "~> 2.2"},
+    {:lumis_wasm_bundle_full, "~> 0.2"}
   ]
 end
 ```
 
-MDEx takes Lumis as an optional dependency, so `:lumis` has to be declared — it
-raises without it — and `:mdex_native` has to be told which highlighter to
-download before it compiles:
+To install only specific languages, replace the bundle with packages from the
+[languages list](/reference/languages), such as `{:lumis_wasm_elixir, "~> 0.26"}`.
+A code block whose language is not installed renders as plain text.
 
-```elixir
-# config/config.exs
+## Turn on Lumis
+
+```elixir title="config/config.exs"
 import Config
 
 config :mdex_native, syntax_highlighter: :lumis
 ```
 
-MDEx reads `lumis_wasm_*` parser packages. Add one per language your posts use,
-or a bundle for a set of them. A fence whose language is not installed renders
-as plain text. The [language catalog](/reference/languages) lists the Hex
-package names.
+## Choose a theme
 
-For upgrades from MDEx releases with compiled-in grammars, see
-[MDEx parser packages](/migrate/mdex).
-
-## Custom converter
-
-NimblePublisher converts posts while `MyApp.Blog` compiles, and `mix compile`
-starts no applications. Starting `:mdex` brings up `:mdex_native`, whose
-`start/2` is what hands its NIF the `lumis_wasm_*` directories to load parsers
-from, so a converter has to do it. Skip it and every fence still renders through
-the formatter — Lumis markup, theme background, one line span — around
-plain, uncolored code, which reads as a theme problem rather than a missing
-parser.
-
-```elixir
-defmodule MyApp.Blog.Markdown do
-  def convert(_path, body, _attrs, _opts) do
-    {:ok, _} = Application.ensure_all_started(:mdex)
-
-    MDEx.to_html!(body,
+```elixir title="lib/my_app/blog.ex"
+defmodule MyApp.Blog do
+  use NimblePublisher,
+    build: MyApp.Blog.Post,
+    from: Application.app_dir(:my_app, "priv/posts/**/*.md"),
+    as: :posts,
+    comrak_options: [
       syntax_highlight: [
         engine: :lumis,
-        opts: [formatter: {:html_inline, theme: "catppuccin_latte"}]
+        opts: [formatter: {:html_inline, theme: "github_light"}]
       ]
-    )
-  end
+    ]
+
+  def all_posts, do: @posts
 end
 ```
 
-That also means there is nothing to warm at boot for these posts: they were
-highlighted during `mix compile`, before `start/2` ever runs.
-`Lumis.Languages.async_load/1` from your application's `start/2` is for Markdown
-you render per request. Both sides share the cache of compiled parsers, so the
-build leaves a language warm for the runtime when that cache persists between
-them.
+`MyApp.Blog.Post` is the module with the `build/3` function that NimblePublisher
+calls for each post. Leave out `:highlighters`, which runs Makeup on the same code
+blocks.
 
-## Multi-theme version
+Posts are highlighted while `MyApp.Blog` compiles, so your application has nothing
+to load when it starts.
+
+## Light and dark themes
+
+Replace `comrak_options` with:
 
 ```elixir
-MDEx.to_html!(body,
+comrak_options: [
   syntax_highlight: [
     engine: :lumis,
     opts: [
       formatter:
         {:html_multi_themes,
-         themes: [
-           light: "catppuccin_latte",
-           dark: "catppuccin_frappe"
-         ],
+         themes: [light: "github_light", dark: "github_dark"],
          default_theme: "light-dark()"}
     ]
   ]
-)
+]
 ```
+
+The browser picks the theme from the page's `color-scheme`, so set it in your CSS:
+
+```css
+:root {
+  color-scheme: light dark;
+}
+```
+
+## Use a custom converter
+
+If you convert posts with MDEx through `:html_converter`, see
+[MDEx parser packages](/migrate/mdex) for the dependencies. The
+[example project](https://github.com/leandrocp/lumis/tree/main/packages/elixir/lumis/examples/nimble_publisher)
+has a working converter, written for MDEx 0.14.

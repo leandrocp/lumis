@@ -14,14 +14,18 @@ MDEx 0.14 requires that native version or later.
 MDEx also makes `:lumis` optional from 0.13. Applications upgrading from a
 release that supplied it automatically must declare it themselves.
 
+From 0.16, MDEx no longer depends on `:mdex_native`, so applications must declare
+that package too. MDEx raises `MDEx needs a parser` without it.
+
 ## Declare the highlighter and parsers
 
-Add Lumis and the languages your Markdown uses:
+Add MDEx's parser, Lumis, and the languages your Markdown uses:
 
 ```elixir title="mix.exs"
 def deps do
   [
-    {:mdex, "~> 0.14"},
+    {:mdex, "~> 0.16"},
+    {:mdex_native, "~> 0.5"},
     {:lumis, "~> 0.10"},
     {:lumis_wasm_elixir, "~> 0.26.0"},
     {:lumis_wasm_bundle_web, "~> 0.1"}
@@ -41,23 +45,9 @@ A fenced block whose language is not installed renders as plain text. Add its
 parser package or a bundle that contains it; package names are in the
 [language catalog](/reference/languages).
 
-## Start MDEx before compile-time rendering
-
-If a static-site build converts Markdown during `mix compile`, start MDEx
-before converting the first document:
-
-```elixir
-{:ok, _} = Application.ensure_all_started(:mdex)
-```
-
-This makes the installed parser directories available to the highlighter.
-Without it, a build can produce Lumis markup around plain, uncolored code.
-The [NimblePublisher guide](/integrations/nimble-publisher) shows a complete
-converter.
-
 ## Check integrations that pin MDEx
 
 Tableau 0.30 requires `mdex ~> 0.11.1`, which cannot resolve alongside
-`mdex ~> 0.14`. Its converter therefore uses the older dependency and parser
+`mdex ~> 0.16`. Its converter therefore uses the older dependency and parser
 setup. Follow the [Tableau guide](/integrations/tableau) for that release;
 applying the dependency changes above requires a compatible Tableau version.
