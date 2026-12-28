@@ -22,6 +22,35 @@
         "@lumis-sh/wasm-typescript": "^0.26.0"
       }
     },
+    "common": {
+      "version": "0.1.0",
+      "bundleFormat": 3,
+      "dependencies": {
+        "@lumis-sh/wasm-bash": "^0.26.0",
+        "@lumis-sh/wasm-comment": "^0.26.0",
+        "@lumis-sh/wasm-css": "^0.26.0",
+        "@lumis-sh/wasm-diff": "^0.26.0",
+        "@lumis-sh/wasm-dockerfile": "^0.26.0",
+        "@lumis-sh/wasm-elixir": "^0.26.0",
+        "@lumis-sh/wasm-go": "^0.26.0",
+        "@lumis-sh/wasm-heex": "^0.26.0",
+        "@lumis-sh/wasm-html": "^0.26.0",
+        "@lumis-sh/wasm-java": "^0.26.0",
+        "@lumis-sh/wasm-javascript": "^0.26.0",
+        "@lumis-sh/wasm-json": "^0.26.0",
+        "@lumis-sh/wasm-markdown": "^0.26.0",
+        "@lumis-sh/wasm-markdown_inline": "^0.26.0",
+        "@lumis-sh/wasm-powershell": "^0.26.0",
+        "@lumis-sh/wasm-python": "^0.26.0",
+        "@lumis-sh/wasm-regex": "^0.26.0",
+        "@lumis-sh/wasm-rust": "^0.26.0",
+        "@lumis-sh/wasm-sql": "^0.26.0",
+        "@lumis-sh/wasm-toml": "^0.26.0",
+        "@lumis-sh/wasm-tsx": "^0.26.0",
+        "@lumis-sh/wasm-typescript": "^0.26.0",
+        "@lumis-sh/wasm-yaml": "^0.26.0"
+      }
+    },
     "full": {
       "version": "0.2.2",
       "bundleFormat": 3,
