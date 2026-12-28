@@ -3235,7 +3235,7 @@ fn gen_languages_md() -> Result<()> {
         table_lines.push("| Bundle | Languages |".to_string());
         table_lines.push("|--------|-----------|".to_string());
 
-        let preferred_order = ["web", "web-extra", "system", "backend", "full"];
+        let preferred_order = ["common", "web", "web-extra", "system", "backend", "full"];
         let mut bundle_names: Vec<_> = preferred_order
             .iter()
             .filter(|name| toml.bundles.contains_key(**name))

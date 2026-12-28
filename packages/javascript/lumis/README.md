@@ -57,8 +57,8 @@ const hl = await createHighlighter({ languages: [web] })
 await hl.loadLanguage(web.typescript)
 ```
 
-The bundles are `@lumis-sh/wasm-bundle-web`, `-web-extra`, `-system`,
-`-backend`, and `-full`.
+The bundles are `@lumis-sh/wasm-bundle-common`, `-web`, `-web-extra`,
+`-system`, `-backend`, and `-full`.
 
 ## Parsers
 

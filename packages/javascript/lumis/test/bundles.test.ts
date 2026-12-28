@@ -4,6 +4,7 @@ import { htmlInline } from "../src/formatters.js";
 import type { Highlighter, Theme } from "../src/index.js";
 import json from "../langs/json.ts";
 import { withWasmBundle } from "../src/languages.js";
+import { bundledLanguages as commonBundle } from "../bundles/common.ts";
 import { bundledLanguages as webBundle } from "../bundles/web.ts";
 import { bundledLanguages as webExtraBundle } from "../bundles/web-extra.ts";
 import { bundledLanguages as systemBundle } from "../bundles/system.ts";
@@ -24,6 +25,7 @@ describe("bundled plaintext", () => {
   // generator rather than the catalog. Every other assertion here checks that
   // plaintext is present, which an empty alias list still satisfies.
   const bundles = {
+    common: commonBundle,
     web: webBundle,
     "web-extra": webExtraBundle,
     system: systemBundle,

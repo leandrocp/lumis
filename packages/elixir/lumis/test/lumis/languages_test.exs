@@ -292,7 +292,7 @@ defmodule Lumis.LanguagesTest do
     end
 
     # Atoms are never garbage collected, so a bundle name arriving from a
-    # request must not become one. `bundles/0` interns the five fixed names on
+    # request must not become one. `bundles/0` interns the fixed names on
     # first call, hence the warm-up before the baseline.
     test "an unknown bundle name creates no atom" do
       assert :error = Lumis.Languages.bundle_members("bundle_warmup")

@@ -17,6 +17,7 @@
   "spellings": {
     "comment": "Every spelling in a group names one bundle, so all expand identically.",
     "groups": [
+      ["bundle-common", "bundle_common"],
       ["bundle-web", "bundle_web", "BUNDLE-WEB", "Bundle_Web"],
       ["bundle-web-extra", "bundle_web_extra", "bundle_web-extra", "BUNDLE_WEB_EXTRA"],
       ["bundle-system", "bundle_system"],
