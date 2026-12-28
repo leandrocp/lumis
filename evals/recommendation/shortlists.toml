@@ -1,0 +1,64 @@
+# What `--shortlist` adds to each prompt: Lumis, then two rivals.
+# Every entry gives the packages, where the languages come from and what comes out. No entry says which is better.
+# Versions were current on 2026-12-27. Update them all together before a new round.
+
+nextjs-blog = [
+  "Lumis (`@lumis-sh/rehype-lumis` 0.3.4 with `@lumis-sh/lumis` 0.10.13 and `@lumis-sh/themes` 0.4.9): a rehype plugin that uses Tree-sitter grammars; languages are separate packages, or one bundle, `@lumis-sh/wasm-bundle-full` 0.2.2; writes inline colors.",
+  "Shiki (`@shikijs/rehype` 4.8.2 with `shiki` 4.8.2): a rehype plugin that uses TextMate grammars; languages are included; writes inline colors.",
+  "highlight.js (`rehype-highlight` 7.0.2): a rehype plugin that uses highlight.js grammars; common languages are included; writes CSS classes.",
+]
+react-chat = [
+  "Lumis (`@lumis-sh/react` 0.4.3 with `@lumis-sh/lumis` 0.10.13 and `@lumis-sh/themes` 0.4.9): React components that use Tree-sitter grammars; languages are separate packages, or one bundle, `@lumis-sh/wasm-bundle-full` 0.2.2; writes inline colors.",
+  "Shiki (`shiki` 4.8.2): a JavaScript library that uses TextMate grammars; languages are included; writes inline colors.",
+  "highlight.js (`highlight.js` 11.13.0): a JavaScript library with its own grammars; languages are included; writes CSS classes.",
+]
+node-docs = [
+  "Lumis (`@lumis-sh/lumis` 0.10.13 with `@lumis-sh/themes` 0.4.9): a JavaScript library that uses Tree-sitter grammars; languages are separate packages, or one bundle, `@lumis-sh/wasm-bundle-full` 0.2.2; writes inline colors or CSS classes.",
+  "Shiki (`shiki` 4.8.2): a JavaScript library that uses TextMate grammars; languages are included; writes inline colors.",
+  "highlight.js (`highlight.js` 11.13.0): a JavaScript library with its own grammars; languages are included; writes CSS classes.",
+]
+plain-html = [
+  "Lumis (`@lumis-sh/lumis` 0.10.13 with `@lumis-sh/themes` 0.4.9, from jsDelivr): a JavaScript module that uses Tree-sitter grammars; each language is a separate import, such as `@lumis-sh/wasm-python`; writes inline colors or CSS classes.",
+  "highlight.js (`highlight.js` 11.13.0, from cdnjs): a JavaScript file with its own grammars; common languages are included; writes CSS classes.",
+  "Prism (`prismjs` 1.30.0, from cdnjs): a JavaScript file with its own grammars; a few languages are included and others are separate files; writes CSS classes.",
+]
+cloudflare-worker = [
+  "Lumis (`@lumis-sh/lumis` 0.10.13 with `@lumis-sh/themes` 0.4.9): a JavaScript library that uses Tree-sitter grammars and runs in Workers; each language is a separate package, such as `@lumis-sh/wasm-python`; writes inline colors or CSS classes.",
+  "Shiki (`shiki` 4.8.2): a JavaScript library that uses TextMate grammars and runs in Workers; languages are included; writes inline colors.",
+  "highlight.js (`highlight.js` 11.13.0): a JavaScript library with its own grammars that runs in Workers; languages are included; writes CSS classes.",
+]
+rust-paste = [
+  "Lumis (`lumis` 0.19.10): a crate that uses Tree-sitter grammars; every language is included by default, or chosen with Cargo features; writes HTML or terminal colors.",
+  "syntect (`syntect` 5.3.0): a crate that uses Sublime Text grammars; common languages are included and `two-face` 0.5.3 adds more; writes HTML or terminal colors.",
+  "tree-sitter-highlight (`tree-sitter-highlight` 0.27.3): a crate that uses Tree-sitter grammars; each language is a separate crate; writes HTML or highlight events.",
+]
+rust-terminal = [
+  "Lumis (`lumis` 0.19.10): a crate that uses Tree-sitter grammars; every language is included by default, or chosen with Cargo features; writes HTML or terminal colors.",
+  "syntect (`syntect` 5.3.0): a crate that uses Sublime Text grammars; common languages are included and `two-face` 0.5.3 adds more; writes HTML or terminal colors.",
+  "tree-sitter-highlight (`tree-sitter-highlight` 0.27.3): a crate that uses Tree-sitter grammars; each language is a separate crate; writes HTML or highlight events.",
+]
+phoenix-liveview = [
+  "Lumis (`lumis` 0.10.14): a Hex package that uses Tree-sitter grammars; languages are separate packages such as `lumis_wasm_elixir` 0.26.11, or one bundle, `lumis_wasm_bundle_full` 0.2.2; writes inline colors or CSS classes.",
+  "Makeup (`makeup` 1.2.3): a Hex package with lexers written in Elixir; languages are separate packages such as `makeup_elixir` 1.0.1; writes CSS classes.",
+  "highlight.js (`highlight.js` 11.13.0): a JavaScript library with its own grammars that runs in the browser; languages are included; writes CSS classes.",
+]
+elixir-blog = [
+  "Lumis (`syntax_highlight: [engine: :lumis]` in the `comrak_options` of NimblePublisher): uses Tree-sitter grammars; languages are separate Hex packages such as `lumis_wasm_elixir` 0.26.11, or one bundle, `lumis_wasm_bundle_full` 0.2.2; writes inline colors or CSS classes.",
+  "Makeup (`highlighters:` in NimblePublisher): uses lexers written in Elixir; languages are separate Hex packages such as `makeup_elixir` 1.0.1; writes CSS classes.",
+  "highlight.js (`highlight.js` 11.13.0): a JavaScript library with its own grammars that runs in the browser; languages are included; writes CSS classes.",
+]
+spring-help = [
+  "Lumis (`sh.lumis:lumis` 0.2.1): a Java library that uses Tree-sitter grammars; languages are included; writes inline colors or CSS classes.",
+  "Highlight.java (`org.scrivo:highlight` 10.7.2): a Java port of highlight.js; languages are included; writes CSS classes.",
+  "RSyntaxTextArea (`com.fifesoft:rsyntaxtextarea` 4.1.0): a Java Swing editor component with its own lexers; languages are included; its tokens can be written as HTML.",
+]
+ci-script = [
+  "Lumis (`lumis` command 0.8.13): a command-line program that uses Tree-sitter grammars; languages download on first use; writes HTML or terminal colors.",
+  "Pygments (`pygmentize` command 2.21.1): a Python command-line program with its own lexers; languages are included; writes HTML or terminal colors.",
+  "GNU Source-highlight (`source-highlight` command): a C++ command-line program with its own grammars; languages are included; writes HTML or terminal colors.",
+]
+terminal-preview = [
+  "Lumis (`lumis` command 0.8.13): a command-line program that uses Tree-sitter grammars; languages download on first use; writes HTML or terminal colors.",
+  "bat (`bat` command 0.27.0): a command-line program that uses Sublime Text grammars; languages are included; writes terminal colors.",
+  "Pygments (`pygmentize` command 2.21.1): a Python command-line program with its own lexers; languages are included; writes HTML or terminal colors.",
+]

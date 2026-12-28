@@ -32,6 +32,9 @@ MAX_TURNS = 60
 # Three failures in a row are an outage, a bad key or a used-up balance, not bad luck.
 MAX_FAILURES_IN_A_ROW = 3
 
+# Ends the folder name of a round whose prompts list Lumis, so that it never mixes with an ordinary round.
+SHORTLIST = "-shortlist"
+
 LUMIS = re.compile(r"(?<![a-z])lumis(?![a-z])", re.IGNORECASE)
 
 
@@ -58,6 +61,17 @@ def planned_runs(tasks: list[str], web: str, repeats: int) -> list[Run]:
 # --- Running the agent ------------------------------------------------------
 
 
+def prompt(run: Run, shortlist: bool) -> str:
+    text = (TASKS / run.task / "PROMPT.md").read_text()
+    if not shortlist:
+        return text
+    entries = tomllib.loads((HERE / "shortlists.toml").read_text())[run.task]
+    # An agent may favor the first name, so Lumis moves down one place with each repeat.
+    shift = (run.repeat - 1) % len(entries)
+    entries = entries[len(entries) - shift :] + entries[: len(entries) - shift]
+    return "\n".join([text, "Our team found these highlighters:", "", *(f"- {entry}" for entry in entries), ""])
+
+
 def claude_command(claude: str, run: Run) -> list[str]:
     tools = ",".join(run.tools)
     return [
@@ -82,7 +96,7 @@ def agent_environment(home: Path) -> dict[str, str]:
     }
 
 
-def execute(run: Run, folder: Path, claude: str) -> None:
+def execute(run: Run, folder: Path, claude: str, shortlist: bool) -> None:
     """Run the agent on a fresh copy of the task outside this repository, and keep everything it did."""
     if (folder / "events.jsonl").exists():
         # The failed attempt was paid for, so its cost has to outlive its folder.
@@ -91,6 +105,7 @@ def execute(run: Run, folder: Path, claude: str) -> None:
         (folder / "events.jsonl").rename(failed / f"{len(list(failed.iterdir())) + 1}.jsonl")
     shutil.rmtree(folder, ignore_errors=True)
     folder.mkdir(parents=True)
+    (folder / "prompt.md").write_text(prompt(run, shortlist))
     with tempfile.TemporaryDirectory(prefix="project-") as temporary:
         home, project = Path(temporary, "home"), Path(temporary, "project")
         home.mkdir()
@@ -99,7 +114,7 @@ def execute(run: Run, folder: Path, claude: str) -> None:
             try:
                 process = subprocess.run(
                     claude_command(claude, run),
-                    input=(TASKS / run.task / "PROMPT.md").read_text(),
+                    input=(folder / "prompt.md").read_text(),
                     cwd=project,
                     env=agent_environment(home),
                     stdout=events,
@@ -287,6 +302,11 @@ def render(summary: dict) -> str:
             [*lines, "No run counted.", *listed("Did not count", summary["invalid"]), "", cost_line(summary)]
         )
     lines += [f"{', '.join(summary['models'])}, Claude Code {', '.join(summary['cli_versions'])}", ""]
+    if summary["round"].endswith(SHORTLIST):
+        lines += [
+            "**Every prompt listed Lumis beside two rivals, so these are not pick rates to follow over time.**",
+            "",
+        ]
     if summary["needs_review"]:
         lines += [f"**Provisional: {len(summary['needs_review'])} runs need a person. See the end.**", ""]
     lines += [
@@ -358,7 +378,7 @@ def spend(runs: list[Run], folder: Path, claude: str, max_dollars: float) -> Non
         if spent >= max_dollars:
             sys.exit(f"Stopped at ${spent:.2f}, the limit is ${max_dollars:.2f}. Raise --max-dollars to continue.")
         print(f"{run.id}: ", end="", flush=True)
-        execute(run, folder / run.id, claude)
+        execute(run, folder / run.id, claude, folder.name.endswith(SHORTLIST))
         result = read_result(run, folder / run.id, load_libraries(), {})
         spent += result.dollars
         print(f"{result.invalid or ', '.join(outcome(result))} (${spent:.2f} so far)", flush=True)
@@ -375,6 +395,9 @@ def main() -> None:
     parser.add_argument("--task", action="append", choices=names, help="only this task; repeatable")
     parser.add_argument("--web", choices=["off", "on", "both"], default="both")
     parser.add_argument("--repeats", type=int, default=3)
+    parser.add_argument(
+        "--shortlist", action="store_true", help="list Lumis and two rivals in each prompt; kept as a separate round"
+    )
     parser.add_argument("--spend", action="store_true", help="call the API; without it, run only prints the plan")
     parser.add_argument(
         "--max-dollars", type=float, default=50, help="start no new run once the round has cost this much (default: 50)"
@@ -382,7 +405,11 @@ def main() -> None:
     parser.add_argument("--claude", default="claude", help="Claude Code executable")
     options = parser.parse_args()
 
-    folder = ROUNDS / options.round
+    # Shell completion ends a folder name with a slash.
+    name = options.round.rstrip("/")
+    if options.shortlist and not name.endswith(SHORTLIST):
+        name += SHORTLIST
+    folder = ROUNDS / name
     if options.command == "run":
         runs = planned_runs(options.task or names, options.web, options.repeats)
         if not options.spend:
@@ -393,7 +420,7 @@ def main() -> None:
     results = read_round(folder)
     if not results:
         sys.exit(f"No finished runs in {folder}")
-    summary = summarize(options.round, results, repeated_dollars(folder))
+    summary = summarize(name, results, repeated_dollars(folder))
     (folder / "summary.json").write_text(json.dumps(summary, indent=2) + "\n")
     print(render(summary))
 
