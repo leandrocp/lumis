@@ -7511,7 +7511,7 @@ mod hex_wasm_tests {
         let toml: LanguagesToml = toml::from_str(&text).expect("languages.toml should parse");
 
         assert!(
-            toml.bundles.len() >= 5,
+            toml.bundles.len() >= 6,
             "found {} bundles; the corpus is meant to be every one declared",
             toml.bundles.len()
         );
