@@ -66,6 +66,21 @@ answer to `verdicts.toml` in the round's folder. An empty list means the agent b
 "rust-terminal/no-web/1" = []
 ```
 
+## Would agents pick Lumis if they knew it?
+
+In most tasks agents never come across Lumis, so the pick rate cannot say whether they would like it. `--shortlist` adds
+three libraries to each prompt, Lumis and two rivals, with their packages, language support and output:
+
+```sh
+mise run eval-recommendation run --shortlist --web off --spend
+```
+
+Lumis is listed first, second and third across the three repeats. The entries are in `shortlists.toml`, and each run keeps
+the prompt it got in `prompt.md`. The round is saved as `<round>-shortlist` and never mixes with an ordinary one.
+
+Compare it with an ordinary round to see whether knowing about Lumis is enough. Do not report it as the pick rate: the
+prompt hands Lumis to the agent.
+
 ## What counts as a pick
 
 `detect.py` compares the project before and after. It reads dependencies (`package.json`, `Cargo.toml`, `mix.exs`,

@@ -3,6 +3,7 @@ import os
 import subprocess
 import sys
 import tempfile
+import tomllib
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -84,6 +85,26 @@ class IsolationTest(RoundCase):
         self.spend(planned_runs(["node-docs"], "both", 1))
         tools = [call["argv"][call["argv"].index("--tools") + 1] for call in self.calls()]
         self.assertEqual(tools, ["Read,Edit,Write,Glob,Grep", "Read,Edit,Write,Glob,Grep,WebSearch,WebFetch"])
+
+
+class ShortlistTest(RoundCase):
+    def test_lumis_takes_each_place_once_and_only_in_a_shortlist_round(self):
+        tasks = list(tomllib.loads((evaluation.HERE / "tasks.toml").read_text()))
+        runs = planned_runs(tasks, "off", 3)
+        self.spend(runs)
+        plain = [call["prompt"] for call in self.calls()]
+        self.assertNotIn("lumis", "".join(plain).lower())
+
+        self.log.unlink()
+        self.folder = self.root / "round-shortlist"
+        self.spend(runs)
+        places = {task: [] for task in tasks}
+        for run, before, call in zip(runs, plain, self.calls(), strict=True):
+            self.assertTrue(call["prompt"].startswith(before))
+            entries = [line for line in call["prompt"].splitlines() if line.startswith("- ")]
+            self.assertEqual(len(set(entries)), 3)
+            places[run.task] += [place for place, entry in enumerate(entries) if entry.startswith("- Lumis ")]
+        self.assertEqual(places, {task: [0, 1, 2] for task in tasks})
 
 
 class ResumeTest(RoundCase):
@@ -188,6 +209,14 @@ class CommandLineTest(unittest.TestCase):
                 capture_output=True, text=True, env={"PATH": empty}, check=True,
             )  # fmt: skip
         self.assertIn("72 of 72 runs to do", result.stdout)
+
+    def test_a_shortlist_round_has_its_own_folder(self):
+        for arguments in (["--round", "unused", "--shortlist"], ["--round", "unused-shortlist"]):
+            result = subprocess.run(
+                [sys.executable, "-B", evaluation.__file__, "run", *arguments],
+                capture_output=True, text=True, check=True,
+            )  # fmt: skip
+            self.assertIn("/unused-shortlist. Nothing was run.", result.stdout)
 
 
 if __name__ == "__main__":
