@@ -34,6 +34,7 @@ lumis = { path = "../lumis", default-features = false }
 lumis-build = { path = "../lumis-build", features = ["license"] }
 lumis-wasm-runtime = { path = "../lumis-wasm-runtime", default-features = false }
 anyhow = "1"
+base64 = "0.23"
 clap = { version = "4", features = ["derive"] }
 etcetera = "0.11"
 full_moon = "3"

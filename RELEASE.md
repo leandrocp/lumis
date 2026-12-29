@@ -99,14 +99,21 @@ the next release pull request picks the bundle up.
   them on any push to `main` that touches parsers, queries or the package templates.
   `mise run wasm-publish-needed` lists pending ones.
 - A change to what a parser package contains bumps `PACKAGE_FORMAT_VERSION` in
-  `crates/dev`, and merging it republishes every parser on npm. Each one is staged
-  from the `.wasm` of the npm version that already ships that parser and those
-  queries (`from_npm` in the plan), so the package changes and the parser's bytes
-  do not. That happens on the
+  `crates/dev`, and merging it republishes every parser on npm. That happens on the
   push to `main`, before any runtime release that reads the new format can ship, so
   the order takes care of itself. Let that WASM Release run finish before merging
   `npm-lumis`. Bumping `NPM_BUNDLE_FORMAT` in `crates/dev` puts every
   npm bundle in the next release pull requests instead.
+- A format bump republishes the `.wasm` bytes npm already has. When an npm version
+  ships the same definition, the plan names the newest one (`from_npm`) and the new
+  package is staged from that version's parser. A parser is staged from Hex's
+  `.wasm` instead when Hex already publishes the version npm is about to get
+  (`from_hex`), and it is compiled only when neither applies. So a format bump does
+  not deliver a compiler change: a new tree-sitter CLI or WASI SDK recompiles
+  nothing that is already on npm. To roll one out, raise the
+  `lumis-language-package-v3` tag in `language_definition_hash`. That gives every
+  parser a new definition, so each one is compiled and published again on npm and
+  Hex.
 - Each registry is checked on its own. Hex gets a parser release only when its newest
   release ships another definition (a new parser, queries, required grammar or
   `generate = false` setting), read

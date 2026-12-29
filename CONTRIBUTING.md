@@ -1110,10 +1110,20 @@ The `wasm-release` workflow publishes to npm and Hex:
    a template change Vite cannot follow stops the release. Both also run on a
    pull request.
 2. **One pipeline per parser** that anything is missing, from
-   `wasm-release-parser.yml`. **build** compiles the grammar, runs
-   `mise run wasm-check` against that build, and stages both packages at the
-   version the plan resolved as an artifact — or, when npm already has that
-   version, **fetch** stages Hex from npm's tarball. Then
+   `wasm-release-parser.yml`. **build** gets the parser's `.wasm` in one of
+   three ways:
+   - fetched from Hex, when Hex already publishes the version npm is about to
+     get (`from_hex` in the plan);
+   - fetched from npm, when an npm version ships the same definition in another
+     package format (`from_npm` names the newest one). `dev fetch-npm-wasm`
+     uses the tarball only if it matches the integrity npm records for that
+     version, and its package only if it holds the grammar revision and the
+     definition this checkout pins;
+   - compiled from the grammar, when neither applies.
+
+   It then runs `mise run wasm-check` against that `.wasm` and stages both
+   packages at the version the plan resolved as an artifact. When npm already
+   has that version, **fetch** stages Hex from npm's tarball instead. Then
    **publish-npm** and **publish-hex** publish that artifact, in parallel, to
    whichever registries need it. A parser that fails stops its own pipeline;
    every other parser still publishes.
