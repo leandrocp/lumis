@@ -1221,7 +1221,9 @@ without it every file holds the current entry alone. The command fails when
 that directory holds no file of a current language, and a language it has that
 `languages.toml` dropped keeps its released file. No workflow publishes them
 yet. To try a staged package with the CLI, copy
-`tmp/wasm/queries/npm/queries` to `queries` inside the data directory.
+`tmp/wasm/queries/npm/queries` to `queries` inside the data directory. The CLI
+replaces a file there when it downloads that language's parser package, so
+stage the parser first, or copy the files after the download.
 
 The npm package also holds each file as `queries/<language>.js`, exported as
 `@lumis-sh/queries/<language>`. Every npm parser package imports its languages'

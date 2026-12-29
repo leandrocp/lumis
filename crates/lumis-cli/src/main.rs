@@ -427,7 +427,7 @@ enum LanguagesCommands {
         #[arg(long)]
         all: bool,
 
-        /// Resolve compatible packages again and replace valid parser files
+        /// Resolve compatible packages again and replace valid parser files and their queries
         #[arg(long)]
         force: bool,
     },
