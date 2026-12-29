@@ -1078,6 +1078,16 @@ set -euo pipefail
 cargo run --manifest-path crates/dev/Cargo.toml --no-default-features -- upgrade-queries ${usage_name:-}
 '''
 
+[tasks.'tree-sitter']
+description = "Run the pinned tree-sitter CLI in a grammar directory, inside or outside the repository"
+run = '''
+#!/usr/bin/env bash
+set -euo pipefail
+cd "${1:?usage: mise run tree-sitter <grammar-dir> <tree-sitter arguments>}"
+shift
+exec tree-sitter "$@"
+'''
+
 [tasks.'wasm-build']
 description = "Build WASM files for tree-sitter parsers"
 usage = '''

@@ -13,6 +13,7 @@ Work from a clone of `leandrocp/lumis` on a topic branch, after `mise run setup`
 ## 1. Check the grammar
 
 - It is a Tree-sitter grammar in a public Git repository. Pin a full commit SHA, not a branch.
+- If the parser has to be generated or tested in a clone outside this repository, run `mise run tree-sitter /path/to/grammar generate` from the Lumis checkout. It uses the CLI version Lumis pins; a bare `tree-sitter` has no version set there.
 - Note whether a crate is published on crates.io for that revision. A crate is optional; without one Lumis vendors the C sources.
 - Find highlight queries. Most languages use nvim-treesitter's (`[queries.default]` in `languages.toml`). Check `runtime/queries/<name>/` there first. If nvim-treesitter has none, use the grammar repository's own `queries/` directory.
 - If the grammar has an external scanner, plan to load the built parser, not just compile it (step 7).

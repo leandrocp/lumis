@@ -913,6 +913,18 @@ mise run wasm-check-bundler
 
 The compiler is the WASI SDK that `build-wasm` downloads into `~/.cache/tree-sitter` the first time a parser compiles and hands to `tree-sitter-cli`; Emscripten is not involved. You also need `git`, to fetch each grammar at the revision `languages.toml` pins, and `npm`, for the grammars whose parser is generated from `grammar.js`.
 
+To try a grammar before adding it, run the pinned `tree-sitter` CLI on a clone
+anywhere on disk. The first argument is the directory that holds `grammar.js`,
+and the rest go to the CLI:
+
+```sh
+mise run tree-sitter /tmp/tree-sitter-json generate
+mise run tree-sitter /tmp/tree-sitter-json parse /tmp/example.json
+```
+
+A bare `tree-sitter` fails there with `No version is set for shim`, because mise
+only selects the pinned version inside this repository.
+
 ### Running a runtime locally
 
 Parsers download on demand, so a checkout needs no setup. You only need
