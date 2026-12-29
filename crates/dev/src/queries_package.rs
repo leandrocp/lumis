@@ -138,6 +138,11 @@ fn language_files(
     toml: &LanguagesToml,
     published: Option<&Path>,
 ) -> Result<BTreeMap<String, LanguageQueries>> {
+    // A directory that is not there would read as a package with no
+    // languages, and every previous entry would be dropped without a word.
+    if let Some(published) = published.filter(|published| !published.is_dir()) {
+        bail!("{} is not a directory", published.display());
+    }
     let mut files = BTreeMap::new();
     for (id, current) in language_queries(toml)? {
         let published = published
@@ -345,6 +350,29 @@ mod tests {
             file([&again, &refreshed]),
             "the revision before the previous one is dropped"
         );
+    }
+
+    #[test]
+    fn a_published_directory_that_is_missing_fails_instead_of_dropping_every_previous_entry() {
+        let (toml, _) = catalog();
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        let empty =
+            std::env::temp_dir().join(format!("lumis-published-queries-{}", std::process::id()));
+        fs::create_dir_all(&empty).expect("a directory");
+
+        crate::tests::in_directory(&root, || {
+            let error = language_files(&toml, Some(&empty.join("missing")))
+                .expect_err("a missing directory");
+            assert!(error.to_string().contains("is not a directory"));
+
+            let files = language_files(&toml, Some(&empty)).expect("an empty package");
+            assert!(files.len() > 100);
+            assert!(
+                files.values().all(|file| file.entries.len() == 1),
+                "a language the published package lacks has no previous entry"
+            );
+        });
+        let _ = fs::remove_dir_all(&empty);
     }
 
     #[test]

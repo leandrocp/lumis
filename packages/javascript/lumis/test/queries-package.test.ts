@@ -75,7 +75,8 @@ beforeAll(() => {
   writeQueries("lua", [
     {
       revision: "lua-new",
-      requires: { json: "json-old" },
+      // json is installed at this revision, and haskell is not installed.
+      requires: { json: "json-new", haskell: "haskell-new" },
       highlights: "(identifier) @boolean",
       injections: '((string_content) @injection.content (#set! injection.language "json"))',
     },
@@ -83,9 +84,8 @@ beforeAll(() => {
   writeQueries("html", [
     {
       revision: "html-new",
-      // json is installed at this revision, and haskell is not installed.
-      requires: { json: "json-new", haskell: "haskell-new" },
-      highlights: "(tag_name) @boolean",
+      requires: { json: "json-old" },
+      highlights: "(tag_name) @constant",
       injections: '((text) @injection.content (#set! injection.language "json"))',
     },
   ]);
@@ -120,12 +120,16 @@ async function render(language: string, source: string, options: object = {}): P
   return hl.highlight(source, htmlLinked({ language }));
 }
 
-/** `render`, with JSON loaded for the entries that inject it. */
-async function renderInjectingJson(language: string, source: string): Promise<string> {
+/** `render`, with `injected` loaded first for the queries that inject them. */
+async function renderInjecting(
+  language: string,
+  source: string,
+  injected = ["json"],
+): Promise<string> {
   const { createHighlighter } = await import("../src/index.js");
   const { htmlLinked } = await import("../src/formatters.js");
   const hl = await createHighlighter({ languages: [] });
-  await hl.loadLanguage("json");
+  for (const name of injected) await hl.loadLanguage(name);
   await hl.loadLanguage(language);
   return hl.highlight(source, htmlLinked({ language }));
 }
@@ -159,15 +163,19 @@ describe("the installed queries package", () => {
   });
 
   it("runs an entry's injections when their required grammars are installed at that revision or not at all", async () => {
-    const html = await renderInjectingJson("html", '<p>"text"</p>');
+    const html = await renderInjecting("lua", "local x = '\"text\"'");
 
     expect(html).toContain('class="l-boolean"');
     expect(html).toContain('class="l-number"');
   });
 
+  // The html package's own injections query puts CSS inside `<style>`, and
+  // the css parser here colors a tag name with `@boolean`.
   it("keeps the parser's own injections under an entry derived beside a grammar installed at another revision", async () => {
-    const html = await renderInjectingJson("lua", "local x = '\"text\"'");
+    const source = '<style>a { color: red }</style><p>"text"</p>';
+    const html = await renderInjecting("html", source, ["json", "css"]);
 
+    expect(html).toContain('class="l-constant"');
     expect(html).toContain('class="l-boolean"');
     expect(html).not.toContain('class="l-number"');
   });
@@ -178,7 +186,7 @@ describe("the installed queries package", () => {
     await render("json", "1");
     rmSync(join(project, "node_modules", "@lumis-sh", "wasm-c", "lumis.json"));
 
-    const html = await renderInjectingJson("dockerfile", 'FROM alpine\n# "text"');
+    const html = await renderInjecting("dockerfile", 'FROM alpine\n# "text"');
     expect(html).toContain('class="l-boolean"');
     expect(html).toContain('class="l-number"');
   });
@@ -274,8 +282,8 @@ describe("the queries file a parser package imported", () => {
   });
 
   // json is installed at `json-new`, and its entry colors a string as a
-  // number. Nothing in the JavaScript entry or the package's own injections
-  // puts JSON inside a JavaScript string.
+  // number. The JavaScript package's own injections query puts JSON inside a
+  // template tagged `json`, and the entry's puts it inside a plain string.
   it("keeps the package's own injections under an entry derived beside a grammar installed at another revision", async () => {
     const entry = {
       revision: "js-new",
@@ -285,14 +293,18 @@ describe("the queries file a parser package imported", () => {
     const injecting = (requires: Record<string, string>) =>
       renderImported(
         importedAtRevision("javascript", "js-new", [{ ...entry, requires }]),
-        "const x = '\"text\"'",
+        'const x = \'"plain"\'; const y = json`"tagged"`',
         ["json"],
       );
+    const plain = '<span class="l-number">&quot;plain&quot;</span>';
+    const tagged = '<span class="l-number">&quot;tagged&quot;</span>';
 
-    expect(await injecting({ json: "json-new" })).toContain('class="l-number"');
+    const derived = await injecting({ json: "json-new" });
+    expect(derived).toContain(plain);
     const html = await injecting({ json: "json-old" });
     expect(html).toContain('class="l-boolean"');
-    expect(html).not.toContain('class="l-number"');
+    expect(html).toContain(tagged);
+    expect(html).not.toContain(plain);
   });
 
   it.each([
