@@ -48,6 +48,7 @@ beforeAll(() => {
   installAtRevision("xml", "xml-new");
   installAtRevision("dockerfile", "dockerfile-new");
   installAtRevision("c", "c-old");
+  installAtRevision("bash", "bash-new");
 
   mkdirSync(join(queriesRoot, "queries"), { recursive: true });
   writeFileSync(
@@ -100,6 +101,7 @@ beforeAll(() => {
       injections: '((comment) @injection.content (#set! injection.language "json"))',
     },
   ]);
+  writeQueries("bash", [{ revision: "bash-new", format: 2, highlights: "(word) @number" }]);
   writeQueries("ruby", "{");
   writeQueries("xml", [{ revision: "xml-new", highlights: "(Name) @number" }], "html");
 
@@ -153,6 +155,7 @@ describe("the installed queries package", () => {
     ["c", "none of whose entries was compiled against its revision", "int x;"],
     ["diff", "that the parser rejects", "- old\n+ new"],
     ["python", "read by a parser whose package names no revision", "x = y"],
+    ["bash", "whose entry is in a format newer than this runtime reads", "echo hi"],
     ["ruby", "that is not valid JSON", "x = y"],
     ["xml", "that describes another language", "<a/>"],
   ])("leaves %s on its parser's own queries for a file %s", async (language, _, source) => {
@@ -210,6 +213,19 @@ describe("the installed queries package", () => {
       languagePackageResolver: () => `data:application/json;base64,${installed.toString("base64")}`,
     });
 
+    expect(html).toContain('class="l-string"');
+    expect(html).not.toContain('class="l-number"');
+  });
+
+  // The caller named the parser to run, so nothing says the installed package's
+  // revision is the one it was built from.
+  it("leaves a language whose parser the caller supplied on its package's queries", async () => {
+    const { createHighlighter } = await import("../src/index.js");
+    const { htmlLinked } = await import("../src/formatters.js");
+    const { languagePackage: _, ...json } = localPackageLanguage("json");
+    const hl = await createHighlighter({ languages: [json] });
+
+    const html = hl.highlight('["text"]', htmlLinked({ language: json }));
     expect(html).toContain('class="l-string"');
     expect(html).not.toContain('class="l-number"');
   });

@@ -1173,7 +1173,9 @@ Both are written from `queries/processed` and `languages.toml`, so run
 `mise run langs-preprocess-queries` first after editing a query. Pass
 `--published <dir>` with the `queries` directory of the last released package
 to keep each language's entry for the grammar revision before the current one;
-without it every file holds the current entry alone. No workflow publishes them
+without it every file holds the current entry alone. The command fails when
+that directory holds no file of a current language, and a language it has that
+`languages.toml` dropped keeps its released file. No workflow publishes them
 yet. To try a staged package with the CLI, copy
 `tmp/wasm/queries/npm/queries` to `queries` inside the data directory. The CLI
 replaces a file there when it downloads that language's parser package, so

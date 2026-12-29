@@ -2062,6 +2062,7 @@ mod tests {
     fn entry(revision: &str, highlights: &str) -> QueriesEntry {
         QueriesEntry {
             revision: revision.into(),
+            format: crate::QUERIES_FORMAT,
             requires: BTreeMap::new(),
             highlights: highlights.into(),
             injections: String::new(),
@@ -2145,6 +2146,34 @@ mod tests {
             store.queries(&package(), "json"),
             None,
             "a parser of unknown revision keeps its own queries"
+        );
+    }
+
+    #[test]
+    fn an_entry_in_a_newer_format_is_left_for_a_runtime_that_reads_it() {
+        let dir = tempdir();
+        let installed = dir.path().join("queries");
+        let mut newer = queries("new");
+        newer.entries[0].format = crate::QUERIES_FORMAT + 1;
+        write_queries(&installed, "json.json", &newer);
+        let json = std::fs::read_to_string(installed.join("json.json")).unwrap();
+        assert!(json.contains(r#""format":2"#), "{json}");
+        let store = make(dir.path().join("cache").as_path(), Box::new(NoNetwork))
+            .with_queries_dirs(vec![installed.clone()]);
+
+        assert_eq!(store.queries(&revised("new"), "json"), None);
+
+        std::fs::write(
+            installed.join("json.json"),
+            json.replace(r#""format":2,"#, ""),
+        )
+        .unwrap();
+        let store = make(dir.path().join("cache2").as_path(), Box::new(NoNetwork))
+            .with_queries_dirs(vec![installed]);
+        assert_eq!(
+            store.queries(&revised("new"), "json").unwrap().format,
+            1,
+            "an entry that names no format is in the first one"
         );
     }
 

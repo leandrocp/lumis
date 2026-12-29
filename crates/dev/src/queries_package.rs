@@ -6,8 +6,8 @@ use crate::{
     render_template, supported_tree_sitter_series, LanguagesToml,
 };
 use anyhow::{bail, Context, Result};
-use lumis_wasm_runtime::{LanguageQueries, QueriesEntry};
-use std::collections::BTreeMap;
+use lumis_wasm_runtime::{LanguageQueries, QueriesEntry, QUERIES_FORMAT};
+use std::collections::{btree_map::Entry, BTreeMap, BTreeSet};
 use std::fs;
 use std::path::Path;
 
@@ -43,6 +43,7 @@ pub(crate) fn language_queries(toml: &LanguagesToml) -> Result<BTreeMap<String, 
             };
             let entry = QueriesEntry {
                 revision: revision(&id)?,
+                format: QUERIES_FORMAT,
                 requires,
                 highlights: language.highlights,
                 injections: language.injections,
@@ -97,26 +98,66 @@ fn published_queries(published: &Path, id: &str) -> Result<Option<LanguageQuerie
     Ok(Some(queries))
 }
 
+/// The languages `published` holds a file for.
+fn published_languages(published: &Path) -> Result<BTreeSet<String>> {
+    let mut ids = BTreeSet::new();
+    for file in fs::read_dir(published)
+        .with_context(|| format!("{} is not a directory", published.display()))?
+    {
+        let path = file?.path();
+        if path
+            .extension()
+            .is_some_and(|extension| extension == "json")
+        {
+            if let Some(id) = path.file_stem().and_then(|id| id.to_str()) {
+                ids.insert(id.to_string());
+            }
+        }
+    }
+    Ok(ids)
+}
+
 /// Each language's file as the queries package ships it. `published` is the
 /// `queries` directory of the last released package, which each language's
 /// previous entry comes from; without it every file holds the current entry
 /// alone.
+///
+/// A language `published` has and `languages.toml` no longer does keeps the
+/// file it was released with: a parser package still installed imports it.
 fn language_files(
     toml: &LanguagesToml,
     published: Option<&Path>,
 ) -> Result<BTreeMap<String, LanguageQueries>> {
-    // A directory that is not there would read as a package with no
-    // languages, and every previous entry would be dropped without a word.
-    if let Some(published) = published.filter(|published| !published.is_dir()) {
-        bail!("{} is not a directory", published.display());
-    }
+    let released = published
+        .map(published_languages)
+        .transpose()?
+        .unwrap_or_default();
     let mut files = BTreeMap::new();
     for (id, current) in language_queries(toml)? {
         let published = published
+            .filter(|_| released.contains(&id))
             .map(|published| published_queries(published, &id))
             .transpose()?
             .flatten();
         files.insert(id.clone(), with_previous(&id, current, published));
+    }
+    if let Some(published) = published {
+        // The package root, or any directory beside the right one, would read
+        // as a release with no languages and drop every previous entry.
+        if !released.iter().any(|id| files.contains_key(id)) {
+            bail!(
+                "{} holds no queries file of a current language; pass the released package's `queries` directory",
+                published.display()
+            );
+        }
+        for id in released {
+            if let Entry::Vacant(removed) = files.entry(id) {
+                let id = removed.key();
+                let file = published_queries(published, id)?
+                    .with_context(|| format!("{id}.json left {}", published.display()))?;
+                removed.insert(file);
+            }
+        }
     }
     Ok(files)
 }
@@ -240,6 +281,7 @@ mod tests {
     fn entry(revision: &str, highlights: &str) -> QueriesEntry {
         QueriesEntry {
             revision: revision.into(),
+            format: QUERIES_FORMAT,
             requires: BTreeMap::new(),
             highlights: highlights.into(),
             injections: String::new(),
@@ -285,26 +327,69 @@ mod tests {
     }
 
     #[test]
-    fn a_published_directory_that_is_missing_fails_instead_of_dropping_every_previous_entry() {
+    fn a_published_directory_that_is_not_a_released_package_fails_instead_of_dropping_every_previous_entry(
+    ) {
         let (toml, _) = catalog();
         let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-        let empty =
+        let package =
             std::env::temp_dir().join(format!("lumis-published-queries-{}", std::process::id()));
-        fs::create_dir_all(&empty).expect("a directory");
+        let released = package.join("queries");
+        fs::create_dir_all(&released).expect("a directory");
+        fs::write(package.join("package.json"), "{}").expect("a package.json");
 
         crate::tests::in_directory(&root, || {
-            let error = language_files(&toml, Some(&empty.join("missing")))
+            let error = language_files(&toml, Some(&package.join("missing")))
                 .expect_err("a missing directory");
             assert!(error.to_string().contains("is not a directory"));
 
-            let files = language_files(&toml, Some(&empty)).expect("an empty package");
-            assert!(files.len() > 100);
-            assert!(
-                files.values().all(|file| file.entries.len() == 1),
-                "a language the published package lacks has no previous entry"
-            );
+            for beside in [&package, &released] {
+                let error = language_files(&toml, Some(beside))
+                    .expect_err("a directory with no language's file");
+                assert!(
+                    error
+                        .to_string()
+                        .contains("no queries file of a current language"),
+                    "{error}"
+                );
+            }
         });
-        let _ = fs::remove_dir_all(&empty);
+        let _ = fs::remove_dir_all(&package);
+    }
+
+    #[test]
+    fn a_language_the_catalog_dropped_keeps_the_file_it_was_released_with() {
+        let (toml, queries) = catalog();
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        let released = std::env::temp_dir().join(format!(
+            "lumis-published-queries-dropped-{}",
+            std::process::id()
+        ));
+        fs::create_dir_all(&released).expect("a directory");
+        let dropped = LanguageQueries {
+            language: "dropped".into(),
+            entries: vec![entry("r1", "(dropped) @keyword")],
+        };
+        let json = file([&entry("r0", "(null) @constant")]);
+        for (id, file) in [("dropped", &dropped), ("json", &json)] {
+            fs::write(
+                released.join(format!("{id}.json")),
+                serde_json::to_vec(file).expect("JSON"),
+            )
+            .expect("a queries file");
+        }
+
+        crate::tests::in_directory(&root, || {
+            let files = language_files(&toml, Some(&released)).expect("staged files");
+
+            assert_eq!(files["dropped"], dropped);
+            assert_eq!(
+                files["json"].entries,
+                [queries["json"].clone(), entry("r0", "(null) @constant")]
+            );
+            assert_eq!(files["css"].entries, [queries["css"].clone()]);
+            assert_eq!(files.len(), queries.len() + 1);
+        });
+        let _ = fs::remove_dir_all(&released);
     }
 
     #[test]

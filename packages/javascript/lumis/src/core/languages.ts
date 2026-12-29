@@ -96,6 +96,8 @@ interface LanguageQueries {
 interface QueriesEntry extends LanguageQuerySources {
   /** The grammar revision these queries were compiled against. */
   revision: string;
+  /** What a runtime must understand to highlight with these queries. */
+  format: number;
   /**
    * Grammar revisions of other languages the injections query was derived
    * from, by id.
@@ -104,6 +106,12 @@ interface QueriesEntry extends LanguageQuerySources {
 }
 
 const QUERIES_PACKAGE_NAME = "@lumis-sh/queries";
+/**
+ * The newest entry format this runtime highlights with. A query can rely on
+ * behavior only newer runtimes have and still compile here, so an entry above
+ * this is skipped.
+ */
+const QUERIES_FORMAT = 1;
 
 function requireNonEmptyString(value: unknown): string {
   return typeof value === "string" && value !== ""
@@ -122,10 +130,18 @@ function parseRequiredRevisions(value: unknown): Record<string, string> {
   );
 }
 
+function parseQueriesFormat(value: unknown): number {
+  if (value === undefined) return 1;
+  return typeof value === "number" && Number.isInteger(value) && value >= 0
+    ? value
+    : invalidLanguagePackage(QUERIES_PACKAGE_NAME);
+}
+
 function parseQueriesEntry(value: unknown): QueriesEntry {
   const entry = requireObject(value, QUERIES_PACKAGE_NAME);
   return {
     revision: requireNonEmptyString(property(entry, "revision")),
+    format: parseQueriesFormat(property(entry, "format")),
     requires: parseRequiredRevisions(property(entry, "requires")),
     highlights: requireNonEmptyString(property(entry, "highlights")),
     injections: optionalString(property(entry, "injections"), QUERIES_PACKAGE_NAME),
@@ -1628,7 +1644,10 @@ export function createLanguagesModule(runtime: RuntimeEnvironment): LanguagesMod
         opts.wasm === undefined &&
         LANGUAGE_PACKAGES[normalizeLanguageName(id)] === resolved.wasm.packageName;
       const queries = installed ? await this.installedQueries(id) : undefined;
-      const entry = queries?.entries.find((candidate) => candidate.revision === resolved.revision);
+      const entry = queries?.entries.find(
+        (candidate) =>
+          candidate.revision === resolved.revision && candidate.format <= QUERIES_FORMAT,
+      );
       if (!entry) return resolved;
 
       const { highlights, injections, locals, brackets } = resolved;

@@ -82,6 +82,18 @@ pub struct LanguageQueries {
     pub entries: Vec<QueriesEntry>,
 }
 
+/// The newest [`QueriesEntry::format`] this runtime highlights with.
+pub const QUERIES_FORMAT: u32 = 1;
+
+fn first_format() -> u32 {
+    1
+}
+
+#[allow(clippy::trivially_copy_pass_by_ref)]
+fn is_first_format(format: &u32) -> bool {
+    *format == 1
+}
+
 /// A language's queries for one grammar revision.
 #[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -89,6 +101,17 @@ pub struct QueriesEntry {
     /// The grammar revision these queries were compiled against, compared with
     /// [`ParserMetadata::revision`].
     pub revision: String,
+    /// What a runtime must understand to highlight with these queries, 1 when
+    /// absent. A runtime skips an entry above its [`QUERIES_FORMAT`].
+    ///
+    /// The queries package is read by every runtime released since it was
+    /// first published, and a query can rely on behavior only newer ones
+    /// have. A predicate a runtime does not know is ignored, not rejected, so
+    /// such a query compiles everywhere and highlights wrongly on the older
+    /// ones. Raising this number with the query is what keeps them on their
+    /// parser package's own.
+    #[serde(default = "first_format", skip_serializing_if = "is_first_format")]
+    pub format: u32,
     /// Grammar revisions of other languages the injections query was derived
     /// from, by language id. A `comment` injection carries a `#match?` filter
     /// derived from the comment language's highlights query, so it is only
@@ -148,7 +171,8 @@ impl LanguageQueries {
     /// its newer queries each time the comment grammar moved.
     ///
     /// A package published without a revision never matches: nothing says
-    /// which grammar its parser was built from.
+    /// which grammar its parser was built from. Neither does an entry in a
+    /// [`QueriesEntry::format`] newer than this runtime's.
     pub fn for_parser(
         &self,
         package: &LanguagePackage,
@@ -158,7 +182,7 @@ impl LanguageQueries {
         let entry = self
             .entries
             .iter()
-            .find(|entry| entry.revision == revision)?;
+            .find(|entry| entry.revision == revision && entry.format <= QUERIES_FORMAT)?;
         let derived = entry
             .requires
             .iter()
