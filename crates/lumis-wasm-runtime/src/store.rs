@@ -20,6 +20,7 @@ use thiserror::Error;
 
 use crate::package::{
     is_safe_path_segment, is_valid_package_name, LanguagePackage, LanguagePackageError,
+    LanguageQueries, RequiredGrammar,
 };
 
 const REPLACE_ATTEMPTS: u32 = 20;
@@ -306,6 +307,7 @@ pub struct LanguageStore {
     config: StoreConfig,
     fetcher: Box<dyn Fetcher>,
     packages: Mutex<HashMap<String, Arc<LanguagePackage>>>,
+    queries_dirs: Vec<PathBuf>,
 }
 
 impl LanguageStore {
@@ -315,7 +317,63 @@ impl LanguageStore {
             config,
             fetcher,
             packages: Mutex::new(HashMap::new()),
+            queries_dirs: Vec::new(),
         }
+    }
+
+    /// Read-only directories holding an installed queries package: one
+    /// `<language>.json` per language, as [`LanguageQueries`].
+    ///
+    /// A store that resolves from its cache directory also reads
+    /// `cache_dir/queries`, after these.
+    #[must_use]
+    pub fn with_queries_dirs(mut self, dirs: Vec<PathBuf>) -> Self {
+        self.queries_dirs = dirs;
+        self
+    }
+
+    /// The queries package's entry for `id`, when it was compiled against the
+    /// parser `package` ships. `None` leaves the package's own queries in use.
+    ///
+    /// Never the network: a parser already on disk must not wait on a download
+    /// to find out which queries it runs.
+    #[must_use]
+    pub fn queries(&self, package: &LanguagePackage, id: &str) -> Option<LanguageQueries> {
+        let cached = self
+            .config
+            .installed_dirs
+            .is_none()
+            .then(|| self.config.cache_dir.join("queries"));
+        let dirs: Vec<PathBuf> = self.queries_dirs.iter().cloned().chain(cached).collect();
+        read_queries(&dirs, id)
+            .filter(|queries| queries.applies_to(package, |language| self.required(language)))
+    }
+
+    /// The parser this store would load `language` with, as far as it can tell
+    /// without the network.
+    fn required(&self, language: &str) -> RequiredGrammar {
+        let Some(location) = crate::catalog::find(language) else {
+            return RequiredGrammar::NotLoadable;
+        };
+        let package = match self.config.installed_dirs.as_deref() {
+            // Declared parsers are the whole set, so one that is not installed
+            // never loads.
+            Some(dirs) => match Self::installed_package(dirs, location.package_name) {
+                Ok(Some(package)) => Arc::new(package),
+                _ => return RequiredGrammar::NotLoadable,
+            },
+            // A parser this store has not cached yet may still be downloaded,
+            // at a revision nothing here can name.
+            None => match self.local_package(location.package_name) {
+                Some(package) => package,
+                None => return RequiredGrammar::Unknown,
+            },
+        };
+        package
+            .parser
+            .revision
+            .clone()
+            .map_or(RequiredGrammar::Unknown, RequiredGrammar::Revision)
     }
 
     #[must_use]
@@ -779,6 +837,26 @@ pub fn parser_filename(package: &LanguagePackage) -> String {
         "{}-{}-{}.wasm",
         package.parser.name, package.version, package.parser.sha256
     )
+}
+
+/// The first entry for `id` in `dirs`, each laid out as a queries package's
+/// `queries` directory: one `<language>.json` per language.
+///
+/// Public for a host that finds the queries package itself, such as the Node
+/// addon reading `node_modules`, so every runtime reads the same files. A file
+/// that does not parse, or that describes another language, is skipped.
+#[must_use]
+pub fn read_queries(dirs: &[PathBuf], id: &str) -> Option<LanguageQueries> {
+    if !is_safe_path_segment(id) {
+        return None;
+    }
+    let file = format!("{id}.json");
+    dirs.iter().find_map(|dir| {
+        let json = std::fs::read_to_string(dir.join(&file)).ok()?;
+        LanguageQueries::from_json(&json)
+            .ok()
+            .filter(|queries| queries.language == id)
+    })
 }
 
 fn parse_package(bytes: &[u8], package_name: &str) -> Result<LanguagePackage, StoreError> {
@@ -1923,6 +2001,149 @@ mod tests {
         let cached = offline.package("@lumis-sh/wasm-json").unwrap();
         assert_eq!(cached.version, "0.26.1");
         assert_eq!(offline.parser(&cached).unwrap(), WASM);
+    }
+
+    fn revised(revision: &str) -> LanguagePackage {
+        let mut package = package();
+        package.parser.revision = Some(revision.into());
+        package
+    }
+
+    fn queries(revision: &str) -> LanguageQueries {
+        LanguageQueries {
+            language: "json".into(),
+            revision: revision.into(),
+            requires: BTreeMap::new(),
+            highlights: "(number) @number".into(),
+            injections: String::new(),
+            locals: String::new(),
+            brackets: String::new(),
+        }
+    }
+
+    fn write_queries(dir: &Path, file: &str, queries: &LanguageQueries) {
+        std::fs::create_dir_all(dir).unwrap();
+        std::fs::write(dir.join(file), serde_json::to_vec(queries).unwrap()).unwrap();
+    }
+
+    /// The comment parser as an installed dependency or a cached package.
+    fn comment(revision: &str) -> LanguagePackage {
+        let mut package = revised(revision);
+        package.package_name = "@lumis-sh/wasm-comment".into();
+        package.parser.name = "tree-sitter-comment".into();
+        package.languages = BTreeMap::from([(
+            "comment".into(),
+            PackagedLanguage {
+                highlights: "(tag) @comment.note".into(),
+                ..PackagedLanguage::default()
+            },
+        )]);
+        package
+    }
+
+    #[test]
+    fn queries_apply_only_to_the_revision_they_were_compiled_against() {
+        let dir = tempdir();
+        let installed = dir.path().join("queries");
+        write_queries(&installed, "json.json", &queries("new"));
+        let store = make(dir.path().join("cache").as_path(), Box::new(NoNetwork))
+            .with_queries_dirs(vec![installed]);
+
+        assert_eq!(
+            store.queries(&revised("new"), "json").unwrap().highlights,
+            "(number) @number"
+        );
+        assert_eq!(store.queries(&revised("old"), "json"), None);
+        assert_eq!(
+            store.queries(&package(), "json"),
+            None,
+            "a parser of unknown revision keeps its own queries"
+        );
+    }
+
+    #[test]
+    fn a_caching_store_reads_queries_from_its_own_directory() {
+        let dir = tempdir();
+        write_queries(&dir.path().join("queries"), "json.json", &queries("new"));
+
+        let caching = make(dir.path(), Box::new(NoNetwork));
+        assert!(caching.queries(&revised("new"), "json").is_some());
+
+        let declared = LanguageStore::new(
+            StoreConfig {
+                cache_dir: dir.path().to_path_buf(),
+                installed_dirs: Some(Vec::new()),
+            },
+            Box::new(NoNetwork),
+        );
+        assert_eq!(
+            declared.queries(&revised("new"), "json"),
+            None,
+            "a project that declares its packages reads only those"
+        );
+    }
+
+    #[test]
+    fn a_queries_file_must_describe_the_language_it_is_named_for() {
+        let dir = tempdir();
+        let installed = dir.path().join("queries");
+        write_queries(&installed, "yaml.json", &queries("new"));
+        std::fs::write(installed.join("json.json"), b"{").unwrap();
+        let store = make(dir.path().join("cache").as_path(), Box::new(NoNetwork))
+            .with_queries_dirs(vec![installed.join("nested"), installed.clone()]);
+
+        assert_eq!(store.queries(&revised("new"), "yaml"), None);
+        assert_eq!(store.queries(&revised("new"), "json"), None);
+        assert_eq!(store.queries(&revised("new"), "../queries/yaml"), None);
+    }
+
+    #[test]
+    fn queries_derived_from_another_grammar_need_that_grammar_installed_at_the_same_revision() {
+        let dir = tempdir();
+        let installed = dir.path().join("queries");
+        let mut derived = queries("new");
+        derived.requires = BTreeMap::from([("comment".to_string(), "c1".to_string())]);
+        write_queries(&installed, "json.json", &derived);
+
+        let parsers = |revision: Option<&str>| {
+            let parsers = dir.path().join(revision.unwrap_or("none"));
+            std::fs::create_dir_all(&parsers).unwrap();
+            if let Some(revision) = revision {
+                std::fs::write(
+                    parsers.join("comment.lumis.json"),
+                    serde_json::to_vec(&comment(revision)).unwrap(),
+                )
+                .unwrap();
+            }
+            declaring(dir.path(), vec![parsers]).with_queries_dirs(vec![installed.clone()])
+        };
+
+        assert!(parsers(Some("c1"))
+            .queries(&revised("new"), "json")
+            .is_some());
+        assert_eq!(parsers(Some("c2")).queries(&revised("new"), "json"), None);
+        assert!(
+            parsers(None).queries(&revised("new"), "json").is_some(),
+            "a grammar the project cannot load runs no queries to disagree with"
+        );
+    }
+
+    #[test]
+    fn a_caching_store_waits_for_a_required_grammar_it_has_not_cached() {
+        let dir = tempdir();
+        let mut derived = queries("new");
+        derived.requires = BTreeMap::from([("comment".to_string(), "c1".to_string())]);
+        write_queries(&dir.path().join("queries"), "json.json", &derived);
+        let store = make(dir.path(), Box::new(NoNetwork));
+
+        assert_eq!(
+            store.queries(&revised("new"), "json"),
+            None,
+            "the comment parser may still be downloaded at another revision"
+        );
+
+        store.cache_package(&comment("c1")).unwrap();
+        assert!(store.queries(&revised("new"), "json").is_some());
     }
 
     fn tempdir() -> tempfile::TempDir {

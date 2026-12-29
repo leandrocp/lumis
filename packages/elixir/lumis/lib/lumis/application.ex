@@ -29,7 +29,12 @@ defmodule Lumis.Application do
   end
 
   defp put_store do
-    Lumis.Native.configure_store(data_dir(), Lumis.Packages.installed_dirs())
+    Lumis.Native.configure_store(
+      data_dir(),
+      Lumis.Packages.installed_dirs(),
+      Lumis.Packages.queries_dirs()
+    )
+
     :persistent_term.put(@configured, true)
   end
 

@@ -19,6 +19,7 @@ use xz2::write::XzEncoder;
 
 mod java_catalog;
 mod java_wasm;
+mod queries_package;
 mod stress;
 mod theme_licenses;
 mod wasi_sdk;
@@ -107,6 +108,13 @@ enum Commands {
     /// Write the Hex package for a parser, from what `stage-wasm` already built.
     StageHexWasm {
         name: String,
+    },
+    /// Write the npm and Hex queries packages: every language's queries,
+    /// apart from the parsers.
+    StageQueries {
+        /// The version to stage. Defaults to the first of the Tree-sitter series.
+        #[arg(long)]
+        version: Option<String>,
     },
     /// Write a parser's `.wasm` from its Hex release, where `build-wasm` would.
     FetchHexWasm {
@@ -252,6 +260,9 @@ fn main() -> Result<()> {
         Commands::BuildJavaWasm => java_wasm::build(),
         Commands::StageWasm { name, version } => stage_wasm(&name, version.as_deref()),
         Commands::StageHexWasm { name } => stage_hex_wasm(&name),
+        Commands::StageQueries { version } => {
+            queries_package::stage(&read_languages_toml()?, version.as_deref())
+        }
         Commands::FetchHexWasm { name, version } => fetch_hex_wasm(&name, &version),
         Commands::WasmReleasePlan { filter } => wasm_release_plan(&filter),
         Commands::StageNpmBundle { name, out } => {
@@ -8690,7 +8701,10 @@ mod tests {
     /// them intermittently sees the other's empty temporary tree.
     static CWD: Mutex<()> = Mutex::new(());
 
-    fn in_directory<T>(root: &Path, body: impl FnOnce() -> T + std::panic::UnwindSafe) -> T {
+    pub(crate) fn in_directory<T>(
+        root: &Path,
+        body: impl FnOnce() -> T + std::panic::UnwindSafe,
+    ) -> T {
         let guard = CWD
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);

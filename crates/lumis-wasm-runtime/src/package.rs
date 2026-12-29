@@ -62,6 +62,86 @@ pub struct PackagedLanguage {
     pub brackets: String,
 }
 
+/// One language's queries as the queries package ships them, apart from its
+/// parser.
+///
+/// A language package still carries its own queries. These replace them only
+/// for the grammar they were compiled against, so a parser older or newer than
+/// the queries package keeps the queries it was published with.
+///
+/// Additive-only, like [`LanguagePackage`]: unknown fields are ignored.
+#[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LanguageQueries {
+    pub language: String,
+    /// The grammar revision these queries were compiled against, compared with
+    /// [`ParserMetadata::revision`].
+    pub revision: String,
+    /// Grammar revisions of other languages this text was derived from, by
+    /// language id. A `comment` injection carries a `#match?` filter derived
+    /// from the comment language's highlights query, so it is only right
+    /// beside that query.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub requires: BTreeMap<String, String>,
+    pub highlights: String,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub injections: String,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub locals: String,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub brackets: String,
+}
+
+/// The parser a project would load a required language with.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub enum RequiredGrammar {
+    /// The project cannot load that language, so nothing runs its queries.
+    NotLoadable,
+    /// It may load, from a parser whose revision is not known yet.
+    Unknown,
+    /// It loads from a parser built at this revision.
+    Revision(String),
+}
+
+impl LanguageQueries {
+    /// # Errors
+    /// Fails when the JSON does not describe one language's queries.
+    pub fn from_json(json: &str) -> Result<Self, LanguagePackageError> {
+        let queries: Self = serde_json::from_str(json)?;
+        for (value, field) in [
+            (&queries.language, "language"),
+            (&queries.revision, "revision"),
+            (&queries.highlights, "highlights"),
+        ] {
+            if value.is_empty() {
+                return Err(LanguagePackageError::Missing(field));
+            }
+        }
+        Ok(queries)
+    }
+
+    /// Whether `package`'s parser, and every parser these queries were derived
+    /// beside, is the one they were compiled against.
+    ///
+    /// A package published without a revision never matches: nothing says
+    /// which grammar its parser was built from.
+    pub fn applies_to(
+        &self,
+        package: &LanguagePackage,
+        required: impl Fn(&str) -> RequiredGrammar,
+    ) -> bool {
+        package.parser.revision.as_deref() == Some(self.revision.as_str())
+            && self
+                .requires
+                .iter()
+                .all(|(language, revision)| match required(language) {
+                    RequiredGrammar::NotLoadable => true,
+                    RequiredGrammar::Unknown => false,
+                    RequiredGrammar::Revision(installed) => installed == *revision,
+                })
+    }
+}
+
 #[derive(Debug, Error)]
 #[non_exhaustive]
 pub enum LanguagePackageError {

@@ -111,7 +111,8 @@ defmodule Lumis.Native do
   def theme_css_from_name(_name, _options), do: :erlang.nif_error(:nif_not_loaded)
   def theme_css_from_theme(_theme, _options), do: :erlang.nif_error(:nif_not_loaded)
 
-  def configure_store(_data_dir, _installed_dirs), do: :erlang.nif_error(:nif_not_loaded)
+  def configure_store(_data_dir, _installed_dirs, _queries_dirs),
+    do: :erlang.nif_error(:nif_not_loaded)
 
   def language_package_refs, do: :erlang.nif_error(:nif_not_loaded)
   def lowest_compatible_package_version, do: :erlang.nif_error(:nif_not_loaded)

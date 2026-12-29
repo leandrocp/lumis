@@ -236,7 +236,7 @@ pub use brackets::{
 };
 pub use package::{
     grammar_name, parser_memory_size, sha256_hex, LanguagePackage, LanguagePackageError,
-    PackagedLanguage, ParserMetadata, WASM_STORE_MEMORY_LIMIT,
+    LanguageQueries, PackagedLanguage, ParserMetadata, RequiredGrammar, WASM_STORE_MEMORY_LIMIT,
 };
 #[cfg(feature = "wasm")]
 pub use runtime::{
@@ -246,7 +246,7 @@ pub use runtime::{
 #[cfg(feature = "wasm")]
 pub use store::HttpFetcher;
 pub use store::{
-    lowest_compatible_package_version, package_suffix, parser_filename, write_atomic,
+    lowest_compatible_package_version, package_suffix, parser_filename, read_queries, write_atomic,
     CacheLanguageOutcome, Fetcher, LanguageStore, NoNetwork, StoreConfig, StoreError,
     StoreErrorKind,
 };

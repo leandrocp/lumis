@@ -69,6 +69,44 @@ defmodule Lumis.PackagesTest do
     end
   end
 
+  describe "finding the queries package" do
+    defp code_path_root(name) do
+      dir = Path.join(System.tmp_dir!(), "lumis-queries-#{System.unique_integer([:positive])}")
+      root = Path.join(dir, name)
+      File.mkdir_p!(Path.join(root, "ebin"))
+      File.mkdir_p!(Path.join([root, "priv", "queries"]))
+      on_exit(fn -> File.rm_rf!(dir) end)
+
+      Code.append_path(Path.join(root, "ebin"))
+      on_exit(fn -> Code.delete_path(Path.join(root, "ebin")) end)
+      Path.join([root, "priv", "queries"])
+    end
+
+    test "a project that does not depend on it has no queries directory" do
+      assert Packages.queries_dirs() == []
+    end
+
+    test "the dependency's priv/queries is found, under Mix and in a release" do
+      mix = code_path_root("lumis_queries")
+      release = code_path_root("lumis_queries-0.26.3")
+
+      assert Enum.sort(Packages.queries_dirs()) == Enum.sort([mix, release])
+    end
+
+    test "an application that only shares the prefix is not the queries package" do
+      code_path_root("lumis_queries_extra")
+
+      assert Packages.queries_dirs() == []
+    end
+
+    test "queries are not parsers" do
+      queries = code_path_root("lumis_queries")
+
+      refute queries in Packages.installed_dirs()
+      refute "lumis_queries" in Packages.applications()
+    end
+  end
+
   describe "naming the Hex package for a catalog parser" do
     # The NIF hands over the part after `@lumis-sh/wasm-`, because only this
     # module knows how Hex spells the same bytes. A `Lumis.ParserError` reads

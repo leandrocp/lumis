@@ -17,6 +17,7 @@ import {
 } from "./node-cache.js";
 
 const BUNDLE_PACKAGE_NAMES = Object.keys(BUNDLES).map((name) => `@lumis-sh/wasm-bundle-${name}`);
+const QUERIES_PACKAGE_NAME = "@lumis-sh/queries";
 const packageRoots = new Set<string>();
 let installed:
   | {
@@ -48,6 +49,26 @@ function findPackage(
   } catch {
     return undefined;
   }
+}
+
+/**
+ * `manifests` with the `package.json` of the queries package, which has no
+ * `lumis.json`, from the first search origin that resolves it.
+ */
+function withQueriesPackage(
+  manifests: Map<string, URL>,
+  origins: readonly NodeJS.RequireResolve[],
+  pathToFileURL: (path: string) => URL,
+): Map<string, URL> {
+  for (const resolve of origins) {
+    try {
+      const queries = resolve(`${QUERIES_PACKAGE_NAME}/package.json`);
+      return manifests.set(QUERIES_PACKAGE_NAME, pathToFileURL(queries));
+    } catch {
+      // Not installed where this origin can see it.
+    }
+  }
+  return manifests;
 }
 
 async function wasmDependencies(packageJson: string, includeSelf = false): Promise<string[]> {
@@ -83,7 +104,8 @@ function wasmDependencyNames(manifest: unknown): string[] {
 }
 
 /**
- * Where the running application's parser packages keep their `lumis.json`.
+ * Where the running application's parser packages keep their `lumis.json`,
+ * and where `@lumis-sh/queries` keeps its `package.json` when it is installed.
  *
  * pnpm keeps a bundle's or parser's dependencies beside that package rather
  * than linking them into the application's node_modules. Follow the package
@@ -112,8 +134,10 @@ async function discoverInstalledManifests(
     names: [...LANGUAGE_PACKAGE_NAMES, ...BUNDLE_PACKAGE_NAMES],
   });
 
+  const origins: NodeJS.RequireResolve[] = [];
   for (const { from, names } of searches) {
     const { resolve } = createRequire(pathToFileURL(from));
+    origins.push(resolve);
     for (const name of names) {
       const found = manifests.has(name) ? undefined : findPackage(resolve, dirname, name);
       if (!found || explored.has(found.root)) continue;
@@ -124,7 +148,7 @@ async function discoverInstalledManifests(
       if (dependencies.length > 0) searches.push({ from: packageJson, names: dependencies });
     }
   }
-  return manifests;
+  return withQueriesPackage(manifests, origins, pathToFileURL);
 }
 
 function resolveInstalledManifests(): Promise<Map<string, URL>> {

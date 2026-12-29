@@ -14,6 +14,7 @@ defmodule Lumis.Packages do
   # already has.
 
   @prefix "lumis_wasm_"
+  @queries "lumis_queries"
 
   @doc false
   # `priv/parsers` of every installed parser application.
@@ -38,6 +39,30 @@ defmodule Lumis.Packages do
     :lumis
     |> Application.get_env(:parser_dirs, [])
     |> Enum.map(&Path.expand/1)
+  end
+
+  @doc false
+  # `priv/queries` of the `lumis_queries` application, when this project depends
+  # on it: queries newer than the ones each parser was published with.
+  #
+  # Read off the code path, as `roots/0` is, and matched by name and by the
+  # versioned name a release uses. Empty when the dependency is absent, and then
+  # every language highlights with its parser's own queries.
+  @spec queries_dirs() :: [Path.t()]
+  def queries_dirs do
+    for path <- :code.get_path(),
+        ebin = to_string(path),
+        Path.basename(ebin) == "ebin",
+        root = Path.dirname(ebin),
+        queries_application?(Path.basename(root)),
+        dir = Path.join([root, "priv", "queries"]),
+        File.dir?(dir),
+        uniq: true,
+        do: dir
+  end
+
+  defp queries_application?(name) do
+    name == @queries or String.starts_with?(name, @queries <> "-")
   end
 
   @doc false

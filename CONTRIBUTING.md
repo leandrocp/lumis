@@ -1159,6 +1159,21 @@ The layouts differ because each runtime reads its own: npm ships
 `priv/parsers/json.lumis.json` beside the content-addressed name the store
 resolves. The parser file is byte-identical either way.
 
+### The queries package
+
+`@lumis-sh/queries` and `lumis_queries` hold every language's processed queries
+apart from the parsers. `ARCHITECTURE.md` explains how a runtime chooses between
+an entry there and a parser package's own queries.
+
+```bash
+mise run wasm-queries-stage       # tmp/wasm/queries/npm and tmp/wasm/queries/hex/lumis_queries
+```
+
+Both are written from `queries/processed` and `languages.toml`, so run
+`mise run langs-preprocess-queries` first after editing a query. No workflow
+publishes them yet. To try a staged package with the CLI, copy
+`tmp/wasm/queries/npm/queries` to `queries` inside the data directory.
+
 Bundles are meta-packages: dependencies on every language they group, and no
 bytes at all. `crates/dev` writes each registry's package from the bundle
 `languages.toml` declares and the Tree-sitter series `mise.toml` pins. Neither
