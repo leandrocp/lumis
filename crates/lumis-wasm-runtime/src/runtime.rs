@@ -721,23 +721,48 @@ impl Runtime {
     /// spec's index and returns the same language with its package's own
     /// queries, or `None` when the spec already held them. The parser module
     /// is kept from the first attempt, so only the queries compile again.
+    ///
+    /// A spec repeating an earlier one's id is loaded after that one and what
+    /// `own` returned for it, so the first spec for an id is the one that
+    /// stays whichever of its two query sets compiled.
     #[must_use]
     pub fn load_languages_or_else(
         &self,
         specs: Vec<LanguageSpec>,
         own: impl Fn(usize) -> Option<LanguageSpec>,
     ) -> Vec<Result<(), RuntimeError>> {
-        self.load_languages(specs)
+        let count = specs.len();
+        let mut seen = std::collections::HashSet::new();
+        let (distinct, repeated): (Vec<_>, Vec<_>) = specs
             .into_iter()
             .enumerate()
-            .map(|(index, result)| match result {
-                Err(RuntimeError::Query { language, message }) => match own(index) {
-                    Some(spec) => self.load_language(spec),
-                    None => Err(RuntimeError::Query { language, message }),
-                },
-                other => other,
-            })
+            .partition(|(_, spec)| seen.insert(spec.id.clone()));
+        let (indices, distinct): (Vec<usize>, Vec<LanguageSpec>) = distinct.into_iter().unzip();
+        let or_own = |index: usize, result: Result<(), RuntimeError>| match result {
+            Err(RuntimeError::Query { language, message }) => match own(index) {
+                Some(spec) => self.load_one(spec),
+                None => Err(RuntimeError::Query { language, message }),
+            },
+            other => other,
+        };
+
+        let mut results: Vec<Option<Result<(), RuntimeError>>> = (0..count).map(|_| None).collect();
+        for (index, result) in indices.into_iter().zip(self.load_distinct(distinct)) {
+            results[index] = Some(or_own(index, result));
+        }
+        for (index, spec) in repeated {
+            results[index] = Some(or_own(index, self.load_one(spec)));
+        }
+        results
+            .into_iter()
+            .map(|result| result.expect("every spec answered"))
             .collect()
+    }
+
+    fn load_one(&self, spec: LanguageSpec) -> Result<(), RuntimeError> {
+        self.load_distinct(vec![spec])
+            .pop()
+            .expect("one result per spec")
     }
 
     /// Load several languages, returning one result per spec in the order given.
@@ -751,25 +776,7 @@ impl Runtime {
     /// [`Runtime::load_language`] would, after the batch.
     #[must_use]
     pub fn load_languages(&self, specs: Vec<LanguageSpec>) -> Vec<Result<(), RuntimeError>> {
-        let count = specs.len();
-        let mut seen = std::collections::HashSet::new();
-        let (distinct, repeated): (Vec<_>, Vec<_>) = specs
-            .into_iter()
-            .enumerate()
-            .partition(|(_, spec)| seen.insert(spec.id.clone()));
-        let (indices, distinct): (Vec<usize>, Vec<LanguageSpec>) = distinct.into_iter().unzip();
-
-        let mut results: Vec<Option<Result<(), RuntimeError>>> = (0..count).map(|_| None).collect();
-        for (index, result) in indices.into_iter().zip(self.load_distinct(distinct)) {
-            results[index] = Some(result);
-        }
-        for (index, spec) in repeated {
-            results[index] = self.load_distinct(vec![spec]).pop();
-        }
-        results
-            .into_iter()
-            .map(|result| result.expect("every spec answered"))
-            .collect()
+        self.load_languages_or_else(specs, |_| None)
     }
 
     /// [`Runtime::load_languages`] for specs whose ids are all different.
@@ -2073,6 +2080,29 @@ mod tests {
 
         let results = runtime.precompile_languages(&["json".to_string()], 1);
         assert!(results[0].is_ok(), "{:?}", results[0]);
+    }
+
+    #[test]
+    fn a_repeated_id_waits_for_the_first_specs_own_queries() {
+        let runtime = Runtime::with_worker_limit(1).unwrap();
+        let json = |highlights: &str| LanguageSpec {
+            id: "json".into(),
+            aliases: Vec::new(),
+            grammar_name: "json".into(),
+            wasm: JSON_WASM.to_vec(),
+            highlights: highlights.into(),
+            injections: String::new(),
+            locals: String::new(),
+            brackets: String::new(),
+        };
+
+        let results = runtime.load_languages_or_else(
+            vec![json("(not_a_json_node) @number"), json("(number) @number")],
+            |index| (index == 0).then(|| json("(string) @string")),
+        );
+
+        assert!(results.iter().all(Result::is_ok), "{results:?}");
+        assert_eq!(json_scopes(&runtime), ["string"]);
     }
 
     #[test]
