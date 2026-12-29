@@ -122,8 +122,9 @@ end
 A bundle package installs a set of languages at once.
 
 `lumis` depends on `lumis_queries`, which carries query updates between parser
-releases. Do not add it to `deps`; run `mix deps.update lumis_queries` to get
-newer queries without updating a parser.
+releases. A project does not need it in `deps`: `mix deps.update lumis_queries`
+gets newer queries without updating a parser. Add it to `deps` only to hold a
+version, as in `{:lumis_queries, "~> 0.26.0"}`.
 
 A language no dependency supplies is never fetched, and highlighting renders it as
 plain text. `Lumis.Languages.load/1` answers `{:error, :not_installed}` for one

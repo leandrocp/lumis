@@ -47,8 +47,8 @@ defmodule Lumis.Packages do
   #
   # Read off the code path, as `roots/0` is, and matched by name and by the
   # versioned name a release uses. Empty when the application is absent, as in
-  # this project's own test and dev runs, and then every language highlights
-  # with its parser's own queries.
+  # this project's own test suite, and then every language highlights with its
+  # parser's own queries.
   @spec queries_dirs() :: [Path.t()]
   def queries_dirs do
     for path <- :code.get_path(),
