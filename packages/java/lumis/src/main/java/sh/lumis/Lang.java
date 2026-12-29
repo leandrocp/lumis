@@ -13,6 +13,7 @@ public enum Lang {
     BASH("bash"),
     BEND("bend"),
     BICEP("bicep"),
+    BLOOD("blood"),
     C("c"),
     CADDY("caddy"),
     CARVE("carve"),
