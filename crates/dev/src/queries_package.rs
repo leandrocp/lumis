@@ -6,7 +6,7 @@ use crate::{
     render_template, supported_tree_sitter_series, LanguagesToml,
 };
 use anyhow::{bail, Context, Result};
-use lumis_wasm_runtime::{LanguageQueries, QueriesEntry};
+use lumis_wasm_runtime::{LanguageQueries, QueriesEntry, QUERIES_FORMAT};
 use std::collections::BTreeMap;
 use std::fs;
 use std::path::Path;
@@ -43,6 +43,7 @@ pub(crate) fn language_queries(toml: &LanguagesToml) -> Result<BTreeMap<String, 
             };
             let entry = QueriesEntry {
                 revision: revision(&id)?,
+                format: QUERIES_FORMAT,
                 requires,
                 highlights: language.highlights,
                 injections: language.injections,
@@ -240,6 +241,7 @@ mod tests {
     fn entry(revision: &str, highlights: &str) -> QueriesEntry {
         QueriesEntry {
             revision: revision.into(),
+            format: QUERIES_FORMAT,
             requires: BTreeMap::new(),
             highlights: highlights.into(),
             injections: String::new(),

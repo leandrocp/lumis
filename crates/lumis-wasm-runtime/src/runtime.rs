@@ -2007,6 +2007,7 @@ mod tests {
             language: "json".into(),
             entries: vec![crate::QueriesEntry {
                 revision: entry.into(),
+                format: crate::QUERIES_FORMAT,
                 requires: std::collections::BTreeMap::new(),
                 highlights: highlights.into(),
                 injections: String::new(),
