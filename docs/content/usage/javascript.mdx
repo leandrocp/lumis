@@ -235,7 +235,12 @@ const hl = await createHighlighter({ languages: [rust] });
 In Node, Lumis reads the parser out of `node_modules`, next to its `lumis.json`.
 In a browser, your bundler ships it with your code, and Lumis checks the bytes
 against the package's digest when it fetches them. Either way nothing comes
-from a CDN, and a parser runs with the queries it was released with.
+from a CDN.
+
+The parser package depends on `@lumis-sh/queries`, which carries query updates
+between parser releases. Lumis highlights with the queries that package holds
+for the parser's grammar revision, and with the queries the parser package was
+released with when it holds none.
 
 A bundle package exports a whole set, and loads each language the first time
 it is used:
@@ -283,6 +288,11 @@ file next to the module:
 ```ts
 import rust from "https://esm.sh/@lumis-sh/wasm-rust";
 ```
+
+A parser package imports `@lumis-sh/queries/<language>` by name. npm, a
+bundler, and a CDN that rewrites imports, such as esm.sh or jsDelivr's `+esm`,
+resolve that. A page that loads a parser package's `index.js` as a plain file
+needs an import map entry for `@lumis-sh/queries/`.
 
 Vite 8 needs no configuration. The dev server of Vite 7 and older, VitePress 1
 included, pre-bundles a package away from its parser file, so leave the parser
