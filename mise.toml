@@ -1080,6 +1080,7 @@ cargo run --manifest-path crates/dev/Cargo.toml --no-default-features -- upgrade
 
 [tasks.'tree-sitter']
 description = "Run the pinned tree-sitter CLI in a grammar directory, inside or outside the repository"
+raw_args = true
 run = '''
 #!/usr/bin/env bash
 set -euo pipefail
