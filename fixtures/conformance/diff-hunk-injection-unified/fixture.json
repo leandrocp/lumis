@@ -1,0 +1,1203 @@
+{
+  "name": "diff-hunk-injection-unified",
+  "language": "diff",
+  "theme": "dracula",
+  "events": [
+    {
+      "type": "start",
+      "scope": "diff.minus",
+      "language": "diff"
+    },
+    {
+      "type": "start",
+      "scope": "punctuation.special",
+      "language": "diff"
+    },
+    {
+      "type": "source",
+      "start": 0,
+      "end": 3
+    },
+    {
+      "type": "end"
+    },
+    {
+      "type": "source",
+      "start": 3,
+      "end": 4
+    },
+    {
+      "type": "start",
+      "scope": "string.special.path",
+      "language": "diff"
+    },
+    {
+      "type": "source",
+      "start": 4,
+      "end": 51
+    },
+    {
+      "type": "end"
+    },
+    {
+      "type": "end"
+    },
+    {
+      "type": "source",
+      "start": 51,
+      "end": 52
+    },
+    {
+      "type": "start",
+      "scope": "diff.plus",
+      "language": "diff"
+    },
+    {
+      "type": "start",
+      "scope": "punctuation.special",
+      "language": "diff"
+    },
+    {
+      "type": "source",
+      "start": 52,
+      "end": 55
+    },
+    {
+      "type": "end"
+    },
+    {
+      "type": "source",
+      "start": 55,
+      "end": 56
+    },
+    {
+      "type": "start",
+      "scope": "string.special.path",
+      "language": "diff"
+    },
+    {
+      "type": "source",
+      "start": 56,
+      "end": 103
+    },
+    {
+      "type": "end"
+    },
+    {
+      "type": "end"
+    },
+    {
+      "type": "source",
+      "start": 103,
+      "end": 104
+    },
+    {
+      "type": "start",
+      "scope": "attribute",
+      "language": "diff"
+    },
+    {
+      "type": "source",
+      "start": 104,
+      "end": 119
+    },
+    {
+      "type": "end"
+    },
+    {
+      "type": "source",
+      "start": 119,
+      "end": 121
+    },
+    {
+      "type": "start",
+      "scope": "keyword",
+      "language": "python"
+    },
+    {
+      "type": "source",
+      "start": 121,
+      "end": 124
+    },
+    {
+      "type": "end"
+    },
+    {
+      "type": "source",
+      "start": 124,
+      "end": 125
+    },
+    {
+      "type": "start",
+      "scope": "function",
+      "language": "python"
+    },
+    {
+      "type": "source",
+      "start": 125,
+      "end": 130
+    },
+    {
+      "type": "end"
+    },
+    {
+      "type": "source",
+      "start": 130,
+      "end": 131
+    },
+    {
+      "type": "start",
+      "scope": "variable",
+      "language": "python"
+    },
+    {
+      "type": "source",
+      "start": 131,
+      "end": 136
+    },
+    {
+      "type": "end"
+    },
+    {
+      "type": "source",
+      "start": 136,
+      "end": 139
+    },
+    {
+      "type": "start",
+      "scope": "diff.minus",
+      "language": "diff"
+    },
+    {
+      "type": "start",
+      "scope": "punctuation.special",
+      "language": "diff"
+    },
+    {
+      "type": "source",
+      "start": 139,
+      "end": 140
+    },
+    {
+      "type": "end"
+    },
+    {
+      "type": "source",
+      "start": 140,
+      "end": 144
+    },
+    {
+      "type": "start",
+      "scope": "keyword",
+      "language": "python"
+    },
+    {
+      "type": "source",
+      "start": 144,
+      "end": 150
+    },
+    {
+      "type": "end"
+    },
+    {
+      "type": "source",
+      "start": 150,
+      "end": 151
+    },
+    {
+      "type": "start",
+      "scope": "function.builtin",
+      "language": "python"
+    },
+    {
+      "type": "source",
+      "start": 151,
+      "end": 154
+    },
+    {
+      "type": "end"
+    },
+    {
+      "type": "source",
+      "start": 154,
+      "end": 155
+    },
+    {
+      "type": "start",
+      "scope": "variable",
+      "language": "python"
+    },
+    {
+      "type": "source",
+      "start": 155,
+      "end": 160
+    },
+    {
+      "type": "end"
+    },
+    {
+      "type": "source",
+      "start": 160,
+      "end": 161
+    },
+    {
+      "type": "end"
+    },
+    {
+      "type": "source",
+      "start": 161,
+      "end": 162
+    },
+    {
+      "type": "start",
+      "scope": "diff.plus",
+      "language": "diff"
+    },
+    {
+      "type": "start",
+      "scope": "punctuation.special",
+      "language": "diff"
+    },
+    {
+      "type": "source",
+      "start": 162,
+      "end": 163
+    },
+    {
+      "type": "end"
+    },
+    {
+      "type": "source",
+      "start": 163,
+      "end": 167
+    },
+    {
+      "type": "start",
+      "scope": "keyword",
+      "language": "python"
+    },
+    {
+      "type": "source",
+      "start": 167,
+      "end": 173
+    },
+    {
+      "type": "end"
+    },
+    {
+      "type": "source",
+      "start": 173,
+      "end": 174
+    },
+    {
+      "type": "start",
+      "scope": "function",
+      "language": "python"
+    },
+    {
+      "type": "source",
+      "start": 174,
+      "end": 178
+    },
+    {
+      "type": "end"
+    },
+    {
+      "type": "source",
+      "start": 178,
+      "end": 179
+    },
+    {
+      "type": "start",
+      "scope": "variable",
+      "language": "python"
+    },
+    {
+      "type": "source",
+      "start": 179,
+      "end": 184
+    },
+    {
+      "type": "end"
+    },
+    {
+      "type": "source",
+      "start": 184,
+      "end": 185
+    },
+    {
+      "type": "end"
+    },
+    {
+      "type": "source",
+      "start": 185,
+      "end": 186
+    },
+    {
+      "type": "start",
+      "scope": "attribute",
+      "language": "diff"
+    },
+    {
+      "type": "source",
+      "start": 186,
+      "end": 201
+    },
+    {
+      "type": "end"
+    },
+    {
+      "type": "source",
+      "start": 201,
+      "end": 203
+    },
+    {
+      "type": "start",
+      "scope": "keyword",
+      "language": "python"
+    },
+    {
+      "type": "source",
+      "start": 203,
+      "end": 206
+    },
+    {
+      "type": "end"
+    },
+    {
+      "type": "source",
+      "start": 206,
+      "end": 207
+    },
+    {
+      "type": "start",
+      "scope": "function",
+      "language": "python"
+    },
+    {
+      "type": "source",
+      "start": 207,
+      "end": 210
+    },
+    {
+      "type": "end"
+    },
+    {
+      "type": "source",
+      "start": 210,
+      "end": 211
+    },
+    {
+      "type": "start",
+      "scope": "variable",
+      "language": "python"
+    },
+    {
+      "type": "source",
+      "start": 211,
+      "end": 216
+    },
+    {
+      "type": "end"
+    },
+    {
+      "type": "source",
+      "start": 216,
+      "end": 219
+    },
+    {
+      "type": "start",
+      "scope": "diff.minus",
+      "language": "diff"
+    },
+    {
+      "type": "start",
+      "scope": "punctuation.special",
+      "language": "diff"
+    },
+    {
+      "type": "source",
+      "start": 219,
+      "end": 220
+    },
+    {
+      "type": "end"
+    },
+    {
+      "type": "source",
+      "start": 220,
+      "end": 224
+    },
+    {
+      "type": "start",
+      "scope": "keyword",
+      "language": "python"
+    },
+    {
+      "type": "source",
+      "start": 224,
+      "end": 230
+    },
+    {
+      "type": "end"
+    },
+    {
+      "type": "source",
+      "start": 230,
+      "end": 231
+    },
+    {
+      "type": "start",
+      "scope": "variable",
+      "language": "python"
+    },
+    {
+      "type": "source",
+      "start": 231,
+      "end": 236
+    },
+    {
+      "type": "end"
+    },
+    {
+      "type": "source",
+      "start": 236,
+      "end": 237
+    },
+    {
+      "type": "start",
+      "scope": "operator",
+      "language": "python"
+    },
+    {
+      "type": "source",
+      "start": 237,
+      "end": 238
+    },
+    {
+      "type": "end"
+    },
+    {
+      "type": "source",
+      "start": 238,
+      "end": 239
+    },
+    {
+      "type": "start",
+      "scope": "number",
+      "language": "python"
+    },
+    {
+      "type": "source",
+      "start": 239,
+      "end": 242
+    },
+    {
+      "type": "end"
+    },
+    {
+      "type": "end"
+    },
+    {
+      "type": "source",
+      "start": 242,
+      "end": 243
+    },
+    {
+      "type": "start",
+      "scope": "diff.plus",
+      "language": "diff"
+    },
+    {
+      "type": "start",
+      "scope": "punctuation.special",
+      "language": "diff"
+    },
+    {
+      "type": "source",
+      "start": 243,
+      "end": 244
+    },
+    {
+      "type": "end"
+    },
+    {
+      "type": "source",
+      "start": 244,
+      "end": 248
+    },
+    {
+      "type": "start",
+      "scope": "keyword",
+      "language": "python"
+    },
+    {
+      "type": "source",
+      "start": 248,
+      "end": 254
+    },
+    {
+      "type": "end"
+    },
+    {
+      "type": "source",
+      "start": 254,
+      "end": 255
+    },
+    {
+      "type": "start",
+      "scope": "variable",
+      "language": "python"
+    },
+    {
+      "type": "source",
+      "start": 255,
+      "end": 260
+    },
+    {
+      "type": "end"
+    },
+    {
+      "type": "source",
+      "start": 260,
+      "end": 261
+    },
+    {
+      "type": "start",
+      "scope": "operator",
+      "language": "python"
+    },
+    {
+      "type": "source",
+      "start": 261,
+      "end": 262
+    },
+    {
+      "type": "end"
+    },
+    {
+      "type": "source",
+      "start": 262,
+      "end": 263
+    },
+    {
+      "type": "start",
+      "scope": "number",
+      "language": "python"
+    },
+    {
+      "type": "source",
+      "start": 263,
+      "end": 266
+    },
+    {
+      "type": "end"
+    },
+    {
+      "type": "end"
+    },
+    {
+      "type": "source",
+      "start": 266,
+      "end": 267
+    },
+    {
+      "type": "start",
+      "scope": "diff.minus",
+      "language": "diff"
+    },
+    {
+      "type": "start",
+      "scope": "punctuation.special",
+      "language": "diff"
+    },
+    {
+      "type": "source",
+      "start": 267,
+      "end": 270
+    },
+    {
+      "type": "end"
+    },
+    {
+      "type": "source",
+      "start": 270,
+      "end": 271
+    },
+    {
+      "type": "start",
+      "scope": "string.special.path",
+      "language": "diff"
+    },
+    {
+      "type": "source",
+      "start": 271,
+      "end": 318
+    },
+    {
+      "type": "end"
+    },
+    {
+      "type": "end"
+    },
+    {
+      "type": "source",
+      "start": 318,
+      "end": 319
+    },
+    {
+      "type": "start",
+      "scope": "diff.plus",
+      "language": "diff"
+    },
+    {
+      "type": "start",
+      "scope": "punctuation.special",
+      "language": "diff"
+    },
+    {
+      "type": "source",
+      "start": 319,
+      "end": 322
+    },
+    {
+      "type": "end"
+    },
+    {
+      "type": "source",
+      "start": 322,
+      "end": 323
+    },
+    {
+      "type": "start",
+      "scope": "string.special.path",
+      "language": "diff"
+    },
+    {
+      "type": "source",
+      "start": 323,
+      "end": 370
+    },
+    {
+      "type": "end"
+    },
+    {
+      "type": "end"
+    },
+    {
+      "type": "source",
+      "start": 370,
+      "end": 371
+    },
+    {
+      "type": "start",
+      "scope": "attribute",
+      "language": "diff"
+    },
+    {
+      "type": "source",
+      "start": 371,
+      "end": 386
+    },
+    {
+      "type": "end"
+    },
+    {
+      "type": "source",
+      "start": 386,
+      "end": 388
+    },
+    {
+      "type": "start",
+      "scope": "keyword.function",
+      "language": "elixir"
+    },
+    {
+      "type": "source",
+      "start": 388,
+      "end": 397
+    },
+    {
+      "type": "end"
+    },
+    {
+      "type": "source",
+      "start": 397,
+      "end": 398
+    },
+    {
+      "type": "start",
+      "scope": "module",
+      "language": "elixir"
+    },
+    {
+      "type": "source",
+      "start": 398,
+      "end": 402
+    },
+    {
+      "type": "end"
+    },
+    {
+      "type": "source",
+      "start": 402,
+      "end": 403
+    },
+    {
+      "type": "start",
+      "scope": "keyword.function",
+      "language": "elixir"
+    },
+    {
+      "type": "source",
+      "start": 403,
+      "end": 405
+    },
+    {
+      "type": "end"
+    },
+    {
+      "type": "source",
+      "start": 405,
+      "end": 406
+    },
+    {
+      "type": "start",
+      "scope": "diff.minus",
+      "language": "diff"
+    },
+    {
+      "type": "start",
+      "scope": "punctuation.special",
+      "language": "diff"
+    },
+    {
+      "type": "source",
+      "start": 406,
+      "end": 407
+    },
+    {
+      "type": "end"
+    },
+    {
+      "type": "source",
+      "start": 407,
+      "end": 409
+    },
+    {
+      "type": "start",
+      "scope": "keyword.function",
+      "language": "elixir"
+    },
+    {
+      "type": "source",
+      "start": 409,
+      "end": 412
+    },
+    {
+      "type": "end"
+    },
+    {
+      "type": "source",
+      "start": 412,
+      "end": 413
+    },
+    {
+      "type": "start",
+      "scope": "function",
+      "language": "elixir"
+    },
+    {
+      "type": "source",
+      "start": 413,
+      "end": 418
+    },
+    {
+      "type": "end"
+    },
+    {
+      "type": "start",
+      "scope": "punctuation.bracket",
+      "language": "elixir"
+    },
+    {
+      "type": "source",
+      "start": 418,
+      "end": 419
+    },
+    {
+      "type": "end"
+    },
+    {
+      "type": "start",
+      "scope": "variable",
+      "language": "elixir"
+    },
+    {
+      "type": "source",
+      "start": 419,
+      "end": 424
+    },
+    {
+      "type": "end"
+    },
+    {
+      "type": "start",
+      "scope": "punctuation.bracket",
+      "language": "elixir"
+    },
+    {
+      "type": "source",
+      "start": 424,
+      "end": 425
+    },
+    {
+      "type": "end"
+    },
+    {
+      "type": "start",
+      "scope": "punctuation.delimiter",
+      "language": "elixir"
+    },
+    {
+      "type": "source",
+      "start": 425,
+      "end": 426
+    },
+    {
+      "type": "end"
+    },
+    {
+      "type": "source",
+      "start": 426,
+      "end": 427
+    },
+    {
+      "type": "start",
+      "scope": "string.special.symbol",
+      "language": "elixir"
+    },
+    {
+      "type": "source",
+      "start": 427,
+      "end": 431
+    },
+    {
+      "type": "end"
+    },
+    {
+      "type": "start",
+      "scope": "module",
+      "language": "elixir"
+    },
+    {
+      "type": "source",
+      "start": 431,
+      "end": 435
+    },
+    {
+      "type": "end"
+    },
+    {
+      "type": "start",
+      "scope": "operator",
+      "language": "elixir"
+    },
+    {
+      "type": "source",
+      "start": 435,
+      "end": 436
+    },
+    {
+      "type": "end"
+    },
+    {
+      "type": "start",
+      "scope": "function.call",
+      "language": "elixir"
+    },
+    {
+      "type": "source",
+      "start": 436,
+      "end": 441
+    },
+    {
+      "type": "end"
+    },
+    {
+      "type": "start",
+      "scope": "punctuation.bracket",
+      "language": "elixir"
+    },
+    {
+      "type": "source",
+      "start": 441,
+      "end": 442
+    },
+    {
+      "type": "end"
+    },
+    {
+      "type": "start",
+      "scope": "variable",
+      "language": "elixir"
+    },
+    {
+      "type": "source",
+      "start": 442,
+      "end": 447
+    },
+    {
+      "type": "end"
+    },
+    {
+      "type": "start",
+      "scope": "punctuation.bracket",
+      "language": "elixir"
+    },
+    {
+      "type": "source",
+      "start": 447,
+      "end": 448
+    },
+    {
+      "type": "end"
+    },
+    {
+      "type": "end"
+    },
+    {
+      "type": "source",
+      "start": 448,
+      "end": 449
+    },
+    {
+      "type": "start",
+      "scope": "diff.plus",
+      "language": "diff"
+    },
+    {
+      "type": "start",
+      "scope": "punctuation.special",
+      "language": "diff"
+    },
+    {
+      "type": "source",
+      "start": 449,
+      "end": 450
+    },
+    {
+      "type": "end"
+    },
+    {
+      "type": "source",
+      "start": 450,
+      "end": 452
+    },
+    {
+      "type": "start",
+      "scope": "keyword.function",
+      "language": "elixir"
+    },
+    {
+      "type": "source",
+      "start": 452,
+      "end": 455
+    },
+    {
+      "type": "end"
+    },
+    {
+      "type": "source",
+      "start": 455,
+      "end": 456
+    },
+    {
+      "type": "start",
+      "scope": "function",
+      "language": "elixir"
+    },
+    {
+      "type": "source",
+      "start": 456,
+      "end": 461
+    },
+    {
+      "type": "end"
+    },
+    {
+      "type": "start",
+      "scope": "punctuation.bracket",
+      "language": "elixir"
+    },
+    {
+      "type": "source",
+      "start": 461,
+      "end": 462
+    },
+    {
+      "type": "end"
+    },
+    {
+      "type": "start",
+      "scope": "variable",
+      "language": "elixir"
+    },
+    {
+      "type": "source",
+      "start": 462,
+      "end": 467
+    },
+    {
+      "type": "end"
+    },
+    {
+      "type": "start",
+      "scope": "punctuation.bracket",
+      "language": "elixir"
+    },
+    {
+      "type": "source",
+      "start": 467,
+      "end": 468
+    },
+    {
+      "type": "end"
+    },
+    {
+      "type": "start",
+      "scope": "punctuation.delimiter",
+      "language": "elixir"
+    },
+    {
+      "type": "source",
+      "start": 468,
+      "end": 469
+    },
+    {
+      "type": "end"
+    },
+    {
+      "type": "source",
+      "start": 469,
+      "end": 470
+    },
+    {
+      "type": "start",
+      "scope": "string.special.symbol",
+      "language": "elixir"
+    },
+    {
+      "type": "source",
+      "start": 470,
+      "end": 474
+    },
+    {
+      "type": "end"
+    },
+    {
+      "type": "start",
+      "scope": "module",
+      "language": "elixir"
+    },
+    {
+      "type": "source",
+      "start": 474,
+      "end": 478
+    },
+    {
+      "type": "end"
+    },
+    {
+      "type": "start",
+      "scope": "operator",
+      "language": "elixir"
+    },
+    {
+      "type": "source",
+      "start": 478,
+      "end": 479
+    },
+    {
+      "type": "end"
+    },
+    {
+      "type": "start",
+      "scope": "function.call",
+      "language": "elixir"
+    },
+    {
+      "type": "source",
+      "start": 479,
+      "end": 482
+    },
+    {
+      "type": "end"
+    },
+    {
+      "type": "start",
+      "scope": "punctuation.bracket",
+      "language": "elixir"
+    },
+    {
+      "type": "source",
+      "start": 482,
+      "end": 483
+    },
+    {
+      "type": "end"
+    },
+    {
+      "type": "start",
+      "scope": "variable",
+      "language": "elixir"
+    },
+    {
+      "type": "source",
+      "start": 483,
+      "end": 488
+    },
+    {
+      "type": "end"
+    },
+    {
+      "type": "start",
+      "scope": "punctuation.bracket",
+      "language": "elixir"
+    },
+    {
+      "type": "source",
+      "start": 488,
+      "end": 489
+    },
+    {
+      "type": "end"
+    },
+    {
+      "type": "end"
+    },
+    {
+      "type": "source",
+      "start": 489,
+      "end": 491
+    },
+    {
+      "type": "start",
+      "scope": "keyword",
+      "language": "elixir"
+    },
+    {
+      "type": "source",
+      "start": 491,
+      "end": 494
+    },
+    {
+      "type": "end"
+    },
+    {
+      "type": "source",
+      "start": 494,
+      "end": 495
+    }
+  ]
+}

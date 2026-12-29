@@ -108,6 +108,42 @@
     {
       "type": "source",
       "start": 49,
+      "end": 51
+    },
+    {
+      "type": "start",
+      "scope": "keyword",
+      "language": "python"
+    },
+    {
+      "type": "source",
+      "start": 51,
+      "end": 57
+    },
+    {
+      "type": "end"
+    },
+    {
+      "type": "source",
+      "start": 57,
+      "end": 58
+    },
+    {
+      "type": "start",
+      "scope": "variable",
+      "language": "python"
+    },
+    {
+      "type": "source",
+      "start": 58,
+      "end": 60
+    },
+    {
+      "type": "end"
+    },
+    {
+      "type": "source",
+      "start": 60,
       "end": 61
     },
     {
@@ -129,8 +165,121 @@
       "type": "end"
     },
     {
+      "type": "start",
+      "scope": "constant",
+      "language": "python"
+    },
+    {
       "type": "source",
       "start": 62,
+      "end": 69
+    },
+    {
+      "type": "end"
+    },
+    {
+      "type": "source",
+      "start": 69,
+      "end": 70
+    },
+    {
+      "type": "start",
+      "scope": "operator",
+      "language": "python"
+    },
+    {
+      "type": "source",
+      "start": 70,
+      "end": 71
+    },
+    {
+      "type": "end"
+    },
+    {
+      "type": "source",
+      "start": 71,
+      "end": 72
+    },
+    {
+      "type": "start",
+      "scope": "function.builtin",
+      "language": "python"
+    },
+    {
+      "type": "source",
+      "start": 72,
+      "end": 75
+    },
+    {
+      "type": "end"
+    },
+    {
+      "type": "source",
+      "start": 75,
+      "end": 76
+    },
+    {
+      "type": "start",
+      "scope": "variable",
+      "language": "python"
+    },
+    {
+      "type": "source",
+      "start": 76,
+      "end": 78
+    },
+    {
+      "type": "end"
+    },
+    {
+      "type": "source",
+      "start": 78,
+      "end": 79
+    },
+    {
+      "type": "start",
+      "scope": "property",
+      "language": "python"
+    },
+    {
+      "type": "source",
+      "start": 79,
+      "end": 86
+    },
+    {
+      "type": "end"
+    },
+    {
+      "type": "source",
+      "start": 86,
+      "end": 87
+    },
+    {
+      "type": "start",
+      "scope": "property",
+      "language": "python"
+    },
+    {
+      "type": "source",
+      "start": 87,
+      "end": 90
+    },
+    {
+      "type": "end"
+    },
+    {
+      "type": "source",
+      "start": 90,
+      "end": 91
+    },
+    {
+      "type": "start",
+      "scope": "string",
+      "language": "python"
+    },
+    {
+      "type": "source",
+      "start": 91,
       "end": 92
     },
     {
@@ -151,6 +300,24 @@
     {
       "type": "source",
       "start": 99,
+      "end": 100
+    },
+    {
+      "type": "end"
+    },
+    {
+      "type": "source",
+      "start": 100,
+      "end": 102
+    },
+    {
+      "type": "start",
+      "scope": "string",
+      "language": "python"
+    },
+    {
+      "type": "source",
+      "start": 102,
       "end": 103
     },
     {
@@ -171,6 +338,14 @@
     {
       "type": "source",
       "start": 105,
+      "end": 106
+    },
+    {
+      "type": "end"
+    },
+    {
+      "type": "source",
+      "start": 106,
       "end": 108
     },
     {
@@ -200,8 +375,121 @@
       "type": "end"
     },
     {
+      "type": "start",
+      "scope": "constant",
+      "language": "python"
+    },
+    {
       "type": "source",
       "start": 110,
+      "end": 117
+    },
+    {
+      "type": "end"
+    },
+    {
+      "type": "source",
+      "start": 117,
+      "end": 118
+    },
+    {
+      "type": "start",
+      "scope": "operator",
+      "language": "python"
+    },
+    {
+      "type": "source",
+      "start": 118,
+      "end": 119
+    },
+    {
+      "type": "end"
+    },
+    {
+      "type": "source",
+      "start": 119,
+      "end": 120
+    },
+    {
+      "type": "start",
+      "scope": "function.builtin",
+      "language": "python"
+    },
+    {
+      "type": "source",
+      "start": 120,
+      "end": 123
+    },
+    {
+      "type": "end"
+    },
+    {
+      "type": "source",
+      "start": 123,
+      "end": 124
+    },
+    {
+      "type": "start",
+      "scope": "variable",
+      "language": "python"
+    },
+    {
+      "type": "source",
+      "start": 124,
+      "end": 126
+    },
+    {
+      "type": "end"
+    },
+    {
+      "type": "source",
+      "start": 126,
+      "end": 127
+    },
+    {
+      "type": "start",
+      "scope": "property",
+      "language": "python"
+    },
+    {
+      "type": "source",
+      "start": 127,
+      "end": 134
+    },
+    {
+      "type": "end"
+    },
+    {
+      "type": "source",
+      "start": 134,
+      "end": 135
+    },
+    {
+      "type": "start",
+      "scope": "property",
+      "language": "python"
+    },
+    {
+      "type": "source",
+      "start": 135,
+      "end": 138
+    },
+    {
+      "type": "end"
+    },
+    {
+      "type": "source",
+      "start": 138,
+      "end": 139
+    },
+    {
+      "type": "start",
+      "scope": "string",
+      "language": "python"
+    },
+    {
+      "type": "source",
+      "start": 139,
       "end": 140
     },
     {
@@ -222,6 +510,24 @@
     {
       "type": "source",
       "start": 151,
+      "end": 152
+    },
+    {
+      "type": "end"
+    },
+    {
+      "type": "source",
+      "start": 152,
+      "end": 154
+    },
+    {
+      "type": "start",
+      "scope": "string",
+      "language": "python"
+    },
+    {
+      "type": "source",
+      "start": 154,
       "end": 155
     },
     {
@@ -242,6 +548,14 @@
     {
       "type": "source",
       "start": 157,
+      "end": 158
+    },
+    {
+      "type": "end"
+    },
+    {
+      "type": "source",
+      "start": 158,
       "end": 160
     },
     {
@@ -271,9 +585,27 @@
       "type": "end"
     },
     {
+      "type": "start",
+      "scope": "function",
+      "language": "python"
+    },
+    {
       "type": "source",
       "start": 162,
+      "end": 165
+    },
+    {
+      "type": "end"
+    },
+    {
+      "type": "source",
+      "start": 165,
       "end": 166
+    },
+    {
+      "type": "start",
+      "scope": "number",
+      "language": "python"
     },
     {
       "type": "decorationStart",
@@ -289,6 +621,9 @@
     },
     {
       "type": "decorationEnd"
+    },
+    {
+      "type": "end"
     },
     {
       "type": "source",
@@ -322,8 +657,39 @@
       "type": "end"
     },
     {
+      "type": "start",
+      "scope": "function",
+      "language": "python"
+    },
+    {
       "type": "source",
       "start": 170,
+      "end": 173
+    },
+    {
+      "type": "end"
+    },
+    {
+      "type": "source",
+      "start": 173,
+      "end": 174
+    },
+    {
+      "type": "start",
+      "scope": "number",
+      "language": "python"
+    },
+    {
+      "type": "source",
+      "start": 174,
+      "end": 175
+    },
+    {
+      "type": "end"
+    },
+    {
+      "type": "source",
+      "start": 175,
       "end": 176
     },
     {
@@ -353,9 +719,27 @@
       "type": "end"
     },
     {
+      "type": "start",
+      "scope": "function",
+      "language": "python"
+    },
+    {
       "type": "source",
       "start": 178,
+      "end": 181
+    },
+    {
+      "type": "end"
+    },
+    {
+      "type": "source",
+      "start": 181,
       "end": 182
+    },
+    {
+      "type": "start",
+      "scope": "number",
+      "language": "python"
     },
     {
       "type": "decorationStart",
@@ -371,6 +755,9 @@
     },
     {
       "type": "decorationEnd"
+    },
+    {
+      "type": "end"
     },
     {
       "type": "source",
@@ -404,9 +791,53 @@
       "type": "end"
     },
     {
+      "type": "start",
+      "scope": "variable",
+      "language": "python"
+    },
+    {
       "type": "source",
       "start": 187,
+      "end": 200
+    },
+    {
+      "type": "end"
+    },
+    {
+      "type": "source",
+      "start": 200,
+      "end": 201
+    },
+    {
+      "type": "start",
+      "scope": "operator",
+      "language": "python"
+    },
+    {
+      "type": "source",
+      "start": 201,
+      "end": 202
+    },
+    {
+      "type": "end"
+    },
+    {
+      "type": "source",
+      "start": 202,
+      "end": 203
+    },
+    {
+      "type": "start",
+      "scope": "constant.builtin",
+      "language": "python"
+    },
+    {
+      "type": "source",
+      "start": 203,
       "end": 207
+    },
+    {
+      "type": "end"
     },
     {
       "type": "end"
@@ -435,8 +866,39 @@
       "type": "end"
     },
     {
+      "type": "start",
+      "scope": "function",
+      "language": "python"
+    },
+    {
       "type": "source",
       "start": 209,
+      "end": 212
+    },
+    {
+      "type": "end"
+    },
+    {
+      "type": "source",
+      "start": 212,
+      "end": 213
+    },
+    {
+      "type": "start",
+      "scope": "number",
+      "language": "python"
+    },
+    {
+      "type": "source",
+      "start": 213,
+      "end": 214
+    },
+    {
+      "type": "end"
+    },
+    {
+      "type": "source",
+      "start": 214,
       "end": 215
     },
     {
@@ -466,9 +928,53 @@
       "type": "end"
     },
     {
+      "type": "start",
+      "scope": "variable",
+      "language": "python"
+    },
+    {
       "type": "source",
       "start": 217,
+      "end": 222
+    },
+    {
+      "type": "end"
+    },
+    {
+      "type": "source",
+      "start": 222,
+      "end": 223
+    },
+    {
+      "type": "start",
+      "scope": "variable",
+      "language": "python"
+    },
+    {
+      "type": "source",
+      "start": 223,
+      "end": 227
+    },
+    {
+      "type": "end"
+    },
+    {
+      "type": "source",
+      "start": 227,
+      "end": 228
+    },
+    {
+      "type": "start",
+      "scope": "variable",
+      "language": "python"
+    },
+    {
+      "type": "source",
+      "start": 228,
       "end": 233
+    },
+    {
+      "type": "end"
     },
     {
       "type": "end"
@@ -497,9 +1003,53 @@
       "type": "end"
     },
     {
+      "type": "start",
+      "scope": "variable",
+      "language": "python"
+    },
+    {
       "type": "source",
       "start": 235,
+      "end": 240
+    },
+    {
+      "type": "end"
+    },
+    {
+      "type": "source",
+      "start": 240,
+      "end": 241
+    },
+    {
+      "type": "start",
+      "scope": "variable",
+      "language": "python"
+    },
+    {
+      "type": "source",
+      "start": 241,
+      "end": 248
+    },
+    {
+      "type": "end"
+    },
+    {
+      "type": "source",
+      "start": 248,
+      "end": 249
+    },
+    {
+      "type": "start",
+      "scope": "variable",
+      "language": "python"
+    },
+    {
+      "type": "source",
+      "start": 249,
       "end": 253
+    },
+    {
+      "type": "end"
     },
     {
       "type": "end"
@@ -528,8 +1078,39 @@
       "type": "end"
     },
     {
+      "type": "start",
+      "scope": "function",
+      "language": "python"
+    },
+    {
       "type": "source",
       "start": 255,
+      "end": 265
+    },
+    {
+      "type": "end"
+    },
+    {
+      "type": "source",
+      "start": 265,
+      "end": 266
+    },
+    {
+      "type": "start",
+      "scope": "number",
+      "language": "python"
+    },
+    {
+      "type": "source",
+      "start": 266,
+      "end": 267
+    },
+    {
+      "type": "end"
+    },
+    {
+      "type": "source",
+      "start": 267,
       "end": 268
     },
     {
@@ -559,8 +1140,39 @@
       "type": "end"
     },
     {
+      "type": "start",
+      "scope": "function",
+      "language": "python"
+    },
+    {
       "type": "source",
       "start": 270,
+      "end": 279
+    },
+    {
+      "type": "end"
+    },
+    {
+      "type": "source",
+      "start": 279,
+      "end": 280
+    },
+    {
+      "type": "start",
+      "scope": "number",
+      "language": "python"
+    },
+    {
+      "type": "source",
+      "start": 280,
+      "end": 281
+    },
+    {
+      "type": "end"
+    },
+    {
+      "type": "source",
+      "start": 281,
       "end": 282
     },
     {
@@ -590,9 +1202,53 @@
       "type": "end"
     },
     {
+      "type": "start",
+      "scope": "variable",
+      "language": "python"
+    },
+    {
       "type": "source",
       "start": 284,
+      "end": 285
+    },
+    {
+      "type": "end"
+    },
+    {
+      "type": "source",
+      "start": 285,
+      "end": 286
+    },
+    {
+      "type": "start",
+      "scope": "operator",
+      "language": "python"
+    },
+    {
+      "type": "source",
+      "start": 286,
+      "end": 287
+    },
+    {
+      "type": "end"
+    },
+    {
+      "type": "source",
+      "start": 287,
+      "end": 288
+    },
+    {
+      "type": "start",
+      "scope": "number",
+      "language": "python"
+    },
+    {
+      "type": "source",
+      "start": 288,
       "end": 289
+    },
+    {
+      "type": "end"
     },
     {
       "type": "end"
@@ -621,9 +1277,53 @@
       "type": "end"
     },
     {
+      "type": "start",
+      "scope": "variable",
+      "language": "python"
+    },
+    {
       "type": "source",
       "start": 292,
+      "end": 293
+    },
+    {
+      "type": "end"
+    },
+    {
+      "type": "source",
+      "start": 293,
+      "end": 294
+    },
+    {
+      "type": "start",
+      "scope": "operator",
+      "language": "python"
+    },
+    {
+      "type": "source",
+      "start": 294,
+      "end": 295
+    },
+    {
+      "type": "end"
+    },
+    {
+      "type": "source",
+      "start": 295,
+      "end": 296
+    },
+    {
+      "type": "start",
+      "scope": "number",
+      "language": "python"
+    },
+    {
+      "type": "source",
+      "start": 296,
       "end": 297
+    },
+    {
+      "type": "end"
     },
     {
       "type": "end"
@@ -652,8 +1352,49 @@
       "type": "end"
     },
     {
+      "type": "start",
+      "scope": "variable",
+      "language": "python"
+    },
+    {
       "type": "source",
       "start": 299,
+      "end": 303
+    },
+    {
+      "type": "end"
+    },
+    {
+      "type": "source",
+      "start": 303,
+      "end": 304
+    },
+    {
+      "type": "start",
+      "scope": "operator",
+      "language": "python"
+    },
+    {
+      "type": "source",
+      "start": 304,
+      "end": 305
+    },
+    {
+      "type": "end"
+    },
+    {
+      "type": "source",
+      "start": 305,
+      "end": 306
+    },
+    {
+      "type": "start",
+      "scope": "string",
+      "language": "python"
+    },
+    {
+      "type": "source",
+      "start": 306,
       "end": 307
     },
     {
@@ -675,6 +1416,9 @@
       "type": "source",
       "start": 312,
       "end": 313
+    },
+    {
+      "type": "end"
     },
     {
       "type": "end"
@@ -703,8 +1447,49 @@
       "type": "end"
     },
     {
+      "type": "start",
+      "scope": "variable",
+      "language": "python"
+    },
+    {
       "type": "source",
       "start": 315,
+      "end": 319
+    },
+    {
+      "type": "end"
+    },
+    {
+      "type": "source",
+      "start": 319,
+      "end": 320
+    },
+    {
+      "type": "start",
+      "scope": "operator",
+      "language": "python"
+    },
+    {
+      "type": "source",
+      "start": 320,
+      "end": 321
+    },
+    {
+      "type": "end"
+    },
+    {
+      "type": "source",
+      "start": 321,
+      "end": 322
+    },
+    {
+      "type": "start",
+      "scope": "string",
+      "language": "python"
+    },
+    {
+      "type": "source",
+      "start": 322,
       "end": 323
     },
     {
@@ -726,6 +1511,9 @@
       "type": "source",
       "start": 338,
       "end": 339
+    },
+    {
+      "type": "end"
     },
     {
       "type": "end"
