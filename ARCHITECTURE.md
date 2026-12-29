@@ -233,6 +233,7 @@ parser.revision = R               an entry with revision = R   -> that entry's q
 parser.revision = R               entries for S and T only     -> the parser package's own
 no file, or no queries package                                 -> the parser package's own
 entry at R, parser rejects it                                  -> the parser package's own
+entry at R, in a format the runtime does not read              -> the parser package's own
 ```
 
 The second entry is for a project that updates the queries package before a
@@ -252,6 +253,21 @@ to load. The brackets query is outside that check, as
 it is for a parser package: it compiles when rainbow brackets are first asked
 for, and one the parser rejects means no rainbow brackets for that language. The revision is compared, never the version:
 a grammar can move to another repository and keep its version number.
+
+An entry carries a `format` number, 1 when absent, and a runtime skips an entry
+above the one it reads (`QUERIES_FORMAT`). Every runtime released since the
+package was first published reads it, and a query can rely on highlighting
+behavior only newer ones have. Such a query still compiles on the older ones,
+because a predicate a runtime does not know is ignored, so the compile check
+above cannot catch it. `dev stage-queries` writes the format of the runtime in
+the same checkout: a change that makes queries depend on new runtime behavior
+raises `QUERIES_FORMAT` in Rust and in `packages/javascript/lumis`, and older
+runtimes then stay on their parser packages' own queries.
+
+`dev stage-queries --published <dir>` fails when the directory holds no file of
+a current language, which is what the package root or a wrong path looks like.
+A language the released package has and `languages.toml` no longer does keeps
+the file it was released with.
 
 An entry also lists the revisions of other grammars its injections query was
 derived beside. `lumis-build` writes a `#match?` filter into every `comment`
