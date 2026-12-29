@@ -17,7 +17,7 @@ end
 
 ## What it contains
 
-`priv/queries/<language>.json` holds one language's highlights, injections, locals and brackets queries for the current revision of its grammar, and for the revision before it. Each entry names the revision it was written for.
+`priv/queries/<language>.json` holds one language's highlights, injections, locals and brackets queries for the current revision of its grammar and, once that grammar has moved, for the revision before it. Each entry names the revision it was written for.
 
 Lumis uses the entry written for the revision the installed parser was built from. For a parser the file has no entry for, and for an entry the parser cannot compile, it uses the queries in the parser package.
 
