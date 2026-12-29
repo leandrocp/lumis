@@ -114,6 +114,14 @@ the next release pull request picks the bundle up.
   `lumis-language-package-v3` tag in `language_definition_hash`. That gives every
   parser a new definition, so each one is compiled and published again on npm and
   Hex.
+- From format 6, every npm parser package imports its languages' queries from
+  `@lumis-sh/queries` and depends on it from the first release that ships all of
+  them. `dev stage-wasm` finds that release on npm, where each one lists its
+  languages under `lumis.languages` in `package.json`. When no release has them
+  all, the range starts at the next one, and `npm install` of the parser package
+  fails until that release is on npm. So publish the queries package before the
+  push to `main` that republishes the parsers, before the parser of a new
+  language, and again before the first parser of a new Tree-sitter series.
 - Each registry is checked on its own. Hex gets a parser release only when its newest
   release ships another definition (a new parser, queries, required grammar or
   `generate = false` setting), read

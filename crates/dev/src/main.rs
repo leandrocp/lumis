@@ -104,6 +104,12 @@ enum Commands {
         /// the version its plan resolved, so every job agrees on one.
         #[arg(long)]
         version: Option<String>,
+        /// The `@lumis-sh/queries` version the package's dependency range
+        /// starts at. Defaults to the first release on npm that ships every
+        /// language of the package; a check that stages its own queries
+        /// package passes that package's version.
+        #[arg(long)]
+        queries_version: Option<String>,
     },
     /// Write the Hex package for a parser, from what `stage-wasm` already built.
     StageHexWasm {
@@ -269,7 +275,11 @@ fn main() -> Result<()> {
         Commands::GenLanguageCatalog { check } => gen_language_catalog(check),
         Commands::BuildWasm { name } => build_wasm(&name),
         Commands::BuildJavaWasm => java_wasm::build(),
-        Commands::StageWasm { name, version } => stage_wasm(&name, version.as_deref()),
+        Commands::StageWasm {
+            name,
+            version,
+            queries_version,
+        } => stage_wasm(&name, version.as_deref(), queries_version.as_deref()),
         Commands::StageHexWasm { name } => stage_hex_wasm(&name),
         Commands::StageQueries { version, published } => queries_package::stage(
             &read_languages_toml()?,
@@ -4110,7 +4120,7 @@ impl PublishedLanguagePackage {
     }
 }
 
-fn stage_wasm(name: &str, version: Option<&str>) -> Result<()> {
+fn stage_wasm(name: &str, version: Option<&str>, queries_version: Option<&str>) -> Result<()> {
     let toml = read_languages_toml()?;
     let (parser_name, info) = find_parser(&toml, name)?;
 
@@ -4140,12 +4150,23 @@ fn stage_wasm(name: &str, version: Option<&str>) -> Result<()> {
         staged_language_package(&toml, info, wasm_name, &npm_version, &wasm_bytes)?;
     let published =
         PublishedLanguagePackage::new(&language_package, &definition_hash, wasm_bytes.len());
+    let queries_version = if let Some(version) = queries_version {
+        version.to_string()
+    } else {
+        let packument = fetch_packument(&registry_agent(), queries_package::NPM_PACKAGE)?;
+        queries_package::first_release_with(
+            packument.as_ref(),
+            &ts_cli_minor,
+            language_package.languages.keys(),
+        )
+    };
     let entry = package_entry(
         &toml,
         wasm_name,
         &language_package,
         &published,
         &ts_cli_minor,
+        &queries_version,
     )?;
     let languages_text = language_package
         .languages
@@ -4946,6 +4967,7 @@ fn language_export(
     )?;
     writeln!(js, "  wasm,")?;
     writeln!(js, "  languagePackage,")?;
+    writeln!(js, "  queries: {id}Queries,")?;
     if !requires.is_empty() {
         writeln!(js, "  requires: [{}],", requires.join(", "))?;
     }
@@ -4983,6 +5005,22 @@ fn readme_import_line(package_name: &str, default: Option<&str>, named: &[String
     }
 }
 
+/// One import per language of `package`: its entry in the queries package,
+/// which [`language_export`] names as the language's `queries`.
+fn queries_imports(package: &LanguagePackage) -> Result<String> {
+    use std::fmt::Write as _;
+
+    let mut imports = String::new();
+    for id in package.languages.keys() {
+        writeln!(
+            imports,
+            "import {id}Queries from {}",
+            serde_json::to_string(&format!("{}/{id}", queries_package::NPM_PACKAGE))?
+        )?;
+    }
+    Ok(imports)
+}
+
 /// Every language in the package as a named export, and as the default the one
 /// the package is named after, or its only one. `@lumis-sh/wasm-cmake` default
 /// exports `cmake`; `@lumis-sh/wasm-embedded-template`, holding `ejs` and `erb`,
@@ -4996,16 +5034,21 @@ fn package_entry(
     package: &LanguagePackage,
     published: &PublishedLanguagePackage,
     ts_cli_minor: &str,
+    queries_version: &str,
 ) -> Result<PackageEntry> {
     use std::fmt::Write as _;
 
-    let (dependencies, required_ids) = required_packages(
+    let (mut dependencies, required_ids) = required_packages(
         toml,
         &package.package_name,
         &package.languages,
         ts_cli_minor,
     )?;
-    let mut imports = String::new();
+    dependencies.insert(
+        queries_package::NPM_PACKAGE.to_string(),
+        format!("^{queries_version}"),
+    );
+    let mut imports = queries_imports(package)?;
     for (required, required_package) in &required_ids {
         writeln!(
             imports,
@@ -5053,7 +5096,9 @@ fn package_entry(
 /// not see, so every parser is published to npm again. 4: the JavaScript entry
 /// exports the language with its language package, so importing it is enough
 /// anywhere. 5: `workerd` and `edge-light` entries import the parser as a
-/// module, for Cloudflare Workers and Vercel's Edge runtime.
+/// module, for Cloudflare Workers and Vercel's Edge runtime. 6: each language
+/// carries the entry its package imports from `@lumis-sh/queries`, so a bundler
+/// or a CDN ships the queries that package has when the page is built.
 ///
 /// A bump republishes the `.wasm` bytes npm already has: a parser whose
 /// definition is on npm is staged from that version's parser (`from_npm` in
@@ -5065,7 +5110,7 @@ fn package_entry(
 /// package, needs a new definition, which raising the
 /// `lumis-language-package-v3` tag in `language_definition_hash` gives every
 /// parser on both registries.
-const PACKAGE_FORMAT_VERSION: u32 = 5;
+const PACKAGE_FORMAT_VERSION: u32 = 6;
 
 const REGISTRY_CONCURRENCY: usize = 16;
 
@@ -6800,14 +6845,19 @@ fn write_hex_mix(
 /// The Hex dependencies of the parser package staged for npm in `npm`: the
 /// grammars its languages require, read off the same `package.json`, so both
 /// registries bring the same companions.
+///
+/// Not the queries package. The npm parser package imports its entry from it;
+/// on Hex, `lumis` reads `lumis_queries` itself and a parser package holds no
+/// code that could.
 fn staged_mix_deps(npm: &str) -> Result<String> {
     let package: serde_json::Value =
         serde_json::from_slice(&fs::read(format!("{npm}/package.json"))?)?;
-    let dependencies = package
+    let mut dependencies = package
         .get("dependencies")
         .and_then(serde_json::Value::as_object)
         .cloned()
         .unwrap_or_default();
+    dependencies.remove(queries_package::NPM_PACKAGE);
     Ok(mix_deps(&hex_dependencies(&dependencies)?))
 }
 
@@ -9625,6 +9675,83 @@ mod tests {
             "\n      {:lumis_wasm_markdown_inline, \"~> 0.26.0\"}\n    "
         );
         assert_eq!(mix_deps(&[]), "", "a package needing nothing renders `[]`");
+    }
+
+    // A browser gets its queries from what a bundler or a CDN follows out of
+    // the parser package, so every entry of the package has to import them.
+    #[test]
+    fn a_parser_package_imports_the_queries_entry_of_each_of_its_languages() {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        let package = LanguagePackage {
+            package_name: "@lumis-sh/wasm-embedded-template".into(),
+            version: "0.26.0".into(),
+            parser: ParserMetadata {
+                name: "tree-sitter-embedded-template".into(),
+                grammar_name: "embedded_template".into(),
+                upstream_version: None,
+                revision: None,
+                sha256: String::new(),
+            },
+            languages: BTreeMap::from([
+                ("ejs".to_string(), PackagedLanguage::default()),
+                ("erb".to_string(), PackagedLanguage::default()),
+            ]),
+        };
+        let published = PublishedLanguagePackage::new(&package, "hash", 0);
+        let entry = in_directory(&root, || {
+            let toml = read_languages_toml().expect("languages.toml should parse");
+            package_entry(
+                &toml,
+                "tree-sitter-embedded-template",
+                &package,
+                &published,
+                "0.26",
+                "0.26.3",
+            )
+            .expect("the entry should render")
+        });
+
+        for js in [&entry.js, &entry.workerd_js, &entry.edge_js] {
+            for id in ["ejs", "erb"] {
+                assert!(
+                    js.contains(&format!(
+                        "import {id}Queries from \"@lumis-sh/queries/{id}\"\n"
+                    )),
+                    "{js}"
+                );
+                assert!(js.contains(&format!("  queries: {id}Queries,\n")), "{js}");
+            }
+        }
+        assert_eq!(
+            entry.dependencies,
+            BTreeMap::from([("@lumis-sh/queries".to_string(), "^0.26.3".to_string())]),
+            "the range starts at the queries release that ships ejs and erb"
+        );
+    }
+
+    #[test]
+    fn a_hex_parser_package_does_not_depend_on_the_queries_package() {
+        let dir = std::env::temp_dir().join(format!("lumis-mix-deps-{}", std::process::id()));
+        fs::create_dir_all(&dir).expect("the directory should be created");
+        fs::write(
+            dir.join("package.json"),
+            json!({
+                "dependencies": {
+                    "@lumis-sh/queries": "^0.26.0",
+                    "@lumis-sh/wasm-markdown-inline": "^0.26.0",
+                }
+            })
+            .to_string(),
+        )
+        .expect("package.json should be written");
+
+        let deps = staged_mix_deps(dir.to_str().expect("a UTF-8 path"));
+        fs::remove_dir_all(&dir).expect("the directory should be removed");
+
+        assert_eq!(
+            deps.expect("dependencies should translate"),
+            mix_deps(&[("lumis_wasm_markdown_inline".into(), "~> 0.26.0".into())])
+        );
     }
 
     // Bundle membership is a cross-runtime promise: `@lumis-sh/wasm-bundle-web` and

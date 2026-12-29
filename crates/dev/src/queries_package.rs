@@ -2,16 +2,20 @@
 //! from the parsers as `@lumis-sh/queries` and `lumis_queries`.
 
 use crate::{
-    elixir_lumis_requirement, hex_series_requirement, injected_languages, packaged_languages,
-    render_template, supported_tree_sitter_series, LanguagesToml,
+    elixir_lumis_requirement, hex_series_requirement, injected_languages, next_patch,
+    packaged_languages, patch_of, render_template, supported_tree_sitter_series, LanguagesToml,
 };
 use anyhow::{bail, Context, Result};
 use lumis_wasm_runtime::{LanguageQueries, QueriesEntry, QUERIES_FORMAT};
+use serde_json::Value;
 use std::collections::{btree_map::Entry, BTreeMap, BTreeSet};
 use std::fs;
 use std::path::Path;
 
 const STAGE: &str = "tmp/wasm/queries";
+
+/// The npm package, which every `@lumis-sh/wasm-*` parser package depends on.
+pub(crate) const NPM_PACKAGE: &str = "@lumis-sh/queries";
 
 /// The language whose highlights query `lumis-build` derives every other
 /// language's `comment` injection filter from.
@@ -57,6 +61,36 @@ pub(crate) fn language_queries(toml: &LanguagesToml) -> Result<BTreeMap<String, 
         }
     }
     Ok(queries)
+}
+
+/// Each language's file as `<language>.json` in `directory`, which every
+/// runtime that reads an installed queries package reads.
+fn stage_entries(directory: &Path, queries: &BTreeMap<String, LanguageQueries>) -> Result<()> {
+    fs::create_dir_all(directory)?;
+    for (id, file) in queries {
+        fs::write(
+            directory.join(format!("{id}.json")),
+            serde_json::to_vec(file)?,
+        )?;
+    }
+    Ok(())
+}
+
+/// Each language's file as the module a parser package's entry imports, beside
+/// its JSON in the npm package. A browser cannot import JSON everywhere a bundler or a
+/// CDN serves this package.
+fn stage_modules(npm: &Path, queries: &BTreeMap<String, LanguageQueries>) -> Result<()> {
+    for (id, file) in queries {
+        fs::write(
+            npm.join(format!("queries/{id}.js")),
+            format!("export default {}\n", serde_json::to_string(file)?),
+        )?;
+    }
+    fs::copy(
+        "templates/queries/entry.d.ts.template",
+        npm.join("entry.d.ts"),
+    )?;
+    Ok(())
 }
 
 /// `id`'s file: `current`, then the entry `published` holds for another
@@ -162,6 +196,48 @@ fn language_files(
     Ok(files)
 }
 
+/// The `series` release of the npm package a parser package's dependency range
+/// starts at: the first that ships every one of `languages`.
+///
+/// A parser package imports each of its languages' files by name, and a
+/// project that already holds an older release in the range keeps it, so a
+/// range that starts below a language's first release leaves that import
+/// unresolved. Each release lists its languages under `lumis.languages` in its
+/// `package.json`, which `packument` carries for every version.
+///
+/// When no release has them all, the range starts at the next one: installing
+/// the parser package then fails until a release with its languages is out,
+/// instead of loading a module that is not there.
+pub(crate) fn first_release_with<'a>(
+    packument: Option<&Value>,
+    series: &str,
+    languages: impl IntoIterator<Item = &'a String>,
+) -> String {
+    let languages: Vec<&str> = languages.into_iter().map(String::as_str).collect();
+    let ships_them_all = |manifest: &Value| {
+        let shipped: BTreeSet<&str> = manifest
+            .pointer("/lumis/languages")
+            .and_then(Value::as_array)
+            .into_iter()
+            .flatten()
+            .filter_map(Value::as_str)
+            .collect();
+        languages.iter().all(|id| shipped.contains(id))
+    };
+    packument
+        .and_then(|packument| packument.get("versions"))
+        .and_then(Value::as_object)
+        .into_iter()
+        .flatten()
+        .filter(|(_, manifest)| ships_them_all(manifest))
+        .filter_map(|(version, _)| patch_of(version, series))
+        .min()
+        .map_or_else(
+            || next_patch(series, packument, &[]),
+            |patch| format!("{series}.{patch}"),
+        )
+}
+
 /// Write the npm and Hex queries packages under `tmp/wasm/queries`.
 ///
 /// `version` defaults to the first of the Tree-sitter series, the same series
@@ -176,27 +252,26 @@ pub(crate) fn stage(
     let version = version.map_or_else(|| format!("{series}.0"), str::to_string);
     let queries = language_files(toml, published)?;
     let count = queries.len().to_string();
+    let languages = serde_json::to_string(&queries.keys().collect::<Vec<_>>())?;
 
     let npm = Path::new(STAGE).join("npm");
     let hex = Path::new(STAGE).join("hex/lumis_queries");
     for (out, directory) in [(&npm, "queries"), (&hex, "priv/queries")] {
         let _ = fs::remove_dir_all(out);
-        let directory = out.join(directory);
-        fs::create_dir_all(&directory)?;
-        for (id, entry) in &queries {
-            fs::write(
-                directory.join(format!("{id}.json")),
-                serde_json::to_vec(entry)?,
-            )?;
-        }
+        stage_entries(&out.join(directory), &queries)?;
         fs::copy("templates/wasm/LICENSE", out.join("LICENSE"))?;
     }
+    stage_modules(&npm, &queries)?;
 
     fs::write(
         npm.join("package.json"),
         render_template(
             "templates/queries/package.json.template",
-            &[("version", &version), ("tree_sitter_series", &series)],
+            &[
+                ("version", &version),
+                ("tree_sitter_series", &series),
+                ("languages", &languages),
+            ],
         )?,
     )?;
     fs::write(
@@ -276,6 +351,111 @@ mod tests {
         assert_eq!(entry.injections, typescript.injections);
         assert_eq!(entry.locals, typescript.locals);
         assert_eq!(entry.brackets, typescript.brackets);
+    }
+
+    /// A parser package imports `@lumis-sh/queries/<id>`, and a browser can
+    /// import a module where it cannot import JSON, so the module has to say
+    /// what the JSON the other runtimes read says.
+    #[test]
+    fn the_npm_package_ships_each_file_as_json_and_as_the_module_a_parser_package_imports() {
+        let (_, queries) = catalog();
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        crate::tests::in_directory(&root, || {
+            let toml = crate::read_languages_toml().expect("languages.toml should parse");
+            stage(&toml, Some("0.26.0"), None).expect("the packages should stage");
+        });
+        let npm = root.join(STAGE).join("npm");
+
+        let modules = fs::read_dir(npm.join("queries"))
+            .expect("queries should be staged")
+            .filter_map(Result::ok)
+            .filter(|file| file.path().extension().is_some_and(|ext| ext == "js"))
+            .count();
+        assert_eq!(modules, queries.len());
+
+        let module = fs::read_to_string(npm.join("queries/rust.js")).expect("rust.js");
+        let exported = module
+            .strip_prefix("export default ")
+            .expect("the module default exports its file");
+        let rust = LanguageQueries {
+            language: "rust".into(),
+            entries: vec![queries["rust"].clone()],
+        };
+        assert_eq!(LanguageQueries::from_json(exported).expect("a file"), rust);
+        let json = fs::read_to_string(npm.join("queries/rust.json")).expect("rust.json");
+        assert_eq!(LanguageQueries::from_json(&json).expect("a file"), rust);
+
+        let package: serde_json::Value =
+            serde_json::from_slice(&fs::read(npm.join("package.json")).expect("package.json"))
+                .expect("package.json should parse");
+        assert_eq!(package["name"], NPM_PACKAGE);
+        assert_eq!(package["type"], "module");
+        assert_eq!(package["exports"]["./*"]["default"], "./queries/*.js");
+        assert!(npm.join("entry.d.ts").exists());
+        let listed: Vec<&str> = package["lumis"]["languages"]
+            .as_array()
+            .expect("the package lists its languages")
+            .iter()
+            .filter_map(Value::as_str)
+            .collect();
+        assert_eq!(
+            listed,
+            queries.keys().map(String::as_str).collect::<Vec<_>>()
+        );
+    }
+
+    fn releases<const N: usize>(versions: [(&str, &[&str]); N]) -> Value {
+        let versions: serde_json::Map<String, Value> = versions
+            .into_iter()
+            .map(|(version, languages)| {
+                let manifest = serde_json::json!({ "lumis": { "languages": languages } });
+                (version.to_string(), manifest)
+            })
+            .collect();
+        serde_json::json!({ "versions": versions })
+    }
+
+    fn floor(packument: Option<&Value>, languages: &[&str]) -> String {
+        let languages: Vec<String> = languages.iter().map(ToString::to_string).collect();
+        first_release_with(packument, "0.26", &languages)
+    }
+
+    #[test]
+    fn a_parser_package_requires_the_first_queries_release_that_ships_all_its_languages() {
+        let npm = releases([
+            ("0.26.0", &["ejs"]),
+            ("0.26.1", &["ejs", "erb"]),
+            ("0.26.2", &["ejs", "erb", "blood"]),
+            ("0.26.10", &["ejs", "erb", "blood"]),
+            ("0.26.11-rc.1", &["ejs", "erb", "blood", "zig"]),
+            ("0.27.0", &["ejs", "erb", "blood", "zig"]),
+        ]);
+
+        assert_eq!(floor(Some(&npm), &["ejs"]), "0.26.0");
+        assert_eq!(
+            floor(Some(&npm), &["ejs", "erb"]),
+            "0.26.1",
+            "0.26.0 has no erb, so a project holding it would not resolve the import"
+        );
+        assert_eq!(floor(Some(&npm), &["blood"]), "0.26.2");
+        assert_eq!(
+            floor(Some(&npm), &["zig"]),
+            "0.26.11",
+            "a prerelease and another series are not releases of this one, \
+             so zig waits for the release after the newest"
+        );
+    }
+
+    #[test]
+    fn before_any_queries_release_a_parser_package_requires_the_first_of_the_series() {
+        assert_eq!(floor(None, &["ejs"]), "0.26.0");
+        assert_eq!(floor(Some(&releases([])), &["ejs"]), "0.26.0");
+        let unlisted = serde_json::json!({ "versions": { "0.26.0": {} } });
+        assert_eq!(
+            floor(Some(&unlisted), &["ejs"]),
+            "0.26.1",
+            "a release that lists no languages is not known to ship any"
+        );
     }
 
     fn entry(revision: &str, highlights: &str) -> QueriesEntry {

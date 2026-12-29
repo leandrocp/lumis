@@ -231,20 +231,160 @@ describe("the installed queries package", () => {
   });
 
   it("leaves a language imported from a package that is not installed on that package's queries", async () => {
-    const { createHighlighter } = await import("../src/index.js");
-    const { htmlLinked } = await import("../src/formatters.js");
-    const rust = localPackageLanguage("rust");
-    const imported = {
-      ...rust,
-      languagePackage: {
-        ...rust.languagePackage,
-        parser: { ...rust.languagePackage.parser, revision: "rust-new" },
-      },
-    };
-    const hl = await createHighlighter({ languages: [imported] });
+    const html = await renderImported(importedAtRevision("rust", "rust-new"), "let x = y;");
 
-    const html = hl.highlight("let x = y;", htmlLinked({ language: imported }));
     expect(html).toContain('class="l-keyword"');
     expect(html).not.toContain('class="l-number"');
+  });
+});
+
+/**
+ * `language` as its parser package exports it, built at grammar revision
+ * `revision`, with the file of `entries` the package imported from
+ * `@lumis-sh/queries`. None of these packages is installed, which is what a
+ * browser sees.
+ */
+function importedAtRevision(
+  language: string,
+  revision: string,
+  entries?: object[],
+  describes = language,
+) {
+  const packaged = localPackageLanguage(language);
+  return {
+    ...packaged,
+    languagePackage: {
+      ...packaged.languagePackage,
+      parser: { ...packaged.languagePackage.parser, revision },
+    },
+    ...(entries ? { queries: { language: describes, entries } } : {}),
+  };
+}
+
+async function renderImported(
+  language: ReturnType<typeof importedAtRevision>,
+  source: string,
+  installed: string[] = [],
+): Promise<string> {
+  const { createHighlighter } = await import("../src/index.js");
+  const { htmlLinked } = await import("../src/formatters.js");
+  const hl = await createHighlighter({ languages: [language] });
+  for (const name of installed) await hl.loadLanguage(name);
+  return hl.highlight(source, htmlLinked({ language }));
+}
+
+describe("the queries file a parser package imported", () => {
+  // json is installed at `json-new`, and Node can read that. A browser reads
+  // no installed package, so there an entry applies whatever it requires.
+  it("supplies the queries for a parser built at the revision it names", async () => {
+    const rust = importedAtRevision("rust", "rust-new", [
+      { revision: "rust-new", requires: { json: "json-new" }, highlights: "(identifier) @number" },
+    ]);
+
+    const html = await renderImported(rust, "let x = y;");
+    expect(html).toContain('class="l-number"');
+    expect(html).not.toContain('class="l-keyword"');
+  });
+
+  it("gives a parser one revision behind the entry that was compiled against it", async () => {
+    const javascript = importedAtRevision("javascript", "js-old", [
+      { revision: "js-new", highlights: "(identifier) @string" },
+      { revision: "js-old", highlights: "(identifier) @number" },
+    ]);
+
+    const html = await renderImported(javascript, "const x = y");
+    expect(html).toContain('class="l-number"');
+    expect(html).not.toContain('class="l-string"');
+  });
+
+  // json is installed at `json-new`, and its entry colors a string as a
+  // number. The JavaScript package's own injections query puts JSON inside a
+  // template tagged `json`, and the entry's puts it inside a plain string.
+  it("keeps the package's own injections under an entry derived beside a grammar installed at another revision", async () => {
+    const entry = {
+      revision: "js-new",
+      highlights: "(identifier) @boolean",
+      injections: '((string_fragment) @injection.content (#set! injection.language "json"))',
+    };
+    const injecting = (requires: Record<string, string>) =>
+      renderImported(
+        importedAtRevision("javascript", "js-new", [{ ...entry, requires }]),
+        'const x = \'"plain"\'; const y = json`"tagged"`',
+        ["json"],
+      );
+    const plain = '<span class="l-number">&quot;plain&quot;</span>';
+    const tagged = '<span class="l-number">&quot;tagged&quot;</span>';
+
+    const derived = await injecting({ json: "json-new" });
+    expect(derived).toContain(plain);
+    const html = await injecting({ json: "json-old" });
+    expect(html).toContain('class="l-boolean"');
+    expect(html).toContain(tagged);
+    expect(html).not.toContain(plain);
+  });
+
+  it.each([
+    [
+      "none of whose entries was compiled against its revision",
+      [
+        { revision: "js-newer", highlights: "(identifier) @string" },
+        { revision: "js-old", highlights: "(identifier) @string" },
+      ],
+    ],
+    ["that the parser rejects", [{ revision: "js-new", highlights: "(not_a_js_node) @string" }]],
+    [
+      "that describes another language",
+      [{ revision: "js-new", highlights: "(identifier) @string" }],
+      "json",
+    ],
+    ["with an entry that has no highlights query", [{ revision: "js-new" }]],
+    ["with no entries", []],
+  ])(
+    "leaves the language on its package's own queries for a file %s",
+    async (_, entries, describes) => {
+      const javascript = importedAtRevision("javascript", "js-new", entries, describes);
+
+      const html = await renderImported(javascript, "const x = y");
+      expect(html).toContain('class="l-keyword"');
+      expect(html).not.toContain('class="l-string"');
+    },
+  );
+
+  // An entry is matched by grammar revision, which only means something for
+  // the parser the catalog names: another package can build `rust` from a
+  // fork that kept the revision string.
+  it("is left alone for a language its catalog package did not supply", async () => {
+    const rust = importedAtRevision("rust", "rust-new", [
+      { revision: "rust-new", highlights: "(identifier) @number" },
+    ]);
+    const forked = {
+      ...rust,
+      packageName: "@example/wasm-rust",
+      languagePackage: { ...rust.languagePackage, packageName: "@example/wasm-rust" },
+    };
+
+    const html = await renderImported(forked, "let x = y;");
+    expect(html).toContain('class="l-keyword"');
+    expect(html).not.toContain('class="l-number"');
+  });
+
+  it("is dropped when `withWasm()` attaches a parser that brought none", async () => {
+    const { withWasm } = await import("../src/languages.js");
+    const attached = withWasm(
+      { id: "rust", aliases: [], queries: { stale: true } },
+      new Uint8Array(),
+    );
+
+    expect(attached).not.toHaveProperty("queries");
+  });
+
+  it("travels with the parser that `withWasm()` attaches", async () => {
+    const { withWasm } = await import("../src/languages.js");
+    const rust = importedAtRevision("rust", "rust-new", [
+      { revision: "rust-new", highlights: "(identifier) @number" },
+    ]);
+    const attached = withWasm({ id: "rust", aliases: [], queries: { stale: true } }, rust);
+
+    expect(attached.queries).toBe(rust.queries);
   });
 });

@@ -31,6 +31,8 @@ const highlighter = await createHighlighter({ languages: [{first_language}] })
 
 Node reads both from the installed package, and a bundler ships them with your code, so nothing is downloaded at runtime.
 
+The package depends on [`@lumis-sh/queries`](https://www.npmjs.com/package/@lumis-sh/queries), which carries query updates between parser releases. [Where parsers come from](https://docs.lumis.sh/usage/javascript#where-parsers-come-from) explains which queries Lumis highlights with and what a page without a bundler needs.
+
 ## Parser
 
 | Parser | Version | Rev |

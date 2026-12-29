@@ -464,6 +464,7 @@ describe("native adapter routing", () => {
       { id: "json", aliases: [] },
       "@test/custom-json",
       undefined,
+      undefined,
     );
     expect(loadLanguageDefinition).toHaveBeenCalledOnce();
     expect(loadLanguage).not.toHaveBeenCalled();

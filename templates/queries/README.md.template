@@ -10,11 +10,13 @@ Each `@lumis-sh/wasm-*` parser package also carries the queries it was published
 npm install @lumis-sh/queries
 ```
 
-In Node, Lumis finds the package once it is installed. There is nothing to import. A browser build does not read this package: it highlights with the queries in the parser packages.
+Every `@lumis-sh/wasm-*` parser package depends on this one, so it is usually installed already. There is nothing to import: in Node, Lumis finds the package once it is installed, and in a browser each parser package imports the queries of its language, so a bundle holds the queries of the languages a page uses and no others.
+
+To take a query update, update this package and build again.
 
 ## What it contains
 
-`queries/<language>.json` holds one language's highlights, injections, locals and brackets queries for the current revision of its grammar and, once that grammar has moved, for the revision before it. Each entry names the revision it was written for.
+`queries/<language>.json` holds one language's highlights, injections, locals and brackets queries for the current revision of its grammar and, once that grammar has moved, for the revision before it. Each entry names the revision it was written for. `@lumis-sh/queries/<language>` is the same file as a module.
 
 Lumis uses the entry written for the revision the installed parser was built from. For a parser the file has no entry for, and for an entry the parser cannot compile, it uses the queries in the parser package.
 

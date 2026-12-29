@@ -905,8 +905,12 @@ same bar as one the workflow publishes.
 A package finds its parser relative to its own module, so a page loads it only
 if the bundler ships the parser where that URL points. This stages `css`,
 `markdown` (which requires `markdown_inline`) and every member of the `web`
-bundle, installs them as tarballs into a Vite 8 project, and highlights one of
-each through the dev server and `vite build` in Chromium and WebKit. WebKit is
+bundle, installs them and the staged queries package as tarballs into a Vite 8
+project, and highlights one of each through the dev server and `vite build` in
+Chromium and WebKit. The `css` entry in the installed queries package is
+rewritten first, so the page shows whether it highlights with the entry its
+parser package imports, and the build is searched for entries no installed
+parser package imports. WebKit is
 there because these are the parsers the release toolchain just built, and
 JavaScriptCore compiles WebAssembly with its own tiers:
 
@@ -1218,6 +1222,21 @@ that directory holds no file of a current language, and a language it has that
 `languages.toml` dropped keeps its released file. No workflow publishes them
 yet. To try a staged package with the CLI, copy
 `tmp/wasm/queries/npm/queries` to `queries` inside the data directory.
+
+The npm package also holds each file as `queries/<language>.js`, exported as
+`@lumis-sh/queries/<language>`. Every npm parser package imports its languages'
+files from there and depends on the package by range, which is how a browser
+build gets them. The range starts at the first release that lists every
+language of the parser package under `lumis.languages` in its `package.json`,
+because a project that already holds an older release keeps it, and an older
+release has no file for a language added since. `dev stage-wasm` reads that
+release from npm. A check that stages its own queries package, as
+`mise run wasm-check-bundler` does, names its version with `--queries-version`
+instead. So the queries package has to be on npm before a parser
+package that imports it is, and a language's file is never removed within a Tree-sitter
+series: a parser package still installed would import a path that is gone, and
+its bundle would stop building. Hex parser packages do not depend on
+`lumis_queries`; `lumis` reads it.
 
 Bundles are meta-packages: dependencies on every language they group, and no
 bytes at all. `crates/dev` writes each registry's package from the bundle
