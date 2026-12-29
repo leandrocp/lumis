@@ -24,7 +24,7 @@ Lumis is a syntax highlighter powered by Tree-sitter. It supports 8 runtimes: CL
 | CLI                     | `curl -LsSf https://lumis.sh/install.sh \| sh`                                  |
 | Rust                    | `cargo add lumis`                                                               |
 | JavaScript / TypeScript | `npm install @lumis-sh/lumis @lumis-sh/themes @lumis-sh/wasm-javascript`        |
-| Browsers / CDN          | `https://cdn.jsdelivr.net/npm/@lumis-sh/lumis/+esm`                             |
+| Browsers / CDN          | `https://esm.sh/@lumis-sh/lumis`                                                |
 | Edge / Workers          | `npm install @lumis-sh/lumis` ([guide](https://docs.lumis.sh/usage/edge))       |
 | Elixir                  | `{:lumis, "~> 0.10"}` plus a parser such as `{:lumis_wasm_elixir, "~> 0.26.0"}` |
 | Java                    | `sh.lumis:lumis:0.2.1`                                                          |
