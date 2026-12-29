@@ -43,6 +43,21 @@ builds declare their inputs, so a rerun skips any whose inputs have not changed
 since its last build. `mise run --force setup-js-integrations` rebuilds Lumis and
 its integrations regardless.
 
+### Tool versions and `mise.lock`
+
+`mise.lock` records every tool in `mise.toml`, including the ones a single task
+declares in its own `tools`. After adding or changing either, refresh it and
+commit both files:
+
+```sh
+mise lock
+```
+
+`mise install` fills in whatever the lockfile is missing, so an incomplete one
+shows up as a change in every checkout. CI fails when that happens. Use mise
+2026.11.12 or later: older versions drop fields from the lockfile when they
+install, and `mise.toml` warns about them.
+
 ## Agent skills
 
 `skills/` publishes [agent skills](https://skills.sh/) for this repository, one directory per skill:

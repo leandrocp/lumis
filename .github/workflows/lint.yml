@@ -30,6 +30,7 @@ on:
       - "docs/content/reference/themes.md"
       - "evals/**"
       - "languages.toml"
+      - "mise.lock"
       - "mise.toml"
       - "neovim.yml"
       - "packages/java/lumis/src/main/java/sh/lumis/Theme.java"
@@ -60,6 +61,7 @@ on:
       - "docs/content/reference/themes.md"
       - "evals/**"
       - "languages.toml"
+      - "mise.lock"
       - "mise.toml"
       - "neovim.yml"
       - "packages/java/lumis/src/main/java/sh/lumis/Theme.java"
@@ -111,6 +113,27 @@ jobs:
         uses: docker://rhysd/actionlint:1.7.12
         with:
           args: -color
+
+  mise-lock:
+    name: mise lockfile
+    if: >-
+      ${{ !startsWith(github.event.head_commit.message, 'chore(release):') &&
+          !(github.event.pull_request.head.repo.full_name == github.repository &&
+            startsWith(github.event.pull_request.head.ref, 'release/')) }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@v5.6.2
+      # mise-action installs with `--locked`, which neither writes the lockfile
+      # nor reports a task's tools missing from it.
+      - name: Check that mise install leaves mise.lock unchanged
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          mise install
+          git diff --exit-code -- mise.lock
 
   actions-lock:
     name: Workflow dependency lockfile

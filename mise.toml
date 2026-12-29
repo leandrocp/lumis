@@ -1,3 +1,5 @@
+min_version = { soft = "2026.11.12" }
+
 [tools]
 actionlint = "1.7.12"
 git-cliff = "2.14.2"
