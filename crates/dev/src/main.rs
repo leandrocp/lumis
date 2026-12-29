@@ -1922,14 +1922,18 @@ fn fetch_parser(tmp: &str, parser_name: &str, info: &ParserInfo, git: &str) -> R
 
     let dest = format!("crates/lumis/vendored_parsers/{parser_dir}");
     if info.generate.unwrap_or(false) {
-        run_cmd_ok(&format!("cd {clone_dir} && tree-sitter generate"))?;
-        let src = format!("{clone_dir}/src");
+        let grammar_dir = info.location.as_ref().map_or_else(
+            || clone_dir.clone(),
+            |location| format!("{clone_dir}/{location}"),
+        );
+        run_cmd_ok(&format!("cd {grammar_dir} && tree-sitter generate"))?;
+        let src = format!("{grammar_dir}/src");
         if !Path::new(&src).is_dir() {
             bail!("no generated src directory found for {parser_name} at {src}");
         }
 
-        let _ = run_cmd_ok(&format!("rm -rf {dest}"));
         fs::create_dir_all(&dest)?;
+        let _ = run_cmd_ok(&format!("rm -rf {dest}/src"));
         run_cmd_ok(&format!("cp -r {src} {dest}/"))?;
         println!("  Updated {parser_name} (generated)");
     } else if let Some(ref location) = info.location {
