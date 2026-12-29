@@ -1,3 +1,5 @@
+min_version = { soft = "2026.11.12" }
+
 [tools]
 actionlint = "1.7.12"
 git-cliff = "2.14.2"
@@ -1074,6 +1076,17 @@ run = '''
 #!/usr/bin/env bash
 set -euo pipefail
 cargo run --manifest-path crates/dev/Cargo.toml --no-default-features -- upgrade-queries ${usage_name:-}
+'''
+
+[tasks.'tree-sitter']
+description = "Run the pinned tree-sitter CLI in a grammar directory, inside or outside the repository"
+raw_args = true
+run = '''
+#!/usr/bin/env bash
+set -euo pipefail
+cd "${1:?usage: mise run tree-sitter <grammar-dir> <tree-sitter arguments>}"
+shift
+exec tree-sitter "$@"
 '''
 
 [tasks.'wasm-build']

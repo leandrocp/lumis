@@ -43,6 +43,21 @@ builds declare their inputs, so a rerun skips any whose inputs have not changed
 since its last build. `mise run --force setup-js-integrations` rebuilds Lumis and
 its integrations regardless.
 
+### Tool versions and `mise.lock`
+
+`mise.lock` records every tool in `mise.toml`, including the ones a single task
+declares in its own `tools`. After adding or changing either, refresh it and
+commit both files:
+
+```sh
+mise lock
+```
+
+`mise install` fills in whatever the lockfile is missing, so an incomplete one
+shows up as a change in every checkout. CI fails when that happens. Use mise
+2026.11.12 or later: older versions drop fields from the lockfile when they
+install, and `mise.toml` warns about them.
+
 ## Agent skills
 
 `skills/` publishes [agent skills](https://skills.sh/) for this repository, one directory per skill:
@@ -897,6 +912,18 @@ mise run wasm-check-bundler
 ```
 
 The compiler is the WASI SDK that `build-wasm` downloads into `~/.cache/tree-sitter` the first time a parser compiles and hands to `tree-sitter-cli`; Emscripten is not involved. You also need `git`, to fetch each grammar at the revision `languages.toml` pins, and `npm`, for the grammars whose parser is generated from `grammar.js`.
+
+To try a grammar before adding it, run the pinned `tree-sitter` CLI on a clone
+anywhere on disk. The first argument is the directory that holds `grammar.js`,
+and the rest go to the CLI:
+
+```sh
+mise run tree-sitter /tmp/tree-sitter-json generate
+mise run tree-sitter /tmp/tree-sitter-json parse /tmp/example.json
+```
+
+A bare `tree-sitter` fails there with `No version is set for shim`, because mise
+only selects the pinned version inside this repository.
 
 ### Running a runtime locally
 
