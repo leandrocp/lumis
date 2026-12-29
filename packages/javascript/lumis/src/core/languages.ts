@@ -83,14 +83,23 @@ export interface ResolvedLanguagePackage extends LanguageQuerySources {
 }
 
 /**
- * One language's queries as `@lumis-sh/queries` ships them. Mirrors
- * `LanguageQueries` in `crates/lumis-wasm-runtime/src/package.rs`.
+ * One language's file in `@lumis-sh/queries`. Mirrors `LanguageQueries` in
+ * `crates/lumis-wasm-runtime/src/package.rs`.
  */
-interface LanguageQueries extends LanguageQuerySources {
+interface LanguageQueries {
   language: string;
+  /** At most one entry per grammar revision. */
+  entries: QueriesEntry[];
+}
+
+/** A language's queries for one grammar revision. */
+interface QueriesEntry extends LanguageQuerySources {
   /** The grammar revision these queries were compiled against. */
   revision: string;
-  /** Grammar revisions of other languages this text was derived from, by id. */
+  /**
+   * Grammar revisions of other languages the injections query was derived
+   * from, by id.
+   */
   requires: Record<string, string>;
 }
 
@@ -113,19 +122,28 @@ function parseRequiredRevisions(value: unknown): Record<string, string> {
   );
 }
 
-/** The queries for `id` in `data`, or nothing when it does not describe them. */
+function parseQueriesEntry(value: unknown): QueriesEntry {
+  const entry = requireObject(value, QUERIES_PACKAGE_NAME);
+  return {
+    revision: requireNonEmptyString(property(entry, "revision")),
+    requires: parseRequiredRevisions(property(entry, "requires")),
+    highlights: requireNonEmptyString(property(entry, "highlights")),
+    injections: optionalString(property(entry, "injections"), QUERIES_PACKAGE_NAME),
+    locals: optionalString(property(entry, "locals"), QUERIES_PACKAGE_NAME),
+    brackets: optionalString(property(entry, "brackets"), QUERIES_PACKAGE_NAME),
+  };
+}
+
+/** The file for `id` in `data`, or nothing when it does not describe `id`. */
 function parseLanguageQueries(data: Uint8Array, id: string): LanguageQueries | undefined {
   try {
     const parsed: unknown = JSON.parse(decoder.decode(data));
     const value = requireObject(parsed, QUERIES_PACKAGE_NAME);
+    const entries: unknown = property(value, "entries");
+    if (!Array.isArray(entries) || entries.length === 0) return undefined;
     const queries: LanguageQueries = {
       language: requireNonEmptyString(property(value, "language")),
-      revision: requireNonEmptyString(property(value, "revision")),
-      requires: parseRequiredRevisions(property(value, "requires")),
-      highlights: requireNonEmptyString(property(value, "highlights")),
-      injections: optionalString(property(value, "injections"), QUERIES_PACKAGE_NAME),
-      locals: optionalString(property(value, "locals"), QUERIES_PACKAGE_NAME),
-      brackets: optionalString(property(value, "brackets"), QUERIES_PACKAGE_NAME),
+      entries: entries.map((entry: unknown) => parseQueriesEntry(entry)),
     };
     return queries.language === id ? queries : undefined;
   } catch {
@@ -1586,8 +1604,14 @@ export function createLanguagesModule(runtime: RuntimeEnvironment): LanguagesMod
 
     /**
      * `resolved` with the queries `@lumis-sh/queries` has for it, when this
-     * project installed that package and the entry was compiled against the
-     * grammar revision of the installed parser. Otherwise `resolved` as it is.
+     * project installed that package and it holds an entry compiled against
+     * the grammar revision of the installed parser. Otherwise `resolved` as it
+     * is.
+     *
+     * The entry's injections query gives way to the package's own when a
+     * grammar it was derived from is installed at another revision. Dropping
+     * the whole entry would cost every language that injects comments its
+     * newer queries each time the comment grammar moved.
      *
      * Only for a catalog language loaded from its installed package. A caller
      * that supplied the package, a resolver or the parser bytes said what to
@@ -1604,21 +1628,16 @@ export function createLanguagesModule(runtime: RuntimeEnvironment): LanguagesMod
         opts.wasm === undefined &&
         LANGUAGE_PACKAGES[normalizeLanguageName(id)] === resolved.wasm.packageName;
       const queries = installed ? await this.installedQueries(id) : undefined;
-      if (
-        !queries ||
-        queries.revision !== resolved.revision ||
-        !(await this.hasRequiredGrammars(queries))
-      ) {
-        return resolved;
-      }
+      const entry = queries?.entries.find((candidate) => candidate.revision === resolved.revision);
+      if (!entry) return resolved;
 
       const { highlights, injections, locals, brackets } = resolved;
       return {
         ...resolved,
-        highlights: queries.highlights,
-        injections: queries.injections,
-        locals: queries.locals,
-        brackets: queries.brackets,
+        highlights: entry.highlights,
+        injections: (await this.hasRequiredGrammars(entry)) ? entry.injections : injections,
+        locals: entry.locals,
+        brackets: entry.brackets,
         own: { highlights, injections, locals, brackets },
       };
     }
@@ -1637,12 +1656,12 @@ export function createLanguagesModule(runtime: RuntimeEnvironment): LanguagesMod
     }
 
     /**
-     * Whether every grammar `queries` was derived beside is installed at that
+     * Whether every grammar `entry` was derived beside is installed at that
      * revision. One that is not installed, or whose manifest cannot be read,
      * cannot load, so it runs no queries to disagree with.
      */
-    private async hasRequiredGrammars(queries: LanguageQueries): Promise<boolean> {
-      for (const [language, revision] of Object.entries(queries.requires)) {
+    private async hasRequiredGrammars(entry: QueriesEntry): Promise<boolean> {
+      for (const [language, revision] of Object.entries(entry.requires)) {
         const packageName = LANGUAGE_PACKAGES[normalizeLanguageName(language)];
         const installed = packageName
           ? await this.loadInstalledLanguagePackage(packageName).catch(() => undefined)
