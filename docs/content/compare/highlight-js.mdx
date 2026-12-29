@@ -1,0 +1,91 @@
+---
+title: Lumis vs highlight.js
+description: Lumis understands JSX, variables, and properties that highlight.js leaves plain, and writes inline colors, light and dark themes, and terminal output. See how they compare.
+keywords:
+  - lumis vs highlight.js
+  - highlight.js alternative
+  - javascript syntax highlighter
+---
+
+Lumis does what highlight.js does, highlighted HTML with CSS classes, and adds
+inline colors, light and dark themes in one output, line numbers, and terminal
+output. It parses code with Tree-sitter, so it understands JSX that highlight.js
+loses track of.
+
+## At a glance
+
+| | Lumis | highlight.js |
+| --- | --- | --- |
+| HTML with CSS classes | Yes | Yes |
+| HTML with inline colors, for email and feeds | Yes | No |
+| Light and dark inline colors in one HTML output | Yes | No |
+| Terminal output | Yes | No |
+| Line numbers and highlighted lines | Yes | No |
+| Event handlers in JSX | Yes | No |
+| Code blocks inside Markdown | Yes | No |
+| Code inside a Git diff of files in one language | Yes | No |
+| CSS and JavaScript inside HTML attributes | Yes | No |
+| Vue, Svelte, Astro, Terraform, and Zig | Yes | Not built in |
+| The same themes in Rust, Elixir, and Java | Yes | No |
+
+## Lumis understands JSX
+
+We highlighted this component with both:
+
+```jsx
+export function PayButton({ items, total, onPay }) {
+  return (
+    <button onClick={() => onPay(total)} disabled={!items.length}>
+      Pay {total}
+    </button>
+  );
+}
+```
+
+| Code | Lumis | highlight.js |
+| --- | --- | --- |
+| `onPay(total)` in the handler | Function call and variable | Not highlighted |
+| `disabled` | Attribute | Not highlighted |
+| `items.length` | Variable and property | Not highlighted |
+| `{total}` in the text | Variable | Not highlighted |
+
+highlight.js takes the `>` in `() =>` for the end of the `<button>` tag, so
+everything after it on that line is plain text.
+
+## Try it
+
+```bash
+npm install @lumis-sh/lumis @lumis-sh/themes @lumis-sh/wasm-bundle-common
+```
+
+```js title="example.mjs"
+import { highlight } from "@lumis-sh/lumis";
+import { htmlInline } from "@lumis-sh/lumis/formatters";
+import theme from "@lumis-sh/themes/github_light";
+import common from "@lumis-sh/wasm-bundle-common";
+
+const html = await highlight(
+  "<button onClick={() => pay(total)}>Pay</button>",
+  htmlInline({ language: common.javascript, theme }),
+);
+
+console.log(html);
+```
+
+The HTML is ready to show, with no stylesheet to add. To use CSS classes instead,
+change the formatter to [`htmlLinked`](/formatters/html-linked), leave out the
+theme, and load one of the [231 CSS theme files](/themes/css-files). The bundle has
+20 common languages; add others from the [languages list](/reference/languages).
+
+For a page with no build step, see [Browsers / CDN](/recipes/browser-cdn).
+
+## When to use highlight.js
+
+Use highlight.js when download size or raw speed matters most. It installs in 6 MB,
+against 54 MB for the setup above. Once loaded, it highlighted 726 lines of TSX in
+5 ms, against 10 ms. In a new Node process, loading the library and highlighting 40
+lines took 120 ms, against 316 ms. It can also guess
+the language of unlabeled code.
+
+Checked on December 29, 2026, with Lumis 0.10.13 and highlight.js 11.13.0 on
+Node 26. Each time comes from one file on one Linux machine.

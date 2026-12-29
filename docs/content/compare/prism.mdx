@@ -1,0 +1,89 @@
+---
+title: Lumis vs Prism
+description: Lumis gives JavaScript projects 231 themes, inline colors, light and dark themes, and line numbers without a browser. See how it compares with Prism.
+keywords:
+  - lumis vs prism
+  - prism.js alternative
+  - prismjs alternative
+  - javascript syntax highlighter
+---
+
+Lumis does what Prism does, highlighted HTML with CSS classes, and adds inline
+colors, light and dark themes in one output, terminal output, and 231 themes. It
+parses code with Tree-sitter, so it labels the variables that Prism leaves
+plain.
+
+## At a glance
+
+| | Lumis | Prism |
+| --- | --- | --- |
+| HTML with CSS classes | Yes | Yes |
+| HTML with inline colors, for email and feeds | Yes | No |
+| Light and dark inline colors in one HTML output | Yes | No |
+| Terminal output | Yes | No |
+| Ready-made themes | 231 | 8 |
+| Line numbers and highlighted lines | Yes | In the browser, with plugins |
+| Rainbow brackets | Yes | In the browser, with a plugin |
+| Code inside a Git diff of files in one language, by file name | Yes | No |
+| Vue, Svelte, Astro, Gleam, and Typst | Yes | Not built in |
+| The same themes in Rust, Elixir, and Java | Yes | No |
+
+## Lumis tells more tokens apart
+
+In `const total = items.filter(isPaid);`, each library labels the names like
+this:
+
+| Code | Lumis | Prism |
+| --- | --- | --- |
+| `filter` | Method call | Function |
+| `total`, `items`, `isPaid` | Variable | Not highlighted |
+
+Prism gives these variables no class, so no Prism theme can color them.
+
+## Lumis is in active development
+
+Prism's [README](https://github.com/PrismJS/prism#readme) says it accepts only
+security-related pull requests while version 2 is in progress. The latest stable
+version, 1.30.0, came out in March 2025.
+
+## Try it
+
+```bash
+npm install @lumis-sh/lumis @lumis-sh/themes @lumis-sh/wasm-bundle-common
+```
+
+```js title="example.mjs"
+import { highlight } from "@lumis-sh/lumis";
+import { htmlInline } from "@lumis-sh/lumis/formatters";
+import theme from "@lumis-sh/themes/github_light";
+import common from "@lumis-sh/wasm-bundle-common";
+
+const html = await highlight(
+  "const total = items.filter(isPaid);",
+  htmlInline({
+    language: common.javascript,
+    theme,
+    lineNumbers: true,
+  }),
+);
+
+console.log(html);
+```
+
+The HTML is ready to show, with line numbers and no stylesheet to add. To use CSS
+classes instead, change the formatter to [`htmlLinked`](/formatters/html-linked),
+leave out the theme, and load one of the [231 CSS theme files](/themes/css-files).
+The bundle has 20 common languages; add others from the
+[languages list](/reference/languages).
+
+For a page with no build step, see [Browsers / CDN](/recipes/browser-cdn).
+
+## When to use Prism
+
+Use Prism when download size or raw speed matters most. It installs in 2 MB,
+against 54 MB for the setup above. Once loaded, it highlighted 726 lines of TSX in
+5 ms, against 10 ms. In a new Node process, loading the library and highlighting 40
+lines took 25 ms, against 316 ms.
+
+Checked on December 29, 2026, with Lumis 0.10.13 and Prism 1.30.0 on Node 26.
+Each time comes from one file on one Linux machine.
