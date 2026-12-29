@@ -57,7 +57,12 @@
 //   `LanguageTree:_get_injection` does through `vim.filetype.match`. It sits beside the
 //   `injection.language` capture it is an alternative to, and is the only reason this file
 //   references `lumis_core`. Upstream has no equivalent, so the diff hunk injection queries
-//   cannot work without it.
+//   cannot work without it. The path ends at the first tab, because the diff grammar's
+//   `filename` node includes the timestamp `diff -u` writes after one.
+// - `injection.combined` joins the matches of one pattern that name the same language, as
+//   Neovim's `add_injection` keys its regions by language and pattern. Upstream keys them by
+//   pattern alone and parses every match in the last language named, so a diff of a Python
+//   file and an Elixir file read the Python as Elixir.
 // - Every `@injection.content` capture of a match joins one injected document, as Neovim's
 //   `LanguageTree:_get_injection` adds each content node of a match to the same region.
 //   Upstream keeps only the last, so nvim-treesitter's ecma queries, which capture each
@@ -1478,9 +1483,9 @@ impl<'a> HighlightIterLayer<'a> {
 
                 // Process combined injections and injections whose content repeats.
                 if let Some(combined_injections_query) = &config.combined_injections_query {
-                    let mut injections_by_pattern_index =
+                    let mut combined_injections =
                         vec![
-                            (None, Vec::<InjectionContent>::new(), false);
+                            Vec::<(Option<&str>, Vec<InjectionContent>, bool)>::new();
                             combined_injections_query.pattern_count()
                         ];
                     let mut separate_injections = Vec::new();
@@ -1504,16 +1509,16 @@ impl<'a> HighlightIterLayer<'a> {
                             separate_injections.push((language_name, contents, include_children));
                             continue;
                         }
-                        let entry = &mut injections_by_pattern_index[mat.pattern_index];
-                        if language_name.is_some() {
-                            entry.0 = language_name;
+                        let by_language = &mut combined_injections[mat.pattern_index];
+                        match by_language.iter_mut().find(|e| e.0 == language_name) {
+                            Some(entry) => entry.1.extend(contents),
+                            None => by_language.push((language_name, contents, include_children)),
                         }
-                        entry.1.extend(contents);
-                        entry.2 = include_children;
                     }
                     interrupt.check()?;
-                    for (lang_name, content_nodes, includes_children) in injections_by_pattern_index
+                    for (lang_name, content_nodes, includes_children) in combined_injections
                         .into_iter()
+                        .flatten()
                         .chain(separate_injections)
                     {
                         if let (Some(lang_name), false) = (lang_name, content_nodes.is_empty()) {
@@ -2425,6 +2430,8 @@ fn injection_for_match<'a>(
             filename_language = source
                 .get(range.start_byte..range.end_byte)
                 .and_then(|bytes| std::str::from_utf8(bytes).ok())
+                // `diff -u` writes a tab and a timestamp after the path.
+                .and_then(|path| path.split('\t').next())
                 .and_then(lumis_core::languages::language_id_for_filename);
         } else if index == content_capture_index {
             // Neovim narrows the injected range with `#offset!` before parsing it, so

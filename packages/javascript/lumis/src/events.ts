@@ -438,7 +438,9 @@ function filenameCaptureLanguage(
   offsets: Record<string, QueryCaptureOffset> | undefined,
 ): string | undefined {
   const range = applyCaptureOffset(nodeToRange(capture.node), offsets?.[capture.name], maps);
-  return languageIdForFilename(source.slice(range.startIndex, range.endIndex));
+  // `diff -u` writes a tab and a timestamp after the path.
+  const [path = ""] = source.slice(range.startIndex, range.endIndex).split("\t", 1);
+  return languageIdForFilename(path);
 }
 
 // In precedence order: an explicit `@injection.language` capture, a filename the
@@ -628,9 +630,10 @@ function collectHighlightLayers(
 
 // Every layer the injection patterns of this language contribute.
 //
-// `injection.combined` means every match of the pattern feeds one layer, not one
-// layer each. Markdown injects each html tag separately, so without this
-// `</h1>` is parsed on its own and never becomes a closing tag.
+// `injection.combined` means every match of the pattern that names the same
+// language feeds one layer, not one layer each. Markdown injects each html tag
+// separately, so without this `</h1>` is parsed on its own and never becomes a
+// closing tag.
 function collectInjectedLayers(
   queryMatches: QueryMatch[],
   source: string,
@@ -643,7 +646,7 @@ function collectInjectedLayers(
   parentLanguageName?: string,
 ): HighlightLayer[] {
   const layers: HighlightLayer[] = [];
-  const combined = new Map<number, { languageName: string; ranges: Range[] }>();
+  const combined = new Map<string, { languageName: string; ranges: Range[] }>();
 
   const inject = (languageName: string, ranges: Range[]) => {
     layers.push(
@@ -757,16 +760,17 @@ function collectLocalDefinitionValueEnds(
 }
 
 function addCombinedInjection(
-  combined: Map<number, { languageName: string; ranges: Range[] }>,
+  combined: Map<string, { languageName: string; ranges: Range[] }>,
   patternIndex: number,
   languageName: string,
   ranges: Range[],
 ): void {
-  const group = combined.get(patternIndex);
+  const key = `${patternIndex}:${languageName}`;
+  const group = combined.get(key);
   if (group) {
     group.ranges.push(...ranges);
   } else {
-    combined.set(patternIndex, { languageName, ranges: [...ranges] });
+    combined.set(key, { languageName, ranges: [...ranges] });
   }
 }
 
