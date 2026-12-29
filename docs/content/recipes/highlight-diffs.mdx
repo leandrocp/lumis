@@ -100,6 +100,10 @@ leaves the code uncoloured. To compare two files outside a repository, use Git:
 git diff --no-index old.ex new.ex | lumis highlight -l diff
 ```
 
+Lumis uses one language for the whole input. When a diff covers files in more
+than one language, highlight each file's part separately, or all of them are
+coloured as the same language.
+
 In the browser, load the inner language up front along with `diff`. A browser
 cannot download a parser in the middle of highlighting, so a language first
 named by a diff header has to already be loaded on the page. Node, the CLI, Elixir and
