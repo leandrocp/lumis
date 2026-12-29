@@ -4651,10 +4651,7 @@ fn plan_measurements(
 
 /// Download each target and read the three numbers off it, in input order.
 fn measure_parsers(targets: &[MeasureTarget]) -> Vec<Result<ParserSizes>> {
-    let agent: ureq::Agent = ureq::Agent::config_builder()
-        .timeout_global(Some(PARSER_DOWNLOAD_TIMEOUT))
-        .build()
-        .into();
+    let agent = parser_download_agent();
 
     parallel_results(PARSER_DOWNLOAD_CONCURRENCY, targets, |target| {
         let MeasureTarget {
@@ -4724,6 +4721,13 @@ fn wasm_sizes(filter: &str, force: bool) -> Result<()> {
 
 /// A parser tarball is up to 23 MB, which the registry timeout is too short for.
 const PARSER_DOWNLOAD_TIMEOUT: Duration = Duration::from_secs(300);
+
+fn parser_download_agent() -> ureq::Agent {
+    ureq::Agent::config_builder()
+        .timeout_global(Some(PARSER_DOWNLOAD_TIMEOUT))
+        .build()
+        .into()
+}
 
 /// Whether a recorded measurement still describes what is published.
 ///
@@ -5499,8 +5503,21 @@ fn fetch_hex_wasm(name: &str, version: &str) -> Result<()> {
         version,
         |package| hex_package_parser(wasm_name, package),
     )?;
-    fs::create_dir_all("tmp/wasm/build")?;
-    fs::write(format!("tmp/wasm/build/{wasm_name}.wasm"), wasm)?;
+    place_fetched_parser(Path::new("tmp/wasm/build"), wasm_name, &wasm)
+}
+
+/// Write a published parser where `build-wasm` writes one.
+///
+/// The `.build-id` beside a parser says which toolchain compiled it here. Left
+/// in place, it would let a later `build-wasm` report the registry's bytes as
+/// its own build, so it goes before the parser is replaced.
+fn place_fetched_parser(dir: &Path, wasm_name: &str, wasm: &[u8]) -> Result<()> {
+    fs::create_dir_all(dir)?;
+    match fs::remove_file(dir.join(format!("{wasm_name}.build-id"))) {
+        Err(err) if err.kind() != std::io::ErrorKind::NotFound => return Err(err.into()),
+        _ => {}
+    }
+    fs::write(dir.join(format!("{wasm_name}.wasm")), wasm)?;
     Ok(())
 }
 
@@ -5662,13 +5679,11 @@ fn fetch_npm_wasm(name: &str, version: &str) -> Result<()> {
         .and_then(Value::as_str)
         .with_context(|| format!("npm names no tarball for {npm_package}@{version}"))?;
 
-    let tarball = download_at_most(&agent, url, NPM_PARSER_LIMIT)?;
+    let tarball = download_at_most(&parser_download_agent(), url, NPM_PARSER_LIMIT)?;
     let integrity = dist.get("integrity").and_then(Value::as_str);
     let wasm = verified_npm_parser(&pinned, integrity, &tarball)
         .with_context(|| format!("cannot reuse the parser of {npm_package}@{version}"))?;
-    fs::create_dir_all("tmp/wasm/build")?;
-    fs::write(format!("tmp/wasm/build/{wasm_name}.wasm"), wasm)?;
-    Ok(())
+    place_fetched_parser(Path::new("tmp/wasm/build"), wasm_name, &wasm)
 }
 
 /// Each bundle's latest release on each registry. Only `release-prepare` writes
@@ -8648,6 +8663,27 @@ mod tests {
             wasm_build_id("git://g", "rev1", Some("sub"), None, "ts\nem"),
             "the same inputs must reuse a cached parser"
         );
+    }
+
+    #[test]
+    fn a_fetched_parser_is_not_reused_as_a_local_build() {
+        let dir = PathBuf::from(tmpdir().unwrap());
+        let wasm = dir.join("tree-sitter-x.wasm");
+        let id_file = dir.join("tree-sitter-x.build-id");
+        fs::write(&wasm, b"\0asm\x01\0\0\0local").unwrap();
+        fs::write(&id_file, "id-1").unwrap();
+        assert!(cached_parser_is_current(&wasm, &id_file, "id-1"));
+
+        place_fetched_parser(&dir, "tree-sitter-x", b"\0asm\x01\0\0\0published").unwrap();
+
+        assert_eq!(fs::read(&wasm).unwrap(), b"\0asm\x01\0\0\0published");
+        assert!(
+            !cached_parser_is_current(&wasm, &id_file, "id-1"),
+            "the build id of the parser that was replaced must not describe the fetched one"
+        );
+
+        place_fetched_parser(&dir, "tree-sitter-y", b"\0asm\x01\0\0\0").unwrap();
+        assert!(dir.join("tree-sitter-y.wasm").is_file());
     }
 
     #[test]
