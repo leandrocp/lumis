@@ -217,6 +217,19 @@ describe("the installed queries package", () => {
     expect(html).not.toContain('class="l-number"');
   });
 
+  // The caller named the parser to run, so nothing says the installed package's
+  // revision is the one it was built from.
+  it("leaves a language whose parser the caller supplied on its package's queries", async () => {
+    const { createHighlighter } = await import("../src/index.js");
+    const { htmlLinked } = await import("../src/formatters.js");
+    const { languagePackage: _, ...json } = localPackageLanguage("json");
+    const hl = await createHighlighter({ languages: [json] });
+
+    const html = hl.highlight('["text"]', htmlLinked({ language: json }));
+    expect(html).toContain('class="l-string"');
+    expect(html).not.toContain('class="l-number"');
+  });
+
   it("leaves a language imported from a package that is not installed on that package's queries", async () => {
     const { createHighlighter } = await import("../src/index.js");
     const { htmlLinked } = await import("../src/formatters.js");
