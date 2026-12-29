@@ -101,6 +101,7 @@ function installConsumer(consumer: string): void {
     copyFileSync(new URL(file, consumerFiles), join(consumer, file));
   }
   releaseCssQueries(consumer);
+  markQueries(consumer);
 }
 
 interface QueriesFile {
@@ -131,8 +132,33 @@ function releaseCssQueries(consumer: string): void {
   );
 }
 
-/** Every language a parser package installed in `consumer` ships. */
-function installedLanguages(consumer: string): Set<string> {
+function queriesMarker(language: string): string {
+  return `; from the queries package: ${language};`;
+}
+
+/**
+ * Ends every entry's highlights query with a comment naming its language. A
+ * parser package holds its own copy of the queries and of its grammar
+ * revision, so only this says a bundle holds the queries package's file.
+ */
+function markQueries(consumer: string): void {
+  const directory = join(consumer, "node_modules/@lumis-sh/queries/queries");
+  for (const file of readdirSync(directory).filter((name) => name.endsWith(".js"))) {
+    const { language, entries } = readQueries(consumer, file.slice(0, -".js".length));
+    for (const entry of entries) entry.highlights += `\n${queriesMarker(language)}`;
+    writeFileSync(
+      entryPath(consumer, language),
+      `export default ${JSON.stringify({ language, entries })}\n`,
+    );
+  }
+}
+
+/**
+ * The language each parser package installed in `consumer` is named after,
+ * which is the one the page imports. `@lumis-sh/wasm-markdown` also exports
+ * `mdx`, which the page never names.
+ */
+function importedLanguages(consumer: string): Set<string> {
   const scope = join(consumer, "node_modules/@lumis-sh");
   const languages = new Set<string>();
   for (const name of readdirSync(scope)) {
@@ -141,7 +167,9 @@ function installedLanguages(consumer: string): Set<string> {
     const { languages: shipped }: { languages: Record<string, unknown> } = JSON.parse(
       readFileSync(manifest, "utf8"),
     );
-    for (const language of Object.keys(shipped)) languages.add(language);
+    for (const language of Object.keys(shipped)) {
+      if (name === `wasm-${language}`) languages.add(language);
+    }
   }
   return languages;
 }
@@ -208,9 +236,10 @@ test("vite build emits each installed package's parser", async ({ page }) => {
   }
 });
 
-// `@lumis-sh/queries` holds every language. A page pays for the files its
-// parser packages import, and a grammar revision is text only its file has.
-test("vite build ships the queries of the installed parser packages and no others", async () => {
+// `@lumis-sh/queries` holds every language. A page pays for the file of each
+// language it imports, which `markQueries` ended with its name, and not for
+// another language of the same parser package.
+test("vite build ships the queries of the languages the page imports and no others", async () => {
   const outDir = join(consumer, "dist-queries");
   await build({ root: consumer, configFile: false, logLevel: "error", build: { outDir } });
   const built = readdirSync(outDir, { recursive: true, encoding: "utf8" })
@@ -218,26 +247,20 @@ test("vite build ships the queries of the installed parser packages and no other
     .map((file) => readFileSync(join(outDir, file), "utf8"))
     .join("\n");
 
-  const installed = installedLanguages(consumer);
-  const files = readdirSync(join(consumer, "node_modules/@lumis-sh/queries/queries"))
+  const imported = importedLanguages(consumer);
+  const languages = readdirSync(join(consumer, "node_modules/@lumis-sh/queries/queries"))
     .filter((file) => file.endsWith(".js"))
-    .map((file) => readQueries(consumer, file.slice(0, -".js".length)))
-    .flatMap(({ language, entries }) => entries.map((entry) => ({ language, ...entry })));
-  const shipped = files.filter(({ language }) => installed.has(language));
-  // An entry also names the revision of each grammar it was derived beside.
-  const named = new Set(
-    shipped.flatMap(({ revision, requires }) => [revision, ...Object.values(requires ?? {})]),
-  );
-  const others = files.filter(
-    ({ language, revision }) => !installed.has(language) && !named.has(revision),
-  );
+    .map((file) => file.slice(0, -".js".length));
+  const shipped = languages.filter((language) => imported.has(language));
+  const others = languages.filter((language) => !imported.has(language));
+  expect(others).toContain("mdx");
 
   expect(shipped.length).toBeGreaterThan(5);
   expect(others.length).toBeGreaterThan(50);
-  for (const { language, revision } of shipped) {
-    expect.soft(built, `the entry for ${language}`).toContain(revision);
+  for (const language of shipped) {
+    expect.soft(built, `the file for ${language}`).toContain(queriesMarker(language));
   }
-  for (const { language, revision } of others) {
-    expect.soft(built, `the entry for ${language}`).not.toContain(revision);
+  for (const language of others) {
+    expect.soft(built, `the file for ${language}`).not.toContain(queriesMarker(language));
   }
 });

@@ -298,9 +298,16 @@ import { languagePackage } from './language-package.js'
 export const css = { id: "css", /* ... */ languagePackage, queries: cssQueries }
 ```
 
-A bundler or a CDN that resolves imports follows that line, so a page gets the
-file of the `@lumis-sh/queries` version its project resolved: a query release
-reaches it at the next install or build, with the parser package untouched. A
+A bundler follows that line, so a page gets the file of the
+`@lumis-sh/queries` version its project resolved: a query release reaches it at
+the next install or build, with the parser package untouched. A CDN that
+rewrites imports follows it too, and differs in when: esm.sh keeps the `^`
+range in the rewritten import, so a query release reaches the page at its next
+load, while jsDelivr's `+esm` build of a parser version can keep the queries
+version it resolved when it first built that parser version, and then a query
+release reaches the page only when the parser version it loads changes. A page
+that loads `index.js` as a plain file, with nothing rewriting imports, needs an
+import map entry for `@lumis-sh/queries/`, or the module does not load. A
 bundle holds the files of the parser packages it imports and no others, which
 `mise run wasm-check-bundler` checks on a Vite build. The language keeps the
 queries in `languagePackage` beside the file, and the loader applies the table

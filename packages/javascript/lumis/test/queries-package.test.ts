@@ -350,6 +350,34 @@ describe("the queries file a parser package imported", () => {
     },
   );
 
+  // An entry is matched by grammar revision, which only means something for
+  // the parser the catalog names: another package can build `rust` from a
+  // fork that kept the revision string.
+  it("is left alone for a language its catalog package did not supply", async () => {
+    const rust = importedAtRevision("rust", "rust-new", [
+      { revision: "rust-new", highlights: "(identifier) @number" },
+    ]);
+    const forked = {
+      ...rust,
+      packageName: "@example/wasm-rust",
+      languagePackage: { ...rust.languagePackage, packageName: "@example/wasm-rust" },
+    };
+
+    const html = await renderImported(forked, "let x = y;");
+    expect(html).toContain('class="l-keyword"');
+    expect(html).not.toContain('class="l-number"');
+  });
+
+  it("is dropped when `withWasm()` attaches a parser that brought none", async () => {
+    const { withWasm } = await import("../src/languages.js");
+    const attached = withWasm(
+      { id: "rust", aliases: [], queries: { stale: true } },
+      new Uint8Array(),
+    );
+
+    expect(attached).not.toHaveProperty("queries");
+  });
+
   it("travels with the parser that `withWasm()` attaches", async () => {
     const { withWasm } = await import("../src/languages.js");
     const rust = importedAtRevision("rust", "rust-new", [

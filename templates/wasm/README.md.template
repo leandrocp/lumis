@@ -33,6 +33,8 @@ Node reads both from the installed package, and a bundler ships them with your c
 
 The package depends on [`@lumis-sh/queries`](https://www.npmjs.com/package/@lumis-sh/queries), which carries query updates between parser releases. Lumis highlights with the queries it holds for this parser's grammar revision, and with the queries in `lumis.json` when it holds none.
 
+`index.js` imports `@lumis-sh/queries/<language>` by name. npm, a bundler, and a CDN that rewrites imports, such as esm.sh or jsDelivr's `+esm`, resolve that. A page that loads `index.js` as a plain file needs an import map entry for `@lumis-sh/queries/`.
+
 ## Parser
 
 | Parser | Version | Rev |
