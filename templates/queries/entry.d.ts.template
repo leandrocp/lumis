@@ -1,0 +1,16 @@
+/**
+ * One language's queries, and the revision of the grammar they were written
+ * for. A `@lumis-sh/wasm-*` parser package imports its entry and exports it as
+ * the `queries` of its language.
+ */
+declare const queries: {
+  language: string
+  revision: string
+  requires?: Record<string, string>
+  highlights: string
+  injections?: string
+  locals?: string
+  brackets?: string
+}
+
+export default queries

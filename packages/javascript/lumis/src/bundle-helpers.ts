@@ -43,10 +43,11 @@ function isObjectSource(
   );
 }
 
-/** What a package or a language it exports carries: the parser, and its language package and companions when it has them. */
+/** What a package or a language it exports carries: the parser, and its language package, queries entry and companions when it has them. */
 function packageParts(source: Language | LanguagePackageExports | RuntimeWasmInput): {
   wasm: RuntimeWasmInput;
   languagePackage?: object;
+  queries?: object;
   requires?: Language[];
 } {
   if (!isObjectSource(source)) return { wasm: source };
@@ -56,24 +57,30 @@ function packageParts(source: Language | LanguagePackageExports | RuntimeWasmInp
       ? parts
       : { ...parts, languagePackage: source.languagePackage };
   }
-  const { wasm, languagePackage, requires } = source;
+  const { wasm, languagePackage, queries, requires } = source;
   if (wasm === undefined || (typeof wasm === "object" && "sha256" in wasm)) {
     throw new Error(`Language "${source.id}" carries no parser to attach`);
   }
-  return { wasm, languagePackage, requires };
+  return { wasm, languagePackage, queries, requires };
 }
 
 /** Shared by both entry points' `withWasm()`. */
 export function languageWithPackage<T extends Language>(
   language: T,
   source: Language | LanguagePackageExports | RuntimeWasmInput,
-): Omit<T, "wasm" | "languagePackage"> & { wasm: RuntimeWasmInput; languagePackage?: object } {
-  const { languagePackage: _languagePackage, wasm: _wasm, ...rest } = language;
+): Omit<T, "wasm" | "languagePackage" | "queries"> & {
+  wasm: RuntimeWasmInput;
+  languagePackage?: object;
+  queries?: object;
+} {
+  // The entry was written for the parser it came with, so it leaves with it.
+  const { languagePackage: _languagePackage, queries: _queries, wasm: _wasm, ...rest } = language;
   const parts = packageParts(source);
   return {
     ...rest,
     wasm: parts.wasm,
     ...(parts.languagePackage ? { languagePackage: parts.languagePackage } : {}),
+    ...(parts.queries ? { queries: parts.queries } : {}),
     ...(parts.requires ? { requires: parts.requires } : {}),
   };
 }

@@ -206,6 +206,7 @@ Useful for dropdowns, config validation, and docs tooling:
 - the addon carries no parsers and loads each from the `@lumis-sh/wasm-*` package the project installed, so it costs about 4.7 MB of download on top of the Wasm runtime rather than one binary per language
 - the package uses conditional exports so Node and web-standard runtimes get the right entry point automatically
 - every language package contains matching queries plus an exact parser version and SHA-256 digest; parser bytes a resolver downloads are checked against that digest
+- every language package also depends on `@lumis-sh/queries`, which carries query updates between parser releases; Lumis highlights a language with its entry there when the entry was written for the grammar revision of that parser, and with the queries in the language package otherwise
 - Node keeps compiled parser modules, and anything a custom resolver fetched, in the platform user data directory; `LUMIS_DATA_DIR` overrides it
 - browsers load only the parser packages you import, and fetch nothing unless you configure a resolver; parser bytes a resolver fetched are kept in CacheStorage, with an IndexedDB fallback
 - Node loads installed parser packages such as `@lumis-sh/wasm-elixir` or bundle packages such as `@lumis-sh/wasm-bundle-web`, and nothing else unless you configure a resolver

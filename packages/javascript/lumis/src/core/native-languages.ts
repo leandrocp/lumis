@@ -42,6 +42,7 @@ import {
 import type {
   HighlighterRuntimeOptions,
   LanguagePackageResolver,
+  LanguageQuerySources,
   LanguagesModule,
   LoadLanguageOptions,
   ResolvedLanguagePackage,
@@ -222,6 +223,22 @@ function isImportedInstalled(
   );
 }
 
+/**
+ * `define` run with a package's queries: the ones `@lumis-sh/queries` has for
+ * it when `packaged` holds them, and its own when the parser rejects those.
+ */
+function defineWithFallback(
+  define: (queries: LanguageQuerySources) => string,
+  packaged: ResolvedLanguagePackage,
+): string {
+  try {
+    return define(packaged);
+  } catch (error) {
+    if (!packaged.own) throw error;
+    return define(packaged.own);
+  }
+}
+
 export function createNativeLanguagesModule(
   binding: NativeBinding,
   resolvers: LanguagesModule,
@@ -375,8 +392,9 @@ export function createNativeLanguagesModule(
       language: LanguageDefinition,
       packageName: string,
       languagePackage?: object,
+      queries?: object,
     ): Promise<ResolvedLanguagePackage> {
-      return this.resolver.resolveLanguagePackage(language, packageName, languagePackage);
+      return this.resolver.resolveLanguagePackage(language, packageName, languagePackage, queries);
     }
 
     resolveParserWasm(language: string, wasm: WasmRef): Promise<Uint8Array> {
@@ -476,6 +494,7 @@ export function createNativeLanguagesModule(
         opts.definition,
         opts.packageName,
         opts.languagePackage,
+        opts.queries,
       );
       const resolved = { ...packaged, ...(opts.wasm === undefined ? {} : { wasm: opts.wasm }) };
       if (!resolved.wasm || resolved.highlights === undefined) {
@@ -486,21 +505,20 @@ export function createNativeLanguagesModule(
         ? await this.resolveParserWasm(resolved.definition.id, resolved.wasm)
         : await readWasmInput(resolved.wasm, packaged.wasm);
 
-      return {
-        addonId: this.native.loadLanguageDefinition(
+      const define = (queries: LanguageQuerySources): string =>
+        this.native.loadLanguageDefinition(
           {
             id: resolved.definition.id,
             aliases: resolved.definition.aliases,
             grammarName: packaged.grammarName,
-            highlights: resolved.highlights,
-            injections: resolved.injections,
-            locals: resolved.locals,
-            brackets: resolved.brackets,
+            highlights: queries.highlights,
+            injections: queries.injections,
+            locals: queries.locals,
+            brackets: queries.brackets,
           },
           wasm,
-        ),
-        definition: resolved.definition,
-      };
+        );
+      return { addonId: defineWithFallback(define, packaged), definition: resolved.definition };
     }
 
     /**

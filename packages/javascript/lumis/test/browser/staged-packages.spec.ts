@@ -19,6 +19,7 @@ const lumisDir = fileURLToPath(new URL("../../", import.meta.url));
 const consumerFiles = new URL("staged-packages/", import.meta.url);
 const bundleDir = join(repo, "tmp/wasm/npm/wasm-bundle-web");
 const publishDir = join(repo, "tmp/wasm/publish");
+const queriesDir = join(repo, "tmp/wasm/queries/npm");
 const imported = ["@lumis-sh/wasm-css", "@lumis-sh/wasm-markdown"];
 
 interface Manifest {
@@ -32,6 +33,9 @@ function readManifest(dir: string): Manifest {
 
 function stagedPackageDirs(): Map<string, string> {
   const dirs = new Map<string, string>();
+  if (existsSync(join(queriesDir, "package.json"))) {
+    dirs.set(readManifest(queriesDir).name, queriesDir);
+  }
   for (const entry of readdirSync(publishDir)) {
     const dir = join(publishDir, entry);
     if (existsSync(join(dir, "package.json"))) dirs.set(readManifest(dir).name, dir);
@@ -51,9 +55,7 @@ function requiredPackageDirs(): string[] {
     if (dirs.has(name)) continue;
     const dir = staged.get(name);
     if (dir === undefined) {
-      throw new Error(
-        `${name} is not staged in ${publishDir}; run \`mise run wasm-check-bundler\``,
-      );
+      throw new Error(`${name} is not staged; run \`mise run wasm-check-bundler\``);
     }
     dirs.set(name, dir);
     pending.push(...Object.keys(readManifest(dir).dependencies ?? {}));
@@ -98,6 +100,48 @@ function installConsumer(consumer: string): void {
   for (const file of ["index.html", "main.js"]) {
     copyFileSync(new URL(file, consumerFiles), join(consumer, file));
   }
+  releaseCssQueries(consumer);
+}
+
+interface QueriesEntry {
+  language: string;
+  revision: string;
+  requires?: Record<string, string>;
+  highlights: string;
+}
+
+function entryPath(consumer: string, language: string): string {
+  return join(consumer, "node_modules/@lumis-sh/queries/queries", `${language}.js`);
+}
+
+function readEntry(consumer: string, language: string): QueriesEntry {
+  const module = readFileSync(entryPath(consumer, language), "utf8");
+  return JSON.parse(module.slice("export default ".length));
+}
+
+/**
+ * What a queries release after the css parser was published looks like to
+ * this project: the same grammar revision, and a query that colors a property
+ * name as a number, which the query in the parser package never does.
+ */
+function releaseCssQueries(consumer: string): void {
+  const entry = { ...readEntry(consumer, "css"), highlights: "(property_name) @number" };
+  writeFileSync(entryPath(consumer, "css"), `export default ${JSON.stringify(entry)}\n`);
+}
+
+/** Every language a parser package installed in `consumer` ships. */
+function installedLanguages(consumer: string): Set<string> {
+  const scope = join(consumer, "node_modules/@lumis-sh");
+  const languages = new Set<string>();
+  for (const name of readdirSync(scope)) {
+    const manifest = join(scope, name, "lumis.json");
+    if (!existsSync(manifest)) continue;
+    const { languages: shipped }: { languages: Record<string, unknown> } = JSON.parse(
+      readFileSync(manifest, "utf8"),
+    );
+    for (const language of Object.keys(shipped)) languages.add(language);
+  }
+  return languages;
 }
 
 async function expectHighlighted(page: Page, urls: ResolvedServerUrls | null): Promise<void> {
@@ -108,7 +152,8 @@ async function expectHighlighted(page: Page, urls: ResolvedServerUrls | null): P
   await page.goto(url);
   await expect(page.locator("#output")).not.toBeEmpty();
   const output: Record<string, string> = JSON.parse(await page.locator("#output").innerText());
-  expect.soft(output.css).toContain('<span class="l-property">color</span>');
+  // The queries package's entry, not the query the css parser package holds.
+  expect.soft(output.css).toContain('<span class="l-number">color</span>');
   // `*emphasis*` is parsed by markdown_inline, which markdown's package requires.
   expect.soft(output.markdown).toContain('<span class="l-markup-italic">*emphasis*</span>');
   expect.soft(output.bundle).toContain('<span class="l-keyword">const</span>');
@@ -158,5 +203,38 @@ test("vite build emits each installed package's parser", async ({ page }) => {
     await expectHighlighted(page, server.resolvedUrls);
   } finally {
     await server.close();
+  }
+});
+
+// `@lumis-sh/queries` holds every language. A page pays for the entries its
+// parser packages import, and a grammar revision is text only its entry has.
+test("vite build ships the queries of the installed parser packages and no others", async () => {
+  const outDir = join(consumer, "dist-queries");
+  await build({ root: consumer, configFile: false, logLevel: "error", build: { outDir } });
+  const built = readdirSync(outDir, { recursive: true, encoding: "utf8" })
+    .filter((file) => file.endsWith(".js"))
+    .map((file) => readFileSync(join(outDir, file), "utf8"))
+    .join("\n");
+
+  const installed = installedLanguages(consumer);
+  const entries = readdirSync(join(consumer, "node_modules/@lumis-sh/queries/queries"))
+    .filter((file) => file.endsWith(".js"))
+    .map((file) => readEntry(consumer, file.slice(0, -".js".length)));
+  const shipped = entries.filter(({ language }) => installed.has(language));
+  // An entry also names the revision of each grammar it was derived beside.
+  const named = new Set(
+    shipped.flatMap(({ revision, requires }) => [revision, ...Object.values(requires ?? {})]),
+  );
+  const others = entries.filter(
+    ({ language, revision }) => !installed.has(language) && !named.has(revision),
+  );
+
+  expect(shipped.length).toBeGreaterThan(5);
+  expect(others.length).toBeGreaterThan(50);
+  for (const { language, revision } of shipped) {
+    expect.soft(built, `the entry for ${language}`).toContain(revision);
+  }
+  for (const { language, revision } of others) {
+    expect.soft(built, `the entry for ${language}`).not.toContain(revision);
   }
 });

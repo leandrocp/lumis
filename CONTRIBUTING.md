@@ -887,8 +887,12 @@ same bar as one the workflow publishes.
 A package finds its parser relative to its own module, so a page loads it only
 if the bundler ships the parser where that URL points. This stages `css`,
 `markdown` (which requires `markdown_inline`) and every member of the `web`
-bundle, installs them as tarballs into a Vite 8 project, and highlights one of
-each through the dev server and `vite build` in Chromium and WebKit. WebKit is
+bundle, installs them and the staged queries package as tarballs into a Vite 8
+project, and highlights one of each through the dev server and `vite build` in
+Chromium and WebKit. The `css` entry in the installed queries package is
+rewritten first, so the page shows whether it highlights with the entry its
+parser package imports, and the build is searched for entries no installed
+parser package imports. WebKit is
 there because these are the parsers the release toolchain just built, and
 JavaScriptCore compiles WebAssembly with its own tiers:
 
@@ -1173,6 +1177,15 @@ Both are written from `queries/processed` and `languages.toml`, so run
 `mise run langs-preprocess-queries` first after editing a query. No workflow
 publishes them yet. To try a staged package with the CLI, copy
 `tmp/wasm/queries/npm/queries` to `queries` inside the data directory.
+
+The npm package also holds each entry as `queries/<language>.js`, exported as
+`@lumis-sh/queries/<language>`. Every npm parser package imports its languages'
+entries from there and depends on the package by range, which is how a browser
+build gets them. So the queries package has to be on npm before a parser
+package that imports it is, and an entry is never removed within a Tree-sitter
+series: a parser package still installed would import a path that is gone, and
+its bundle would stop building. Hex parser packages do not depend on
+`lumis_queries`; `lumis` reads it.
 
 Bundles are meta-packages: dependencies on every language they group, and no
 bytes at all. `crates/dev` writes each registry's package from the bundle

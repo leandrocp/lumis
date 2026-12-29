@@ -9,13 +9,18 @@
     "type": "git",
     "url": "git+https://github.com/leandrocp/lumis.git"
   },
+  "type": "module",
   "exports": {
     "./package.json": "./package.json",
-    "./queries/*.json": "./queries/*.json"
+    "./queries/*.json": "./queries/*.json",
+    "./*": {
+      "types": "./entry.d.ts",
+      "default": "./queries/*.js"
+    }
   },
   "lumis": {
     "treeSitter": "{tree_sitter_series}"
   },
   "keywords": ["lumis-sh", "tree-sitter", "queries"],
-  "files": ["queries/*.json", "README.md", "LICENSE"]
+  "files": ["queries/*.json", "queries/*.js", "entry.d.ts", "README.md", "LICENSE"]
 }

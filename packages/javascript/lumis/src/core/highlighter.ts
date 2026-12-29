@@ -97,6 +97,7 @@ export async function loadLanguageDefinition(
     packageName: language.packageName,
     wasm: language.wasm,
     languagePackage: language.languagePackage,
+    queries: language.queries,
   });
 }
 

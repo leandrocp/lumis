@@ -160,20 +160,86 @@ describe("the installed queries package", () => {
   });
 
   it("leaves a language imported from a package that is not installed on that package's queries", async () => {
-    const { createHighlighter } = await import("../src/index.js");
-    const { htmlLinked } = await import("../src/formatters.js");
-    const rust = localPackageLanguage("rust");
-    const imported = {
-      ...rust,
-      languagePackage: {
-        ...rust.languagePackage,
-        parser: { ...rust.languagePackage.parser, revision: "rust-new" },
-      },
-    };
-    const hl = await createHighlighter({ languages: [imported] });
+    const html = await renderImported(importedAtRevision("rust", "rust-new"), "let x = y;");
 
-    const html = hl.highlight("let x = y;", htmlLinked({ language: imported }));
     expect(html).toContain('class="l-keyword"');
     expect(html).not.toContain('class="l-number"');
+  });
+});
+
+/**
+ * `language` as its parser package exports it, built at grammar revision
+ * `revision`, with the entry the package imported from `@lumis-sh/queries`.
+ * None of these packages is installed, which is what a browser sees.
+ */
+function importedAtRevision(language: string, revision: string, entry?: object) {
+  const packaged = localPackageLanguage(language);
+  return {
+    ...packaged,
+    languagePackage: {
+      ...packaged.languagePackage,
+      parser: { ...packaged.languagePackage.parser, revision },
+    },
+    ...(entry ? { queries: { language, ...entry } } : {}),
+  };
+}
+
+async function renderImported(
+  language: ReturnType<typeof importedAtRevision>,
+  source: string,
+): Promise<string> {
+  const { createHighlighter } = await import("../src/index.js");
+  const { htmlLinked } = await import("../src/formatters.js");
+  const hl = await createHighlighter({ languages: [language] });
+  return hl.highlight(source, htmlLinked({ language }));
+}
+
+describe("the queries entry a parser package imported", () => {
+  // json is installed at `json-new`, and Node can read that. A browser reads
+  // no installed package, so there an entry applies whatever it requires.
+  it("supplies the queries for a parser built at the revision it names", async () => {
+    const rust = importedAtRevision("rust", "rust-new", {
+      revision: "rust-new",
+      requires: { json: "json-new" },
+      highlights: "(identifier) @number",
+    });
+
+    const html = await renderImported(rust, "let x = y;");
+    expect(html).toContain('class="l-number"');
+    expect(html).not.toContain('class="l-keyword"');
+  });
+
+  it.each([
+    [
+      "compiled against another revision",
+      { revision: "js-old", highlights: "(identifier) @string" },
+    ],
+    ["that the parser rejects", { revision: "js-new", highlights: "(not_a_js_node) @string" }],
+    [
+      "that describes another language",
+      { language: "json", revision: "js-new", highlights: "(identifier) @string" },
+    ],
+    ["without a highlights query", { revision: "js-new" }],
+    [
+      "derived beside a grammar installed at another revision",
+      { revision: "js-new", requires: { json: "json-old" }, highlights: "(identifier) @string" },
+    ],
+  ])("leaves the language on its package's own queries for an entry %s", async (_, entry) => {
+    const javascript = importedAtRevision("javascript", "js-new", entry);
+
+    const html = await renderImported(javascript, "const x = y");
+    expect(html).toContain('class="l-keyword"');
+    expect(html).not.toContain('class="l-string"');
+  });
+
+  it("travels with the parser that `withWasm()` attaches", async () => {
+    const { withWasm } = await import("../src/languages.js");
+    const rust = importedAtRevision("rust", "rust-new", {
+      revision: "rust-new",
+      highlights: "(identifier) @number",
+    });
+    const attached = withWasm({ id: "rust", aliases: [], queries: { stale: true } }, rust);
+
+    expect(attached.queries).toBe(rust.queries);
   });
 });

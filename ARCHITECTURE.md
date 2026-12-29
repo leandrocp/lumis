@@ -215,7 +215,9 @@ the language-package format or supported Tree-sitter ABI series changes.
 A query update rarely needs a new parser: the `.wasm` is byte-identical and only
 the text in `lumis.json` moves. `@lumis-sh/queries` on npm and `lumis_queries`
 on Hex hold that text on its own, one `<language>.json` per language, so one
-package can carry a query update for every language. `mise run
+package can carry a query update for every language. The npm package holds each
+entry a second time as `queries/<language>.js`, the module a parser package
+imports. `mise run
 wasm-queries-stage` writes both from `queries/processed`. No workflow publishes
 them yet, and a query change still gives its parser package a new version.
 
@@ -250,16 +252,44 @@ Elixir NIF. The Node addon finds `@lumis-sh/queries` through JavaScript, as it
 finds parsers, and applies the same `LanguageQueries::applies_to`. The
 `web-tree-sitter` runtime in Node ports the rule, and
 `packages/javascript/lumis/test/queries-package.test.ts` runs the same
-expectations on both. A browser reads no installed package, so a page
-highlights with the queries in the parser packages it imported. A language
-loaded through a caller's resolver, or with caller-supplied parser bytes, also
-keeps its package's own queries.
+expectations on both. A language loaded through a caller's resolver, or with
+caller-supplied parser bytes and no parser package beside them, keeps its
+package's own queries.
+
+A browser reads no installed package, so the entry has to arrive the way the
+parser does, through an import. Each `@lumis-sh/wasm-*` package depends on
+`@lumis-sh/queries` by range and its entry module says so:
+
+```js
+import cssQueries from "@lumis-sh/queries/css"
+import { languagePackage } from './language-package.js'
+
+export const css = { id: "css", /* ... */ languagePackage, queries: cssQueries }
+```
+
+A bundler or a CDN that resolves imports follows that line, so a page gets the
+entry of the `@lumis-sh/queries` version its project resolved: a query release
+reaches it at the next install or build, with the parser package untouched. A
+bundle holds the entries of the parser packages it imports and no others, which
+`mise run wasm-check-bundler` checks on a Vite build. The language keeps the
+queries in `languagePackage` beside the entry, and the loader applies the table
+above to the two, so a queries package ahead of or behind the parser changes
+nothing.
+
+A browser cannot apply the comment rule: it has no installed set to read, and
+`createHighlighter` loads its languages together, so "the comment parser this
+page will load" has no answer when another language's entry is chosen. An
+imported entry is therefore checked against the installed comment parser where
+Node can read one, and not at all in a browser. A parser package's own
+injections query carries a filter from the day it was published and has the
+same exposure. The cost of a mismatch is a comment tag left plain.
 
 | Runtime | Where it reads the queries package |
 | --- | --- |
 | CLI | `LUMIS_DATA_DIR/queries`, when a build step staged it there |
 | Elixir | `priv/queries` of the `lumis_queries` dependency |
 | JavaScript on Node | `queries/` of `@lumis-sh/queries` in `node_modules` |
+| JavaScript in a browser, a Worker or a bundle | the entry each imported parser package imports |
 | Rust `lumis` crate, Java | not read: their queries are compiled in |
 
 Node, Elixir and browsers never ask a CDN: they read the manifest and parser

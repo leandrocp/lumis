@@ -104,6 +104,11 @@ the next release pull request picks the bundle up.
   the order takes care of itself. Let that WASM Release run finish before merging
   `npm-lumis`. Bumping `NPM_BUNDLE_FORMAT` in `crates/dev` puts every
   npm bundle in the next release pull requests instead.
+- From format 6, every npm parser package depends on `@lumis-sh/queries` at
+  `^<series>.0` and imports its entry from it. `npm install` of a parser package
+  fails while no such version of `@lumis-sh/queries` is on npm, so publish the
+  queries package before the push to `main` that republishes the parsers, and
+  again before the first parser of a new Tree-sitter series.
 - Each registry is checked on its own. Hex gets a parser release only when its newest
   release ships another definition (a new parser, queries, required grammar or
   `generate = false` setting), read

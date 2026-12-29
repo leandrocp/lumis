@@ -210,6 +210,13 @@ export interface Language extends LanguageDefinition {
    */
   languagePackage?: object;
   /**
+   * This language's entry in `@lumis-sh/queries`, carried by a language a
+   * parser package exports. Lumis highlights with it when it was written for
+   * the grammar revision of this parser, and with the language package's
+   * queries otherwise.
+   */
+  queries?: object;
+  /**
    * Grammars this language cannot highlight without, loaded along with it,
    * such as `markdown_inline` for `markdown`.
    */
@@ -229,6 +236,8 @@ export interface LanguagePackageHandle extends LanguageDefinition {
   wasm?: WasmRef | RuntimeWasmInput;
   /** The package's `lumis.json`, when the package was imported. */
   languagePackage?: object;
+  /** The language's entry in `@lumis-sh/queries`, when the package was imported. */
+  queries?: object;
 }
 
 export interface PlaintextLanguage extends LanguageDefinition {

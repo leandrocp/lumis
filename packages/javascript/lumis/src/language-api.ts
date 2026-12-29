@@ -20,9 +20,10 @@ export function withWasm<T extends import("./types.js").Language>(
     | import("./types.js").Language
     | import("./types.js").LanguagePackageExports
     | import("./types.js").RuntimeWasmInput,
-): Omit<T, "wasm" | "languagePackage"> & {
+): Omit<T, "wasm" | "languagePackage" | "queries"> & {
   wasm: import("./types.js").RuntimeWasmInput;
   languagePackage?: object;
+  queries?: object;
 } {
   return languageWithPackage(language, source);
 }

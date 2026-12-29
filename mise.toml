@@ -1160,7 +1160,7 @@ fi
 '''
 
 [tasks.'wasm-check-bundler']
-description = "Install staged parser packages and the web bundle into a Vite 8 project, and highlight with them in Chromium and WebKit"
+description = "Install staged parser packages, the queries package and the web bundle into a Vite 8 project, and highlight with them in Chromium and WebKit"
 run = '''
 #!/usr/bin/env bash
 set -euo pipefail
@@ -1172,6 +1172,7 @@ for parser in $(printf '%s\n' css markdown markdown_inline $members | sort -u); 
     mise run wasm-build "$parser"
     cargo run -q --manifest-path crates/dev/Cargo.toml -- stage-wasm "$parser" --version "$version"
 done
+cargo run -q --manifest-path crates/dev/Cargo.toml -- stage-queries --version "$version"
 pnpm --filter @lumis-sh/lumis run build
 pnpm --filter @lumis-sh/lumis exec playwright test -c playwright.staged.config.ts
 '''
