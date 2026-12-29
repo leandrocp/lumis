@@ -469,7 +469,7 @@ fn installed_spec(name: &str) -> Result<(lumis_wasm_runtime::LanguageSpec, bool)
     let (package, spec) = installed_package_spec(name)?;
     let newest = installed_manifest(QUERIES_PACKAGE)
         .and_then(|manifest| store::read_queries(&[manifest.with_file_name("queries")], &spec.id))
-        .filter(|queries| queries.applies_to(&package, installed_grammar));
+        .and_then(|queries| queries.for_parser(&package, installed_grammar));
     Ok(match newest {
         Some(queries) => (spec.with_queries(&queries), true),
         None => (spec, false),

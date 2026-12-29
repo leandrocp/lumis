@@ -236,7 +236,8 @@ pub use brackets::{
 };
 pub use package::{
     grammar_name, parser_memory_size, sha256_hex, LanguagePackage, LanguagePackageError,
-    LanguageQueries, PackagedLanguage, ParserMetadata, RequiredGrammar, WASM_STORE_MEMORY_LIMIT,
+    LanguageQueries, PackagedLanguage, ParserMetadata, QueriesEntry, RequiredGrammar,
+    WASM_STORE_MEMORY_LIMIT,
 };
 #[cfg(feature = "wasm")]
 pub use runtime::{

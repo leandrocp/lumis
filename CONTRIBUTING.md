@@ -1170,11 +1170,14 @@ mise run wasm-queries-stage       # tmp/wasm/queries/npm and tmp/wasm/queries/he
 ```
 
 Both are written from `queries/processed` and `languages.toml`, so run
-`mise run langs-preprocess-queries` first after editing a query. No workflow
-publishes them yet. To try a staged package with the CLI, copy
+`mise run langs-preprocess-queries` first after editing a query. Pass
+`--published <dir>` with the `queries` directory of the last released package
+to keep each language's entry for the grammar revision before the current one;
+without it every file holds the current entry alone. No workflow publishes them
+yet. To try a staged package with the CLI, copy
 `tmp/wasm/queries/npm/queries` to `queries` inside the data directory. The CLI
-replaces an entry there when it downloads that language's parser package, so
-stage the parser first, or copy the entries after the download.
+replaces a file there when it downloads that language's parser package, so
+stage the parser first, or copy the files after the download.
 
 Bundles are meta-packages: dependencies on every language they group, and no
 bytes at all. `crates/dev` writes each registry's package from the bundle

@@ -20,7 +20,7 @@ use thiserror::Error;
 
 use crate::package::{
     is_safe_path_segment, is_valid_package_name, LanguagePackage, LanguagePackageError,
-    LanguageQueries, RequiredGrammar,
+    LanguageQueries, QueriesEntry, RequiredGrammar,
 };
 
 const REPLACE_ATTEMPTS: u32 = 20;
@@ -335,21 +335,20 @@ impl LanguageStore {
         self
     }
 
-    /// The queries package's entry for `id`, when it was compiled against the
+    /// The queries package's entry for `id` that was compiled against the
     /// parser `package` ships. `None` leaves the package's own queries in use.
     ///
     /// Never the network: a parser already on disk must not wait on a download
     /// to find out which queries it runs.
     #[must_use]
-    pub fn queries(&self, package: &LanguagePackage, id: &str) -> Option<LanguageQueries> {
+    pub fn queries(&self, package: &LanguagePackage, id: &str) -> Option<QueriesEntry> {
         let cached = self
             .config
             .installed_dirs
             .is_none()
             .then(|| self.config.cache_dir.join("queries"));
         let dirs: Vec<PathBuf> = self.queries_dirs.iter().cloned().chain(cached).collect();
-        read_queries(&dirs, id)
-            .filter(|queries| queries.applies_to(package, |language| self.required(language)))
+        read_queries(&dirs, id)?.for_parser(package, |language| self.required(language))
     }
 
     /// The parser this store would load `language` with, as far as it can tell
@@ -784,15 +783,16 @@ impl LanguageStore {
         Ok(package)
     }
 
-    /// Download the queries package's entry for each language of `package`
+    /// Download the queries package's file for each language of `package`
     /// into `cache_dir/queries`, where [`Self::queries`] reads it.
     ///
     /// Only ever beside a download of the package's own `lumis.json`, so a
-    /// parser already on disk still waits on the network for nothing. An entry
+    /// parser already on disk still waits on the network for nothing. A file
     /// the CDN cannot serve, or that does not describe its language, changes
-    /// nothing: the cache keeps the entry it had, and with none the package's
-    /// own queries stay in use. Whether a downloaded entry applies is decided
-    /// when the language loads, against the parser's grammar revision.
+    /// nothing: the cache keeps the file it had, and with none the package's
+    /// own queries stay in use. Which of a downloaded file's entries applies,
+    /// if any, is decided when the language loads, against the parser's
+    /// grammar revision.
     fn fetch_queries(&self, package: &LanguagePackage) {
         let selector = crate::catalog::LANGUAGE_PACKAGE_VERSION_RANGE;
         let ids = package
@@ -881,7 +881,7 @@ pub fn parser_filename(package: &LanguagePackage) -> String {
     )
 }
 
-/// The first entry for `id` in `dirs`, each laid out as a queries package's
+/// The first file for `id` in `dirs`, each laid out as a queries package's
 /// `queries` directory: one `<language>.json` per language.
 ///
 /// Public for a host that finds the queries package itself, such as the Node
@@ -2059,15 +2059,21 @@ mod tests {
         package
     }
 
-    fn queries(revision: &str) -> LanguageQueries {
-        LanguageQueries {
-            language: "json".into(),
+    fn entry(revision: &str, highlights: &str) -> QueriesEntry {
+        QueriesEntry {
             revision: revision.into(),
             requires: BTreeMap::new(),
-            highlights: "(number) @number".into(),
+            highlights: highlights.into(),
             injections: String::new(),
             locals: String::new(),
             brackets: String::new(),
+        }
+    }
+
+    fn queries(revision: &str) -> LanguageQueries {
+        LanguageQueries {
+            language: "json".into(),
+            entries: vec![entry(revision, "(number) @number")],
         }
     }
 
@@ -2091,11 +2097,34 @@ mod tests {
         package
     }
 
+    const ENTRY_INJECTIONS: &str = "(comment) @injection.content ; entry";
+    const OWN_INJECTIONS: &str = "(comment) @injection.content ; own";
+
+    /// The json entry for revision `new`, with an injections query derived
+    /// from the comment grammar at `comment`.
+    fn derived_from_comment(comment: &str) -> LanguageQueries {
+        let mut derived = queries("new");
+        derived.entries[0].injections = ENTRY_INJECTIONS.into();
+        derived.entries[0].requires =
+            BTreeMap::from([("comment".to_string(), comment.to_string())]);
+        derived
+    }
+
+    /// The json parser package at `revision`, published with its own
+    /// injections query.
+    fn injecting(revision: &str) -> LanguagePackage {
+        let mut package = revised(revision);
+        package.languages.get_mut("json").unwrap().injections = OWN_INJECTIONS.into();
+        package
+    }
+
     #[test]
-    fn queries_apply_only_to_the_revision_they_were_compiled_against() {
+    fn a_parser_gets_the_entry_compiled_against_its_revision() {
         let dir = tempdir();
         let installed = dir.path().join("queries");
-        write_queries(&installed, "json.json", &queries("new"));
+        let mut both = queries("new");
+        both.entries.push(entry("previous", "(null) @constant"));
+        write_queries(&installed, "json.json", &both);
         let store = make(dir.path().join("cache").as_path(), Box::new(NoNetwork))
             .with_queries_dirs(vec![installed]);
 
@@ -2103,7 +2132,15 @@ mod tests {
             store.queries(&revised("new"), "json").unwrap().highlights,
             "(number) @number"
         );
-        assert_eq!(store.queries(&revised("old"), "json"), None);
+        assert_eq!(
+            store
+                .queries(&revised("previous"), "json")
+                .unwrap()
+                .highlights,
+            "(null) @constant",
+            "a parser one revision behind keeps the last queries written for it"
+        );
+        assert_eq!(store.queries(&revised("older"), "json"), None);
         assert_eq!(
             store.queries(&package(), "json"),
             None,
@@ -2148,12 +2185,10 @@ mod tests {
     }
 
     #[test]
-    fn queries_derived_from_another_grammar_need_that_grammar_installed_at_the_same_revision() {
+    fn injections_derived_from_another_grammar_need_it_installed_at_the_same_revision() {
         let dir = tempdir();
         let installed = dir.path().join("queries");
-        let mut derived = queries("new");
-        derived.requires = BTreeMap::from([("comment".to_string(), "c1".to_string())]);
-        write_queries(&installed, "json.json", &derived);
+        write_queries(&installed, "json.json", &derived_from_comment("c1"));
 
         let parsers = |revision: Option<&str>| {
             let parsers = dir.path().join(revision.unwrap_or("none"));
@@ -2168,36 +2203,47 @@ mod tests {
             declaring(dir.path(), vec![parsers]).with_queries_dirs(vec![installed.clone()])
         };
 
-        assert!(parsers(Some("c1"))
-            .queries(&revised("new"), "json")
-            .is_some());
-        assert_eq!(parsers(Some("c2")).queries(&revised("new"), "json"), None);
-        assert!(
-            parsers(None).queries(&revised("new"), "json").is_some(),
+        let injections = |store: LanguageStore| {
+            let entry = store.queries(&injecting("new"), "json").unwrap();
+            assert_eq!(entry.highlights, "(number) @number");
+            entry.injections
+        };
+        assert_eq!(injections(parsers(Some("c1"))), ENTRY_INJECTIONS);
+        assert_eq!(
+            injections(parsers(Some("c2"))),
+            OWN_INJECTIONS,
+            "the entry's filter was derived from another comment grammar"
+        );
+        assert_eq!(
+            injections(parsers(None)),
+            ENTRY_INJECTIONS,
             "a grammar the project cannot load runs no queries to disagree with"
         );
     }
 
     #[test]
-    fn a_caching_store_waits_for_a_required_grammar_it_has_not_cached() {
+    fn a_caching_store_keeps_its_own_injections_until_it_has_cached_the_required_grammar() {
         let dir = tempdir();
-        let mut derived = queries("new");
-        derived.requires = BTreeMap::from([("comment".to_string(), "c1".to_string())]);
-        write_queries(&dir.path().join("queries"), "json.json", &derived);
+        write_queries(
+            &dir.path().join("queries"),
+            "json.json",
+            &derived_from_comment("c1"),
+        );
         let store = make(dir.path(), Box::new(NoNetwork));
+        let injections = || store.queries(&injecting("new"), "json").unwrap().injections;
 
         assert_eq!(
-            store.queries(&revised("new"), "json"),
-            None,
+            injections(),
+            OWN_INJECTIONS,
             "the comment parser may still be downloaded at another revision"
         );
 
         store.cache_package(&comment("c1")).unwrap();
-        assert!(store.queries(&revised("new"), "json").is_some());
+        assert_eq!(injections(), ENTRY_INJECTIONS);
     }
 
     /// Serves the json parser package built at grammar revision `new`, and
-    /// `entry` as that language's entry in the queries package, or no entry.
+    /// `entry` as that language's file in the queries package, or no file.
     struct QueriesCdn {
         entry: Arc<Mutex<Option<Vec<u8>>>>,
         urls: Arc<Mutex<Vec<String>>>,
@@ -2234,7 +2280,7 @@ mod tests {
     }
 
     #[test]
-    fn a_downloaded_package_brings_the_queries_entry_of_its_language() {
+    fn a_downloaded_package_brings_the_queries_file_of_its_language() {
         let dir = tempdir();
         let (cdn, _, urls) = queries_cdn(Some(&queries("new")));
         let store = make(dir.path(), Box::new(cdn));
@@ -2283,8 +2329,8 @@ mod tests {
     }
 
     #[test]
-    fn a_package_downloads_without_an_entry_the_cdn_cannot_serve_or_that_describes_another_language(
-    ) {
+    fn a_package_downloads_without_a_file_the_cdn_cannot_serve_or_that_describes_another_language()
+    {
         let mut yaml = queries("new");
         yaml.language = "yaml".into();
         let served = [
@@ -2308,14 +2354,14 @@ mod tests {
     }
 
     #[test]
-    fn a_forced_refresh_downloads_the_queries_entry_again_and_keeps_it_when_that_fails() {
+    fn a_forced_refresh_downloads_the_queries_file_again_and_keeps_it_when_that_fails() {
         let dir = tempdir();
         let (cdn, slot, _) = queries_cdn(Some(&queries("new")));
         let store = make(dir.path(), Box::new(cdn));
         store.cache_language("json", false).unwrap();
 
         let mut released = queries("new");
-        released.highlights = "(string) @string.special".into();
+        released.entries[0].highlights = "(string) @string.special".into();
         *slot.lock().unwrap() = Some(serde_json::to_vec(&released).unwrap());
         store.cache_language("json", false).unwrap();
         assert_eq!(

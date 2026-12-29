@@ -6,7 +6,7 @@ use crate::{
     render_template, supported_tree_sitter_series, LanguagesToml,
 };
 use anyhow::{bail, Context, Result};
-use lumis_wasm_runtime::LanguageQueries;
+use lumis_wasm_runtime::{LanguageQueries, QueriesEntry};
 use std::collections::BTreeMap;
 use std::fs;
 use std::path::Path;
@@ -17,9 +17,9 @@ const STAGE: &str = "tmp/wasm/queries";
 /// language's `comment` injection filter from.
 const COMMENT: &str = "comment";
 
-/// Each language's queries beside the grammar revision they are compiled
-/// against, as the queries package ships them.
-pub(crate) fn language_queries(toml: &LanguagesToml) -> Result<BTreeMap<String, LanguageQueries>> {
+/// Each language's queries beside the grammar revision `languages.toml` pins,
+/// which they are compiled against.
+pub(crate) fn language_queries(toml: &LanguagesToml) -> Result<BTreeMap<String, QueriesEntry>> {
     let revision = |id: &str| -> Result<String> {
         toml.parsers
             .get(id)
@@ -41,14 +41,13 @@ pub(crate) fn language_queries(toml: &LanguagesToml) -> Result<BTreeMap<String, 
             } else {
                 BTreeMap::new()
             };
-            let entry = LanguageQueries {
+            let entry = QueriesEntry {
                 revision: revision(&id)?,
                 requires,
                 highlights: language.highlights,
                 injections: language.injections,
                 locals: language.locals,
                 brackets: language.brackets,
-                language: id.clone(),
             };
             if entry.highlights.is_empty() {
                 bail!("'{id}' has no processed highlights query");
@@ -59,14 +58,77 @@ pub(crate) fn language_queries(toml: &LanguagesToml) -> Result<BTreeMap<String, 
     Ok(queries)
 }
 
+/// `id`'s file: `current`, then the entry `published` holds for another
+/// grammar revision.
+///
+/// `published` is the file the last released package shipped. When its first
+/// entry is for another revision than `current`, the grammar has moved since
+/// and that entry is the last one written for the revision before. Otherwise
+/// its second entry still is. Older revisions are dropped, so a file never
+/// holds more than two entries.
+fn with_previous(
+    id: &str,
+    current: QueriesEntry,
+    published: Option<LanguageQueries>,
+) -> LanguageQueries {
+    let previous = published
+        .into_iter()
+        .flat_map(|published| published.entries)
+        .find(|entry| entry.revision != current.revision);
+    LanguageQueries {
+        language: id.to_string(),
+        entries: std::iter::once(current).chain(previous).collect(),
+    }
+}
+
+/// `id`'s file in `published`, the `queries` directory of the last released
+/// package. A language that package did not have has none.
+fn published_queries(published: &Path, id: &str) -> Result<Option<LanguageQueries>> {
+    let file = published.join(format!("{id}.json"));
+    if !file.exists() {
+        return Ok(None);
+    }
+    let json = fs::read_to_string(&file)?;
+    let queries = LanguageQueries::from_json(&json)
+        .with_context(|| format!("{} is not a queries file", file.display()))?;
+    if queries.language != id {
+        bail!("{} describes '{}'", file.display(), queries.language);
+    }
+    Ok(Some(queries))
+}
+
+/// Each language's file as the queries package ships it. `published` is the
+/// `queries` directory of the last released package, which each language's
+/// previous entry comes from; without it every file holds the current entry
+/// alone.
+fn language_files(
+    toml: &LanguagesToml,
+    published: Option<&Path>,
+) -> Result<BTreeMap<String, LanguageQueries>> {
+    let mut files = BTreeMap::new();
+    for (id, current) in language_queries(toml)? {
+        let published = published
+            .map(|published| published_queries(published, &id))
+            .transpose()?
+            .flatten();
+        files.insert(id.clone(), with_previous(&id, current, published));
+    }
+    Ok(files)
+}
+
 /// Write the npm and Hex queries packages under `tmp/wasm/queries`.
 ///
 /// `version` defaults to the first of the Tree-sitter series, the same series
-/// the parser packages publish under.
-pub(crate) fn stage(toml: &LanguagesToml, version: Option<&str>) -> Result<()> {
+/// the parser packages publish under. `published` is the `queries` directory
+/// of the last released package, as [`language_files`] takes it.
+pub(crate) fn stage(
+    toml: &LanguagesToml,
+    version: Option<&str>,
+    published: Option<&Path>,
+) -> Result<()> {
     let series = supported_tree_sitter_series()?;
     let version = version.map_or_else(|| format!("{series}.0"), str::to_string);
-    let queries = language_queries(toml)?;
+    let queries = language_files(toml, published)?;
     let count = queries.len().to_string();
 
     let npm = Path::new(STAGE).join("npm");
@@ -128,7 +190,7 @@ mod tests {
 
     /// The catalog and its queries, read from the repository root, where
     /// `queries/processed` is.
-    fn catalog() -> (LanguagesToml, BTreeMap<String, LanguageQueries>) {
+    fn catalog() -> (LanguagesToml, BTreeMap<String, QueriesEntry>) {
         let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
         crate::tests::in_directory(&root, || {
             let toml = crate::read_languages_toml().expect("languages.toml should parse");
@@ -147,7 +209,6 @@ mod tests {
         );
         assert!(queries.len() > 100, "found {} languages", queries.len());
         for (id, entry) in &queries {
-            assert_eq!(&entry.language, id);
             assert_eq!(Some(&entry.revision), toml.parsers[id].rev.as_ref());
         }
     }
@@ -169,6 +230,53 @@ mod tests {
         assert_eq!(entry.injections, typescript.injections);
         assert_eq!(entry.locals, typescript.locals);
         assert_eq!(entry.brackets, typescript.brackets);
+    }
+
+    fn entry(revision: &str, highlights: &str) -> QueriesEntry {
+        QueriesEntry {
+            revision: revision.into(),
+            requires: BTreeMap::new(),
+            highlights: highlights.into(),
+            injections: String::new(),
+            locals: String::new(),
+            brackets: String::new(),
+        }
+    }
+
+    fn file<const N: usize>(entries: [&QueriesEntry; N]) -> LanguageQueries {
+        LanguageQueries {
+            language: "json".into(),
+            entries: entries.into_iter().cloned().collect(),
+        }
+    }
+
+    #[test]
+    fn a_file_keeps_the_last_entry_published_for_the_revision_before() {
+        let first = entry("r1", "first");
+        let improved = entry("r1", "improved");
+        let moved = entry("r2", "moved");
+        let refreshed = entry("r2", "refreshed");
+        let again = entry("r3", "again");
+
+        assert_eq!(with_previous("json", first.clone(), None), file([&first]));
+        assert_eq!(
+            with_previous("json", improved.clone(), Some(file([&first]))),
+            file([&improved]),
+            "a new text for the same revision replaces the old one"
+        );
+        let after_move = with_previous("json", moved.clone(), Some(file([&improved])));
+        assert_eq!(after_move, file([&moved, &improved]));
+        let after_refresh = with_previous("json", refreshed.clone(), Some(after_move));
+        assert_eq!(
+            after_refresh,
+            file([&refreshed, &improved]),
+            "the previous revision's entry is carried forward unchanged"
+        );
+        assert_eq!(
+            with_previous("json", again.clone(), Some(after_refresh)),
+            file([&again, &refreshed]),
+            "the revision before the previous one is dropped"
+        );
     }
 
     #[test]
