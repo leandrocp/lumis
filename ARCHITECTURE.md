@@ -262,6 +262,11 @@ the same checkout: a change that makes queries depend on new runtime behavior
 raises `QUERIES_FORMAT` in Rust and in `packages/javascript/lumis`, and older
 runtimes then stay on their parser packages' own queries.
 
+`dev stage-queries --published <dir>` fails when the directory holds no file of
+a current language, which is what the package root or a wrong path looks like.
+A language the released package has and `languages.toml` no longer does keeps
+the file it was released with.
+
 An entry also lists the revisions of other grammars its injections query was
 derived beside. `lumis-build` writes a `#match?` filter into every `comment`
 injection from the comment language's highlights query, so that injection is
