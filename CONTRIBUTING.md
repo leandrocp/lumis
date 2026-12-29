@@ -53,6 +53,9 @@ commit both files:
 mise lock
 ```
 
+`benchmarks/` has its own `mise.toml` and `mise.lock`; refresh those with
+`mise lock -C benchmarks`.
+
 `mise install` fills in whatever the lockfile is missing, so an incomplete one
 shows up as a change in every checkout. CI fails when that happens. Use mise
 2026.11.12 or later: older versions drop fields from the lockfile when they

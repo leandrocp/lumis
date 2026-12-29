@@ -47,9 +47,8 @@ jobs:
           persist-credentials: false
       - uses: jdx/mise-action@v5.6.2
         with:
-          # Pinned: mise 2026.7.18 cannot install core:erlang/core:elixir on the
-          # runner, and benchmarks/mise.lock was produced by this version.
-          version: 2026.7.3
+          # Pinned to the version that produced benchmarks/mise.lock.
+          version: 2026.12.21
           working_directory: benchmarks
           install_args: --locked
           cache: true
