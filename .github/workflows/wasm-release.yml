@@ -127,6 +127,27 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
           echo "$plan" | jq .
+          echo "$plan" > "$RUNNER_TEMP/plan.json"
+
+      # A parser job takes its `.wasm` from npm only in a release this plan
+      # gives a `from_npm`, which a package format change does for every parser
+      # at once. The pull request that plans such a release fetches one of those
+      # parsers here, at the version the plan chose, so `fetch-npm-wasm` has run
+      # against the registry before every parser job depends on it.
+      #
+      # A plan that takes nothing from npm has nothing to fetch: the release it
+      # previews does not run the command.
+      - name: Fetch one parser the plan takes from npm
+        run: |
+          set -euo pipefail
+          reused=$(jq -r '[.parsers[] | select(.from_npm)][0] // empty | "\(.wasm_name) \(.from_npm)"' "$RUNNER_TEMP/plan.json")
+          if [ -z "$reused" ]; then
+            echo "The plan takes no parser from npm, so there is nothing to fetch."
+            exit 0
+          fi
+          read -r parser version <<<"$reused"
+          cargo run -q --manifest-path crates/dev/Cargo.toml -- fetch-npm-wasm "$parser" --version "$version"
+          echo "Fetched $parser from npm $version."
 
   # What to publish, and where. The version comes from the definition rather
   # than a counter: a definition already on one registry keeps the version it
