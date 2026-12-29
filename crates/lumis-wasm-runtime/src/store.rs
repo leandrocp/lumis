@@ -189,6 +189,14 @@ impl StoreError {
 /// The npm package holding every language's queries apart from the parsers.
 const QUERIES_PACKAGE: &str = "@lumis-sh/queries";
 
+/// How long one package's queries files may keep being requested.
+///
+/// The files are optional, so a CDN that accepts a request and never answers
+/// must not cost the fetcher's timeout once per mirror and language. A request
+/// already under way is not interrupted, so the wait ends at most one fetcher
+/// timeout after this.
+const QUERIES_FETCH_BUDGET: Duration = Duration::from_secs(10);
+
 /// Fetches bytes over the network. Hosts supply their own client.
 pub trait Fetcher: Send + Sync {
     /// # Errors
@@ -794,16 +802,26 @@ impl LanguageStore {
     /// if any, is decided when the language loads, against the parser's
     /// grammar revision.
     fn fetch_queries(&self, package: &LanguagePackage) {
+        self.fetch_queries_within(package, QUERIES_FETCH_BUDGET);
+    }
+
+    /// [`Self::fetch_queries`], starting no request once `budget` has passed.
+    /// A language that went without keeps the file the cache had.
+    fn fetch_queries_within(&self, package: &LanguagePackage, budget: Duration) {
         let selector = crate::catalog::LANGUAGE_PACKAGE_VERSION_RANGE;
+        let deadline = Instant::now() + budget;
         let ids = package
             .languages
             .keys()
             .filter(|id| is_safe_path_segment(id));
         for id in ids {
-            let Ok(bytes) = self.fetch_from_cdn(
-                &format!("{QUERIES_PACKAGE}@{selector}/queries/{id}.json"),
-                &format!("queries for {id}"),
-            ) else {
+            let path = format!("{QUERIES_PACKAGE}@{selector}/queries/{id}.json");
+            let served = CDNS.iter().find_map(|base| {
+                (Instant::now() < deadline)
+                    .then(|| self.fetcher.get(&format!("{base}/{path}")).ok())
+                    .flatten()
+            });
+            let Some(bytes) = served else {
                 continue;
             };
             let describes_language = std::str::from_utf8(&bytes)
@@ -2339,6 +2357,53 @@ mod tests {
         let offline = make(dir.path(), Box::new(NoNetwork));
         let cached = offline.package("@lumis-sh/wasm-json").unwrap();
         assert!(offline.queries(&cached, "json").is_some());
+    }
+
+    /// Answers no queries request before `stall` has passed, then fails it.
+    struct StalledCdn {
+        stall: Duration,
+        urls: Arc<Mutex<Vec<String>>>,
+    }
+
+    impl Fetcher for StalledCdn {
+        fn get(&self, url: &str) -> Result<Vec<u8>, String> {
+            self.urls.lock().unwrap().push(url.to_string());
+            std::thread::sleep(self.stall);
+            Err("timed out".to_string())
+        }
+    }
+
+    #[test]
+    fn stalled_queries_requests_stop_once_their_shared_budget_has_passed() {
+        let mut two_languages = revised("new");
+        let json = two_languages.languages["json"].clone();
+        two_languages.languages.insert("json5".into(), json);
+        let requested = |budget: Duration| {
+            let dir = tempdir();
+            let urls = Arc::new(Mutex::new(Vec::new()));
+            let cdn = StalledCdn {
+                stall: Duration::from_millis(20),
+                urls: Arc::clone(&urls),
+            };
+            make(dir.path(), Box::new(cdn)).fetch_queries_within(&two_languages, budget);
+            let urls = urls.lock().unwrap().clone();
+            urls
+        };
+
+        assert_eq!(
+            requested(Duration::from_secs(60)).len(),
+            4,
+            "inside the budget, each language is asked for on both CDNs"
+        );
+        assert_eq!(
+            requested(Duration::from_millis(10)),
+            [format!(
+                "{}/@lumis-sh/queries@{}/queries/json.json",
+                CDNS[0],
+                crate::catalog::LANGUAGE_PACKAGE_VERSION_RANGE
+            )],
+            "the request that used up the budget is the last one"
+        );
     }
 
     #[test]
