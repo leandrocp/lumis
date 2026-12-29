@@ -247,12 +247,12 @@ test("vite build ships the queries of the languages the page imports and no othe
     .map((file) => readFileSync(join(outDir, file), "utf8"))
     .join("\n");
 
-  const imported = importedLanguages(consumer);
+  const named = importedLanguages(consumer);
   const languages = readdirSync(join(consumer, "node_modules/@lumis-sh/queries/queries"))
     .filter((file) => file.endsWith(".js"))
     .map((file) => file.slice(0, -".js".length));
-  const shipped = languages.filter((language) => imported.has(language));
-  const others = languages.filter((language) => !imported.has(language));
+  const shipped = languages.filter((language) => named.has(language));
+  const others = languages.filter((language) => !named.has(language));
   expect(others).toContain("mdx");
 
   expect(shipped.length).toBeGreaterThan(5);
