@@ -104,6 +104,16 @@ the next release pull request picks the bundle up.
   the order takes care of itself. Let that WASM Release run finish before merging
   `npm-lumis`. Bumping `NPM_BUNDLE_FORMAT` in `crates/dev` puts every
   npm bundle in the next release pull requests instead.
+- A format bump republishes the `.wasm` bytes npm already has. When an npm version
+  ships the same definition, the plan names the newest one (`from_npm`) and the new
+  package is staged from that version's parser. A parser is staged from Hex's
+  `.wasm` instead when Hex already publishes the version npm is about to get
+  (`from_hex`), and it is compiled only when neither applies. So a format bump does
+  not deliver a compiler change: a new tree-sitter CLI or WASI SDK recompiles
+  nothing that is already on npm. To roll one out, raise the
+  `lumis-language-package-v3` tag in `language_definition_hash`. That gives every
+  parser a new definition, so each one is compiled and published again on npm and
+  Hex.
 - From format 6, every npm parser package depends on `@lumis-sh/queries` at
   `^<series>.0` and imports its languages' queries from it. `npm install` of a parser package
   fails while no such version of `@lumis-sh/queries` is on npm, so publish the
@@ -337,7 +347,7 @@ Two things do limit the damage:
   `publish` can reach npm, and it holds no source tree. That split is the whole
   reason `stage` packs rather than publishes. `wasm-release.yml` is the same
   shape: each parser's pipeline in `wasm-release-parser.yml` has a `build` job
-  that compiles the grammar and stages both packages with `contents: read` and
+  that compiles or fetches the parser and stages both packages with `contents: read` and
   nothing more, and a `publish-npm` job that publishes the artifact it
   uploaded. Neither a grammar's C nor a crate's build script is ever in a job
   that can publish. npm checks the calling workflow's filename for a reusable

@@ -1,0 +1,28 @@
+diff -ru a/cart.py b/cart.py
+--- a/cart.py	2026-12-29 10:00:00.000000000 +0000
++++ b/cart.py	2026-12-29 10:00:00.000000000 +0000
+@@ -1,2 +1,2 @@
+ def total(items):
+-    return sum(items)
++    return fsum(items)
+diff -ru a/cart.ex b/cart.ex
+--- a/cart.ex	2026-12-29 10:00:00.000000000 +0000
++++ b/cart.ex	2026-12-29 10:00:00.000000000 +0000
+@@ -1,3 +1,3 @@
+ defmodule Cart do
+-  def total(items), do: Enum.count(items)
++  def total(items), do: Enum.sum(items)
+ end
+diff -ru a/NOTES b/NOTES
+--- a/NOTES	2026-12-29 10:00:00.000000000 +0000
++++ b/NOTES	2026-12-29 10:00:00.000000000 +0000
+@@ -1 +1 @@
+-def return end
++defmodule return end
+diff -ru a/tax.py b/tax.py
+--- a/tax.py	2026-12-29 10:00:00.000000000 +0000
++++ b/tax.py	2026-12-29 10:00:00.000000000 +0000
+@@ -1,2 +1,2 @@
+ def tax(price):
+-    return price * 0.1
++    return price * 0.2

@@ -2,6 +2,10 @@
   "title": "Compare",
   "pages": [
     "index",
+    "shiki",
+    "highlight-js",
+    "prism",
+    "syntect",
     "makeup",
     "highlight-java"
   ]

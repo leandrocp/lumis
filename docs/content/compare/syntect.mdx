@@ -1,0 +1,88 @@
+---
+title: Lumis vs syntect
+description: Lumis comes with 231 themes, TypeScript, and TOML, labels Rust types, and highlights repeated files faster than syntect. See how the two Rust crates compare.
+keywords:
+  - lumis vs syntect
+  - syntect alternative
+  - rust syntax highlighter
+  - rust syntax highlighting crate
+---
+
+Lumis does what syntect does, HTML and terminal output from Rust, and adds 231
+themes, light and dark colors in one output, and line numbers. It parses code with
+Tree-sitter, so it can tell a type from a variable. Once a language is loaded, it
+was also faster on the file we timed.
+
+## At a glance
+
+| | Lumis | syntect |
+| --- | --- | --- |
+| HTML with inline colors or CSS classes | Yes | Yes |
+| Terminal output | Yes | Yes |
+| Light and dark inline colors in one HTML output | Yes | No |
+| Ready-made themes | 231 | 7 |
+| Line numbers and highlighted lines | Yes | No |
+| Code inside a Git diff of files in one language | Yes | No |
+| TypeScript, TOML, Swift, Kotlin, and Elixir | Yes | With the `two-face` crate |
+| Astro, MDX, HEEx, Gleam, and Nushell | Yes | No |
+| Time to highlight 1,053 lines of Rust, once loaded | 10 ms | 42 ms |
+| The same themes in JavaScript, Elixir, and Java | Yes | No |
+
+## Lumis tells more tokens apart
+
+We highlighted this code with both:
+
+```rust
+async fn load(id: UserId) -> Result<User, Error> {
+    let user = client.get(id).await?;
+    Ok(User { name: user.name, ..user })
+}
+```
+
+| Code | Lumis | syntect, with its built-in Rust syntax |
+| --- | --- | --- |
+| `UserId`, `User`, `Error` | Type | Not highlighted |
+| `async`, `await` | Keyword | Not highlighted |
+| `client`, `user` | Variable | Not highlighted |
+| `name` | Field | Not highlighted |
+
+## Try it
+
+```toml title="Cargo.toml"
+[dependencies.lumis]
+version = "0.19"
+default-features = false
+features = ["lang-rust", "lang-toml"]
+```
+
+```rust title="src/main.rs"
+use lumis::{highlight, languages::Language, themes, HtmlInlineBuilder};
+
+fn main() {
+    let formatter = HtmlInlineBuilder::new()
+        .language(Language::Rust)
+        .theme(Some(themes::get("github_light").unwrap()))
+        .build()
+        .unwrap();
+
+    println!("{}", highlight("fn main() {}", formatter));
+}
+```
+
+The HTML is ready to show, with no stylesheet to add. For a command-line tool,
+change the builder to [`TerminalBuilder`](/formatters/terminal). Name the languages
+you need as [Cargo features](/usage/rust#cargo-feature-flags): the default compiles
+in every language, which makes a much larger binary.
+
+## When to use syntect
+
+Use syntect when binary size or startup time matters most, or to load Sublime Text
+syntax files at run time. A small program was 1.5 MB with syntect, against 8.4 MB
+with seven Lumis languages.
+
+Lumis prepares a language the first time you use it, so a program that highlights one
+file and exits is faster with syntect. In a new process, 40 lines of Rust took 5 ms,
+against 82 ms, and 1,053 lines took 45 ms, against 91 ms.
+
+Checked on December 29, 2026, with Lumis 0.19.10 and syntect 5.3.0. Each
+time comes from one file on one Linux machine.

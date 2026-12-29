@@ -4,7 +4,7 @@ const installs = [
   ["cli", "curl -LsSf https://lumis.sh/install.sh | sh"],
   ["rust", "cargo add lumis"],
   ["javascript", "npm install @lumis-sh/lumis"],
-  ["browser", "https://cdn.jsdelivr.net/npm/@lumis-sh/lumis/+esm"],
+  ["browser", "https://esm.sh/@lumis-sh/lumis"],
   ["edge", "npm install @lumis-sh/lumis"],
   ["elixir", '{:lumis, "~> 0.10"}'],
   ["java", "sh.lumis:lumis:0.2.1"],
