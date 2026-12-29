@@ -341,6 +341,25 @@ an entry ending in `/` that points at the `queries/` directory answers 404:
 </script>
 ```
 
+List every language a package's `index.js` imports. The Markdown package
+imports `markdown` and `mdx`, and with only one of them the import fails.
+
+A language that needs another grammar imports that parser package by name too:
+Markdown and MDX import `@lumis-sh/wasm-markdown_inline`, and Jinja imports
+`@lumis-sh/wasm-jinja_inline`. Give the package an entry that names its
+`index.js`, in either kind of import map:
+
+```html
+<script type="importmap">
+  {
+    "imports": {
+      "@lumis-sh/queries/": "https://esm.sh/@lumis-sh/queries@0.26/",
+      "@lumis-sh/wasm-markdown_inline": "https://cdn.jsdelivr.net/npm/@lumis-sh/wasm-markdown_inline@0.26/index.js"
+    }
+  }
+</script>
+```
+
 ## Custom resolvers
 
 A resolver tells Lumis where to find package metadata and parser files, such as
