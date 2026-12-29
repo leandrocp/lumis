@@ -7,7 +7,7 @@
  * `web-tree-sitter`. The addon reads the package in Rust and the other in
  * TypeScript, so the same expectations here are what pins the two together.
  */
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -44,6 +44,8 @@ beforeAll(() => {
   installAtRevision("python", undefined);
   installAtRevision("ruby", "ruby-new");
   installAtRevision("xml", "xml-new");
+  installAtRevision("dockerfile", "dockerfile-new");
+  installAtRevision("c", "c-old");
 
   mkdirSync(join(queriesRoot, "queries"), { recursive: true });
   writeFileSync(
@@ -73,6 +75,11 @@ beforeAll(() => {
   writeQueries("python", { revision: "python-new", highlights: "(identifier) @number" });
   // Its parser package is imported in a test, never installed.
   writeQueries("rust", { revision: "rust-new", highlights: "(identifier) @number" });
+  writeQueries("dockerfile", {
+    revision: "dockerfile-new",
+    requires: { c: "c-new" },
+    highlights: "(comment) @number",
+  });
   writeQueries("ruby", "{");
   // Describes another language than the file is named for.
   writeQueries("xml", { language: "html", revision: "xml-new", highlights: "(Name) @number" });
@@ -118,6 +125,15 @@ describe("the installed queries package", () => {
 
   it("applies an entry whose required grammars are installed at that revision or not at all", async () => {
     expect(await render("html", "<p>text</p>")).toContain('class="l-number"');
+  });
+
+  // An installed parser whose manifest is gone cannot load, so it runs no
+  // queries for the entry to disagree with, whatever revision it was built at.
+  it("applies an entry when a required grammar's manifest can no longer be read", async () => {
+    await render("json", "1");
+    rmSync(join(project, "node_modules", "@lumis-sh", "wasm-c", "lumis.json"));
+
+    expect(await render("dockerfile", "# note")).toContain('class="l-number"');
   });
 
   it("applies to a language imported from its installed package", async () => {

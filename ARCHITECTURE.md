@@ -233,7 +233,9 @@ entry at R, parser rejects it                         -> the parser package's ow
 
 So a parser older or newer than the queries package keeps the queries it was
 published with, and a query that names a node its parser lacks is never the
-reason a language fails to load. The revision is compared, never the version:
+reason a language fails to load. The brackets query is outside that check, as
+it is for a parser package: it compiles when rainbow brackets are first asked
+for, and one the parser rejects means no rainbow brackets for that language. The revision is compared, never the version:
 a grammar can move to another repository and keep its version number.
 
 An entry also lists the revisions of other grammars its text was derived

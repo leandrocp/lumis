@@ -1638,14 +1638,14 @@ export function createLanguagesModule(runtime: RuntimeEnvironment): LanguagesMod
 
     /**
      * Whether every grammar `queries` was derived beside is installed at that
-     * revision. One that is not installed cannot load, so it runs no queries
-     * to disagree with.
+     * revision. One that is not installed, or whose manifest cannot be read,
+     * cannot load, so it runs no queries to disagree with.
      */
     private async hasRequiredGrammars(queries: LanguageQueries): Promise<boolean> {
       for (const [language, revision] of Object.entries(queries.requires)) {
         const packageName = LANGUAGE_PACKAGES[normalizeLanguageName(language)];
         const installed = packageName
-          ? await this.loadInstalledLanguagePackage(packageName)
+          ? await this.loadInstalledLanguagePackage(packageName).catch(() => undefined)
           : undefined;
         if (installed && installed.parser.revision !== revision) return false;
       }
