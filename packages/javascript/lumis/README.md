@@ -70,6 +70,11 @@ where your bundler ships it. A project loads nothing it didn't install or
 import unless you configure a resolver, and bytes Lumis fetches are checked
 against the digest before use.
 
+A page that loads a parser package's `index.js` as a plain file, with no
+bundler and no CDN that rewrites imports, needs an
+[import map](https://docs.lumis.sh/usage/javascript#import-maps) for
+`@lumis-sh/queries`.
+
 Packages are named after the parser, and a parser that serves more than one
 language exports each by name:
 
