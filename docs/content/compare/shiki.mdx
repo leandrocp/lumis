@@ -1,0 +1,97 @@
+---
+title: Lumis vs Shiki
+description: Lumis highlights large files faster than Shiki, ships 231 themes, colors the code inside Git diffs, and runs in Node, browsers, Rust, Elixir, and Java. See how they compare.
+keywords:
+  - lumis vs shiki
+  - shiki alternative
+  - javascript syntax highlighter
+---
+
+Lumis does what Shiki does, HTML with accurate inline colors and light and dark
+themes, and adds 231 themes, readable CSS classes, and code highlighting inside Git
+diffs. It parses code with Tree-sitter, and it is faster on large files.
+
+## At a glance
+
+| | Lumis | Shiki |
+| --- | --- | --- |
+| HTML with inline colors | Yes | Yes |
+| Light and dark colors in one HTML output | Yes | Yes |
+| Ready-made themes | 231 | 65 |
+| CSS classes named after the code, such as `l-keyword` | Yes | No |
+| Ready-made CSS theme files | Yes | No |
+| Code inside a Git diff, in its own language | Yes | No |
+| Changed words in a diff | Yes | No |
+| Language from a file name, such as `Dockerfile` | Yes | No |
+| Time to highlight 726 lines of TSX in Node, once loaded | 10 ms | 27 ms |
+| The same themes in Rust, Elixir, and Java | Yes | No |
+
+## Lumis highlights the code inside a Git diff
+
+We highlighted this `git diff` output with both:
+
+```diff
+diff --git a/cart.py b/cart.py
+--- a/cart.py
++++ b/cart.py
+@@ -1,2 +1,2 @@
+ def total(items):
+-    return sum(items)
++    return fsum(items)
+```
+
+| Code | Lumis | Shiki |
+| --- | --- | --- |
+| Added and removed lines | Marked | Marked |
+| `def`, `return` | Keyword | Not highlighted |
+| `total` | Function | Not highlighted |
+| `sum`, `fsum` | Function | Not highlighted |
+
+Lumis reads `cart.py` in the diff header and highlights the lines as Python. With
+[word diff](/recipes/highlight-diffs#mark-the-words-that-changed) on, it also marks
+`sum` and `fsum` as the words that changed.
+
+## Try it
+
+```bash
+npm install @lumis-sh/lumis @lumis-sh/themes @lumis-sh/wasm-bundle-common
+```
+
+```js title="example.mjs"
+import { highlight } from "@lumis-sh/lumis";
+import { htmlMultiThemes } from "@lumis-sh/lumis/formatters";
+import dark from "@lumis-sh/themes/github_dark";
+import light from "@lumis-sh/themes/github_light";
+import common from "@lumis-sh/wasm-bundle-common";
+
+const html = await highlight(
+  "const total = items.length;",
+  htmlMultiThemes({
+    language: common.javascript,
+    themes: { light, dark },
+    defaultTheme: "light-dark()",
+  }),
+);
+
+console.log(html);
+```
+
+The HTML has both themes and needs no stylesheet. It follows the page's
+[`color-scheme`](/recipes/light-dark). The bundle has 20 common languages; add
+others from the [languages list](/reference/languages).
+
+Lumis also has a [rehype plugin](/integrations/rehype-lumis) and guides for
+[Next.js](/integrations/nextjs), [Astro](/integrations/astro), and
+[VitePress](/integrations/vitepress).
+
+## When to use Shiki
+
+Use Shiki when you need a language that Lumis does not have, or your own TextMate
+grammar. It includes 261 languages, against 125 for Lumis. It also installs in
+15 MB, against 54 MB for the setup above.
+
+Shiki is also quicker to a short first result. In a new Node process, loading the
+library and highlighting 40 lines of TSX took 236 ms, against 316 ms for Lumis. With
+726 lines, Lumis finished first, in 336 ms against 462 ms.
+
+Checked on December 29, 2026, with Lumis 0.10.13 and Shiki 4.8.3 on Node 26.
