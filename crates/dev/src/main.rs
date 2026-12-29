@@ -1667,8 +1667,10 @@ fn git_latest_release_rev(url: &str) -> Result<Option<(String, String)>> {
     Ok(Some((version.to_string(), rev)))
 }
 
-fn git_is_ancestor(url: &str, ancestor: &str, descendant: &str) -> Result<bool> {
-    if ancestor == descendant {
+/// Whether moving from `current` to `candidate` would go back: `candidate` is an
+/// ancestor of `current`, or was committed earlier on another branch.
+fn git_is_backward(url: &str, candidate: &str, current: &str) -> Result<bool> {
+    if candidate == current {
         return Ok(true);
     }
 
@@ -1682,8 +1684,8 @@ fn git_is_ancestor(url: &str, ancestor: &str, descendant: &str) -> Result<bool> 
             bail!("failed to initialize temporary git repository at {repo}");
         }
 
-        let ancestor_ref = "refs/lumis/ancestor";
-        let descendant_ref = "refs/lumis/descendant";
+        let candidate_ref = "refs/lumis/candidate";
+        let current_ref = "refs/lumis/current";
         let fetch = Command::new("git")
             .args([
                 "-C",
@@ -1693,39 +1695,43 @@ fn git_is_ancestor(url: &str, ancestor: &str, descendant: &str) -> Result<bool> 
                 "--filter=blob:none",
                 "--no-tags",
                 url,
-                &format!("{ancestor}:{ancestor_ref}"),
-                &format!("{descendant}:{descendant_ref}"),
+                &format!("{candidate}:{candidate_ref}"),
+                &format!("{current}:{current_ref}"),
             ])
             .output()
             .with_context(|| {
-                format!("failed to fetch parser revisions {ancestor} and {descendant} from {url}")
+                format!("failed to fetch parser revisions {candidate} and {current} from {url}")
             })?;
         if !fetch.status.success() {
             bail!(
-                "failed to fetch parser revisions {ancestor} and {descendant} from {url}: {}",
+                "failed to fetch parser revisions {candidate} and {current} from {url}: {}",
                 String::from_utf8_lossy(&fetch.stderr).trim()
             );
         }
 
+        let committed_at = |reference: &str| -> Result<i64> {
+            let date = run_cmd(&format!("git -C {repo} log -1 --format=%ct {reference}"))?;
+            Ok(date.trim().parse()?)
+        };
         let status = Command::new("git")
             .args([
                 "-C",
                 &repo,
                 "merge-base",
                 "--is-ancestor",
-                ancestor_ref,
-                descendant_ref,
+                candidate_ref,
+                current_ref,
             ])
             .status()
             .with_context(|| {
-                format!("failed to compare parser revisions {ancestor} and {descendant} from {url}")
+                format!("failed to compare parser revisions {candidate} and {current} from {url}")
             })?;
 
         match status.code() {
             Some(0) => Ok(true),
-            Some(1) => Ok(false),
+            Some(1) => Ok(committed_at(candidate_ref)? < committed_at(current_ref)?),
             _ => bail!(
-                "git merge-base failed while comparing parser revisions {ancestor} and {descendant} from {url}"
+                "git merge-base failed while comparing parser revisions {candidate} and {current} from {url}"
             ),
         }
     })();
@@ -1883,13 +1889,14 @@ fn upgrade_parsers(name: &str) -> Result<()> {
             continue;
         }
 
-        // Forks inherit upstream tags. Never replace a recorded fork revision
-        // with an older tagged commit that it already contains.
+        // Forks inherit upstream tags, and some repositories tag releases on a
+        // branch of their own. Never replace the recorded revision with an
+        // older tagged commit.
         if !current_rev.is_empty()
             && current_rev != new_rev
-            && git_is_ancestor(git, &new_rev, current_rev)?
+            && git_is_backward(git, &new_rev, current_rev)?
         {
-            println!("  {parser_name}: keeping {current_rev}; candidate {new_rev} is an ancestor");
+            println!("  {parser_name}: keeping {current_rev}; candidate {new_rev} is older");
             continue;
         }
 
@@ -9074,10 +9081,17 @@ mod tests {
         String::from_utf8_lossy(&output.stdout).trim().to_string()
     }
 
-    fn commit_test_revision(repo: &Path, contents: &str) -> String {
+    fn commit_test_revision(repo: &Path, contents: &str, committed_at: &str) -> String {
         fs::write(repo.join("parser.c"), contents).expect("test revision should be written");
         run_test_git(repo, &["add", "parser.c"]);
-        run_test_git(repo, &["commit", "--quiet", "-m", contents.trim()]);
+        let commit = Command::new("git")
+            .arg("-C")
+            .arg(repo)
+            .args(["commit", "--quiet", "-m", contents.trim()])
+            .env("GIT_COMMITTER_DATE", committed_at)
+            .status()
+            .expect("test git command should run");
+        assert!(commit.success(), "git commit failed");
         run_test_git(repo, &["rev-parse", "HEAD"])
     }
 
@@ -9116,7 +9130,7 @@ mod tests {
     }
 
     #[test]
-    fn git_ancestry_detects_backward_parser_updates() {
+    fn backward_parser_updates_are_detected() {
         let root = unique_test_root();
         let source = root.join("source");
         fs::create_dir_all(&source).expect("test repository should be created");
@@ -9125,14 +9139,20 @@ mod tests {
         run_test_git(&source, &["config", "commit.gpgsign", "false"]);
         run_test_git(&source, &["config", "user.name", "Lumis"]);
         run_test_git(&source, &["config", "user.email", "dev@lumis.sh"]);
-        let first = commit_test_revision(&source, "first\n");
-        let second = commit_test_revision(&source, "second\n");
+        let base = commit_test_revision(&source, "base\n", "2026-12-01T00:00:00Z");
+        let pinned = commit_test_revision(&source, "pinned\n", "2026-12-03T00:00:00Z");
+        run_test_git(&source, &["checkout", "--quiet", "-b", "release", &base]);
+        let older = commit_test_revision(&source, "older release\n", "2026-12-02T00:00:00Z");
+        let newer = commit_test_revision(&source, "newer release\n", "2026-12-04T00:00:00Z");
         let source_url = source.to_string_lossy();
+        let is_backward = |candidate: &str, current: &str| {
+            git_is_backward(&source_url, candidate, current).expect("revisions should compare")
+        };
 
-        assert!(git_is_ancestor(&source_url, &first, &second)
-            .expect("forward ancestry check should succeed"));
-        assert!(!git_is_ancestor(&source_url, &second, &first)
-            .expect("backward ancestry check should succeed"));
+        assert!(is_backward(&base, &pinned));
+        assert!(!is_backward(&pinned, &base));
+        assert!(is_backward(&older, &pinned));
+        assert!(!is_backward(&newer, &pinned));
 
         let _ = fs::remove_dir_all(root);
     }
