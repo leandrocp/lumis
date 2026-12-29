@@ -90,10 +90,6 @@ once, such as `{:lumis_wasm_bundle_web, "~> 0.1"}`, and the language catalog at
 Lumis.Languages.load(["elixir", "html", "javascript", "css"])
 ```
 
-Lumis depends on `lumis_queries`, so `mix deps.update lumis_queries` brings
-[query updates](https://docs.lumis.sh/usage/elixir#query-updates) without a new
-parser.
-
 ## Application startup
 
 Warm parsers from your application's `start/2` so production does not compile
