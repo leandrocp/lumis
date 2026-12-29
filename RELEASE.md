@@ -99,7 +99,10 @@ the next release pull request picks the bundle up.
   them on any push to `main` that touches parsers, queries or the package templates.
   `mise run wasm-publish-needed` lists pending ones.
 - A change to what a parser package contains bumps `PACKAGE_FORMAT_VERSION` in
-  `crates/dev`, and merging it republishes every parser on npm. That happens on the
+  `crates/dev`, and merging it republishes every parser on npm. Each one is staged
+  from the `.wasm` of the npm version that already ships that parser and those
+  queries (`from_npm` in the plan), so the package changes and the parser's bytes
+  do not. That happens on the
   push to `main`, before any runtime release that reads the new format can ship, so
   the order takes care of itself. Let that WASM Release run finish before merging
   `npm-lumis`. Bumping `NPM_BUNDLE_FORMAT` in `crates/dev` puts every

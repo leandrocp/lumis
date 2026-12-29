@@ -7,6 +7,9 @@ name: WASM Release Parser
 #           └─> publish-hex
 #   fetch ────> publish-hex     (Hex backfill: npm already has this version)
 #
+# `build` compiles the grammar only when no registry publishes this parser yet.
+# Otherwise it takes the `.wasm` from Hex or from an earlier npm version.
+#
 # `build` and `fetch` stage both packages and store them as an artifact; the
 # publish jobs only publish it. Neither staging job holds a credential, and
 # neither publish job runs a grammar's C or any of this repository's tooling.
@@ -40,6 +43,11 @@ on:
         description: "Hex already publishes this version, so `build` takes its parser"
         type: boolean
         required: true
+      from_npm:
+        description: "The npm version that already ships this parser, so `build` takes its parser"
+        type: string
+        required: false
+        default: ""
       npm_package:
         type: string
         required: true
@@ -61,7 +69,9 @@ jobs:
   # Compiles the grammar once and stages both packages from that one `.wasm`,
   # so both registries ship the same bytes. When Hex already publishes this
   # version, npm is staged from Hex's parser instead, for the reason `fetch`
-  # does not rebuild.
+  # does not rebuild. When an earlier npm version ships this parser and only
+  # the package around it changed, it is staged from that version's parser, so
+  # a package format change does not hand every user a recompiled `.wasm`.
   build:
     if: inputs.npm
     runs-on: ubuntu-latest
@@ -103,10 +113,17 @@ jobs:
           mise where tree-sitter >> "$GITHUB_PATH"
 
       - name: Build
-        if: ${{ !inputs.from_hex }}
+        if: ${{ !inputs.from_hex && inputs.from_npm == '' }}
         run: dev build-wasm "$PARSER"
         env:
           PARSER: ${{ inputs.parser }}
+
+      - name: Fetch the npm parser
+        if: ${{ !inputs.from_hex && inputs.from_npm != '' }}
+        run: dev fetch-npm-wasm "$PARSER" --version "$FROM_NPM"
+        env:
+          PARSER: ${{ inputs.parser }}
+          FROM_NPM: ${{ inputs.from_npm }}
 
       - name: Fetch the Hex parser
         if: inputs.from_hex

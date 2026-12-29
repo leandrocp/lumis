@@ -114,6 +114,12 @@ enum Commands {
         #[arg(long)]
         version: String,
     },
+    /// Write a parser's `.wasm` from its npm release, where `build-wasm` would.
+    FetchNpmWasm {
+        name: String,
+        #[arg(long)]
+        version: String,
+    },
     /// Plan a release: the version each parser resolves to, and which
     /// registries are missing it. Emits JSON for the workflow matrix.
     WasmReleasePlan {
@@ -253,6 +259,7 @@ fn main() -> Result<()> {
         Commands::StageWasm { name, version } => stage_wasm(&name, version.as_deref()),
         Commands::StageHexWasm { name } => stage_hex_wasm(&name),
         Commands::FetchHexWasm { name, version } => fetch_hex_wasm(&name, &version),
+        Commands::FetchNpmWasm { name, version } => fetch_npm_wasm(&name, &version),
         Commands::WasmReleasePlan { filter } => wasm_release_plan(&filter),
         Commands::StageNpmBundle { name, out } => {
             stage_npm_bundles(name.as_deref(), Path::new(&out))
@@ -5180,6 +5187,10 @@ struct ReleasePlanEntry {
     /// Hex already publishes this version, so npm is staged from its parser:
     /// a rebuild need not reproduce it.
     from_hex: bool,
+    /// The npm version that already publishes this parser, queries and
+    /// languages under another package format. npm is staged from that
+    /// version's parser, for the same reason.
+    from_npm: Option<String>,
 }
 
 /// Plan a release for every parser matching `filter`.
@@ -5311,11 +5322,17 @@ fn plan_parsers(
         let hex_needed = !hex_current && !hex.contains(&version);
 
         if npm_needed || hex_needed {
+            let from_hex = npm_needed && hex.contains(&version);
+            let from_npm = packument
+                .as_ref()
+                .filter(|_| npm_needed && !from_hex)
+                .and_then(|p| version_for_parser(p, &definition, series));
             parsers.push(ReleasePlanEntry {
                 wasm_name,
                 npm_package,
                 hex_package,
-                from_hex: npm_needed && hex.contains(&version),
+                from_hex,
+                from_npm,
                 version,
                 npm: npm_needed,
                 hex: hex_needed,
@@ -5375,13 +5392,24 @@ fn read_hex_package<T>(
     read: impl Fn(&mut dyn std::io::Read) -> Result<T>,
 ) -> Result<T> {
     let url = format!("https://repo.hex.pm/tarballs/{app}-{version}.tar");
+    read_tarball(agent, &url, read)
+        .with_context(|| format!("failed to read {app} {version} from Hex"))
+}
+
+/// Read the tarball a registry serves at `url` with `read`, retrying like a
+/// packument fetch.
+fn read_tarball<T>(
+    agent: &ureq::Agent,
+    url: &str,
+    read: impl Fn(&mut dyn std::io::Read) -> Result<T>,
+) -> Result<T> {
     let mut last_error = None;
 
     for attempt in 0..REGISTRY_ATTEMPTS {
         if attempt > 0 {
             thread::sleep(Duration::from_millis(250 * u64::from(attempt)));
         }
-        match agent.get(&url).call() {
+        match agent.get(url).call() {
             Ok(mut response) => match read(&mut response.body_mut().as_reader()) {
                 Ok(read) => return Ok(read),
                 Err(err) => last_error = Some(err),
@@ -5391,7 +5419,6 @@ fn read_hex_package<T>(
     }
 
     Err(last_error.expect("a failed attempt records its error"))
-        .with_context(|| format!("failed to read {app} {version} from Hex"))
 }
 
 /// The `definitionHash` in a Hex package, `None` for one staged before
@@ -5474,6 +5501,64 @@ fn fetch_hex_wasm(name: &str, version: &str) -> Result<()> {
         version,
         |package| hex_package_parser(wasm_name, package),
     )?;
+    fs::create_dir_all("tmp/wasm/build")?;
+    fs::write(format!("tmp/wasm/build/{wasm_name}.wasm"), wasm)?;
+    Ok(())
+}
+
+/// The parser an npm package ships, checked against the `lumis.json` beside it.
+/// An npm tarball is a gzipped tar with everything under `package/`.
+fn npm_package_parser(wasm_name: &str, package: &mut dyn std::io::Read) -> Result<Vec<u8>> {
+    let manifest_path = "package/lumis.json";
+    let wasm_path = format!("package/{wasm_name}.wasm");
+    let mut files = BTreeMap::new();
+    let mut contents = tar::Archive::new(flate2::read::GzDecoder::new(package));
+    for file in contents.entries()? {
+        let mut file = file?;
+        let path = file.path()?.to_string_lossy().into_owned();
+        if path == manifest_path || path == wasm_path {
+            let mut bytes = Vec::new();
+            file.read_to_end(&mut bytes)?;
+            files.insert(path, bytes);
+        }
+    }
+    let file = |path: &str| {
+        files
+            .get(path)
+            .with_context(|| format!("the npm package ships no {path}"))
+    };
+    let manifest: LanguagePackage =
+        serde_json::from_slice(file(manifest_path)?).context("invalid lumis.json")?;
+    let wasm = file(&wasm_path)?;
+    verify_staged_parser(wasm_name, wasm, &manifest)?;
+    Ok(wasm.clone())
+}
+
+/// Put the parser npm publishes at `version` where `build-wasm` writes one, so
+/// a release that changes only the package around a parser ships the bytes
+/// its users already have rather than a rebuild that may not reproduce them.
+///
+/// The tarball's address is read from the packument, which is where the
+/// registry says it is.
+fn fetch_npm_wasm(name: &str, version: &str) -> Result<()> {
+    let toml = read_languages_toml()?;
+    let (parser_name, info) = find_parser(&toml, name)?;
+    let default_wasm_name = format!("tree-sitter-{parser_name}");
+    let wasm_name = info.wasm_name.as_deref().unwrap_or(&default_wasm_name);
+    let npm_package = format!("@lumis-sh/wasm-{}", wasm_package_suffix(wasm_name));
+
+    let agent = registry_agent();
+    let packument = fetch_packument(&agent, &npm_package)?
+        .with_context(|| format!("{npm_package} is not on npm"))?;
+    let tarball = packument
+        .pointer(&format!("/versions/{version}/dist/tarball"))
+        .and_then(Value::as_str)
+        .with_context(|| format!("npm has no {npm_package}@{version}"))?;
+
+    let wasm = read_tarball(&agent, tarball, |package| {
+        npm_package_parser(wasm_name, package)
+    })
+    .with_context(|| format!("failed to read {npm_package}@{version} from npm"))?;
     fs::create_dir_all("tmp/wasm/build")?;
     fs::write(format!("tmp/wasm/build/{wasm_name}.wasm"), wasm)?;
     Ok(())
@@ -6091,15 +6176,33 @@ fn stage_npm_bundle(bundle: &Bundle, version: &str, out: &Path) -> Result<()> {
 
 /// The version a definition was published under on npm, if it was.
 fn version_for_definition(packument: &Value, expected: &str, series: &str) -> Option<String> {
+    newest_version(packument, series, |meta| {
+        definition_matches(meta, expected, series)
+    })
+}
+
+/// The newest npm version that ships a definition's parser, whatever package
+/// format it was published in. The definition hash covers the grammar
+/// revision, so that version's `.wasm` is this parser.
+fn version_for_parser(packument: &Value, expected: &str, series: &str) -> Option<String> {
+    newest_version(packument, series, |meta| {
+        meta.get("definitionHash").and_then(Value::as_str) == Some(expected)
+            && meta.get("treeSitter").and_then(Value::as_str) == Some(series)
+    })
+}
+
+/// The newest version in `series` whose `lumis` metadata `matches` accepts.
+fn newest_version(
+    packument: &Value,
+    series: &str,
+    matches: impl Fn(&Value) -> bool,
+) -> Option<String> {
     let versions = packument.get("versions")?.as_object()?;
     let prefix = format!("{series}.");
     versions
         .iter()
         .filter(|(version, manifest)| {
-            version.starts_with(&prefix)
-                && manifest
-                    .get("lumis")
-                    .is_some_and(|meta| definition_matches(meta, expected, series))
+            version.starts_with(&prefix) && manifest.get("lumis").is_some_and(&matches)
         })
         .map(|(version, _)| version.clone())
         .max_by_key(|version| patch_of(version, series))
@@ -7277,6 +7380,43 @@ mod hex_wasm_tests {
             "Hex already ships this parser and these queries"
         );
         assert!(!plan[0].from_hex, "Hex has no 0.26.4 to stage npm from");
+        assert_eq!(
+            plan[0].from_npm.as_deref(),
+            Some("0.26.3"),
+            "npm already ships this parser, in the older format"
+        );
+    }
+
+    /// The newest version that ships the parser is the one its users have. A
+    /// version with other queries or another grammar revision is another
+    /// definition, and a parser nothing has published has to be built.
+    #[test]
+    fn a_parser_is_reused_only_from_a_version_that_ships_its_definition() {
+        let older_format = PACKAGE_FORMAT_VERSION - 1;
+        let npm = json!({
+            "0.26.2": parser_version("d", older_format - 1),
+            "0.26.3": parser_version("d", older_format),
+            "0.26.4": parser_version("other", older_format),
+        });
+        let plan = plan_markdown(npm, &["0.26.4"], Some("d"), "d");
+        assert_eq!(plan[0].version, "0.26.5");
+        assert_eq!(plan[0].from_npm.as_deref(), Some("0.26.3"));
+
+        let moved = json!({ "0.26.3": parser_version("d", PACKAGE_FORMAT_VERSION) });
+        let plan = plan_markdown(moved, &["0.26.3"], Some("d"), "e");
+        assert!(plan[0].npm);
+        assert_eq!(plan[0].from_npm, None, "a new definition is built");
+
+        let unpublished = plan_markdown(json!({}), &[], None, "d");
+        assert_eq!(unpublished[0].from_npm, None);
+
+        let on_hex = json!({ "0.26.0": parser_version("d", older_format) });
+        let plan = plan_markdown(on_hex, &["0.26.0", "0.26.1"], Some("d"), "d");
+        assert!(plan[0].from_hex);
+        assert_eq!(
+            plan[0].from_npm, None,
+            "one source: Hex has the version npm is about to get"
+        );
     }
 
     /// Once npm has the new format, the parser is settled: planning it again
@@ -7324,6 +7464,7 @@ mod hex_wasm_tests {
         assert!(plan[0].npm);
         assert!(!plan[0].hex, "Hex already ships this definition");
         assert!(plan[0].from_hex, "a rebuild need not reproduce Hex's bytes");
+        assert_eq!(plan[0].from_npm, None, "Hex's parser is this exact version");
     }
 
     fn tar_of(files: &[(&str, &[u8])]) -> Vec<u8> {
@@ -7400,6 +7541,45 @@ mod hex_wasm_tests {
 
         let corrupt = hex_package_parser("tree-sitter-markdown", &mut package("0").as_slice());
         assert!(corrupt.is_err(), "a parser its manifest disowns");
+    }
+
+    #[test]
+    fn an_npm_parser_must_match_its_lumis_json() {
+        let wasm = b"\0asm\x01\0\0\0";
+        let package = |sha256: &str, wasm_path: &str| {
+            let manifest = json!({
+                "packageName": "@lumis-sh/wasm-markdown",
+                "version": "0.26.1",
+                "parser": {
+                    "name": "tree-sitter-markdown",
+                    "grammarName": "markdown",
+                    "revision": "abc",
+                    "sha256": sha256,
+                },
+                "languages": {},
+            });
+            let tar = tar_of(&[
+                ("package/package.json", b"{}"),
+                ("package/lumis.json", manifest.to_string().as_bytes()),
+                (wasm_path, wasm),
+            ]);
+            let mut gz = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::fast());
+            std::io::Write::write_all(&mut gz, &tar).unwrap();
+            gz.finish().unwrap()
+        };
+        let shipped = "package/tree-sitter-markdown.wasm";
+        let read =
+            |package: Vec<u8>| npm_package_parser("tree-sitter-markdown", &mut package.as_slice());
+
+        assert_eq!(read(package(&sha256_hex(wasm), shipped)).unwrap(), wasm);
+        assert!(
+            read(package("0", shipped)).is_err(),
+            "a parser its manifest disowns"
+        );
+        assert!(
+            read(package(&sha256_hex(wasm), "package/other.wasm")).is_err(),
+            "the package ships another parser"
+        );
     }
 
     /// A version from another series is not a patch of this one.
