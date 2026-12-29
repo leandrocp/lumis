@@ -49,6 +49,10 @@ provenance = "github-attestations"
 [[tools."aqua:Kampfkarren/selene"]]
 version = "0.31.0"
 backend = "aqua:Kampfkarren/selene"
+unsupported_platforms = [
+    "linux-arm64",
+    "linux-arm64-musl",
+]
 
 [tools."aqua:Kampfkarren/selene"."platforms.linux-x64"]
 checksum = "sha256:dac452422747999ec4919bbb8bb52992b66aae533b60022bf005669de8616671"
@@ -74,6 +78,44 @@ url_api = "https://api.github.com/repos/Kampfkarren/selene/releases/assets/42578
 checksum = "sha256:c5d5d087daa8e38bd71680b2202a407e5d4bc00fd584a648dec17ef9b29a2b73"
 url = "https://github.com/Kampfkarren/selene/releases/download/0.31.0/selene-0.31.0-windows.zip"
 url_api = "https://api.github.com/repos/Kampfkarren/selene/releases/assets/425780002"
+
+[[tools."aqua:WebAssembly/binaryen"]]
+version = "125"
+backend = "aqua:WebAssembly/binaryen"
+unsupported_platforms = [
+    "linux-arm64",
+    "linux-arm64-musl",
+]
+
+[tools."aqua:WebAssembly/binaryen"."platforms.linux-x64"]
+checksum = "sha256:7c3bc16599c8274a04d34a504fe4be2047884f900e0e2da2f6fb9cd667183be4"
+checksum_source = "mise-versions"
+url = "https://github.com/WebAssembly/binaryen/releases/download/version_125/binaryen-version_125-x86_64-linux.tar.gz"
+url_api = "https://api.github.com/repos/WebAssembly/binaryen/releases/assets/318551992"
+
+[tools."aqua:WebAssembly/binaryen"."platforms.linux-x64-musl"]
+checksum = "sha256:7c3bc16599c8274a04d34a504fe4be2047884f900e0e2da2f6fb9cd667183be4"
+checksum_source = "mise-versions"
+url = "https://github.com/WebAssembly/binaryen/releases/download/version_125/binaryen-version_125-x86_64-linux.tar.gz"
+url_api = "https://api.github.com/repos/WebAssembly/binaryen/releases/assets/318551992"
+
+[tools."aqua:WebAssembly/binaryen"."platforms.macos-arm64"]
+checksum = "sha256:28bab047c4ce845c5c1da111222ffee5fafcec0bbedd046ad8b3dcae0fd57076"
+checksum_source = "mise-versions"
+url = "https://github.com/WebAssembly/binaryen/releases/download/version_125/binaryen-version_125-arm64-macos.tar.gz"
+url_api = "https://api.github.com/repos/WebAssembly/binaryen/releases/assets/318550675"
+
+[tools."aqua:WebAssembly/binaryen"."platforms.macos-x64"]
+checksum = "sha256:72a98df1bfb81dd1e241d2b022e15c72edbd49e29d84abc6a1129c7d083072dd"
+checksum_source = "mise-versions"
+url = "https://github.com/WebAssembly/binaryen/releases/download/version_125/binaryen-version_125-x86_64-macos.tar.gz"
+url_api = "https://api.github.com/repos/WebAssembly/binaryen/releases/assets/318550676"
+
+[tools."aqua:WebAssembly/binaryen"."platforms.windows-x64"]
+checksum = "sha256:7d20f9f22ee1d1a195aecccb21390f8c599b5025219520c7c9f04673b39d2c20"
+checksum_source = "mise-versions"
+url = "https://github.com/WebAssembly/binaryen/releases/download/version_125/binaryen-version_125-x86_64-windows.tar.gz"
+url_api = "https://api.github.com/repos/WebAssembly/binaryen/releases/assets/318554378"
 
 [[tools."cargo:cargo-mutants"]]
 version = "27.1.0"
@@ -117,6 +159,52 @@ url_api = "https://api.github.com/repos/orhun/git-cliff/releases/assets/57348483
 checksum = "sha256:6ece2112b3f4af462190ecbea4aeb1315fff6af415629b597f84319073c31131"
 url = "https://github.com/orhun/git-cliff/releases/download/v2.14.2/git-cliff-2.14.2-x86_64-pc-windows-msvc.zip"
 url_api = "https://api.github.com/repos/orhun/git-cliff/releases/assets/573487227"
+
+[[tools."github:bytecodealliance/wizer"]]
+version = "10.0.0"
+backend = "github:bytecodealliance/wizer"
+
+[tools."github:bytecodealliance/wizer"."platforms.linux-arm64"]
+checksum = "sha256:8ec7e50622aa7af37b5152f19d7a371f185c7af138033759caa3fdd3e17e2830"
+checksum_source = "mise-versions"
+url = "https://github.com/bytecodealliance/wizer/releases/download/v10.0.0/wizer-v10.0.0-aarch64-linux.tar.xz"
+url_api = "https://api.github.com/repos/bytecodealliance/wizer/releases/assets/286853664"
+
+[tools."github:bytecodealliance/wizer"."platforms.linux-arm64-musl"]
+checksum = "sha256:8ec7e50622aa7af37b5152f19d7a371f185c7af138033759caa3fdd3e17e2830"
+checksum_source = "mise-versions"
+url = "https://github.com/bytecodealliance/wizer/releases/download/v10.0.0/wizer-v10.0.0-aarch64-linux.tar.xz"
+url_api = "https://api.github.com/repos/bytecodealliance/wizer/releases/assets/286853664"
+
+[tools."github:bytecodealliance/wizer"."platforms.linux-x64"]
+checksum = "sha256:1e9dfaa2f6c436ca7acfdbb82c166f5b8a0062068f12916a554e82c97ca8d371"
+checksum_source = "mise-versions"
+url = "https://github.com/bytecodealliance/wizer/releases/download/v10.0.0/wizer-v10.0.0-x86_64-linux.tar.xz"
+url_api = "https://api.github.com/repos/bytecodealliance/wizer/releases/assets/286853680"
+
+[tools."github:bytecodealliance/wizer"."platforms.linux-x64-musl"]
+checksum = "sha256:1e9dfaa2f6c436ca7acfdbb82c166f5b8a0062068f12916a554e82c97ca8d371"
+checksum_source = "mise-versions"
+url = "https://github.com/bytecodealliance/wizer/releases/download/v10.0.0/wizer-v10.0.0-x86_64-linux.tar.xz"
+url_api = "https://api.github.com/repos/bytecodealliance/wizer/releases/assets/286853680"
+
+[tools."github:bytecodealliance/wizer"."platforms.macos-arm64"]
+checksum = "sha256:5e3977e25defc869141dd8df3d25dde1dabe37ea377b7c01fa24693fe5bc7b3f"
+checksum_source = "mise-versions"
+url = "https://github.com/bytecodealliance/wizer/releases/download/v10.0.0/wizer-v10.0.0-aarch64-macos.tar.xz"
+url_api = "https://api.github.com/repos/bytecodealliance/wizer/releases/assets/286853667"
+
+[tools."github:bytecodealliance/wizer"."platforms.macos-x64"]
+checksum = "sha256:d6b2073efb38624399c1c6fc0d8c1e19ba24d7ab934f51c346b7d97d4bd8115c"
+checksum_source = "mise-versions"
+url = "https://github.com/bytecodealliance/wizer/releases/download/v10.0.0/wizer-v10.0.0-x86_64-macos.tar.xz"
+url_api = "https://api.github.com/repos/bytecodealliance/wizer/releases/assets/286853683"
+
+[tools."github:bytecodealliance/wizer"."platforms.windows-x64"]
+checksum = "sha256:29a3aebb70927e9af7c505d3f3d14c5f8577eb307e8bd45151c184885a580d2f"
+checksum_source = "mise-versions"
+url = "https://github.com/bytecodealliance/wizer/releases/download/v10.0.0/wizer-v10.0.0-x86_64-windows.zip"
+url_api = "https://api.github.com/repos/bytecodealliance/wizer/releases/assets/286853687"
 
 [[tools."pipx:lizard"]]
 version = "1.24.0"

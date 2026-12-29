@@ -121,13 +121,13 @@ Run `lumis --help` to see the available commands.
 
 ```html
 <script type="module">
-  import {highlight} from 'https://cdn.jsdelivr.net/npm/@lumis-sh/lumis/+esm';
+  import {highlight} from 'https://esm.sh/@lumis-sh/lumis';
   import {
     htmlInline,
-  } from 'https://cdn.jsdelivr.net/npm/@lumis-sh/lumis/dist/formatters.js';
-  import frappe from 'https://cdn.jsdelivr.net/npm/@lumis-sh/themes/dist/themes/catppuccin_frappe.js';
+  } from 'https://esm.sh/@lumis-sh/lumis/formatters';
+  import frappe from 'https://esm.sh/@lumis-sh/themes/catppuccin_frappe';
   // A browser loads only the parser packages you import.
-  import javascript from 'https://cdn.jsdelivr.net/npm/@lumis-sh/wasm-javascript/+esm';
+  import javascript from 'https://esm.sh/@lumis-sh/wasm-javascript';
 
   const html = await highlight(
     'const x = 1',

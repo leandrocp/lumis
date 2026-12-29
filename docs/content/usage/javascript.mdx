@@ -276,11 +276,11 @@ A string ID or a `@lumis-sh/lumis/langs/*` handle alone has no installation
 location. If the parsers are installed elsewhere, pass the imported language
 or bundle instead.
 
-Without a bundler, import the package from jsDelivr, which serves the parser
+Without a bundler, import the package from esm.sh, which serves the parser
 file next to the module:
 
 ```ts
-import rust from "https://cdn.jsdelivr.net/npm/@lumis-sh/wasm-rust/+esm";
+import rust from "https://esm.sh/@lumis-sh/wasm-rust";
 ```
 
 Vite 8 needs no configuration. The dev server of Vite 7 and older, VitePress 1
