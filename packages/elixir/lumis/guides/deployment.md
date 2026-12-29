@@ -24,6 +24,10 @@ lib/lumis_wasm_elixir-0.26.3/priv/parsers/
 lib/lumis_wasm_markdown-0.26.2/priv/parsers/
 ```
 
+`lumis` depends on `lumis_queries`, so the release also holds
+`lib/lumis_queries-0.26.0/priv/queries/`, the query updates published since each
+parser was released.
+
 `lumis_wasm_bundle_web` has no directory of its own. A bundle carries no parser
 bytes, only dependencies, so it adds one more of these per member: `css`,
 `html`, `javascript`, `json`, `tsx` and `typescript`.

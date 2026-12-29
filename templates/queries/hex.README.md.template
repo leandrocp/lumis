@@ -6,13 +6,18 @@ Each `lumis_wasm_*` parser package also carries the queries it was published wit
 
 ## Installation
 
+Every `lumis` release after 0.10.14 depends on this package, so a project on one of those already has it. Releases up to 0.10.14 do not read it.
+
+To get the newest queries without updating a parser:
+
+```sh
+mix deps.update lumis_queries
+```
+
+To hold a version, name the package in your own `deps`:
+
 ```elixir
-def deps do
-  [
-    {:lumis, "~> {lumis_requirement}"},
-    {:lumis_queries, "~> {hex_requirement}"}
-  ]
-end
+{:lumis_queries, "~> {hex_requirement}"}
 ```
 
 ## What it contains

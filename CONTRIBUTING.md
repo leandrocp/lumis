@@ -1238,7 +1238,11 @@ instead. So the queries package has to be on npm before a parser
 package that imports it is, and a language's file is never removed within a Tree-sitter
 series: a parser package still installed would import a path that is gone, and
 its bundle would stop building. Hex parser packages do not depend on
-`lumis_queries`; `lumis` reads it.
+`lumis_queries`; `lumis` depends on it and reads it. In
+`packages/elixir/lumis/mix.exs` the dependency is `only: :prod`, which Hex still
+publishes as a requirement, so the Elixir suite and `iex -S mix` there run
+without the released package and highlight with the queries in the working
+tree.
 
 Bundles are meta-packages: dependencies on every language they group, and no
 bytes at all. `crates/dev` writes each registry's package from the bundle

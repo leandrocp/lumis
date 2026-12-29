@@ -94,6 +94,12 @@ defmodule Lumis.MixProject do
       {:rustler, "~> 0.29", optional: true},
       {:rustler_precompiled, "~> 0.8"},
       {:nimble_options, "~> 1.0"},
+      # `only: :prod` is still a requirement of the published package: Hex keeps
+      # every dependency whose `only` includes `:prod`. It keeps the released
+      # queries out of this project's own test and dev runs, where an entry for
+      # the pinned grammar revision would replace the queries in the working
+      # tree and a query change would go untested.
+      {:lumis_queries, "~> 0.26.0", only: :prod},
       {:ex_doc, ">= 0.0.0", only: :docs},
       {:makeup_elixir, ">= 0.0.0", only: :docs},
       {:makeup_eex, ">= 0.0.0", only: :docs},
