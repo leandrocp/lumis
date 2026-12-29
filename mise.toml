@@ -1108,6 +1108,18 @@ arg "<name>"
 '''
 run = "cargo run --manifest-path crates/dev/Cargo.toml -- stage-wasm {{arg(name='name')}}"
 
+[tasks.'wasm-queries-stage']
+description = "Stage the npm and Hex queries packages from the processed queries"
+usage = '''
+flag "--version <version>" help="The version to stage (default: the first of the Tree-sitter series)"
+flag "--published <dir>" help="The queries directory of the last released package, which each language's previous entry comes from"
+'''
+run = '''
+#!/usr/bin/env bash
+set -euo pipefail
+cargo run -q --manifest-path crates/dev/Cargo.toml -- stage-queries ${usage_version:+--version "$usage_version"} ${usage_published:+--published "$usage_published"}
+'''
+
 [tasks.'wasm-sizes']
 description = "Measure the published parsers into parser-sizes.json for the docs table"
 usage = '''

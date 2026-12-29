@@ -20,6 +20,7 @@ use thiserror::Error;
 
 use crate::package::{
     is_safe_path_segment, is_valid_package_name, LanguagePackage, LanguagePackageError,
+    LanguageQueries, QueriesEntry, RequiredGrammar,
 };
 
 const REPLACE_ATTEMPTS: u32 = 20;
@@ -306,6 +307,7 @@ pub struct LanguageStore {
     config: StoreConfig,
     fetcher: Box<dyn Fetcher>,
     packages: Mutex<HashMap<String, Arc<LanguagePackage>>>,
+    queries_dirs: Vec<PathBuf>,
 }
 
 impl LanguageStore {
@@ -315,7 +317,62 @@ impl LanguageStore {
             config,
             fetcher,
             packages: Mutex::new(HashMap::new()),
+            queries_dirs: Vec::new(),
         }
+    }
+
+    /// Read-only directories holding an installed queries package: one
+    /// `<language>.json` per language, as [`LanguageQueries`].
+    ///
+    /// A store that resolves from its cache directory also reads
+    /// `cache_dir/queries`, after these.
+    #[must_use]
+    pub fn with_queries_dirs(mut self, dirs: Vec<PathBuf>) -> Self {
+        self.queries_dirs = dirs;
+        self
+    }
+
+    /// The queries package's entry for `id` that was compiled against the
+    /// parser `package` ships. `None` leaves the package's own queries in use.
+    ///
+    /// Never the network: a parser already on disk must not wait on a download
+    /// to find out which queries it runs.
+    #[must_use]
+    pub fn queries(&self, package: &LanguagePackage, id: &str) -> Option<QueriesEntry> {
+        let cached = self
+            .config
+            .installed_dirs
+            .is_none()
+            .then(|| self.config.cache_dir.join("queries"));
+        let dirs: Vec<PathBuf> = self.queries_dirs.iter().cloned().chain(cached).collect();
+        read_queries(&dirs, id)?.for_parser(package, |language| self.required(language))
+    }
+
+    /// The parser this store would load `language` with, as far as it can tell
+    /// without the network.
+    fn required(&self, language: &str) -> RequiredGrammar {
+        let Some(location) = crate::catalog::find(language) else {
+            return RequiredGrammar::NotLoadable;
+        };
+        let package = match self.config.installed_dirs.as_deref() {
+            // Declared parsers are the whole set, so one that is not installed
+            // never loads.
+            Some(dirs) => match Self::installed_package(dirs, location.package_name) {
+                Ok(Some(package)) => Arc::new(package),
+                _ => return RequiredGrammar::NotLoadable,
+            },
+            // A parser this store has not cached yet may still be downloaded,
+            // at a revision nothing here can name.
+            None => match self.local_package(location.package_name) {
+                Some(package) => package,
+                None => return RequiredGrammar::Unknown,
+            },
+        };
+        package
+            .parser
+            .revision
+            .clone()
+            .map_or(RequiredGrammar::Unknown, RequiredGrammar::Revision)
     }
 
     #[must_use]
@@ -779,6 +836,26 @@ pub fn parser_filename(package: &LanguagePackage) -> String {
         "{}-{}-{}.wasm",
         package.parser.name, package.version, package.parser.sha256
     )
+}
+
+/// The first file for `id` in `dirs`, each laid out as a queries package's
+/// `queries` directory: one `<language>.json` per language.
+///
+/// Public for a host that finds the queries package itself, such as the Node
+/// addon reading `node_modules`, so every runtime reads the same files. A file
+/// that does not parse, or that describes another language, is skipped.
+#[must_use]
+pub fn read_queries(dirs: &[PathBuf], id: &str) -> Option<LanguageQueries> {
+    if !is_safe_path_segment(id) {
+        return None;
+    }
+    let file = format!("{id}.json");
+    dirs.iter().find_map(|dir| {
+        let json = std::fs::read_to_string(dir.join(&file)).ok()?;
+        LanguageQueries::from_json(&json)
+            .ok()
+            .filter(|queries| queries.language == id)
+    })
 }
 
 fn parse_package(bytes: &[u8], package_name: &str) -> Result<LanguagePackage, StoreError> {
@@ -1923,6 +2000,224 @@ mod tests {
         let cached = offline.package("@lumis-sh/wasm-json").unwrap();
         assert_eq!(cached.version, "0.26.1");
         assert_eq!(offline.parser(&cached).unwrap(), WASM);
+    }
+
+    fn revised(revision: &str) -> LanguagePackage {
+        let mut package = package();
+        package.parser.revision = Some(revision.into());
+        package
+    }
+
+    fn entry(revision: &str, highlights: &str) -> QueriesEntry {
+        QueriesEntry {
+            revision: revision.into(),
+            format: crate::QUERIES_FORMAT,
+            requires: BTreeMap::new(),
+            highlights: highlights.into(),
+            injections: String::new(),
+            locals: String::new(),
+            brackets: String::new(),
+        }
+    }
+
+    fn queries(revision: &str) -> LanguageQueries {
+        LanguageQueries {
+            language: "json".into(),
+            entries: vec![entry(revision, "(number) @number")],
+        }
+    }
+
+    fn write_queries(dir: &Path, file: &str, queries: &LanguageQueries) {
+        std::fs::create_dir_all(dir).unwrap();
+        std::fs::write(dir.join(file), serde_json::to_vec(queries).unwrap()).unwrap();
+    }
+
+    /// The comment parser as an installed dependency or a cached package.
+    fn comment(revision: &str) -> LanguagePackage {
+        let mut package = revised(revision);
+        package.package_name = "@lumis-sh/wasm-comment".into();
+        package.parser.name = "tree-sitter-comment".into();
+        package.languages = BTreeMap::from([(
+            "comment".into(),
+            PackagedLanguage {
+                highlights: "(tag) @comment.note".into(),
+                ..PackagedLanguage::default()
+            },
+        )]);
+        package
+    }
+
+    const ENTRY_INJECTIONS: &str = "(comment) @injection.content ; entry";
+    const OWN_INJECTIONS: &str = "(comment) @injection.content ; own";
+
+    /// The json entry for revision `new`, with an injections query derived
+    /// from the comment grammar at `comment`.
+    fn derived_from_comment(comment: &str) -> LanguageQueries {
+        let mut derived = queries("new");
+        derived.entries[0].injections = ENTRY_INJECTIONS.into();
+        derived.entries[0].requires =
+            BTreeMap::from([("comment".to_string(), comment.to_string())]);
+        derived
+    }
+
+    /// The json parser package at `revision`, published with its own
+    /// injections query.
+    fn injecting(revision: &str) -> LanguagePackage {
+        let mut package = revised(revision);
+        package.languages.get_mut("json").unwrap().injections = OWN_INJECTIONS.into();
+        package
+    }
+
+    #[test]
+    fn a_parser_gets_the_entry_compiled_against_its_revision() {
+        let dir = tempdir();
+        let installed = dir.path().join("queries");
+        let mut both = queries("new");
+        both.entries.push(entry("previous", "(null) @constant"));
+        write_queries(&installed, "json.json", &both);
+        let store = make(dir.path().join("cache").as_path(), Box::new(NoNetwork))
+            .with_queries_dirs(vec![installed]);
+
+        assert_eq!(
+            store.queries(&revised("new"), "json").unwrap().highlights,
+            "(number) @number"
+        );
+        assert_eq!(
+            store
+                .queries(&revised("previous"), "json")
+                .unwrap()
+                .highlights,
+            "(null) @constant",
+            "a parser one revision behind keeps the last queries written for it"
+        );
+        assert_eq!(store.queries(&revised("older"), "json"), None);
+        assert_eq!(
+            store.queries(&package(), "json"),
+            None,
+            "a parser of unknown revision keeps its own queries"
+        );
+    }
+
+    #[test]
+    fn an_entry_in_a_newer_format_is_left_for_a_runtime_that_reads_it() {
+        let dir = tempdir();
+        let installed = dir.path().join("queries");
+        let mut newer = queries("new");
+        newer.entries[0].format = crate::QUERIES_FORMAT + 1;
+        write_queries(&installed, "json.json", &newer);
+        let json = std::fs::read_to_string(installed.join("json.json")).unwrap();
+        assert!(json.contains(r#""format":2"#), "{json}");
+        let store = make(dir.path().join("cache").as_path(), Box::new(NoNetwork))
+            .with_queries_dirs(vec![installed.clone()]);
+
+        assert_eq!(store.queries(&revised("new"), "json"), None);
+
+        std::fs::write(
+            installed.join("json.json"),
+            json.replace(r#""format":2,"#, ""),
+        )
+        .unwrap();
+        let store = make(dir.path().join("cache2").as_path(), Box::new(NoNetwork))
+            .with_queries_dirs(vec![installed]);
+        assert_eq!(
+            store.queries(&revised("new"), "json").unwrap().format,
+            1,
+            "an entry that names no format is in the first one"
+        );
+    }
+
+    #[test]
+    fn a_caching_store_reads_queries_from_its_own_directory() {
+        let dir = tempdir();
+        write_queries(&dir.path().join("queries"), "json.json", &queries("new"));
+
+        let caching = make(dir.path(), Box::new(NoNetwork));
+        assert!(caching.queries(&revised("new"), "json").is_some());
+
+        let declared = LanguageStore::new(
+            StoreConfig {
+                cache_dir: dir.path().to_path_buf(),
+                installed_dirs: Some(Vec::new()),
+            },
+            Box::new(NoNetwork),
+        );
+        assert_eq!(
+            declared.queries(&revised("new"), "json"),
+            None,
+            "a project that declares its packages reads only those"
+        );
+    }
+
+    #[test]
+    fn a_queries_file_must_describe_the_language_it_is_named_for() {
+        let dir = tempdir();
+        let installed = dir.path().join("queries");
+        write_queries(&installed, "yaml.json", &queries("new"));
+        std::fs::write(installed.join("json.json"), b"{").unwrap();
+        let store = make(dir.path().join("cache").as_path(), Box::new(NoNetwork))
+            .with_queries_dirs(vec![installed.join("nested"), installed.clone()]);
+
+        assert_eq!(store.queries(&revised("new"), "yaml"), None);
+        assert_eq!(store.queries(&revised("new"), "json"), None);
+        assert_eq!(store.queries(&revised("new"), "../queries/yaml"), None);
+    }
+
+    #[test]
+    fn injections_derived_from_another_grammar_need_it_installed_at_the_same_revision() {
+        let dir = tempdir();
+        let installed = dir.path().join("queries");
+        write_queries(&installed, "json.json", &derived_from_comment("c1"));
+
+        let parsers = |revision: Option<&str>| {
+            let parsers = dir.path().join(revision.unwrap_or("none"));
+            std::fs::create_dir_all(&parsers).unwrap();
+            if let Some(revision) = revision {
+                std::fs::write(
+                    parsers.join("comment.lumis.json"),
+                    serde_json::to_vec(&comment(revision)).unwrap(),
+                )
+                .unwrap();
+            }
+            declaring(dir.path(), vec![parsers]).with_queries_dirs(vec![installed.clone()])
+        };
+
+        let injections = |store: LanguageStore| {
+            let entry = store.queries(&injecting("new"), "json").unwrap();
+            assert_eq!(entry.highlights, "(number) @number");
+            entry.injections
+        };
+        assert_eq!(injections(parsers(Some("c1"))), ENTRY_INJECTIONS);
+        assert_eq!(
+            injections(parsers(Some("c2"))),
+            OWN_INJECTIONS,
+            "the entry's filter was derived from another comment grammar"
+        );
+        assert_eq!(
+            injections(parsers(None)),
+            ENTRY_INJECTIONS,
+            "a grammar the project cannot load runs no queries to disagree with"
+        );
+    }
+
+    #[test]
+    fn a_caching_store_keeps_its_own_injections_until_it_has_cached_the_required_grammar() {
+        let dir = tempdir();
+        write_queries(
+            &dir.path().join("queries"),
+            "json.json",
+            &derived_from_comment("c1"),
+        );
+        let store = make(dir.path(), Box::new(NoNetwork));
+        let injections = || store.queries(&injecting("new"), "json").unwrap().injections;
+
+        assert_eq!(
+            injections(),
+            OWN_INJECTIONS,
+            "the comment parser may still be downloaded at another revision"
+        );
+
+        store.cache_package(&comment("c1")).unwrap();
+        assert_eq!(injections(), ENTRY_INJECTIONS);
     }
 
     fn tempdir() -> tempfile::TempDir {

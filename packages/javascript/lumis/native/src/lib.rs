@@ -15,8 +15,8 @@ use lumis_core::formatter::{Formatter as _, HtmlElement, HtmlInlineBuilder, Html
 use lumis_core::languages::Language;
 use lumis_core::themes::{Appearance, Style, Theme};
 use lumis_wasm_runtime::{
-    catalog, store, Fetcher as _, HighlightOptions, InjectionResolution, Runtime, RuntimeError,
-    DEFAULT_MATCH_LIMIT,
+    catalog, store, Fetcher as _, HighlightOptions, InjectionResolution, RequiredGrammar, Runtime,
+    RuntimeError, DEFAULT_MATCH_LIMIT,
 };
 use napi::bindgen_prelude::{AsyncTask, Buffer, FnArgs, Function};
 use napi::{Env, Error, Result, Status, Task};
@@ -335,7 +335,13 @@ fn reject_reentrant_highlight(env: &Env) -> Result<()> {
 /// These are the whole set a Node project can load. Nothing is read from the
 /// data directory or downloaded, the same rule Rust follows for Cargo features
 /// and Elixir for its dependencies.
+///
+/// `@lumis-sh/queries` is here too when the project installed it, under its
+/// `package.json`: its `queries` directory holds queries newer than the ones
+/// each parser package was published with.
 static INSTALLED_MANIFESTS: Mutex<BTreeMap<String, PathBuf>> = Mutex::new(BTreeMap::new());
+
+const QUERIES_PACKAGE: &str = "@lumis-sh/queries";
 
 /// Set by the first runtime, which fixes the compile cache directory. A lock
 /// rather than a flag, so a runtime cannot be built between `configure_store`
@@ -399,9 +405,13 @@ fn load_installed(runtime: &Runtime, name: &str) -> Result<String> {
     if runtime.has_language(name) {
         return Ok(name.to_string());
     }
-    let spec = installed_spec(name)?;
+    let (spec, newest) = installed_spec(name)?;
     let id = spec.id.clone();
-    runtime.load_language(spec).map_err(native_error)?;
+    runtime
+        .load_languages_or_else(vec![spec], |_| own_queries_spec(name, newest))
+        .pop()
+        .expect("one result per spec")
+        .map_err(native_error)?;
     Ok(id)
 }
 
@@ -411,19 +421,27 @@ fn load_installed(runtime: &Runtime, name: &str) -> Result<String> {
 /// a language costs.
 fn load_installed_all(runtime: &Runtime, names: &[String]) -> Vec<Result<String>> {
     let mut specs = Vec::new();
+    let mut sources = Vec::new();
     let mut slots: Vec<Result<Option<String>>> = names
         .iter()
         .map(|name| {
             if runtime.has_language(name) {
                 return Ok(Some(name.clone()));
             }
-            let spec = installed_spec(name)?;
+            let (spec, newest) = installed_spec(name)?;
             specs.push(spec);
+            sources.push((name, newest));
             Ok(None)
         })
         .collect();
     let ids: Vec<String> = specs.iter().map(|spec| spec.id.clone()).collect();
-    let mut loaded = runtime.load_languages(specs).into_iter().zip(ids);
+    let mut loaded = runtime
+        .load_languages_or_else(specs, |index| {
+            let (name, newest) = sources[index];
+            own_queries_spec(name, newest)
+        })
+        .into_iter()
+        .zip(ids);
     for slot in &mut slots {
         if matches!(slot, Ok(None)) {
             let (result, id) = loaded.next().expect("one result per spec");
@@ -436,15 +454,63 @@ fn load_installed_all(runtime: &Runtime, names: &[String]) -> Vec<Result<String>
         .collect()
 }
 
-/// The language `name` as its installed package defines it.
-fn installed_spec(name: &str) -> Result<lumis_wasm_runtime::LanguageSpec> {
-    let location =
-        catalog::find(name).ok_or_else(|| native_error(format!("unknown language {name:?}")))?;
-    let manifest = INSTALLED_MANIFESTS
+/// The path JavaScript recorded for an installed package.
+fn installed_manifest(package_name: &str) -> Option<PathBuf> {
+    INSTALLED_MANIFESTS
         .lock()
         .expect("installed manifest lock poisoned")
-        .get(location.package_name)
+        .get(package_name)
         .cloned()
+}
+
+/// The language `name` as this project installed it, and whether its queries
+/// are the queries package's rather than its own package's.
+fn installed_spec(name: &str) -> Result<(lumis_wasm_runtime::LanguageSpec, bool)> {
+    let (package, spec) = installed_package_spec(name)?;
+    let newest = installed_manifest(QUERIES_PACKAGE)
+        .and_then(|manifest| store::read_queries(&[manifest.with_file_name("queries")], &spec.id))
+        .and_then(|queries| queries.for_parser(&package, installed_grammar));
+    Ok(match newest {
+        Some(queries) => (spec.with_queries(&queries), true),
+        None => (spec, false),
+    })
+}
+
+/// What replaces a spec whose queries its parser rejected: the same language
+/// with its own package's queries, unless those are what it already held.
+fn own_queries_spec(name: &str, newest: bool) -> Option<lumis_wasm_runtime::LanguageSpec> {
+    newest
+        .then(|| installed_package_spec(name).ok())
+        .flatten()
+        .map(|(_, spec)| spec)
+}
+
+/// The grammar revision this project would load `language` with.
+fn installed_grammar(language: &str) -> RequiredGrammar {
+    let package = catalog::find(language)
+        .and_then(|location| installed_manifest(location.package_name))
+        .and_then(|manifest| std::fs::read_to_string(manifest).ok())
+        .and_then(|json| lumis_wasm_runtime::LanguagePackage::from_json(&json).ok());
+    match package {
+        // Installed packages are the whole set, so this one never loads.
+        None => RequiredGrammar::NotLoadable,
+        Some(package) => package
+            .parser
+            .revision
+            .map_or(RequiredGrammar::Unknown, RequiredGrammar::Revision),
+    }
+}
+
+/// The language `name` as its installed package defines it, with that package.
+fn installed_package_spec(
+    name: &str,
+) -> Result<(
+    lumis_wasm_runtime::LanguagePackage,
+    lumis_wasm_runtime::LanguageSpec,
+)> {
+    let location =
+        catalog::find(name).ok_or_else(|| native_error(format!("unknown language {name:?}")))?;
+    let manifest = installed_manifest(location.package_name)
         .ok_or_else(|| native_error(format!("{} is not installed", location.package_name)))?;
 
     let package_json = std::fs::read_to_string(&manifest).map_err(native_error)?;
@@ -461,7 +527,8 @@ fn installed_spec(name: &str) -> Result<lumis_wasm_runtime::LanguageSpec> {
     store::require_compatible_package_version(&package).map_err(native_error)?;
     let wasm = std::fs::read(manifest.with_file_name(format!("{}.wasm", package.parser.name)))
         .map_err(native_error)?;
-    package.language_spec(name, wasm).map_err(native_error)
+    let spec = package.language_spec(name, wasm).map_err(native_error)?;
+    Ok((package, spec))
 }
 
 /// An injected language from the installed package that ships it.
