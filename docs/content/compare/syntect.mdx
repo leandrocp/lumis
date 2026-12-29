@@ -11,7 +11,7 @@ keywords:
 Lumis does what syntect does, HTML and terminal output from Rust, and adds 231
 themes, light and dark colors in one output, and line numbers. It parses code with
 Tree-sitter, so it can tell a type from a variable. Once a language is loaded, it
-is also faster.
+was also faster on the file we timed.
 
 ## At a glance
 
@@ -84,4 +84,5 @@ Lumis prepares a language the first time you use it, so a program that highlight
 file and exits is faster with syntect. In a new process, 40 lines of Rust took 5 ms,
 against 82 ms, and 1,053 lines took 45 ms, against 91 ms.
 
-Checked on December 29, 2026, with Lumis 0.19.10 and syntect 5.3.0.
+Checked on December 29, 2026, with Lumis 0.19.10 and syntect 5.3.0. Each
+time comes from one file on one Linux machine.
