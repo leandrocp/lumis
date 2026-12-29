@@ -135,6 +135,9 @@ async function discoverInstalledManifests(
   });
 
   const origins: NodeJS.RequireResolve[] = [];
+  // A parser package may be the only one that declares the queries package,
+  // and pnpm then keeps it where only that parser can resolve it.
+  const parsers: NodeJS.RequireResolve[] = [];
   for (const { from, names } of searches) {
     const { resolve } = createRequire(pathToFileURL(from));
     origins.push(resolve);
@@ -146,9 +149,10 @@ async function discoverInstalledManifests(
       const packageJson = join(found.root, "package.json");
       const dependencies = await wasmDependencies(packageJson);
       if (dependencies.length > 0) searches.push({ from: packageJson, names: dependencies });
+      else parsers.push(createRequire(pathToFileURL(packageJson)).resolve);
     }
   }
-  return withQueriesPackage(manifests, origins, pathToFileURL);
+  return withQueriesPackage(manifests, [...origins, ...parsers], pathToFileURL);
 }
 
 function resolveInstalledManifests(): Promise<Map<string, URL>> {
