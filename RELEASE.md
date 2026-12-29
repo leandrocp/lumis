@@ -342,7 +342,7 @@ Two things do limit the damage:
   `publish` can reach npm, and it holds no source tree. That split is the whole
   reason `stage` packs rather than publishes. `wasm-release.yml` is the same
   shape: each parser's pipeline in `wasm-release-parser.yml` has a `build` job
-  that compiles the grammar and stages both packages with `contents: read` and
+  that compiles or fetches the parser and stages both packages with `contents: read` and
   nothing more, and a `publish-npm` job that publishes the artifact it
   uploaded. Neither a grammar's C nor a crate's build script is ever in a job
   that can publish. npm checks the calling workflow's filename for a reusable
