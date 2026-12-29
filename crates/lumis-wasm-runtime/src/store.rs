@@ -2378,11 +2378,11 @@ mod tests {
         let mut two_languages = revised("new");
         let json = two_languages.languages["json"].clone();
         two_languages.languages.insert("json5".into(), json);
-        let requested = |budget: Duration| {
+        let requested = |stall: Duration, budget: Duration| {
             let dir = tempdir();
             let urls = Arc::new(Mutex::new(Vec::new()));
             let cdn = StalledCdn {
-                stall: Duration::from_millis(20),
+                stall,
                 urls: Arc::clone(&urls),
             };
             make(dir.path(), Box::new(cdn)).fetch_queries_within(&two_languages, budget);
@@ -2391,12 +2391,12 @@ mod tests {
         };
 
         assert_eq!(
-            requested(Duration::from_secs(60)).len(),
+            requested(Duration::ZERO, Duration::from_secs(60)).len(),
             4,
             "inside the budget, each language is asked for on both CDNs"
         );
         assert_eq!(
-            requested(Duration::from_millis(10)),
+            requested(Duration::from_millis(200), Duration::from_millis(50)),
             [format!(
                 "{}/@lumis-sh/queries@{}/queries/json.json",
                 CDNS[0],
