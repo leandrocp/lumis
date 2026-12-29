@@ -1174,15 +1174,18 @@ mise run wasm-queries-stage       # tmp/wasm/queries/npm and tmp/wasm/queries/he
 ```
 
 Both are written from `queries/processed` and `languages.toml`, so run
-`mise run langs-preprocess-queries` first after editing a query. No workflow
-publishes them yet. To try a staged package with the CLI, copy
+`mise run langs-preprocess-queries` first after editing a query. Pass
+`--published <dir>` with the `queries` directory of the last released package
+to keep each language's entry for the grammar revision before the current one;
+without it every file holds the current entry alone. No workflow publishes them
+yet. To try a staged package with the CLI, copy
 `tmp/wasm/queries/npm/queries` to `queries` inside the data directory.
 
-The npm package also holds each entry as `queries/<language>.js`, exported as
+The npm package also holds each file as `queries/<language>.js`, exported as
 `@lumis-sh/queries/<language>`. Every npm parser package imports its languages'
-entries from there and depends on the package by range, which is how a browser
+files from there and depends on the package by range, which is how a browser
 build gets them. So the queries package has to be on npm before a parser
-package that imports it is, and an entry is never removed within a Tree-sitter
+package that imports it is, and a language's file is never removed within a Tree-sitter
 series: a parser package still installed would import a path that is gone, and
 its bundle would stop building. Hex parser packages do not depend on
 `lumis_queries`; `lumis` reads it.

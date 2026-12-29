@@ -44,7 +44,7 @@ enum Queries {
 impl LanguageSpec {
     /// This language with the queries package's entry in place of its own.
     #[must_use]
-    pub fn with_queries(mut self, queries: &crate::LanguageQueries) -> Self {
+    pub fn with_queries(mut self, queries: &crate::QueriesEntry) -> Self {
         self.highlights.clone_from(&queries.highlights);
         self.injections.clone_from(&queries.injections);
         self.locals.clone_from(&queries.locals);
@@ -2005,12 +2005,14 @@ mod tests {
 
         let queries = crate::LanguageQueries {
             language: "json".into(),
-            revision: entry.into(),
-            requires: std::collections::BTreeMap::new(),
-            highlights: highlights.into(),
-            injections: String::new(),
-            locals: String::new(),
-            brackets: String::new(),
+            entries: vec![crate::QueriesEntry {
+                revision: entry.into(),
+                requires: std::collections::BTreeMap::new(),
+                highlights: highlights.into(),
+                injections: String::new(),
+                locals: String::new(),
+                brackets: String::new(),
+            }],
         };
         std::fs::create_dir_all(dir.join("queries")).unwrap();
         std::fs::write(

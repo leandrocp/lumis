@@ -210,10 +210,10 @@ export interface Language extends LanguageDefinition {
    */
   languagePackage?: object;
   /**
-   * This language's entry in `@lumis-sh/queries`, carried by a language a
-   * parser package exports. Lumis highlights with it when it was written for
-   * the grammar revision of this parser, and with the language package's
-   * queries otherwise.
+   * This language's queries in `@lumis-sh/queries`, carried by a language a
+   * parser package exports. Lumis highlights with the ones written for the
+   * grammar revision of this parser, and with the language package's queries
+   * when there are none.
    */
   queries?: object;
   /**
@@ -236,7 +236,7 @@ export interface LanguagePackageHandle extends LanguageDefinition {
   wasm?: WasmRef | RuntimeWasmInput;
   /** The package's `lumis.json`, when the package was imported. */
   languagePackage?: object;
-  /** The language's entry in `@lumis-sh/queries`, when the package was imported. */
+  /** The language's queries in `@lumis-sh/queries`, when the package was imported. */
   queries?: object;
 }
 

@@ -103,18 +103,16 @@ function installConsumer(consumer: string): void {
   releaseCssQueries(consumer);
 }
 
-interface QueriesEntry {
+interface QueriesFile {
   language: string;
-  revision: string;
-  requires?: Record<string, string>;
-  highlights: string;
+  entries: { revision: string; requires?: Record<string, string>; highlights: string }[];
 }
 
 function entryPath(consumer: string, language: string): string {
   return join(consumer, "node_modules/@lumis-sh/queries/queries", `${language}.js`);
 }
 
-function readEntry(consumer: string, language: string): QueriesEntry {
+function readQueries(consumer: string, language: string): QueriesFile {
   const module = readFileSync(entryPath(consumer, language), "utf8");
   return JSON.parse(module.slice("export default ".length));
 }
@@ -125,8 +123,12 @@ function readEntry(consumer: string, language: string): QueriesEntry {
  * name as a number, which the query in the parser package never does.
  */
 function releaseCssQueries(consumer: string): void {
-  const entry = { ...readEntry(consumer, "css"), highlights: "(property_name) @number" };
-  writeFileSync(entryPath(consumer, "css"), `export default ${JSON.stringify(entry)}\n`);
+  const { language, entries } = readQueries(consumer, "css");
+  for (const entry of entries) entry.highlights = "(property_name) @number";
+  writeFileSync(
+    entryPath(consumer, "css"),
+    `export default ${JSON.stringify({ language, entries })}\n`,
+  );
 }
 
 /** Every language a parser package installed in `consumer` ships. */
@@ -206,8 +208,8 @@ test("vite build emits each installed package's parser", async ({ page }) => {
   }
 });
 
-// `@lumis-sh/queries` holds every language. A page pays for the entries its
-// parser packages import, and a grammar revision is text only its entry has.
+// `@lumis-sh/queries` holds every language. A page pays for the files its
+// parser packages import, and a grammar revision is text only its file has.
 test("vite build ships the queries of the installed parser packages and no others", async () => {
   const outDir = join(consumer, "dist-queries");
   await build({ root: consumer, configFile: false, logLevel: "error", build: { outDir } });
@@ -217,15 +219,16 @@ test("vite build ships the queries of the installed parser packages and no other
     .join("\n");
 
   const installed = installedLanguages(consumer);
-  const entries = readdirSync(join(consumer, "node_modules/@lumis-sh/queries/queries"))
+  const files = readdirSync(join(consumer, "node_modules/@lumis-sh/queries/queries"))
     .filter((file) => file.endsWith(".js"))
-    .map((file) => readEntry(consumer, file.slice(0, -".js".length)));
-  const shipped = entries.filter(({ language }) => installed.has(language));
+    .map((file) => readQueries(consumer, file.slice(0, -".js".length)))
+    .flatMap(({ language, entries }) => entries.map((entry) => ({ language, ...entry })));
+  const shipped = files.filter(({ language }) => installed.has(language));
   // An entry also names the revision of each grammar it was derived beside.
   const named = new Set(
     shipped.flatMap(({ revision, requires }) => [revision, ...Object.values(requires ?? {})]),
   );
-  const others = entries.filter(
+  const others = files.filter(
     ({ language, revision }) => !installed.has(language) && !named.has(revision),
   );
 

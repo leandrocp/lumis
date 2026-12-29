@@ -105,7 +105,7 @@ the next release pull request picks the bundle up.
   `npm-lumis`. Bumping `NPM_BUNDLE_FORMAT` in `crates/dev` puts every
   npm bundle in the next release pull requests instead.
 - From format 6, every npm parser package depends on `@lumis-sh/queries` at
-  `^<series>.0` and imports its entry from it. `npm install` of a parser package
+  `^<series>.0` and imports its languages' queries from it. `npm install` of a parser package
   fails while no such version of `@lumis-sh/queries` is on npm, so publish the
   queries package before the push to `main` that republishes the parsers, and
   again before the first parser of a new Tree-sitter series.

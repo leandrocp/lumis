@@ -115,6 +115,11 @@ enum Commands {
         /// The version to stage. Defaults to the first of the Tree-sitter series.
         #[arg(long)]
         version: Option<String>,
+        /// The `queries` directory of the last released queries package. Each
+        /// language keeps the entry it holds for the grammar revision before
+        /// the current one.
+        #[arg(long)]
+        published: Option<PathBuf>,
     },
     /// Write a parser's `.wasm` from its Hex release, where `build-wasm` would.
     FetchHexWasm {
@@ -260,9 +265,11 @@ fn main() -> Result<()> {
         Commands::BuildJavaWasm => java_wasm::build(),
         Commands::StageWasm { name, version } => stage_wasm(&name, version.as_deref()),
         Commands::StageHexWasm { name } => stage_hex_wasm(&name),
-        Commands::StageQueries { version } => {
-            queries_package::stage(&read_languages_toml()?, version.as_deref())
-        }
+        Commands::StageQueries { version, published } => queries_package::stage(
+            &read_languages_toml()?,
+            version.as_deref(),
+            published.as_deref(),
+        ),
         Commands::FetchHexWasm { name, version } => fetch_hex_wasm(&name, &version),
         Commands::WasmReleasePlan { filter } => wasm_release_plan(&filter),
         Commands::StageNpmBundle { name, out } => {
