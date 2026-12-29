@@ -185,6 +185,20 @@ Hex checks every package it fetches against the checksum in `mix.lock`, so
 Lumis loads parsers as `mix deps.get` delivered them and does not hash them
 again.
 
+### Query updates
+
+Lumis depends on `lumis_queries`, which carries query updates between parser
+releases, so `mix deps.get` installs it without a line in your `deps`. Lumis
+highlights a language with the queries that package holds for the installed
+parser's grammar revision, and with the queries the parser package was released
+with when it holds none.
+
+To get the newest queries without updating a parser:
+
+```sh
+mix deps.update lumis_queries
+```
+
 <span id="upgrading-to-09" />
 <span id="upgrading-from-06" />
 

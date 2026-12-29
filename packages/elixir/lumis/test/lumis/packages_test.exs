@@ -82,7 +82,7 @@ defmodule Lumis.PackagesTest do
       Path.join([root, "priv", "queries"])
     end
 
-    test "a project that does not depend on it has no queries directory" do
+    test "a code path without the application has no queries directory" do
       assert Packages.queries_dirs() == []
     end
 

@@ -325,7 +325,7 @@ same exposure. The cost of a mismatch is a comment tag left plain.
 | Runtime | Where it reads the queries package |
 | --- | --- |
 | CLI | `LUMIS_DATA_DIR/queries`, downloaded beside each parser package or staged there by a build step |
-| Elixir | `priv/queries` of the `lumis_queries` dependency |
+| Elixir | `priv/queries` of `lumis_queries`, which Hex `lumis` depends on |
 | JavaScript on Node | `queries/` of `@lumis-sh/queries` in `node_modules` |
 | JavaScript in a browser, a Worker or a bundle | the entry each imported parser package imports |
 | Rust `lumis` crate, Java | not read: their queries are compiled in |

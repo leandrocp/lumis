@@ -2,8 +2,8 @@
 //! from the parsers as `@lumis-sh/queries` and `lumis_queries`.
 
 use crate::{
-    elixir_lumis_requirement, hex_series_requirement, injected_languages, next_patch,
-    packaged_languages, patch_of, render_template, supported_tree_sitter_series, LanguagesToml,
+    hex_series_requirement, injected_languages, next_patch, packaged_languages, patch_of,
+    render_template, supported_tree_sitter_series, LanguagesToml,
 };
 use anyhow::{bail, Context, Result};
 use lumis_wasm_runtime::{LanguageQueries, QueriesEntry, QUERIES_FORMAT};
@@ -294,7 +294,6 @@ pub(crate) fn stage(
             "templates/queries/hex.README.md.template",
             &[
                 ("language_count", &count),
-                ("lumis_requirement", &elixir_lumis_requirement()?),
                 ("hex_requirement", &hex_series_requirement(&version)?),
             ],
         )?,

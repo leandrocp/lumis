@@ -42,12 +42,6 @@ defmodule Lumis.Packages do
   end
 
   @doc false
-  # `priv/queries` of the `lumis_queries` application, when this project depends
-  # on it: queries newer than the ones each parser was published with.
-  #
-  # Read off the code path, as `roots/0` is, and matched by name and by the
-  # versioned name a release uses. Empty when the dependency is absent, and then
-  # every language highlights with its parser's own queries.
   @spec queries_dirs() :: [Path.t()]
   def queries_dirs do
     for path <- :code.get_path(),
