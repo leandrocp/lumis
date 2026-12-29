@@ -19,7 +19,8 @@
     }
   },
   "lumis": {
-    "treeSitter": "{tree_sitter_series}"
+    "treeSitter": "{tree_sitter_series}",
+    "languages": {languages}
   },
   "keywords": ["lumis-sh", "tree-sitter", "queries"],
   "files": ["queries/*.json", "queries/*.js", "entry.d.ts", "README.md", "LICENSE"]

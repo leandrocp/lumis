@@ -1226,7 +1226,13 @@ yet. To try a staged package with the CLI, copy
 The npm package also holds each file as `queries/<language>.js`, exported as
 `@lumis-sh/queries/<language>`. Every npm parser package imports its languages'
 files from there and depends on the package by range, which is how a browser
-build gets them. So the queries package has to be on npm before a parser
+build gets them. The range starts at the first release that lists every
+language of the parser package under `lumis.languages` in its `package.json`,
+because a project that already holds an older release keeps it, and an older
+release has no file for a language added since. `dev stage-wasm` reads that
+release from npm. A check that stages its own queries package, as
+`mise run wasm-check-bundler` does, names its version with `--queries-version`
+instead. So the queries package has to be on npm before a parser
 package that imports it is, and a language's file is never removed within a Tree-sitter
 series: a parser package still installed would import a path that is gone, and
 its bundle would stop building. Hex parser packages do not depend on

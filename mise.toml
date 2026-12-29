@@ -1184,7 +1184,7 @@ cargo run -q --manifest-path crates/dev/Cargo.toml -- stage-npm-bundle web
 members="$(jq -r '.dependencies | keys[] | sub("^@lumis-sh/wasm-"; "")' tmp/wasm/npm/wasm-bundle-web/package.json)"
 for parser in $(printf '%s\n' css markdown markdown_inline $members | sort -u); do
     mise run wasm-build "$parser"
-    cargo run -q --manifest-path crates/dev/Cargo.toml -- stage-wasm "$parser" --version "$version"
+    cargo run -q --manifest-path crates/dev/Cargo.toml -- stage-wasm "$parser" --version "$version" --queries-version "$version"
 done
 cargo run -q --manifest-path crates/dev/Cargo.toml -- stage-queries --version "$version"
 pnpm --filter @lumis-sh/lumis run build

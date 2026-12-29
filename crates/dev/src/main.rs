@@ -104,6 +104,12 @@ enum Commands {
         /// the version its plan resolved, so every job agrees on one.
         #[arg(long)]
         version: Option<String>,
+        /// The `@lumis-sh/queries` version the package's dependency range
+        /// starts at. Defaults to the first release on npm that ships every
+        /// language of the package; a check that stages its own queries
+        /// package passes that package's version.
+        #[arg(long)]
+        queries_version: Option<String>,
     },
     /// Write the Hex package for a parser, from what `stage-wasm` already built.
     StageHexWasm {
@@ -269,7 +275,11 @@ fn main() -> Result<()> {
         Commands::GenLanguageCatalog { check } => gen_language_catalog(check),
         Commands::BuildWasm { name } => build_wasm(&name),
         Commands::BuildJavaWasm => java_wasm::build(),
-        Commands::StageWasm { name, version } => stage_wasm(&name, version.as_deref()),
+        Commands::StageWasm {
+            name,
+            version,
+            queries_version,
+        } => stage_wasm(&name, version.as_deref(), queries_version.as_deref()),
         Commands::StageHexWasm { name } => stage_hex_wasm(&name),
         Commands::StageQueries { version, published } => queries_package::stage(
             &read_languages_toml()?,
@@ -4110,7 +4120,7 @@ impl PublishedLanguagePackage {
     }
 }
 
-fn stage_wasm(name: &str, version: Option<&str>) -> Result<()> {
+fn stage_wasm(name: &str, version: Option<&str>, queries_version: Option<&str>) -> Result<()> {
     let toml = read_languages_toml()?;
     let (parser_name, info) = find_parser(&toml, name)?;
 
@@ -4140,12 +4150,23 @@ fn stage_wasm(name: &str, version: Option<&str>) -> Result<()> {
         staged_language_package(&toml, info, wasm_name, &npm_version, &wasm_bytes)?;
     let published =
         PublishedLanguagePackage::new(&language_package, &definition_hash, wasm_bytes.len());
+    let queries_version = if let Some(version) = queries_version {
+        version.to_string()
+    } else {
+        let packument = fetch_packument(&registry_agent(), queries_package::NPM_PACKAGE)?;
+        queries_package::first_release_with(
+            packument.as_ref(),
+            &ts_cli_minor,
+            language_package.languages.keys(),
+        )
+    };
     let entry = package_entry(
         &toml,
         wasm_name,
         &language_package,
         &published,
         &ts_cli_minor,
+        &queries_version,
     )?;
     let languages_text = language_package
         .languages
@@ -5013,6 +5034,7 @@ fn package_entry(
     package: &LanguagePackage,
     published: &PublishedLanguagePackage,
     ts_cli_minor: &str,
+    queries_version: &str,
 ) -> Result<PackageEntry> {
     use std::fmt::Write as _;
 
@@ -5024,7 +5046,7 @@ fn package_entry(
     )?;
     dependencies.insert(
         queries_package::NPM_PACKAGE.to_string(),
-        format!("^{ts_cli_minor}.0"),
+        format!("^{queries_version}"),
     );
     let mut imports = queries_imports(package)?;
     for (required, required_package) in &required_ids {
@@ -9684,6 +9706,7 @@ mod tests {
                 &package,
                 &published,
                 "0.26",
+                "0.26.3",
             )
             .expect("the entry should render")
         });
@@ -9701,7 +9724,8 @@ mod tests {
         }
         assert_eq!(
             entry.dependencies,
-            BTreeMap::from([("@lumis-sh/queries".to_string(), "^0.26.0".to_string())])
+            BTreeMap::from([("@lumis-sh/queries".to_string(), "^0.26.3".to_string())]),
+            "the range starts at the queries release that ships ejs and erb"
         );
     }
 
