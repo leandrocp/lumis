@@ -257,7 +257,7 @@ keeps its package's own queries.
 
 | Runtime | Where it reads the queries package |
 | --- | --- |
-| CLI | `LUMIS_DATA_DIR/queries`, when a build step staged it there |
+| CLI | `LUMIS_DATA_DIR/queries`, downloaded beside each parser package or staged there by a build step |
 | Elixir | `priv/queries` of the `lumis_queries` dependency |
 | JavaScript on Node | `queries/` of `@lumis-sh/queries` in `node_modules` |
 | Rust `lumis` crate, Java | not read: their queries are compiled in |
@@ -266,7 +266,14 @@ Node, Elixir and browsers never ask a CDN: they read the manifest and parser
 from the package a project installed or an application imported, and check it
 against the compatible range. The CLI asks npm CDNs to resolve the range,
 validates the exact version returned in the package metadata, then loads the
-exact parser that metadata identifies:
+exact parser that metadata identifies. Whenever it downloads a package's
+`lumis.json`, it also asks the CDN for
+`@lumis-sh/queries@<range>/queries/<language>.json` for each language the
+package ships and writes it to `queries/`. That is the only moment it asks: a
+parser already in the store loads with the entry the store holds, and
+`lumis languages download --force` resolves both again. An entry the CDN cannot
+serve costs nothing but the request, and the language loads with its package's
+own queries.
 
 ```text
 stable language catalog + compatible range
@@ -485,7 +492,7 @@ highlighting. Already discovered package versions keep their identity.
 
 Everything a runtime persists lives under one directory, named by
 `LUMIS_DATA_DIR`: `parsers/` for language packages and parser WASM, `queries/`
-for a staged queries package, `themes/` for the CLI's custom themes,
+for queries package entries, `themes/` for the CLI's custom themes,
 `compiled/` for Wasmtime's module cache. Only the
 CLI reads `parsers/`, whether the files were downloaded or staged there by a
 build step; Elixir and Node load the parser packages a project installed, and
