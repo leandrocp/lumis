@@ -1,4 +1,4 @@
-min_version = "2026.7.3"
+min_version = "2026.11.12"
 
 [tools]
 node = "24.18.0"
@@ -8,6 +8,13 @@ erlang = "28.5"
 elixir = "1.19.5-otp-28"
 hyperfine = "1.20.0"
 bat = "0.26.1"
+
+[settings]
+lockfile_platforms = ["linux-arm64", "linux-x64", "macos-arm64", "macos-x64", "windows-x64"]
+
+[settings.erlang]
+compile = false
+precompiled_os = "ubuntu-24.04"
 
 [env]
 BENCH_RUN_DIR = "{{ config_root }}/../target/benchmarks/runs/current"
