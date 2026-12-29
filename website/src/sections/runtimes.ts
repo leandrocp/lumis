@@ -46,7 +46,7 @@ const RUNTIME_LINKS = [
   },
   {
     name: "Browsers / CDN",
-    install: "https://cdn.jsdelivr.net/npm/@lumis-sh/lumis/+esm",
+    install: "https://esm.sh/@lumis-sh/lumis",
     links: [
       { label: "npm", href: "https://www.npmjs.com/package/@lumis-sh/lumis" },
       {
