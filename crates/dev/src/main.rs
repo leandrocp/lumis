@@ -5512,30 +5512,39 @@ impl<'a> NpmRelease<'a> {
         })
     }
 
-    /// The languages in the release's tarball, once the tarball is the one
-    /// the registry recorded, under the hash the packument lists: that hash is
-    /// the one a plan looks a version up by.
+    /// What the release's tarball holds, downloaded from the address the
+    /// packument names.
     fn published(&self, downloads: &ureq::Agent) -> Result<PublishedDefinition> {
         let url = self
             .dist
             .get("tarball")
             .and_then(Value::as_str)
             .with_context(|| format!("npm names no tarball for {}", self.version))?;
-        let tarball = download_at_most(downloads, url, NPM_PARSER_LIMIT)?;
-        verify_npm_integrity(&tarball, self.dist.get("integrity").and_then(Value::as_str))?;
+        self.definition_in(&download_at_most(downloads, url, NPM_PARSER_LIMIT)?)
+    }
+
+    /// The languages in `tarball`, once it is the tarball the registry
+    /// recorded, under the hash the packument lists: that hash is the one a
+    /// plan looks a version up by.
+    fn definition_in(&self, tarball: &[u8]) -> Result<PublishedDefinition> {
+        verify_npm_integrity(tarball, self.dist.get("integrity").and_then(Value::as_str))?;
         Ok(PublishedDefinition {
             definition_hash: Some(self.definition.to_string()),
-            ..npm_tarball_definition(&tarball)?
+            ..npm_tarball_definition(tarball)?
         })
     }
 }
 
-/// What the `lumis.json` in an npm parser tarball says the package holds.
+/// What the `lumis.json` in an npm parser tarball says the package holds. A
+/// package with no `lumis.json`, or with one that is not JSON, holds no
+/// language: it is no release of a parser here, so the parser is published
+/// rather than the plan stopped.
 fn npm_tarball_definition(tarball: &[u8]) -> Result<PublishedDefinition> {
     let manifest = npm_package_files(tarball, |path| path == "package/lumis.json")?
-        .remove("package/lumis.json")
-        .context("the npm package ships no lumis.json")?;
-    published_definition(&manifest)
+        .remove("package/lumis.json");
+    Ok(manifest
+        .and_then(|manifest| published_definition(&manifest).ok())
+        .unwrap_or_default())
 }
 
 /// The parsers a registry is missing, and the version each resolves to.
@@ -8255,9 +8264,50 @@ mod hex_wasm_tests {
         let read = npm_tarball_definition(&tarball).expect("read");
         assert_eq!(read.definition_hash.as_deref(), Some("d"));
 
-        let without = gzip_of(&tar_of(&[("package/package.json", b"{}")]));
-        let refused = format!("{:#}", npm_tarball_definition(&without).unwrap_err());
-        assert!(refused.contains("ships no lumis.json"), "{refused}");
+        assert!(npm_tarball_definition(b"not a tarball").is_err());
+    }
+
+    /// A release whose manifest is missing or unreadable gets its parser
+    /// published again. It must not stop the plan for every other parser.
+    #[test]
+    fn an_npm_release_with_no_readable_lumis_json_ships_no_parser() {
+        let wasm_name = "tree-sitter-css";
+        let toml = catalog();
+        let languages = packaged_languages(&toml, wasm_name).expect("languages should load");
+        let current = published(&toml, wasm_name, languages);
+        let hash = current.definition_hash.clone().expect("a hash");
+        let manifest = json!({ "languages": current.languages });
+
+        let ships = |files: &[(&str, &[u8])]| {
+            let tarball = gzip_of(&tar_of(files));
+            let dist = json!({ "integrity": sha512_integrity(&tarball) });
+            let release = NpmRelease {
+                version: "0.26.3".to_string(),
+                definition: &hash,
+                dist: &dist,
+            };
+            let read = release.definition_in(&tarball).expect("read");
+            ships_parser(&toml, wasm_name, &read).expect("compared")
+        };
+
+        assert!(ships(&[(
+            "package/lumis.json",
+            manifest.to_string().as_bytes()
+        )]));
+        assert!(!ships(&[("package/package.json", b"{}")]));
+        assert!(!ships(&[("package/lumis.json", b"not json")]));
+
+        let tarball = gzip_of(&tar_of(&[("package/package.json", b"{}")]));
+        let dist = json!({ "integrity": sha512_integrity(b"another tarball") });
+        let release = NpmRelease {
+            version: "0.26.3".to_string(),
+            definition: &hash,
+            dist: &dist,
+        };
+        assert!(
+            release.definition_in(&tarball).is_err(),
+            "a tarball the registry did not record is an error, not a release to replace"
+        );
     }
 
     /// The release whose tarball is read is the newest one in the series, a

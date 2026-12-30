@@ -1161,7 +1161,9 @@ computation, so any of them moving is still a new version. Hex's release is
 downloaded for the plan already; npm's tarball is read only when its hash is
 neither the checkout's nor the one Hex's release settled. A query change is
 published by [the queries package](RELEASE.md#queries-package), and a parser
-package's own copy moves the next time that parser is published.
+package's own copy moves the next time that parser is published. When npm
+takes a version Hex already has, it is staged from Hex's parser with the
+checkout's queries, so one version can hold another copy on npm than on Hex.
 
 **Each registry is asked about itself.** npm packuments carry every version's
 `definitionHash`. For Hex, `repo.hex.pm/versions` lists the versions, fetched
