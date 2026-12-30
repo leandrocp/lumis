@@ -31,3 +31,28 @@
         ] @injection.content)))
   (#set! injection.combined)
   (#offset! @injection.content 0 1 0 1))
+
+; Plain `diff -u` output has no `diff` command line, so the grammar makes no
+; `block`, and the header and hunk lines are siblings. Each line is its own
+; match. Capturing all of a file's lines in one match copies the captures at
+; every line, and a 20,000-line diff then runs out of its time budget.
+((new_file
+  (filename) @injection.filename)
+  .
+  (location)
+  .
+  [
+    (context)
+    (addition)
+    (deletion)
+    (location)
+    (special)
+  ]*
+  .
+  [
+    (context)
+    (addition)
+    (deletion)
+  ] @injection.content
+  (#set! injection.combined)
+  (#offset! @injection.content 0 1 0 1))

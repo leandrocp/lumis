@@ -1,20 +1,20 @@
 <pre class="lumis"><code class="language-diff" translate="no" tabindex="0"><span class="l-line" data-line="1"><span class="l-diff-minus"><span class="l-punctuation-special">---</span> <span class="l-string-special-path">a/config.py</span></span></span>
 <span class="l-line" data-line="2"><span class="l-diff-plus"><span class="l-punctuation-special">+++</span> <span class="l-string-special-path">b/config.py</span></span></span>
 <span class="l-line" data-line="3"><span class="l-attribute">@@ -1,14 +1,15 @@</span></span>
-<span class="l-line" data-line="4"> import os</span>
-<span class="l-line" data-line="5"><span class="l-diff-minus"><span class="l-punctuation-special">-</span>TIMEOUT = int(os.environ.get(&quot;<span class="l-diff-minus-word">TIMEOUT</span>&quot;, &quot;<span class="l-diff-minus-word">30</span>&quot;))</span></span>
-<span class="l-line" data-line="6"><span class="l-diff-plus"><span class="l-punctuation-special">+</span>TIMEOUT = int(os.environ.get(&quot;<span class="l-diff-plus-word">APP_TIMEOUT</span>&quot;, &quot;<span class="l-diff-plus-word">60</span>&quot;))</span></span>
-<span class="l-line" data-line="7"><span class="l-diff-minus"><span class="l-punctuation-special">-</span>one(<span class="l-diff-minus-word">1</span>)</span></span>
-<span class="l-line" data-line="8"><span class="l-diff-minus"><span class="l-punctuation-special">-</span>two(2)</span></span>
-<span class="l-line" data-line="9"><span class="l-diff-plus"><span class="l-punctuation-special">+</span>one(<span class="l-diff-plus-word">10</span>)</span></span>
-<span class="l-line" data-line="10"><span class="l-diff-plus"><span class="l-punctuation-special">+</span>inserted_line = True</span></span>
-<span class="l-line" data-line="11"><span class="l-diff-plus"><span class="l-punctuation-special">+</span>two(2)</span></span>
-<span class="l-line" data-line="12"><span class="l-diff-minus"><span class="l-punctuation-special">-</span>alpha beta gamma</span></span>
-<span class="l-line" data-line="13"><span class="l-diff-plus"><span class="l-punctuation-special">+</span>delta epsilon zeta</span></span>
-<span class="l-line" data-line="14"><span class="l-diff-plus"><span class="l-punctuation-special">+</span>new_before(1)</span></span>
-<span class="l-line" data-line="15"><span class="l-diff-minus"><span class="l-punctuation-special">-</span>old_after(1)</span></span>
-<span class="l-line" data-line="16"><span class="l-diff-minus"><span class="l-punctuation-special">-</span>x = 1</span></span>
+<span class="l-line" data-line="4"> <span class="l-keyword">import</span> <span class="l-variable">os</span></span>
+<span class="l-line" data-line="5"><span class="l-diff-minus"><span class="l-punctuation-special">-</span><span class="l-constant">TIMEOUT</span> <span class="l-operator">=</span> <span class="l-function-builtin">int</span>(<span class="l-variable">os</span>.<span class="l-property">environ</span>.<span class="l-property">get</span>(<span class="l-string">&quot;<span class="l-diff-minus-word">TIMEOUT</span>&quot;</span>, <span class="l-string">&quot;<span class="l-diff-minus-word">30</span>&quot;</span>))</span></span>
+<span class="l-line" data-line="6"><span class="l-diff-plus"><span class="l-punctuation-special">+</span><span class="l-constant">TIMEOUT</span> <span class="l-operator">=</span> <span class="l-function-builtin">int</span>(<span class="l-variable">os</span>.<span class="l-property">environ</span>.<span class="l-property">get</span>(<span class="l-string">&quot;<span class="l-diff-plus-word">APP_TIMEOUT</span>&quot;</span>, <span class="l-string">&quot;<span class="l-diff-plus-word">60</span>&quot;</span>))</span></span>
+<span class="l-line" data-line="7"><span class="l-diff-minus"><span class="l-punctuation-special">-</span><span class="l-function">one</span>(<span class="l-number"><span class="l-diff-minus-word">1</span></span>)</span></span>
+<span class="l-line" data-line="8"><span class="l-diff-minus"><span class="l-punctuation-special">-</span><span class="l-function">two</span>(<span class="l-number">2</span>)</span></span>
+<span class="l-line" data-line="9"><span class="l-diff-plus"><span class="l-punctuation-special">+</span><span class="l-function">one</span>(<span class="l-number"><span class="l-diff-plus-word">10</span></span>)</span></span>
+<span class="l-line" data-line="10"><span class="l-diff-plus"><span class="l-punctuation-special">+</span><span class="l-variable">inserted_line</span> <span class="l-operator">=</span> <span class="l-constant-builtin">True</span></span></span>
+<span class="l-line" data-line="11"><span class="l-diff-plus"><span class="l-punctuation-special">+</span><span class="l-function">two</span>(<span class="l-number">2</span>)</span></span>
+<span class="l-line" data-line="12"><span class="l-diff-minus"><span class="l-punctuation-special">-</span><span class="l-variable">alpha</span> <span class="l-variable">beta</span> <span class="l-variable">gamma</span></span></span>
+<span class="l-line" data-line="13"><span class="l-diff-plus"><span class="l-punctuation-special">+</span><span class="l-variable">delta</span> <span class="l-variable">epsilon</span> <span class="l-variable">zeta</span></span></span>
+<span class="l-line" data-line="14"><span class="l-diff-plus"><span class="l-punctuation-special">+</span><span class="l-function">new_before</span>(<span class="l-number">1</span>)</span></span>
+<span class="l-line" data-line="15"><span class="l-diff-minus"><span class="l-punctuation-special">-</span><span class="l-function">old_after</span>(<span class="l-number">1</span>)</span></span>
+<span class="l-line" data-line="16"><span class="l-diff-minus"><span class="l-punctuation-special">-</span><span class="l-variable">x</span> <span class="l-operator">=</span> <span class="l-number">1</span></span></span>
 <span class="l-line" data-line="17"></span>
-<span class="l-line" data-line="18"><span class="l-diff-plus"><span class="l-punctuation-special">+</span>x = 2</span></span>
-<span class="l-line" data-line="19"><span class="l-diff-minus"><span class="l-punctuation-special">-</span>name = &quot;<span class="l-diff-minus-word">café</span>&quot;</span></span>
-<span class="l-line" data-line="20"><span class="l-diff-plus"><span class="l-punctuation-special">+</span>name = &quot;<span class="l-diff-plus-word">crème brûlée</span>&quot;</span></span></code></pre>
+<span class="l-line" data-line="18"><span class="l-diff-plus"><span class="l-punctuation-special">+</span><span class="l-variable">x</span> <span class="l-operator">=</span> <span class="l-number">2</span></span></span>
+<span class="l-line" data-line="19"><span class="l-diff-minus"><span class="l-punctuation-special">-</span><span class="l-variable">name</span> <span class="l-operator">=</span> <span class="l-string">&quot;<span class="l-diff-minus-word">café</span>&quot;</span></span></span>
+<span class="l-line" data-line="20"><span class="l-diff-plus"><span class="l-punctuation-special">+</span><span class="l-variable">name</span> <span class="l-operator">=</span> <span class="l-string">&quot;<span class="l-diff-plus-word">crème brûlée</span>&quot;</span></span></span></code></pre>
