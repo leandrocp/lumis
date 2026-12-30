@@ -24,6 +24,11 @@ git = "https://github.com/markup-carve/tree-sitter-carve.git"
 rev = "a27191d4918d866ab9b6884bb066d44474e0066f"
 path = "queries"
 
+[queries.comment]
+git = "https://github.com/nvim-treesitter/nvim-treesitter.git"
+rev = "46378f2964dad5cbbfb2f35a6035561f782f4e30"
+path = "runtime/queries/comment"
+
 [queries.gleam]
 git = "https://github.com/gleam-lang/tree-sitter-gleam.git"
 rev = "fa6d0d94804f1b342e175865a3dbeb316ee5115e"
@@ -153,9 +158,8 @@ variant = "CMake"
 globs = ["*.cmake", "*.cmake.in", "CMakeLists.txt"]
 
 [parsers.comment]
-git = "https://github.com/stsewd/tree-sitter-comment.git"
-rev = "689be73775bd2dd57b938b8e12bf50fec35a6ca3"
-crate = "tree-sitter-comment"
+git = "https://github.com/tree-sitter-grammars/tree-sitter-comment.git"
+rev = "4cc62e0581a5801917c9c90159e709c980a52858"
 version = "0.3.0"
 
 [parsers.commonlisp]
