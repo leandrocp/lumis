@@ -134,6 +134,14 @@ describe("processed queries compile against their pinned grammar", () => {
     expect(unknownSelections).toEqual([]);
   });
 
+  it("waives the brackets query only of a language that has its own", () => {
+    const obsolete = [...BRACKETS_WAIVED].filter((id) => {
+      const entry = languagesToml.parsers?.[id];
+      return !entry || !existsSync(queryPath(entry, id, "brackets"));
+    });
+    expect(obsolete, "take these out of BRACKETS_WAIVED").toEqual([]);
+  });
+
   it("keeps the selected-language batch within its configured limit", () => {
     const limitIsValid =
       process.env.LUMIS_QUERY_BATCH_LIMIT === undefined ||
