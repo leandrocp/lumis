@@ -870,7 +870,6 @@ dependencies = [
  "tree-sitter-caddy",
  "tree-sitter-clojure-orchard",
  "tree-sitter-cmake",
- "tree-sitter-comment",
  "tree-sitter-commonlisp",
  "tree-sitter-cpp",
  "tree-sitter-css",
@@ -1583,16 +1582,6 @@ name = "tree-sitter-cmake"
 version = "0.7.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "4af210143be775f7ceede9e5ff6340d348945b42a2bace67a93cb7808c0083f8"
-dependencies = [
- "cc",
- "tree-sitter-language",
-]
-
-[[package]]
-name = "tree-sitter-comment"
-version = "0.3.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d2cf7dab05507f8f0b60e264a540c4c8bd426c0cf139af5bbd5d031bce917886"
 dependencies = [
  "cc",
  "tree-sitter-language",

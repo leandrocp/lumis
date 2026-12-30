@@ -1,10 +1,13 @@
 import { readFile } from "node:fs/promises";
-import { fileURLToPath } from "node:url";
+import { resolve } from "node:path";
+
+const packagesDir = resolve(import.meta.dirname, "../../../target/benchmarks/language-packages");
 
 // A parser package's grammar, which the benchmarks pair with Lumis's own
-// definition through `withWasm`. The package's default export is its language,
-// so the bytes come from the `.wasm` it ships beside it.
+// definition through `withWasm`. The bytes come from the copy
+// `prepare:languages` checked against that definition's queries.
 export async function parserBytes(id) {
-  const url = import.meta.resolve(`@lumis-sh/wasm-${id}/tree-sitter-${id}.wasm`);
-  return new Uint8Array(await readFile(fileURLToPath(url)));
+  return new Uint8Array(
+    await readFile(resolve(packagesDir, `wasm-${id}`, `tree-sitter-${id}.wasm`)),
+  );
 }

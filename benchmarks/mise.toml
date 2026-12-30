@@ -48,6 +48,7 @@ run = "node benchmarks/scripts/prepare-language-packages.mjs"
 sources = [
   "benchmarks/javascript/package.json",
   "benchmarks/scripts/prepare-language-packages.mjs",
+  "fixtures/test-parsers/*.wasm",
   "pnpm-lock.yaml",
   "queries/processed/**/*.scm",
 ]
