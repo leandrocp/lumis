@@ -1122,7 +1122,14 @@ cargo run -q --manifest-path crates/dev/Cargo.toml -- stage-queries ${usage_vers
 
 [tasks.'wasm-queries-plan']
 description = "Plan a release of the queries package: its version, the registries missing it and the languages that changed"
-run = "cargo run -q --manifest-path crates/dev/Cargo.toml -- queries-release-plan"
+usage = '''
+flag "--version <version>" help="The version a release tag names (default: the next patch, as a preview)"
+'''
+run = '''
+#!/usr/bin/env bash
+set -euo pipefail
+cargo run -q --manifest-path crates/dev/Cargo.toml -- queries-release-plan ${usage_version:+--version "$usage_version"}
+'''
 
 [tasks.'wasm-queries-check']
 description = "Check languages as wasm-check does, against the parser npm publishes for the pinned grammar revision, or one built from it"
@@ -1385,6 +1392,7 @@ hex-wasm-bundle-full|wasm-bundles.json|languages.toml|templates/wasm
 hex-wasm-bundle-system|wasm-bundles.json|languages.toml|templates/wasm
 hex-wasm-bundle-web|wasm-bundles.json|languages.toml|templates/wasm
 hex-wasm-bundle-web-extra|wasm-bundles.json|languages.toml|templates/wasm
+wasm-queries|wasm-queries.json|queries/processed|languages.toml|templates/queries
 TABLE
 '''
 
@@ -1589,6 +1597,7 @@ case "$package" in
     npm-wasm-bundle-* | hex-wasm-bundle-*)
         jq -r --arg registry "${package%%-*}" --arg bundle "${package#*-wasm-bundle-}" '.[$registry][$bundle].version' "$directory"
         ;;
+    wasm-queries) jq -r .version "$directory" ;;
     cargo-*) sed -n 's/^version = "\([^"]*\)"$/\1/p' "$directory/Cargo.toml" | head -n1 ;;
     npm-*) jq -r .version "$directory/package.json" ;;
     hex-*) sed -n 's/^  @version "\([^"]*\)"$/\1/p' "$directory/mix.exs" | head -n1 ;;
@@ -1647,12 +1656,16 @@ while IFS= read -r entry; do
     fi
 
     case "$package" in
-        npm-wasm-bundle-* | hex-wasm-bundle-*)
+        npm-wasm-bundle-* | hex-wasm-bundle-* | wasm-queries)
             if [ "$bump" != "auto" ]; then
-                printf 'Bundle releases use registry-based patch versions, not bump overrides: %s\n' "$package" >&2
+                printf 'Bundle and queries releases use registry-based patch versions, not bump overrides: %s\n' "$package" >&2
                 exit 1
             fi
-            next="$(cargo run -q --manifest-path crates/dev/Cargo.toml -- wasm-bundle-plan "$package")"
+            if [ "$package" = "wasm-queries" ]; then
+                next="$(cargo run -q --manifest-path crates/dev/Cargo.toml -- queries-prepare-plan)"
+            else
+                next="$(cargo run -q --manifest-path crates/dev/Cargo.toml -- wasm-bundle-plan "$package")"
+            fi
             if [ -n "$next" ]; then
                 printf '%s %s\n' "$package" "$next"
             fi
@@ -1779,6 +1792,11 @@ fi
 case "$package" in
     npm-wasm-bundle-* | hex-wasm-bundle-*)
         cargo run -q --manifest-path crates/dev/Cargo.toml -- wasm-bundle-prepare "$package" "$version"
+        printf 'Prepared %s %s\n' "$package" "$version"
+        exit 0
+        ;;
+    wasm-queries)
+        cargo run -q --manifest-path crates/dev/Cargo.toml -- queries-prepare "$version"
         printf 'Prepared %s %s\n' "$package" "$version"
         exit 0
         ;;

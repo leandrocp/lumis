@@ -1109,7 +1109,11 @@ pin. PHP once shipped through such a waiver while trapping on `samples/php.php`.
 The `wasm-release` workflow publishes to npm and Hex:
 
 1. **plan** — `mise run wasm-release-plan` works out, for every parser, the
-   version it resolves to and which registries are missing it. Beside it,
+   version it resolves to and which registries are missing it. A parser with a
+   language no `@lumis-sh/queries` release ships, or one that requires such a
+   language, is left out and listed under `awaiting_queries`, because its npm
+   package imports that language.
+   Beside it,
    **query-check** compiles the Wasmtime half of `mise run wasm-check` once for
    every pipeline, and **bundler-check** runs `mise run wasm-check-bundler`, so
    a template change Vite cannot follow stops the release. Both also run on a
@@ -1226,7 +1230,7 @@ an entry there and a parser package's own queries.
 
 ```bash
 mise run wasm-queries-stage       # tmp/wasm/queries/npm and tmp/wasm/queries/hex/lumis_queries
-mise run wasm-queries-plan        # the next version, the registries missing it, the languages that changed
+mise run wasm-queries-plan        # the version, the registries missing it, the languages that changed
 mise run wasm-queries-check css   # check languages against the parsers npm publishes
 ```
 
@@ -1242,7 +1246,9 @@ and Hex and leaves the newest release's directory in
 by commas. For each it fetches the parser of the newest npm release when that
 release was built from the grammar revision `languages.toml` pins, builds the
 parser otherwise, and runs `mise run wasm-check` on it. `wasm-release.yml` runs
-the three in that order and publishes the result, as `RELEASE.md` describes.
+the three in that order on a pull request, and on the tag of a merged
+`wasm-queries` release pull request, where it publishes the result. Merging a
+query change publishes nothing: `RELEASE.md` describes the release.
 To try a staged package with the CLI, copy
 `tmp/wasm/queries/npm/queries` to `queries` inside the data directory. The CLI
 replaces a file there when it downloads that language's parser package, so

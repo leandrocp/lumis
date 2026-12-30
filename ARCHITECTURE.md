@@ -219,10 +219,11 @@ on Hex hold that text on its own, one `<language>.json` per language, so one
 package can carry a query update for every language. The npm package holds each
 entry a second time as `queries/<language>.js`, the module a parser package
 imports. `mise run
-wasm-queries-stage` writes both from `queries/processed`. `wasm-release.yml`
-publishes them when a language's file differs from the newest release, after
-checking each changed language against the parser npm publishes for its pinned
-grammar revision. A query change gives its parser package no new version: the
+wasm-queries-stage` writes both from `queries/processed`. They release through
+one release pull request, which collects every query change merged since the
+last release. `wasm-release.yml` publishes from its tag, after checking each
+changed language against the parser npm publishes for its pinned grammar
+revision. A query change gives its parser package no new version: the
 copy of the queries inside a parser package is the one it was published with,
 and moves the next time that parser is published for another reason.
 
