@@ -1,3 +1,22 @@
+## [0.10.15](https://github.com/leandrocp/lumis/compare/hex-lumis/v0.10.14...hex-lumis/v0.10.15) (2026-12-30)
+
+### Features
+
+- Add a common language bundle in [\#2289](https://github.com/leandrocp/lumis/pull/2289)
+- **themes:** Update themes in [\#2283](https://github.com/leandrocp/lumis/pull/2283)
+- Read queries from a queries package in [\#2301](https://github.com/leandrocp/lumis/pull/2301)
+- **elixir:** Depend on lumis_queries in [\#2312](https://github.com/leandrocp/lumis/pull/2312)
+
+### Bug Fixes
+
+- **elixir:** Stop shipping examples in the Hex package in [\#2260](https://github.com/leandrocp/lumis/pull/2260)
+
+### Documentation
+
+- Correct install versions, missing-parser behavior and dead links in [\#2268](https://github.com/leandrocp/lumis/pull/2268)
+- **elixir:** Remove diff from the web bundle members in [\#2276](https://github.com/leandrocp/lumis/pull/2276)
+- Say what Lumis does in page titles, descriptions and package metadata in [\#2275](https://github.com/leandrocp/lumis/pull/2275)
+
 ## [0.10.14](https://github.com/leandrocp/lumis/compare/hex-lumis/v0.10.13...hex-lumis/v0.10.14) (2026-12-23)
 
 ### Features
