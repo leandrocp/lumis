@@ -48,6 +48,7 @@
     (addition)
     (deletion)
     (location)
+    (special)
   ]*
   .
   [

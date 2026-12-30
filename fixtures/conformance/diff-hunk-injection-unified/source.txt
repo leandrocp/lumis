@@ -7,6 +7,7 @@
 @@ -9,2 +9,2 @@
  def tax(price):
 -    return price * 0.1
+\ No newline at end of file
 +    return price * 0.2
 --- old/cart.ex	2026-12-29 10:00:00.000000000 +0000
 +++ new/cart.ex	2026-12-29 10:00:00.000000000 +0000

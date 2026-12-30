@@ -7,6 +7,7 @@
 [attribute-diff]@@ -9,2 +9,2 @@[/attribute-diff]
  [keyword-python]def[/keyword-python] [function-python]tax[/function-python]([variable-python]price[/variable-python]):
 [diff-minus-diff][punctuation-special-diff]-[/punctuation-special-diff]    [keyword-python]return[/keyword-python] [variable-python]price[/variable-python] [operator-python]*[/operator-python] [number-python]0.1[/number-python][/diff-minus-diff]
+\ No newline at end of file
 [diff-plus-diff][punctuation-special-diff]+[/punctuation-special-diff]    [keyword-python]return[/keyword-python] [variable-python]price[/variable-python] [operator-python]*[/operator-python] [number-python]0.2[/number-python][/diff-plus-diff]
 [diff-minus-diff][punctuation-special-diff]---[/punctuation-special-diff] [string-special-path-diff]old/cart.ex	2026-12-29 10:00:00.000000000 +0000[/string-special-path-diff][/diff-minus-diff]
 [diff-plus-diff][punctuation-special-diff]+++[/punctuation-special-diff] [string-special-path-diff]new/cart.ex	2026-12-29 10:00:00.000000000 +0000[/string-special-path-diff][/diff-plus-diff]
