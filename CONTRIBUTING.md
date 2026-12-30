@@ -469,7 +469,7 @@ each package's `tsconfig.json` and its built dependencies. The per-package
 Releases are prepared by `release-prepare.yml`, one pull request per package, and published when one of those pull requests is merged.
 
 - Every push to `main` opens or updates one `chore(release): <package> <version>` pull request per package that `mise run release-plan` says needs one, on branch `release/<package>`.
-- Merging one is what ships it: `release-tag.yml` reads the merge commit and pushes `<package>/v<version>`, which starts the publish workflow. Merge one at a time, in publish order, and let each publish finish first.
+- Merging one is what ships it: `release-tag.yml` reads the merge commit and pushes `<package>/v<version>`, which starts the publish workflow. Merge in publish order, each package once the versions it needs are published. Packages that do not need each other can merge together; see [Releasing several packages](RELEASE.md#releasing-several-packages).
 - Run `mise run release-plan` to see the same list locally, and `mise run release-needed` for the commits behind it.
 - Prepare a release by hand with `mise run release-prepare <package> <version>`, then commit it to `main` with that same subject; the tagging is automatic either way.
 - `mise run release-prepare` bumps the target package version file and prepends the next changelog entry, and also rewrites dependent manifests and lockfiles. Review and commit everything it touches.
