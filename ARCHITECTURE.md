@@ -206,9 +206,10 @@ Tree-sitter WASM store, read from its `dylink.0` section. The language catalog
 is generated in a checkout with no network and no built WASM, so the numbers
 cannot be measured where they are rendered.
 
-Changing a parser or one of its queries publishes only that language package.
-It does not require a JavaScript, CLI, Rust, or Elixir runtime release unless
-the language-package format or supported Tree-sitter ABI series changes.
+Changing a parser publishes only that language package, and changing one of
+its queries publishes only [the queries package](#the-queries-package). Neither
+requires a JavaScript, CLI, Rust, or Elixir runtime release unless the
+language-package format or supported Tree-sitter ABI series changes.
 
 ### The queries package
 
@@ -221,7 +222,9 @@ imports. `mise run
 wasm-queries-stage` writes both from `queries/processed`. `wasm-release.yml`
 publishes them when a language's file differs from the newest release, after
 checking each changed language against the parser npm publishes for its pinned
-grammar revision. A query change still gives its parser package a new version.
+grammar revision. A query change gives its parser package no new version: the
+copy of the queries inside a parser package is the one it was published with,
+and moves the next time that parser is published for another reason.
 
 A language's file holds up to two entries, and each records the grammar
 revision it was compiled against: the one `languages.toml` pins, and the last

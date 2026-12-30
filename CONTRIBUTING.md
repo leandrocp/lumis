@@ -1122,7 +1122,7 @@ The `wasm-release` workflow publishes to npm and Hex:
      package format (`from_npm` names the newest one). `dev fetch-npm-wasm`
      uses the tarball only if it matches the integrity npm records for that
      version, and its package only if it holds the grammar revision and the
-     definition this checkout pins;
+     definition this checkout pins, whatever its queries are;
    - compiled from the grammar, when neither applies.
 
    It then runs `mise run wasm-check` against that `.wasm` and stages both
@@ -1151,6 +1151,18 @@ receives that same version rather than a fresh one — which is what stops
 that did not change. Only a definition neither registry has seen takes the next
 patch, computed from both so one cannot hand out a version the other used.
 
+**Query text is no news to a parser.** A `definitionHash` covers the queries a
+package was staged with, so the plan does not compare it with the checkout's
+alone. It takes the newest release on each registry, computes the hash this
+checkout gives the parser with that release's own queries, and treats the
+release as current when the two are equal. The grammar revision, the languages
+and their aliases, `requires` and `generate` come from `languages.toml` in that
+computation, so any of them moving is still a new version. Hex's release is
+downloaded for the plan already; npm's tarball is read only when its hash is
+neither the checkout's nor the one Hex's release settled. A query change is
+published by [the queries package](RELEASE.md#queries-package), and a parser
+package's own copy moves the next time that parser is published.
+
 **Each registry is asked about itself.** npm packuments carry every version's
 `definitionHash`. For Hex, `repo.hex.pm/versions` lists the versions, fetched
 **once per plan** because that file is the whole registry; the per-package API
@@ -1170,7 +1182,7 @@ reaches it. A language's `requires` is part of its definition, so a new required
 grammar is a new version on both.
 
 `mise run wasm-publish-needed` still answers the narrower question of which
-parsers npm is behind on.
+parsers npm is behind on, by the same rule.
 
 ### Publishing to Hex
 
