@@ -134,7 +134,7 @@ jobs:
             echo '```'
             echo
             printf 'Merging publishes %s parsers.\n' "$(echo "$plan" | jq -r '.parsers | length')"
-            echo "$plan" | jq -r '.awaiting_queries | if length > 0 then "\(length) npm packages wait for the queries release pull request." else empty end'
+            echo "$plan" | jq -r '.awaiting_queries | if length > 0 then "\(length) parsers wait for the queries release pull request." else empty end'
           } >> "$GITHUB_STEP_SUMMARY"
 
           echo "$plan" | jq .
@@ -203,7 +203,7 @@ jobs:
           plan=$(cargo run -q --manifest-path crates/dev/Cargo.toml -- \
             wasm-release-plan "$PARSER_FILTER")
           echo "$plan" | jq -r '.parsers[] | "\(.wasm_name) \(.version) npm=\(.npm) hex=\(.hex)\(if .from_npm then " parser from npm \(.from_npm)" else "" end)"'
-          echo "$plan" | jq -r '.awaiting_queries[] | "\(.) waits on npm for a queries release that ships its languages"'
+          echo "$plan" | jq -r '.awaiting_queries[] | "\(.) waits for a queries release that ships its languages"'
 
           # One pipeline per parser that any registry is missing, publishing to
           # whichever registries are missing it.
@@ -519,12 +519,14 @@ jobs:
         env:
           HEX_API_KEY: ${{ secrets.HEX_API_KEY }}
 
-  # A parser whose languages no queries release shipped is kept off npm, where
-  # its package could not be installed, and this release may be the one it
-  # waited for. Nothing else plans the parsers now: a tag is not `main`, and the
+  # A parser whose languages no queries release shipped is not published: its
+  # npm package could not be installed. This release may be the one it waited
+  # for. Nothing else plans the parsers now: a tag is not `main`, and the
   # release commit's own run skips its jobs. The run this starts plans from
-  # `main` and takes its turn in that queue, so it publishes whatever npm is
-  # missing and nothing when no parser waited.
+  # `main` and takes its turn in that queue, so it publishes the parsers that
+  # waited and nothing when none did. It is a run of its own, so a parser that
+  # fails there, as the first npm publish of a new package does, leaves this
+  # release as it is.
   parsers-after-queries:
     needs: queries-publish-npm
     runs-on: ubuntu-latest
@@ -601,8 +603,8 @@ jobs:
   # behind it meanwhile.
   #
   # An npm parser package depends on the first `@lumis-sh/queries` release that
-  # ships its languages. The plan leaves npm out of a parser that has none yet,
-  # so nothing here waits for the queries package.
+  # ships its languages. The plan leaves out a parser that has none yet, so
+  # nothing here waits for the queries package.
   release:
     needs: [plan, query-check, bundler-check]
     if: needs.plan.outputs.any == 'true'

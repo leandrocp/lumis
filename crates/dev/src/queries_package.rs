@@ -219,7 +219,7 @@ pub(crate) fn first_release_with<'a>(
 
 /// Whether npm has a `series` release of the package that ships every one of
 /// `languages`. Until it does, a parser package that imports them cannot be
-/// installed, so the parser plan keeps it off npm.
+/// installed, so the parser plan holds the parser back.
 pub(crate) fn ships<'a>(
     packument: Option<&Value>,
     series: &str,
@@ -1105,7 +1105,7 @@ mod tests {
     }
 
     #[test]
-    fn a_parser_stays_off_npm_until_a_queries_release_ships_all_its_languages() {
+    fn a_parser_waits_until_a_queries_release_ships_all_its_languages() {
         let npm = releases([
             ("0.26.0", &["ejs"]),
             ("0.26.1", &["ejs", "erb"]),

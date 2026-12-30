@@ -66,7 +66,7 @@ mise run release-prepare npm-lumis 0.10.1 --bump patch
 14. maven-lumis
 15. npm-wasm-bundle-*            needs its members on npm
 16. hex-wasm-bundle-*            needs its members on Hex
-17. wasm-queries                 a new language's npm parser waits for it
+17. wasm-queries                 a new language's parser waits for it
 ```
 
 Merge order is publish order; nothing enforces it. This is every releasable package —
@@ -132,7 +132,7 @@ the next release pull request picks the bundle up.
   them. `dev stage-wasm` finds that release on npm, where each one lists its
   languages under `lumis.languages` in `package.json`. While no release has them
   all, `npm install` of the parser package would fail, so the plan publishes the
-  parser on Hex alone and lists its npm package under `awaiting_queries`. See
+  parser nowhere and lists it under `awaiting_queries`. See
   [Queries package](#queries-package).
 - Each registry is checked on its own. Hex gets a parser release only when its newest
   release ships another definition (a new parser, language, alias, required
@@ -403,8 +403,13 @@ this.
 npm has no equivalent of PyPI's pending publishers: a package must exist before
 it can name a trusted publisher. So the first release of a genuinely new
 package — a language added to `languages.toml`, a new platform — cannot be
-configured in advance, and its first publish fails. Publish that one version by
-hand, then:
+configured in advance, and its first publish fails. For a new language that is
+the `publish-npm` job of the WASM Release run that
+[the queries release](#queries-package) starts on `main`, not the run of the
+merge that added the language. That run's `staged-<parser>` artifact holds the
+package, under `publish/<parser>`, and is kept for one day;
+`gh workflow run wasm-release.yml --ref main` stages it again. Publish that one
+version by hand, then:
 
 ```sh
 mise run npm-trust @lumis-sh/wasm-<name>
@@ -530,17 +535,21 @@ publishes every change since the last release as one version.
   version, and publishes nothing when the version is listed already.
 - Every queries tag shares one concurrency group, so two releases merged
   minutes apart publish in the order they were tagged.
-- A merge that adds a language publishes its parser on Hex. The npm package
-  imports the language's file from `@lumis-sh/queries` and cannot be installed
-  before a release ships it, so the parser plan leaves npm out and lists the
-  package under `awaiting_queries`. A project that installs the Hex package
-  highlights the language with the queries inside it. The CLI, and a runtime
-  that downloads a parser on demand, read npm through a CDN and get the
-  language when npm does. Once the tag publishes to npm,
-  `parsers-after-queries` starts `wasm-release.yml` on `main`, and that plan
-  gives npm the parser at the version Hex has. Its first npm publish fails as
-  it does for [a brand-new package](#a-brand-new-package). A bundle that gains
-  the language fails its `bundle-check` on npm until then.
+- A merge that adds a language publishes no parser. The npm package imports
+  the language's file from `@lumis-sh/queries` and cannot be installed before a
+  release ships it, so the parser plan leaves the parser out and lists it under
+  `awaiting_queries`. Hex waits too: a parser job that publishes nothing to npm
+  stages Hex from the package npm has. The same holds for a language id added
+  to a parser package that is already published, which keeps its current
+  release on both registries meanwhile.
+- Once the tag publishes to npm, `parsers-after-queries` starts
+  `wasm-release.yml` on `main`, and that plan publishes the parsers that
+  waited, on npm and Hex. It is a separate run, started after the queries
+  release is on npm, so a parser that fails there leaves the queries release
+  published on both registries. A package npm has never seen fails its
+  `publish-npm` job there, as [a brand-new package](#a-brand-new-package) does,
+  while its Hex package publishes. A bundle that gains the language fails its
+  `bundle-check` until the parser is on that registry.
 - The release pull request runs the plan with the recorded version, the check
   and the staging, and publishes nothing. Any other pull request does the same
   at the next patch, and its run summary lists the languages it changes.

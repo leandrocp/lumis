@@ -1110,9 +1110,9 @@ The `wasm-release` workflow publishes to npm and Hex:
 
 1. **plan** — `mise run wasm-release-plan` works out, for every parser, the
    version it resolves to and which registries are missing it. A parser with a
-   language no `@lumis-sh/queries` release ships is left off npm and listed
-   under `awaiting_queries`, because its npm package imports that language's
-   file. Beside it,
+   language no `@lumis-sh/queries` release ships is left out and listed under
+   `awaiting_queries`, because its npm package imports that language's file.
+   Beside it,
    **query-check** compiles the Wasmtime half of `mise run wasm-check` once for
    every pipeline, and **bundler-check** runs `mise run wasm-check-bundler`, so
    a template change Vite cannot follow stops the release. Both also run on a

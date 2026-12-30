@@ -5299,7 +5299,7 @@ fn definition_matches(meta: &Value, expected: &str, series: &str) -> bool {
 struct ReleasePlan {
     parsers: Vec<ReleasePlanEntry>,
     /// Each npm package and version that [`ReleaseCandidate::awaits_queries`]
-    /// keeps off npm.
+    /// holds back.
     awaiting_queries: Vec<String>,
 }
 
@@ -5383,8 +5383,9 @@ struct ReleaseCandidate {
     with_other_queries: Vec<String>,
     /// No `@lumis-sh/queries` release ships every language of this parser. Its
     /// npm package imports each one's file and requires a release that has
-    /// them all, so until one is out the package cannot be installed and npm
-    /// does not get it. Hex ships no such import and gets the parser.
+    /// them all, so until one is out the package cannot be installed, and the
+    /// parser is not published. Hex waits with npm: a parser job stages Hex
+    /// from the package npm gets, or from the one npm has.
     awaits_queries: bool,
 }
 
@@ -5616,9 +5617,9 @@ fn npm_tarball_definition(tarball: &[u8]) -> Result<PublishedDefinition> {
 /// hash. The newest release that carries any of them is the one a project
 /// already has.
 ///
-/// npm gets nothing while [`ReleaseCandidate::awaits_queries`]. The version is
-/// resolved all the same and Hex receives it, so npm takes that version, and
-/// Hex's parser, in the first plan after the queries release.
+/// A parser npm is missing publishes nowhere while
+/// [`ReleaseCandidate::awaits_queries`]. The first plan after the queries
+/// release publishes it.
 fn plan_parsers(
     candidates: Vec<ReleaseCandidate>,
     packuments: Vec<Result<Option<Value>>>,
@@ -5672,12 +5673,12 @@ fn plan_parsers(
             })
             .unwrap_or_else(|| next_patch(series, packument.as_ref(), &hex));
 
-        let npm_missing = !on_npm(&version);
-        if npm_missing && awaits_queries {
-            awaiting_queries.push(format!("{npm_package} {version}"));
-        }
-        let npm_needed = npm_missing && !awaits_queries;
+        let npm_needed = !on_npm(&version);
         let hex_needed = !hex_current && !hex.contains(&version);
+        if npm_needed && awaits_queries {
+            awaiting_queries.push(format!("{npm_package} {version}"));
+            continue;
+        }
 
         if npm_needed || hex_needed {
             let from_hex = npm_needed && hex.contains(&version);
@@ -7988,48 +7989,43 @@ mod hex_wasm_tests {
     }
 
     /// The npm package of a new language imports a queries file no release
-    /// has, so installing it fails until one does. Hex ships no import.
+    /// has, so installing it fails until one does. Hex cannot go ahead: a
+    /// parser job with nothing for npm stages Hex from the package npm has.
     #[test]
-    fn a_parser_no_queries_release_ships_goes_to_hex_and_waits_on_npm() {
-        let waiting = ["@lumis-sh/wasm-markdown 0.26.0"];
-
+    fn a_parser_no_queries_release_ships_publishes_nowhere_until_one_does() {
         let new = plan_markdown_candidate(json!({}), &[], None, "d", &[], true);
-        assert_eq!(new.parsers.len(), 1);
-        assert_eq!(new.parsers[0].version, "0.26.0");
-        assert!(new.parsers[0].hex);
-        assert!(!new.parsers[0].npm);
-        assert_eq!(new.awaiting_queries, waiting);
+        assert!(new.parsers.is_empty(), "neither registry gets it yet");
+        assert_eq!(new.awaiting_queries, ["@lumis-sh/wasm-markdown 0.26.0"]);
 
-        let on_hex = plan_markdown_candidate(json!({}), &["0.26.0"], Some("d"), "d", &[], true);
-        assert!(on_hex.parsers.is_empty(), "nothing is left to publish yet");
-        assert_eq!(on_hex.awaiting_queries, waiting);
-
-        let released = plan_markdown_candidate(json!({}), &["0.26.0"], Some("d"), "d", &[], false);
+        let released = plan_markdown_candidate(json!({}), &[], None, "d", &[], false);
         assert_eq!(released.parsers.len(), 1);
         assert_eq!(released.parsers[0].version, "0.26.0");
         assert!(released.parsers[0].npm);
-        assert!(released.parsers[0].from_hex, "npm takes Hex's parser");
-        assert!(!released.parsers[0].hex);
+        assert!(released.parsers[0].hex);
         assert_eq!(released.awaiting_queries, Vec::<String>::new());
     }
 
-    /// A package that gains a language keeps the release npm has until the
-    /// queries release is out, and a package npm is not missing waits for
-    /// nothing.
+    /// A package that gains a language keeps the releases both registries
+    /// have until the queries release is out. A package npm is not missing
+    /// waits for nothing, so Hex still gets a version npm already has.
     #[test]
-    fn a_published_parser_that_gains_a_language_keeps_its_npm_release_meanwhile() {
+    fn a_published_parser_that_gains_a_language_keeps_its_releases_meanwhile() {
         let npm = || json!({ "0.26.3": parser_version("d", PACKAGE_FORMAT_VERSION) });
 
         let gained = plan_markdown_candidate(npm(), &["0.26.3"], Some("d"), "e", &[], true);
-        assert_eq!(gained.parsers.len(), 1);
-        assert_eq!(gained.parsers[0].version, "0.26.4");
-        assert!(gained.parsers[0].hex);
-        assert!(!gained.parsers[0].npm);
+        assert!(gained.parsers.is_empty(), "neither registry gets it yet");
         assert_eq!(gained.awaiting_queries, ["@lumis-sh/wasm-markdown 0.26.4"]);
 
         let current = plan_markdown_candidate(npm(), &["0.26.3"], Some("d"), "d", &[], true);
         assert!(current.parsers.is_empty(), "npm and Hex both have it");
         assert_eq!(current.awaiting_queries, Vec::<String>::new());
+
+        let hex_behind = plan_markdown_candidate(npm(), &["0.26.2"], Some("c"), "d", &[], true);
+        assert_eq!(hex_behind.parsers.len(), 1);
+        assert_eq!(hex_behind.parsers[0].version, "0.26.3");
+        assert!(hex_behind.parsers[0].hex, "staged from the package npm has");
+        assert!(!hex_behind.parsers[0].npm);
+        assert_eq!(hex_behind.awaiting_queries, Vec::<String>::new());
     }
 
     /// A format change that reaches only the npm entry, as `formatVersion` 4
