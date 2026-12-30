@@ -1,3 +1,9 @@
+## [0.10.15](https://github.com/leandrocp/lumis/compare/npm-lumis/v0.10.14...npm-lumis/v0.10.15) (2026-12-30)
+
+### Bug Fixes
+
+- Apply new language queries beside any comment parser in [\#2330](https://github.com/leandrocp/lumis/pull/2330)
+
 ## [0.10.14](https://github.com/leandrocp/lumis/compare/npm-lumis/v0.10.13...npm-lumis/v0.10.14) (2026-12-30)
 
 ### Features
