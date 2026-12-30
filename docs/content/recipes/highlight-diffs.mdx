@@ -9,8 +9,8 @@ import { Tabs, Tab } from 'fumadocs-ui/components/tabs';
 The `diff` language colours added, removed and context lines, and highlights the
 code inside each hunk as whatever language the diff header names. Nothing has to
 be configured for `git diff` output: the `+++` path decides, and Lumis loads that
-language from its installed package during the same pass. Output from the
-`diff` command [doesn't carry enough for that](#which-language-a-hunk-gets).
+language from its installed package during the same pass. `diff -u` on two files
+[has some limits](#which-language-a-hunk-gets).
 
 <Tabs groupId="runtime" persist items={['JavaScript / TypeScript', 'Rust', 'Elixir', 'CLI']}>
   <Tab value="JavaScript / TypeScript">
@@ -87,22 +87,29 @@ keep their red and green backgrounds underneath them.](/img/diff-hunk-injection.
 
 From the `+++` path, matched against the same file name globs that
 `lumis languages list` reports, so `+++ b/lib/varsel.ex` selects Elixir. A path
-Lumis has no language for, including `/dev/null`, leaves the hunk uncoloured but
-still marks its added and removed lines.
+Lumis has no language for leaves the hunk uncoloured but still marks its added and
+removed lines. That includes a deleted file, whose `+++` path is `/dev/null`. When
+a diff covers files in several languages, each file is highlighted as its own.
 
-This needs the header `git diff` and `git format-patch` write: a `diff --git` line
-for each file, and nothing after the path on the `+++` line. `diff -u` and
-`diff -ru` print a timestamp after the path, and `diff -u` on two files leaves out
-the `diff` line too. Lumis marks the added and removed lines in their output but
-leaves the code uncoloured. To compare two files outside a repository, use Git:
+This works for the output of `git diff`, `git format-patch` and `diff -ru` on two
+directories, which start each file with a `diff` line. The `diff` command leaves
+that line out when it compares two files, with `-u` or `-ru`. JavaScript, Rust and
+Elixir highlight the code in that output anyway, but the CLI may only mark the added
+and removed lines. To compare two files with the CLI, use Git, which also works
+outside a repository:
 
 ```sh
 git diff --no-index old.ex new.ex | lumis highlight -l diff
 ```
 
-Lumis uses one language for the whole input. When a diff covers files in more
-than one language, highlight each file's part separately, or all of them are
-coloured as the same language.
+If JavaScript or Elixir leaves the code in `diff -u` output uncoloured, update these
+packages to at least the versions below. The comment parser only matters if your
+project has it installed:
+
+| | Lumis | Queries | Comment parser |
+| --- | --- | --- | --- |
+| JavaScript | `@lumis-sh/lumis` 0.10.14 | `@lumis-sh/queries` 0.26.5 | `@lumis-sh/wasm-comment` 0.26.6 |
+| Elixir | `lumis` 0.10.15 | `lumis_queries` 0.26.5 | `lumis_wasm_comment` 0.26.6 |
 
 In the browser, load the inner language up front along with `diff`. A browser
 cannot download a parser in the middle of highlighting, so a language first

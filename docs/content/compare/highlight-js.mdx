@@ -23,7 +23,7 @@ loses track of.
 | Line numbers and highlighted lines | Yes | No |
 | Event handlers in JSX | Yes | No |
 | Code blocks inside Markdown | Yes | No |
-| Code inside a Git diff of files in one language | Yes | No |
+| Code inside a Git diff, each file in its own language | Yes, except deleted files | No |
 | CSS and JavaScript inside HTML attributes | Yes | No |
 | Vue, Svelte, Astro, Terraform, and Zig | Yes | Not built in |
 | The same themes in Rust, Elixir, and Java | Yes | No |
@@ -88,4 +88,5 @@ lines took 120 ms, against 316 ms. It can also guess
 the language of unlabeled code.
 
 Checked on December 29, 2026, with Lumis 0.10.13 and highlight.js 11.13.0 on
-Node 26. Each time comes from one file on one Linux machine.
+Node 26. Each time comes from one file on one Linux machine. Git diffs were
+checked on December 30, 2026, with Lumis 0.10.14.

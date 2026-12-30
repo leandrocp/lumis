@@ -20,7 +20,7 @@ diffs. It parses code with Tree-sitter, and it is faster on large files.
 | Ready-made themes | 231 | 65 |
 | CSS classes named after the code, such as `l-keyword` | Yes | No |
 | Ready-made CSS theme files | Yes | No |
-| Code inside a Git diff of files in one language | Yes | No |
+| Code inside a Git diff, each file in its own language | Yes, except deleted files | No |
 | Changed words in a diff | Yes | No |
 | Language from a file name, such as `Dockerfile` | Yes | No |
 | Time to highlight 726 lines of TSX in Node, once loaded | 10 ms | 27 ms |
@@ -95,4 +95,5 @@ library and highlighting 40 lines of TSX took 236 ms, against 316 ms for Lumis. 
 726 lines, Lumis finished first, in 336 ms against 462 ms.
 
 Checked on December 29, 2026, with Lumis 0.10.13 and Shiki 4.8.3 on Node 26.
-Each time comes from one file on one Linux machine.
+Each time comes from one file on one Linux machine. Git diffs were checked on
+December 30, 2026, with Lumis 0.10.14.
