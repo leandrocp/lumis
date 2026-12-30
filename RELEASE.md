@@ -507,7 +507,10 @@ publishes every change since the last release as one version.
   each language, the SHA-256 of its queries entry, which covers the grammar
   revision, the entry format and the query text. A release pull request opens
   when a language's entry is no longer the recorded one, one patch above the
-  record and every version either registry has. `release-prepare.yml` rewrites
+  record and every version either registry has. It also opens when `mise.toml`
+  moves to a new Tree-sitter series, at that series' first version and with no
+  query changed, because every parser of the new series waits for a queries
+  release of that series. `release-prepare.yml` rewrites
   it on every push to `main`, so its diff lists the languages the release
   changes. A language `languages.toml` dropped opens none, because the package
   keeps the file it was released with.
@@ -534,7 +537,9 @@ publishes every change since the last release as one version.
 - npm and Hex publish in parallel. The npm job ends once the registry lists the
   version, and publishes nothing when the version is listed already.
 - Every queries tag shares one concurrency group, so two releases merged
-  minutes apart publish in the order they were tagged.
+  minutes apart publish in the order they were tagged. A third tag pushed while
+  one runs and one waits cancels the waiting run, and that version is never
+  published. Nothing is lost: the newer release holds its changes.
 - A merge that adds a language publishes no parser. The npm package imports
   the language's file from `@lumis-sh/queries` and cannot be installed before a
   release ships it, so the parser plan leaves the parser out and lists it under

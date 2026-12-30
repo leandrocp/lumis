@@ -383,9 +383,10 @@ fn plan_release(
 /// prepared, and the queries each language had then.
 ///
 /// A release pull request opens when a language's queries are no longer the
-/// ones recorded here, and merging it publishes that version. The registries
-/// cannot answer that question: between the merge and the publish they still
-/// hold the release before.
+/// ones recorded here, or the Tree-sitter series has moved past the recorded
+/// version, and merging it publishes that version. The registries cannot
+/// answer that question: between the merge and the publish they still hold
+/// the release before.
 #[derive(Debug, Default, PartialEq, Deserialize, Serialize)]
 struct Record {
     version: String,
@@ -422,34 +423,64 @@ fn unrecorded(record: &Record, current: &BTreeMap<String, String>) -> Vec<String
         .collect()
 }
 
-/// The version the next release takes: one patch above `record` and every
-/// release in `released`, so a version is never prepared twice.
-fn next_release(series: &str, record: &Record, released: &[String]) -> String {
+/// Whether a release is due: a language's queries are not the recorded ones,
+/// or `record` is of another Tree-sitter series than `series`.
+///
+/// A new series republishes every parser, and each npm parser package requires
+/// a queries release of its own series. Unchanged queries still have to be
+/// released there, or every parser waits for a release nothing prepares.
+fn release_due(series: &str, record: &Record, current: &BTreeMap<String, String>) -> bool {
+    patch_of(&record.version, series).is_none() || !unrecorded(record, current).is_empty()
+}
+
+/// The version the next release takes, or `None` while none is due: one patch
+/// above `record` and every release in `released`, so a version is never
+/// prepared twice.
+fn next_release(
+    series: &str,
+    record: &Record,
+    current: &BTreeMap<String, String>,
+    released: &[String],
+) -> Option<String> {
+    if !release_due(series, record, current) {
+        return None;
+    }
     let used: Vec<String> = released
         .iter()
         .chain(std::iter::once(&record.version))
         .cloned()
         .collect();
-    next_patch(series, None, &used)
+    Some(next_patch(series, None, &used))
 }
 
-/// Print the version the queries package releases next, or nothing while every
-/// language's queries are the ones `wasm-queries.json` records.
+/// Print the version the queries package releases next, or nothing while
+/// `wasm-queries.json` records every language's queries in the supported
+/// Tree-sitter series.
 pub(crate) fn prepare_plan(toml: &LanguagesToml) -> Result<()> {
     let record = read_record()?;
-    let changed = unrecorded(&record, &digests(&language_queries(toml)?)?);
-    if changed.is_empty() {
+    let series = supported_tree_sitter_series()?;
+    let current = digests(&language_queries(toml)?)?;
+    if !release_due(&series, &record, &current) {
         return Ok(());
     }
-    let series = supported_tree_sitter_series()?;
     let packument = fetch_packument(&registry_agent(), NPM_PACKAGE)?;
     let mut released = npm_versions(packument.as_ref());
     released.extend(hex_registry()?.remove(HEX_PACKAGE).unwrap_or_default());
-    eprintln!(
-        "the queries of {} differ from the release {RECORD} records",
-        changed.join(", ")
-    );
-    println!("{}", next_release(&series, &record, &released));
+    if let Some(next) = next_release(&series, &record, &current, &released) {
+        let changed = unrecorded(&record, &current);
+        if changed.is_empty() {
+            eprintln!(
+                "{RECORD} records {}, which is no release of the {series} series",
+                record.version
+            );
+        } else {
+            eprintln!(
+                "the queries of {} differ from the release {RECORD} records",
+                changed.join(", ")
+            );
+        }
+        println!("{next}");
+    }
     Ok(())
 }
 
@@ -457,22 +488,27 @@ pub(crate) fn prepare_plan(toml: &LanguagesToml) -> Result<()> {
 /// every language has now.
 pub(crate) fn prepare(toml: &LanguagesToml, version: &str) -> Result<()> {
     let languages = digests(&language_queries(toml)?)?;
-    let prepared = prepared_record(&read_record()?, languages, version)?;
+    let series = supported_tree_sitter_series()?;
+    let prepared = prepared_record(&series, &read_record()?, languages, version)?;
     fs::write(RECORD, serde_json::to_string_pretty(&prepared)? + "\n")?;
     Ok(())
 }
 
-/// The record after releasing `languages` at `version`.
+/// The record after releasing `languages` at `version`, in `series`.
 fn prepared_record(
+    series: &str,
     record: &Record,
     languages: BTreeMap<String, String>,
     version: &str,
 ) -> Result<Record> {
-    if unrecorded(record, &languages).is_empty() {
+    if !release_due(series, record, &languages) {
         bail!(
             "no language's queries have changed since {RECORD} recorded {}",
             record.version
         );
+    }
+    if patch_of(version, series).is_none() {
+        bail!("{version} is not a release of the Tree-sitter {series} series");
     }
     Ok(Record {
         version: version.to_string(),
@@ -956,6 +992,11 @@ mod tests {
             .expect("0.26.7 was tagged and never published");
         assert_eq!(skipped.version, "0.26.8");
 
+        let first = plan_prepared(&versions(["0.25.9"]), &[], &["css"], Some("0.26.0"))
+            .expect("the first release of a series");
+        assert_eq!(first.version, "0.26.0");
+        assert_eq!(first.published, None);
+
         for used in ["0.26.6", "0.26.5", "0.27.0"] {
             let error = plan_prepared(&released, &released, &["css"], Some(used))
                 .expect_err("a version the registries are not below");
@@ -1033,25 +1074,64 @@ mod tests {
     #[test]
     fn the_next_release_is_above_the_record_and_every_published_version() {
         let published = versions(["0.0.0-stage", "0.26.5", "0.26.6"]);
+        let changed = recorded([("css", "c2")]);
+        let next = |recorded: &str| {
+            next_release(
+                "0.26",
+                &record(recorded, [("css", "c1")]),
+                &changed,
+                &published,
+            )
+        };
 
+        assert_eq!(next("0.26.6").as_deref(), Some("0.26.7"));
         assert_eq!(
-            next_release("0.26", &record("0.26.6", []), &published),
-            "0.26.7"
-        );
-        assert_eq!(
-            next_release("0.26", &record("0.26.7", []), &published),
-            "0.26.8",
+            next("0.26.7").as_deref(),
+            Some("0.26.8"),
             "0.26.7 is recorded and not published yet"
         );
         assert_eq!(
-            next_release("0.26", &record("0.26.2", []), &published),
-            "0.26.7",
+            next("0.26.2").as_deref(),
+            Some("0.26.7"),
             "a release published since the record was written"
         );
         assert_eq!(
-            next_release("0.27", &record("0.26.7", []), &published),
-            "0.27.0",
-            "a new Tree-sitter series starts over"
+            next_release(
+                "0.26",
+                &record("0.26.6", [("css", "c2")]),
+                &changed,
+                &published
+            ),
+            None,
+            "the recorded queries are the current ones"
+        );
+    }
+
+    /// A new series republishes every parser, and each npm parser package
+    /// requires a queries release of that series. With no query changed, the
+    /// queries package still has to release there.
+    #[test]
+    fn a_new_tree_sitter_series_is_due_a_release_with_no_query_changed() {
+        let published = versions(["0.26.5", "0.26.6"]);
+        let unchanged = recorded([("css", "c1")]);
+        let released = record("0.26.6", [("css", "c1")]);
+
+        assert_eq!(
+            next_release("0.27", &released, &unchanged, &published).as_deref(),
+            Some("0.27.0")
+        );
+        assert_eq!(
+            prepared_record("0.27", &released, unchanged.clone(), "0.27.0").expect("a record"),
+            Record {
+                version: "0.27.0".into(),
+                languages: unchanged.clone(),
+            }
+        );
+        let moved = record("0.27.0", [("css", "c1")]);
+        assert_eq!(
+            next_release("0.27", &moved, &unchanged, &published),
+            None,
+            "the series' first release is recorded"
         );
     }
 
@@ -1061,15 +1141,18 @@ mod tests {
         let current = recorded([("css", "c2"), ("rust", "r1")]);
 
         assert_eq!(
-            prepared_record(&released, current.clone(), "0.26.7").expect("a record"),
+            prepared_record("0.26", &released, current.clone(), "0.26.7").expect("a record"),
             Record {
                 version: "0.26.7".into(),
-                languages: current,
+                languages: current.clone(),
             }
         );
-        let error = prepared_record(&released, recorded([("css", "c1")]), "0.26.7")
+        let error = prepared_record("0.26", &released, recorded([("css", "c1")]), "0.26.7")
             .expect_err("nothing changed");
         assert!(error.to_string().contains("0.26.6"), "{error}");
+        let error = prepared_record("0.26", &released, current, "0.27.0")
+            .expect_err("a version of another series");
+        assert!(error.to_string().contains("0.26 series"), "{error}");
     }
 
     /// `wasm-queries.json` is written by `dev queries-prepare`. A hand edit

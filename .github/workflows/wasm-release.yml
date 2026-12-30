@@ -6,7 +6,10 @@ name: WASM Release
 #
 # Every queries tag shares one group. Each plans from what the registries hold,
 # so two releases merged minutes apart publish in the order they were tagged,
-# and `npm publish` leaves `latest` on the newer one.
+# and `npm publish` leaves `latest` on the newer one. A third tag replaces the
+# one still waiting, whose version is then never published: the newer release
+# holds its changes. `queue: max` would keep it, and actionlint 1.7.12 rejects
+# the key.
 concurrency:
   group: >-
     ${{ github.workflow }}-${{ startsWith(github.ref, 'refs/tags/wasm-queries/') &&
