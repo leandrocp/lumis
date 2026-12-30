@@ -149,10 +149,13 @@ jobs:
 
       - uses: jdx/mise-action@v5.6.2
 
-      # Only crate and bundle releases build `crates/dev`. Caching the other jobs
-      # would store an empty target directory under the same key.
+      # Only crate, bundle and queries releases build `crates/dev`. Caching the
+      # other jobs would store an empty target directory under the same key.
       - name: Cache Rust dependencies
-        if: startsWith(matrix.release.package, 'cargo-') || contains(matrix.release.package, '-wasm-bundle-')
+        if: >-
+          startsWith(matrix.release.package, 'cargo-') ||
+          contains(matrix.release.package, '-wasm-bundle-') ||
+          matrix.release.package == 'wasm-queries'
         uses: Swatinem/rust-cache@v2.9.3
         with:
           workspaces: "crates/dev -> target"

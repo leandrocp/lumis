@@ -150,7 +150,19 @@ enum Commands {
     /// are missing it and which languages changed. Emits JSON, and leaves the
     /// last release's `queries` directory in `tmp/wasm/queries/published` for
     /// `stage-queries --published`.
-    QueriesReleasePlan,
+    QueriesReleasePlan {
+        /// The version a release tag names, which changed files publish
+        /// under. Defaults to the next patch, which is what a preview wants.
+        #[arg(long)]
+        version: Option<String>,
+    },
+    /// Print the version the queries package releases next, or nothing while
+    /// every language's queries are the ones `wasm-queries.json` records.
+    QueriesPreparePlan,
+    /// Record a queries release at `version` in `wasm-queries.json`.
+    QueriesPrepare {
+        version: semver::Version,
+    },
     /// Plan a release: the version each parser resolves to, and which
     /// registries are missing it. Emits JSON for the workflow matrix.
     WasmReleasePlan {
@@ -301,7 +313,13 @@ fn main() -> Result<()> {
         Commands::FetchHexWasm { name, version } => fetch_hex_wasm(&name, &version),
         Commands::FetchNpmWasm { name, version } => fetch_npm_wasm(&name, &version),
         Commands::FetchReleasedWasm { name } => fetch_released_wasm(&name),
-        Commands::QueriesReleasePlan => queries_package::release_plan(&read_languages_toml()?),
+        Commands::QueriesReleasePlan { version } => {
+            queries_package::release_plan(&read_languages_toml()?, version.as_deref())
+        }
+        Commands::QueriesPreparePlan => queries_package::prepare_plan(&read_languages_toml()?),
+        Commands::QueriesPrepare { version } => {
+            queries_package::prepare(&read_languages_toml()?, &version.to_string())
+        }
         Commands::WasmReleasePlan { filter } => wasm_release_plan(&filter),
         Commands::StageNpmBundle { name, out } => {
             stage_npm_bundles(name.as_deref(), Path::new(&out))
@@ -5276,6 +5294,15 @@ fn definition_matches(meta: &Value, expected: &str, series: &str) -> bool {
         && meta.get("formatVersion").and_then(Value::as_u64) == Some(PACKAGE_FORMAT_VERSION.into())
 }
 
+/// What `wasm-release-plan` prints.
+#[derive(Debug, serde::Serialize)]
+struct ReleasePlan {
+    parsers: Vec<ReleasePlanEntry>,
+    /// Each npm package and version that [`ReleaseCandidate::awaits_queries`]
+    /// keeps off npm.
+    awaiting_queries: Vec<String>,
+}
+
 /// What a parser resolves to, and where it is missing.
 #[derive(Debug, serde::Serialize)]
 struct ReleasePlanEntry {
@@ -5309,7 +5336,10 @@ struct ReleasePlanEntry {
 fn wasm_release_plan(filter: &str) -> Result<()> {
     let series = supported_tree_sitter_series()?;
     let toml = read_languages_toml()?;
-    let candidates = release_candidates(&toml, filter)?;
+    let queries = fetch_packument(&registry_agent(), queries_package::NPM_PACKAGE)?;
+    let candidates = release_candidates(&toml, filter, |languages| {
+        queries_package::ships(queries.as_ref(), &series, languages.keys())
+    })?;
 
     let npm_packages: Vec<String> = candidates
         .iter()
@@ -5324,9 +5354,9 @@ fn wasm_release_plan(filter: &str) -> Result<()> {
         .map(|release| Ok(release?.and_then(|release| release.definition_hash)))
         .collect();
 
-    let parsers = plan_parsers(candidates, packuments, hex_definitions, &registry, &series)?;
+    let plan = plan_parsers(candidates, packuments, hex_definitions, &registry, &series)?;
 
-    println!("{}", serde_json::to_string(&json!({ "parsers": parsers }))?);
+    println!("{}", serde_json::to_string(&plan)?);
     Ok(())
 }
 
@@ -5351,11 +5381,21 @@ struct ReleaseCandidate {
     /// newest on Hex. A registry whose release carries one is current, so a
     /// query change alone publishes no parser. The queries package carries it.
     with_other_queries: Vec<String>,
+    /// No `@lumis-sh/queries` release ships every language of this parser. Its
+    /// npm package imports each one's file and requires a release that has
+    /// them all, so until one is out the package cannot be installed and npm
+    /// does not get it. Hex ships no such import and gets the parser.
+    awaits_queries: bool,
 }
 
 /// Every parser matching `filter`, with the npm package and definition hash
-/// that decide where it stands.
-fn release_candidates(toml: &LanguagesToml, filter: &str) -> Result<Vec<ReleaseCandidate>> {
+/// that decide where it stands. `queries_ship` says whether a
+/// `@lumis-sh/queries` release ships every one of a parser's languages.
+fn release_candidates(
+    toml: &LanguagesToml,
+    filter: &str,
+    queries_ship: impl Fn(&PackagedLanguages) -> bool,
+) -> Result<Vec<ReleaseCandidate>> {
     let wanted = filter_parsers(filter);
 
     let mut seen = HashSet::new();
@@ -5375,6 +5415,7 @@ fn release_candidates(toml: &LanguagesToml, filter: &str) -> Result<Vec<ReleaseC
             wasm_name: wasm_name.to_string(),
             definition: language_definition_hash(toml, wasm_name, &languages)?,
             with_other_queries: Vec::new(),
+            awaits_queries: !queries_ship(&languages),
             npm_package: format!("@lumis-sh/wasm-{}", wasm_package_suffix(wasm_name)),
         });
     }
@@ -5574,14 +5615,19 @@ fn npm_tarball_definition(tarball: &[u8]) -> Result<PublishedDefinition> {
 /// too, on either registry: [`ReleaseCandidate::with_other_queries`] lists its
 /// hash. The newest release that carries any of them is the one a project
 /// already has.
+///
+/// npm gets nothing while [`ReleaseCandidate::awaits_queries`]. The version is
+/// resolved all the same and Hex receives it, so npm takes that version, and
+/// Hex's parser, in the first plan after the queries release.
 fn plan_parsers(
     candidates: Vec<ReleaseCandidate>,
     packuments: Vec<Result<Option<Value>>>,
     hex_definitions: Vec<Result<Option<String>>>,
     registry: &HashMap<String, Vec<String>>,
     series: &str,
-) -> Result<Vec<ReleasePlanEntry>> {
+) -> Result<ReleasePlan> {
     let mut parsers = Vec::new();
+    let mut awaiting_queries = Vec::new();
     for ((candidate, packument), hex_definition) in
         candidates.into_iter().zip(packuments).zip(hex_definitions)
     {
@@ -5591,6 +5637,7 @@ fn plan_parsers(
             npm_package,
             definition,
             with_other_queries,
+            awaits_queries,
         } = candidate;
         let definitions: Vec<&str> = std::iter::once(definition.as_str())
             .chain(with_other_queries.iter().map(String::as_str))
@@ -5625,7 +5672,11 @@ fn plan_parsers(
             })
             .unwrap_or_else(|| next_patch(series, packument.as_ref(), &hex));
 
-        let npm_needed = !on_npm(&version);
+        let npm_missing = !on_npm(&version);
+        if npm_missing && awaits_queries {
+            awaiting_queries.push(format!("{npm_package} {version}"));
+        }
+        let npm_needed = npm_missing && !awaits_queries;
         let hex_needed = !hex_current && !hex.contains(&version);
 
         if npm_needed || hex_needed {
@@ -5646,7 +5697,10 @@ fn plan_parsers(
             });
         }
     }
-    Ok(parsers)
+    Ok(ReleasePlan {
+        parsers,
+        awaiting_queries,
+    })
 }
 
 /// The newest of `versions` in `series`: the release a project updating its
@@ -6911,6 +6965,7 @@ fn wasm_needed(filter: &str, force: &str) -> Result<()> {
         checks.push(ReleaseCandidate {
             definition: language_definition_hash(&toml, &wasm_name, &languages)?,
             with_other_queries: Vec::new(),
+            awaits_queries: false,
             npm_package: format!("@lumis-sh/wasm-{}", wasm_package_suffix(&wasm_name)),
             wasm_name,
         });
@@ -7886,11 +7941,33 @@ mod hex_wasm_tests {
         definition: &str,
         with_other_queries: &[&str],
     ) -> Vec<ReleasePlanEntry> {
+        plan_markdown_candidate(
+            npm,
+            hex,
+            hex_definition,
+            definition,
+            with_other_queries,
+            false,
+        )
+        .parsers
+    }
+
+    /// As [`plan_markdown_with_other_queries`], where `awaits_queries` says no
+    /// queries release ships the parser's languages yet.
+    fn plan_markdown_candidate(
+        npm: Value,
+        hex: &[&str],
+        hex_definition: Option<&str>,
+        definition: &str,
+        with_other_queries: &[&str],
+        awaits_queries: bool,
+    ) -> ReleasePlan {
         let candidate = ReleaseCandidate {
             wasm_name: "tree-sitter-markdown".to_string(),
             npm_package: "@lumis-sh/wasm-markdown".to_string(),
             definition: definition.to_string(),
             with_other_queries: with_other_queries.iter().map(ToString::to_string).collect(),
+            awaits_queries,
         };
         let registry = HashMap::from([(
             "lumis_wasm_markdown".to_string(),
@@ -7908,6 +7985,51 @@ mod hex_wasm_tests {
 
     fn packument_of(versions: Value) -> Value {
         json!({ "versions": versions })
+    }
+
+    /// The npm package of a new language imports a queries file no release
+    /// has, so installing it fails until one does. Hex ships no import.
+    #[test]
+    fn a_parser_no_queries_release_ships_goes_to_hex_and_waits_on_npm() {
+        let waiting = ["@lumis-sh/wasm-markdown 0.26.0"];
+
+        let new = plan_markdown_candidate(json!({}), &[], None, "d", &[], true);
+        assert_eq!(new.parsers.len(), 1);
+        assert_eq!(new.parsers[0].version, "0.26.0");
+        assert!(new.parsers[0].hex);
+        assert!(!new.parsers[0].npm);
+        assert_eq!(new.awaiting_queries, waiting);
+
+        let on_hex = plan_markdown_candidate(json!({}), &["0.26.0"], Some("d"), "d", &[], true);
+        assert!(on_hex.parsers.is_empty(), "nothing is left to publish yet");
+        assert_eq!(on_hex.awaiting_queries, waiting);
+
+        let released = plan_markdown_candidate(json!({}), &["0.26.0"], Some("d"), "d", &[], false);
+        assert_eq!(released.parsers.len(), 1);
+        assert_eq!(released.parsers[0].version, "0.26.0");
+        assert!(released.parsers[0].npm);
+        assert!(released.parsers[0].from_hex, "npm takes Hex's parser");
+        assert!(!released.parsers[0].hex);
+        assert_eq!(released.awaiting_queries, Vec::<String>::new());
+    }
+
+    /// A package that gains a language keeps the release npm has until the
+    /// queries release is out, and a package npm is not missing waits for
+    /// nothing.
+    #[test]
+    fn a_published_parser_that_gains_a_language_keeps_its_npm_release_meanwhile() {
+        let npm = || json!({ "0.26.3": parser_version("d", PACKAGE_FORMAT_VERSION) });
+
+        let gained = plan_markdown_candidate(npm(), &["0.26.3"], Some("d"), "e", &[], true);
+        assert_eq!(gained.parsers.len(), 1);
+        assert_eq!(gained.parsers[0].version, "0.26.4");
+        assert!(gained.parsers[0].hex);
+        assert!(!gained.parsers[0].npm);
+        assert_eq!(gained.awaiting_queries, ["@lumis-sh/wasm-markdown 0.26.4"]);
+
+        let current = plan_markdown_candidate(npm(), &["0.26.3"], Some("d"), "d", &[], true);
+        assert!(current.parsers.is_empty(), "npm and Hex both have it");
+        assert_eq!(current.awaiting_queries, Vec::<String>::new());
     }
 
     /// A format change that reaches only the npm entry, as `formatVersion` 4

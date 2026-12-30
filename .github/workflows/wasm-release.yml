@@ -3,8 +3,14 @@ name: WASM Release
 # Queued, not cancelled. A cancel between the two publish jobs leaves a parser
 # on one registry and not the other, and the next plan reads registries that a
 # half-finished run has already moved.
+#
+# Every queries tag shares one group. Each plans from what the registries hold,
+# so two releases merged minutes apart publish in the order they were tagged,
+# and `npm publish` leaves `latest` on the newer one.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: >-
+    ${{ github.workflow }}-${{ startsWith(github.ref, 'refs/tags/wasm-queries/') &&
+      'wasm-queries' || github.ref }}
   cancel-in-progress: false
 
 env:
@@ -17,7 +23,7 @@ on:
   push:
     branches: [main]
     # Path filters do not apply to tags, which `release-tag.yml` pushes.
-    tags: ["npm-wasm-bundle-*/v*", "hex-wasm-bundle-*/v*"]
+    tags: ["npm-wasm-bundle-*/v*", "hex-wasm-bundle-*/v*", "wasm-queries/v*"]
     paths:
       - "languages.toml"
       - "crates/dev/**"
@@ -39,6 +45,7 @@ on:
   pull_request:
     paths:
       - "wasm-bundles.json"
+      - "wasm-queries.json"
       - "languages.toml"
       - "crates/dev/**"
       - "crates/lumis/vendored_parsers/**"
@@ -123,9 +130,11 @@ jobs:
             echo
             echo '```'
             echo "$plan" | jq -r '.parsers[] | "parser  \(.wasm_name) \(.version) npm=\(.npm) hex=\(.hex)\(if .from_npm then " parser from npm \(.from_npm)" else "" end)"'
+            echo "$plan" | jq -r '.awaiting_queries[] | "waiting \(.) for a queries release that ships its languages"'
             echo '```'
             echo
             printf 'Merging publishes %s parsers.\n' "$(echo "$plan" | jq -r '.parsers | length')"
+            echo "$plan" | jq -r '.awaiting_queries | if length > 0 then "\(length) npm packages wait for the queries release pull request." else empty end'
           } >> "$GITHUB_STEP_SUMMARY"
 
           echo "$plan" | jq .
@@ -194,6 +203,7 @@ jobs:
           plan=$(cargo run -q --manifest-path crates/dev/Cargo.toml -- \
             wasm-release-plan "$PARSER_FILTER")
           echo "$plan" | jq -r '.parsers[] | "\(.wasm_name) \(.version) npm=\(.npm) hex=\(.hex)\(if .from_npm then " parser from npm \(.from_npm)" else "" end)"'
+          echo "$plan" | jq -r '.awaiting_queries[] | "\(.) waits on npm for a queries release that ships its languages"'
 
           # One pipeline per parser that any registry is missing, publishing to
           # whichever registries are missing it.
@@ -225,11 +235,16 @@ jobs:
   # way a parser job runs it, outside cargo, so neither first happens after a
   # merge. The test reads the checkout it was compiled in, and every job here
   # checks this repository out at the same path.
+  #
+  # The queries release needs it as well: on its tag, and on its release pull
+  # request, which is the one `release/` branch that has something to check.
   query-check:
     if: >-
       ${{ (github.ref == 'refs/heads/main' &&
            !startsWith(github.event.head_commit.message, 'chore(release):')) ||
-          (github.event_name == 'pull_request' && !startsWith(github.head_ref, 'release/')) }}
+          startsWith(github.ref, 'refs/tags/wasm-queries/') ||
+          (github.event_name == 'pull_request' &&
+           (!startsWith(github.head_ref, 'release/') || github.head_ref == 'release/wasm-queries')) }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7.0.1
@@ -267,13 +282,18 @@ jobs:
           if-no-files-found: error
 
   # The queries package, `@lumis-sh/queries` and `lumis_queries`: planned,
-  # checked and staged here. A pull request stops at that; on `main` the two
-  # jobs below publish what this one staged.
+  # checked and staged here. A pull request stops at that. The package publishes
+  # only from the tag its merged release pull request gets, where the two jobs
+  # below publish what this one staged. A push to `main` publishes none of it:
+  # `release-prepare.yml` collects the change in `release/wasm-queries`.
   #
-  # The version comes from the files, as a parser's does. Files that equal the
-  # newest release are that release, so a registry that has it receives nothing
-  # and one that lacks it receives that same version. A changed file takes the
-  # next patch on both.
+  # Files that equal the newest release are that release, so a registry that
+  # has it receives nothing and one that lacks it receives that same version,
+  # which is what makes a tag safe to run again. A changed file goes to both
+  # under the version `wasm-queries.json` records, which the tag names. The
+  # release pull request plans with that version too, so a version the
+  # registries are not below fails there. Any other pull request previews the
+  # next patch.
   #
   # Each changed language is checked the way a parser job checks its own, but
   # against the parser npm publishes for the grammar revision `languages.toml`
@@ -284,9 +304,9 @@ jobs:
   queries:
     needs: query-check
     if: >-
-      ${{ (github.ref == 'refs/heads/main' &&
-           !startsWith(github.event.head_commit.message, 'chore(release):')) ||
-          (github.event_name == 'pull_request' && !startsWith(github.head_ref, 'release/')) }}
+      ${{ startsWith(github.ref, 'refs/tags/wasm-queries/') ||
+          (github.event_name == 'pull_request' &&
+           (!startsWith(github.head_ref, 'release/') || github.head_ref == 'release/wasm-queries')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     outputs:
@@ -315,11 +335,28 @@ jobs:
 
       - name: Plan the queries release
         id: plan
+        env:
+          HEAD_REF: ${{ github.head_ref }}
         run: |
           set -euo pipefail
-          plan=$(cargo run -q --manifest-path crates/dev/Cargo.toml -- queries-release-plan)
+          prepared=
+          case "$GITHUB_REF" in
+            refs/tags/wasm-queries/v*) prepared="${GITHUB_REF_NAME##*/v}" ;;
+          esac
+          if [ "$HEAD_REF" = "release/wasm-queries" ]; then
+            prepared="$(jq -r .version wasm-queries.json)"
+          fi
+          plan=$(cargo run -q --manifest-path crates/dev/Cargo.toml -- \
+            queries-release-plan ${prepared:+--version "$prepared"})
           echo "$plan" | jq .
 
+          if [ "$GITHUB_REF_TYPE" = "tag" ]; then
+            outcome='if .npm or .hex then "This run publishes the queries package as \(.version)." else "Both registries already have these queries as \(.version)." end'
+          elif [ -n "$prepared" ]; then
+            outcome='if .npm or .hex then "Merging publishes the queries package as \(.version)." else "Both registries already have these queries as \(.version)." end'
+          else
+            outcome='if .npm or .hex then "Merging publishes no queries package. The changed languages join the `release/wasm-queries` pull request, and merging that one publishes them." else "Merging changes no queries." end'
+          fi
           {
             echo "### Queries release plan"
             echo
@@ -328,7 +365,7 @@ jobs:
             echo "$plan" | jq -r '.queries.changed | if length == 0 then "no language changed" else "changed: \(join(", "))" end'
             echo '```'
             echo
-            echo "$plan" | jq -r '.queries | if .npm or .hex then "Merging publishes the queries package as \(.version)." else "Merging publishes no queries package." end'
+            echo "$plan" | jq -r ".queries | $outcome"
           } >> "$GITHUB_STEP_SUMMARY"
 
           {
@@ -393,7 +430,7 @@ jobs:
 
       - uses: actions/upload-artifact@v7.0.2
         if: >-
-          ${{ github.ref == 'refs/heads/main' &&
+          ${{ github.ref_type == 'tag' &&
               (steps.plan.outputs.npm == 'true' || steps.plan.outputs.hex == 'true') }}
         with:
           name: staged-queries
@@ -409,7 +446,7 @@ jobs:
   # `@lumis-sh/queries` names `wasm-release.yml` as a trusted publisher.
   queries-publish-npm:
     needs: queries
-    if: ${{ github.ref == 'refs/heads/main' && needs.queries.outputs.npm == 'true' }}
+    if: ${{ github.ref_type == 'tag' && needs.queries.outputs.npm == 'true' }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -426,11 +463,10 @@ jobs:
 
       - run: npm install --global npm@12
 
-      # npm lists a version a few minutes after it accepts it. The parser jobs
-      # and the plan of the next run both read that list, and a plan that cannot
-      # see this version chooses it again, so the job ends once it is listed. A
-      # version that is listed already is not published twice, which is what
-      # makes this job safe to re-run.
+      # npm lists a version a few minutes after it accepts it. The parser plan
+      # that `parsers-after-queries` starts reads that list, so the job ends
+      # once the version is listed. A version that is listed already is not
+      # published twice, which is what makes this job safe to re-run.
       - name: Publish to npm
         run: |
           set -euo pipefail
@@ -456,11 +492,12 @@ jobs:
         env:
           VERSION: ${{ needs.queries.outputs.version }}
 
-  # In parallel with npm. If one registry fails, the next plan finds the files
-  # unchanged from the release the other has, and hands this one that version.
+  # In parallel with npm. If one registry fails, run the tag again: the plan
+  # finds the files unchanged from the release the other has, and hands this
+  # one that version.
   queries-publish-hex:
     needs: queries
-    if: ${{ github.ref == 'refs/heads/main' && needs.queries.outputs.hex == 'true' }}
+    if: ${{ github.ref_type == 'tag' && needs.queries.outputs.hex == 'true' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v8.0.2
@@ -481,6 +518,23 @@ jobs:
           mix hex.publish package --yes
         env:
           HEX_API_KEY: ${{ secrets.HEX_API_KEY }}
+
+  # A parser whose languages no queries release shipped is kept off npm, where
+  # its package could not be installed, and this release may be the one it
+  # waited for. Nothing else plans the parsers now: a tag is not `main`, and the
+  # release commit's own run skips its jobs. The run this starts plans from
+  # `main` and takes its turn in that queue, so it publishes whatever npm is
+  # missing and nothing when no parser waited.
+  parsers-after-queries:
+    needs: queries-publish-npm
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - name: Plan the parsers from main
+        run: gh workflow run wasm-release.yml --repo "$GITHUB_REPOSITORY" --ref main
+        env:
+          GH_TOKEN: ${{ github.token }}
 
   # Stages a few parsers and a bundle from this checkout, installs them as
   # tarballs into a Vite 8 project, and highlights with them in Chromium. A
@@ -546,22 +600,12 @@ jobs:
   # so this is what bounds how long a release takes; other workflows can queue
   # behind it meanwhile.
   #
-  # After the queries package reaches npm, because a parser package depends on
-  # the first `@lumis-sh/queries` release that ships its languages, and for a
-  # new language that is the release this run publishes. A queries release that
-  # failed therefore holds every parser back. One with nothing to publish is
-  # skipped, and a job that needs a skipped job is skipped too unless its `if`
-  # says otherwise, so each result is named.
+  # An npm parser package depends on the first `@lumis-sh/queries` release that
+  # ships its languages. The plan leaves npm out of a parser that has none yet,
+  # so nothing here waits for the queries package.
   release:
-    needs: [plan, query-check, bundler-check, queries, queries-publish-npm]
-    if: >-
-      ${{ !cancelled() &&
-          needs.plan.result == 'success' && needs.plan.outputs.any == 'true' &&
-          needs.query-check.result == 'success' &&
-          needs.bundler-check.result == 'success' &&
-          needs.queries.result == 'success' &&
-          (needs.queries-publish-npm.result == 'success' ||
-           needs.queries-publish-npm.result == 'skipped') }}
+    needs: [plan, query-check, bundler-check]
+    if: needs.plan.outputs.any == 'true'
     name: ${{ matrix.parser }}
     permissions:
       contents: read

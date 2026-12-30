@@ -8,7 +8,8 @@ use crate::{
     verify_npm_integrity, LanguagesToml, NPM_PARSER_LIMIT,
 };
 use anyhow::{bail, Context, Result};
-use lumis_wasm_runtime::{LanguageQueries, QueriesEntry, QUERIES_FORMAT};
+use lumis_wasm_runtime::{sha256_hex, LanguageQueries, QueriesEntry, QUERIES_FORMAT};
+use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::collections::{btree_map::Entry, BTreeMap, BTreeSet};
 use std::fs;
@@ -21,6 +22,9 @@ pub(crate) const NPM_PACKAGE: &str = "@lumis-sh/queries";
 
 /// The Hex package, which `lumis` depends on.
 const HEX_PACKAGE: &str = "lumis_queries";
+
+/// The last release a release pull request prepared.
+const RECORD: &str = "wasm-queries.json";
 
 /// Each language's queries beside the grammar revision `languages.toml` pins,
 /// which they are compiled against.
@@ -207,6 +211,29 @@ pub(crate) fn first_release_with<'a>(
     series: &str,
     languages: impl IntoIterator<Item = &'a String>,
 ) -> String {
+    first_patch_with(packument, series, languages).map_or_else(
+        || next_patch(series, packument, &[]),
+        |patch| format!("{series}.{patch}"),
+    )
+}
+
+/// Whether npm has a `series` release of the package that ships every one of
+/// `languages`. Until it does, a parser package that imports them cannot be
+/// installed, so the parser plan keeps it off npm.
+pub(crate) fn ships<'a>(
+    packument: Option<&Value>,
+    series: &str,
+    languages: impl IntoIterator<Item = &'a String>,
+) -> bool {
+    first_patch_with(packument, series, languages).is_some()
+}
+
+/// The patch of the first `series` release that lists every one of `languages`.
+fn first_patch_with<'a>(
+    packument: Option<&Value>,
+    series: &str,
+    languages: impl IntoIterator<Item = &'a String>,
+) -> Option<u64> {
     let languages: Vec<&str> = languages.into_iter().map(String::as_str).collect();
     let ships_them_all = |manifest: &Value| {
         let shipped: BTreeSet<&str> = manifest
@@ -226,10 +253,6 @@ pub(crate) fn first_release_with<'a>(
         .filter(|(_, manifest)| ships_them_all(manifest))
         .filter_map(|(version, _)| patch_of(version, series))
         .min()
-        .map_or_else(
-            || next_patch(series, packument, &[]),
-            |patch| format!("{series}.{patch}"),
-        )
 }
 
 /// Write the npm and Hex queries packages under `tmp/wasm/queries`.
@@ -314,14 +337,21 @@ struct ReleasePlan {
 /// The version a queries release takes, from what each registry has in
 /// `series` and the languages that `changed` since the newest release.
 ///
-/// The version comes from the content, as a parser's does. Files that equal
-/// the newest release are that release, so a registry that lacks it receives
-/// that exact version and one that has it receives nothing. Any changed file
-/// takes the next patch on both, above whatever either registry has used.
-fn plan_release(series: &str, npm: &[String], hex: &[String], changed: Vec<String>) -> ReleasePlan {
+/// Files that equal the newest release are that release, so a registry that
+/// lacks it receives that exact version and one that has it receives nothing.
+/// Any changed file goes to both as `prepared`, the version the release pull
+/// request recorded, which has to be above whatever either registry has used.
+/// A pull request has prepared none, and previews the next patch.
+fn plan_release(
+    series: &str,
+    npm: &[String],
+    hex: &[String],
+    changed: Vec<String>,
+    prepared: Option<&str>,
+) -> Result<ReleasePlan> {
     let released: Vec<String> = npm.iter().chain(hex).cloned().collect();
     let published = newest_in_series(&released, series);
-    match &published {
+    Ok(match &published {
         Some(newest) if changed.is_empty() => ReleasePlan {
             version: newest.clone(),
             npm: !npm.contains(newest),
@@ -329,14 +359,125 @@ fn plan_release(series: &str, npm: &[String], hex: &[String], changed: Vec<Strin
             published,
             changed,
         },
-        _ => ReleasePlan {
-            version: next_patch(series, None, &released),
-            npm: true,
-            hex: true,
-            published,
-            changed,
-        },
+        _ => {
+            let next = next_patch(series, None, &released);
+            let version = prepared.map_or_else(|| next.clone(), str::to_string);
+            if patch_of(&version, series) < patch_of(&next, series) {
+                bail!(
+                    "{version} is not above the releases the registries have, \
+                     so it cannot publish; the next free version is {next}"
+                );
+            }
+            ReleasePlan {
+                version,
+                npm: true,
+                hex: true,
+                published,
+                changed,
+            }
+        }
+    })
+}
+
+/// What `wasm-queries.json` holds: the version the last release pull request
+/// prepared, and the queries each language had then.
+///
+/// A release pull request opens when a language's queries are no longer the
+/// ones recorded here, and merging it publishes that version. The registries
+/// cannot answer that question: between the merge and the publish they still
+/// hold the release before.
+#[derive(Debug, Default, PartialEq, Deserialize, Serialize)]
+struct Record {
+    version: String,
+    /// Each language's [`digest`].
+    languages: BTreeMap<String, String>,
+}
+
+/// What stands for a language's queries in the [`Record`]: the SHA-256 of its
+/// entry as the package ships it, so the grammar revision and the entry format
+/// are covered beside the query text.
+fn digest(entry: &QueriesEntry) -> Result<String> {
+    Ok(sha256_hex(&serde_json::to_vec(entry)?))
+}
+
+fn digests(queries: &BTreeMap<String, QueriesEntry>) -> Result<BTreeMap<String, String>> {
+    queries
+        .iter()
+        .map(|(id, entry)| Ok((id.clone(), digest(entry)?)))
+        .collect()
+}
+
+fn read_record() -> Result<Record> {
+    let text = fs::read_to_string(RECORD).with_context(|| format!("could not read {RECORD}"))?;
+    serde_json::from_str(&text).with_context(|| format!("invalid {RECORD}"))
+}
+
+/// The languages whose queries are not the ones `record` holds. A language the
+/// catalog dropped is not one: the package keeps the file it was released with.
+fn unrecorded(record: &Record, current: &BTreeMap<String, String>) -> Vec<String> {
+    current
+        .iter()
+        .filter(|(id, digest)| record.languages.get(*id) != Some(digest))
+        .map(|(id, _)| id.clone())
+        .collect()
+}
+
+/// The version the next release takes: one patch above `record` and every
+/// release in `released`, so a version is never prepared twice.
+fn next_release(series: &str, record: &Record, released: &[String]) -> String {
+    let used: Vec<String> = released
+        .iter()
+        .chain(std::iter::once(&record.version))
+        .cloned()
+        .collect();
+    next_patch(series, None, &used)
+}
+
+/// Print the version the queries package releases next, or nothing while every
+/// language's queries are the ones `wasm-queries.json` records.
+pub(crate) fn prepare_plan(toml: &LanguagesToml) -> Result<()> {
+    let record = read_record()?;
+    let changed = unrecorded(&record, &digests(&language_queries(toml)?)?);
+    if changed.is_empty() {
+        return Ok(());
     }
+    let series = supported_tree_sitter_series()?;
+    let packument = fetch_packument(&registry_agent(), NPM_PACKAGE)?;
+    let mut released = npm_versions(packument.as_ref());
+    released.extend(hex_registry()?.remove(HEX_PACKAGE).unwrap_or_default());
+    eprintln!(
+        "the queries of {} differ from the release {RECORD} records",
+        changed.join(", ")
+    );
+    println!("{}", next_release(&series, &record, &released));
+    Ok(())
+}
+
+/// Record a release at `version` in `wasm-queries.json`, with the queries
+/// every language has now.
+pub(crate) fn prepare(toml: &LanguagesToml, version: &str) -> Result<()> {
+    let languages = digests(&language_queries(toml)?)?;
+    let prepared = prepared_record(&read_record()?, languages, version)?;
+    fs::write(RECORD, serde_json::to_string_pretty(&prepared)? + "\n")?;
+    Ok(())
+}
+
+/// The record after releasing `languages` at `version`.
+fn prepared_record(
+    record: &Record,
+    languages: BTreeMap<String, String>,
+    version: &str,
+) -> Result<Record> {
+    if unrecorded(record, &languages).is_empty() {
+        bail!(
+            "no language's queries have changed since {RECORD} recorded {}",
+            record.version
+        );
+    }
+    Ok(Record {
+        version: version.to_string(),
+        languages,
+    })
 }
 
 /// The versions an npm packument lists.
@@ -413,11 +554,14 @@ fn changed_languages(
 
 /// Plan a release of the queries package and print it as JSON.
 ///
+/// `prepared` is the version a release tag names, which the changed files
+/// publish under. Without one the plan is a preview at the next patch.
+///
 /// Reads both registries, and leaves the newest release's `queries` directory
 /// in `tmp/wasm/queries/published`, which [`stage`] takes as `published`. It
 /// is read from npm when npm has that release and from Hex otherwise, so a
 /// release that reached one registry is still the one the next builds on.
-pub(crate) fn release_plan(toml: &LanguagesToml) -> Result<()> {
+pub(crate) fn release_plan(toml: &LanguagesToml, prepared: Option<&str>) -> Result<()> {
     let series = supported_tree_sitter_series()?;
     let packument = fetch_packument(&registry_agent(), NPM_PACKAGE)?;
     let npm = npm_versions(packument.as_ref());
@@ -445,7 +589,7 @@ pub(crate) fn release_plan(toml: &LanguagesToml) -> Result<()> {
     let published_directory = published.as_ref().map(|_| directory.as_path());
     let staged = language_files(toml, published_directory)?;
     let changed = changed_languages(&staged, published_directory)?;
-    let plan = plan_release(&series, &npm, &hex, changed);
+    let plan = plan_release(&series, &npm, &hex, changed, prepared)?;
     println!(
         "{}",
         serde_json::to_string(&serde_json::json!({ "queries": plan }))?
@@ -724,11 +868,21 @@ mod tests {
     }
 
     fn plan(npm: &[String], hex: &[String], changed: &[&str]) -> ReleasePlan {
+        plan_prepared(npm, hex, changed, None).expect("a plan")
+    }
+
+    fn plan_prepared(
+        npm: &[String],
+        hex: &[String],
+        changed: &[&str],
+        prepared: Option<&str>,
+    ) -> Result<ReleasePlan> {
         plan_release(
             "0.26",
             npm,
             hex,
             changed.iter().map(ToString::to_string).collect(),
+            prepared,
         )
     }
 
@@ -786,6 +940,191 @@ mod tests {
         assert_eq!(plan.version, "0.26.0");
         assert_eq!((plan.npm, plan.hex), (true, true));
         assert_eq!(plan.published, None);
+    }
+
+    /// A tag names the version its release pull request recorded. That is the
+    /// next patch unless the release before it was tagged and never published.
+    #[test]
+    fn changed_files_publish_under_the_version_the_release_pull_request_recorded() {
+        let released = versions(["0.26.5", "0.26.6"]);
+
+        let next = plan_prepared(&released, &released, &["css"], Some("0.26.7")).expect("a plan");
+        assert_eq!(next.version, "0.26.7");
+        assert_eq!((next.npm, next.hex), (true, true));
+
+        let skipped = plan_prepared(&released, &released, &["css"], Some("0.26.8"))
+            .expect("0.26.7 was tagged and never published");
+        assert_eq!(skipped.version, "0.26.8");
+
+        for used in ["0.26.6", "0.26.5", "0.27.0"] {
+            let error = plan_prepared(&released, &released, &["css"], Some(used))
+                .expect_err("a version the registries are not below");
+            assert!(error.to_string().contains("0.26.7"), "{error}");
+        }
+    }
+
+    /// Re-running a tag whose release reached npm alone: the files equal that
+    /// release, so Hex gets it and npm gets nothing.
+    #[test]
+    fn a_tag_run_again_publishes_only_where_its_version_is_missing() {
+        let npm = versions(["0.26.6", "0.26.7"]);
+        let hex = versions(["0.26.6"]);
+
+        let plan = plan_prepared(&npm, &hex, &[], Some("0.26.7")).expect("a plan");
+
+        assert_eq!(plan.version, "0.26.7");
+        assert_eq!((plan.npm, plan.hex), (false, true));
+    }
+
+    fn record<const N: usize>(version: &str, languages: [(&str, &str); N]) -> Record {
+        Record {
+            version: version.into(),
+            languages: recorded(languages),
+        }
+    }
+
+    fn recorded<const N: usize>(languages: [(&str, &str); N]) -> BTreeMap<String, String> {
+        languages
+            .into_iter()
+            .map(|(id, digest)| (id.to_string(), digest.to_string()))
+            .collect()
+    }
+
+    #[test]
+    fn a_release_is_due_when_a_languages_queries_are_not_the_recorded_ones() {
+        let released = record("0.26.6", [("css", "c1"), ("dropped", "d1"), ("rust", "r1")]);
+
+        assert_eq!(
+            unrecorded(&released, &recorded([("css", "c1"), ("rust", "r1")])),
+            Vec::<String>::new(),
+            "a language the catalog dropped keeps its released file, so nothing is due"
+        );
+        assert_eq!(
+            unrecorded(&released, &recorded([("css", "c1"), ("rust", "r2")])),
+            ["rust"]
+        );
+        assert_eq!(
+            unrecorded(
+                &released,
+                &recorded([("css", "c2"), ("rust", "r1"), ("zig", "z1")])
+            ),
+            ["css", "zig"],
+            "a language with no recorded queries is new"
+        );
+    }
+
+    #[test]
+    fn a_digest_covers_the_grammar_revision_and_the_query_text() {
+        let digest = |entry: &QueriesEntry| digest(entry).expect("a digest");
+        let css = entry("r1", "(tag_name) @tag");
+
+        assert_eq!(digest(&css), digest(&entry("r1", "(tag_name) @tag")));
+        assert_ne!(digest(&css), digest(&entry("r2", "(tag_name) @tag")));
+        assert_ne!(digest(&css), digest(&entry("r1", "(tag_name) @type")));
+        let mut with_injections = css.clone();
+        with_injections.injections = "(comment) @injection.content".into();
+        assert_ne!(digest(&css), digest(&with_injections));
+        assert_eq!(digest(&css).len(), 64);
+    }
+
+    /// One above the record as well as the registries: between the merge of a
+    /// release pull request and its publish the registries hold the release
+    /// before, and the version that is on its way must not be prepared again.
+    #[test]
+    fn the_next_release_is_above_the_record_and_every_published_version() {
+        let published = versions(["0.0.0-stage", "0.26.5", "0.26.6"]);
+
+        assert_eq!(
+            next_release("0.26", &record("0.26.6", []), &published),
+            "0.26.7"
+        );
+        assert_eq!(
+            next_release("0.26", &record("0.26.7", []), &published),
+            "0.26.8",
+            "0.26.7 is recorded and not published yet"
+        );
+        assert_eq!(
+            next_release("0.26", &record("0.26.2", []), &published),
+            "0.26.7",
+            "a release published since the record was written"
+        );
+        assert_eq!(
+            next_release("0.27", &record("0.26.7", []), &published),
+            "0.27.0",
+            "a new Tree-sitter series starts over"
+        );
+    }
+
+    #[test]
+    fn preparing_a_release_records_its_version_and_every_languages_queries() {
+        let released = record("0.26.6", [("css", "c1"), ("dropped", "d1")]);
+        let current = recorded([("css", "c2"), ("rust", "r1")]);
+
+        assert_eq!(
+            prepared_record(&released, current.clone(), "0.26.7").expect("a record"),
+            Record {
+                version: "0.26.7".into(),
+                languages: current,
+            }
+        );
+        let error = prepared_record(&released, recorded([("css", "c1")]), "0.26.7")
+            .expect_err("nothing changed");
+        assert!(error.to_string().contains("0.26.6"), "{error}");
+    }
+
+    /// `wasm-queries.json` is written by `dev queries-prepare`. A hand edit
+    /// that drops a language or mangles a digest would open a release pull
+    /// request for queries that did not change.
+    #[test]
+    fn the_checked_in_record_is_one_a_release_prepared() {
+        let (_, queries) = catalog();
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        let record = crate::tests::in_directory(&root, || read_record().expect("a record"));
+
+        assert!(
+            semver::Version::parse(&record.version).is_ok(),
+            "{} is not a version",
+            record.version
+        );
+        assert!(record.languages.len() > 100);
+        for (id, digest) in &record.languages {
+            assert!(
+                digest.len() == 64 && digest.bytes().all(|byte| byte.is_ascii_hexdigit()),
+                "{id} records {digest}"
+            );
+        }
+        let unknown: Vec<&String> = record
+            .languages
+            .keys()
+            .filter(|id| !queries.contains_key(*id))
+            .collect();
+        assert!(
+            unknown.len() < 5,
+            "{unknown:?} are not languages; was the record edited by hand?"
+        );
+    }
+
+    #[test]
+    fn a_parser_stays_off_npm_until_a_queries_release_ships_all_its_languages() {
+        let npm = releases([
+            ("0.26.0", &["ejs"]),
+            ("0.26.1", &["ejs", "erb"]),
+            ("0.26.2-rc.1", &["ejs", "erb", "zig"]),
+            ("0.27.0", &["ejs", "erb", "zig"]),
+        ]);
+        let ships = |languages: &[&str]| {
+            let languages: Vec<String> = languages.iter().map(ToString::to_string).collect();
+            ships(Some(&npm), "0.26", &languages)
+        };
+
+        assert!(ships(&["ejs"]));
+        assert!(ships(&["ejs", "erb"]));
+        assert!(
+            !ships(&["zig"]),
+            "a prerelease and another series ship nothing here"
+        );
+        assert!(!ships(&["ejs", "zig"]), "one language short");
+        assert!(!super::ships(None, "0.26", &["ejs".to_string()]));
     }
 
     #[test]
