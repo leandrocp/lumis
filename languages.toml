@@ -34,6 +34,11 @@ git = "https://github.com/gleam-lang/tree-sitter-gleam.git"
 rev = "fa6d0d94804f1b342e175865a3dbeb316ee5115e"
 path = "queries"
 
+[queries.julia]
+git = "https://github.com/nvim-treesitter/nvim-treesitter.git"
+rev = "46378f2964dad5cbbfb2f35a6035561f782f4e30"
+path = "runtime/queries/julia"
+
 [queries.lean]
 git = "https://github.com/Julian/tree-sitter-lean.git"
 rev = "c7642ea8d749a4b03c836afeb339601426c9ab0b"
@@ -445,10 +450,11 @@ globs = [
 ]
 
 [parsers.julia]
-git = "https://github.com/tree-sitter/tree-sitter-julia.git"
-rev = "a8e1262997d5a45520a06cbe1b86c0737d507054"
-crate = "tree-sitter-julia"
+git = "https://github.com/tree-sitter-grammars/tree-sitter-julia.git"
+rev = "6a23d82eed30a608be3092a3097f0cb9ea7c8ffb"
 version = "0.23.1"
+# Upstream no longer commits parser.c.
+generate = true
 globs = ["*.jl"]
 emacs = ["julia"]
 
