@@ -9,6 +9,9 @@ const benchmarksDir = resolve(import.meta.dirname, "..");
 const repoDir = resolve(benchmarksDir, "..");
 const outputDir = resolve(repoDir, "target/benchmarks/language-packages");
 const benchmarkRequire = createRequire(resolve(benchmarksDir, "javascript/package.json"));
+const { Language, Parser, Query } = createRequire(
+  resolve(repoDir, "packages/javascript/lumis/package.json"),
+)("web-tree-sitter");
 const benchmarkPackage = JSON.parse(
   await readFile(resolve(benchmarksDir, "javascript/package.json"), "utf8"),
 );
@@ -24,17 +27,20 @@ await rm(outputDir, { recursive: true, force: true });
 await mkdir(outputDir, { recursive: true });
 await mkdir(storeDir, { recursive: true });
 
+await Parser.init();
+
 const index = {};
 for (const packageName of packageNames) {
   const language = packageName.slice("@lumis-sh/wasm-".length);
   const wasmName = `tree-sitter-${language}`;
-  const wasmPath = benchmarkRequire.resolve(`${packageName}/${wasmName}.wasm`);
-  const wasm = await readFile(wasmPath);
+  const publishedPath = benchmarkRequire.resolve(`${packageName}/${wasmName}.wasm`);
   const packageJson = JSON.parse(
-    await readFile(resolve(dirname(wasmPath), "package.json"), "utf8"),
+    await readFile(resolve(dirname(publishedPath), "package.json"), "utf8"),
   );
-  const grammarName = wasmGrammarName(wasm);
   const queries = await readQueries(language);
+  const wasmPath = await compatibleParser(publishedPath, wasmName, queries);
+  const wasm = await readFile(wasmPath);
+  const grammarName = wasmGrammarName(wasm);
   const sha256 = createHash("sha256").update(wasm).digest("hex");
   const definitionHash = createHash("sha256")
     .update(wasmName)
@@ -81,6 +87,20 @@ for (const packageName of packageNames) {
 
 await writeFile(resolve(outputDir, "index.json"), `${JSON.stringify(index, null, 2)}\n`);
 console.log(outputDir);
+
+// A change to a query and its grammar reaches npm only after it is merged. Until then the parser
+// the test suites load, built from the pinned revision, is the one the query compiles against.
+async function compatibleParser(publishedPath, wasmName, { highlights, injections, locals }) {
+  const grammar = await Language.load(await readFile(publishedPath));
+  try {
+    for (const query of [highlights, injections, locals]) new Query(grammar, query).delete();
+    return publishedPath;
+  } catch (error) {
+    const pinnedPath = resolve(repoDir, "fixtures/test-parsers", `${wasmName}.wasm`);
+    console.warn(`${wasmName}: ${error.message}; using ${pinnedPath}`);
+    return pinnedPath;
+  }
+}
 
 async function readQueries(language) {
   const query = async (name) => {

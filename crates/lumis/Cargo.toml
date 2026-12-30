@@ -194,7 +194,7 @@ lang-caddy = ["dep:tree-sitter-caddy", "lumis-core/lang-caddy"]
 lang-carve = ["lumis-core/lang-carve"]
 lang-clojure = ["dep:tree-sitter-clojure-orchard", "lumis-core/lang-clojure"]
 lang-cmake = ["dep:tree-sitter-cmake", "lumis-core/lang-cmake"]
-lang-comment = ["dep:tree-sitter-comment", "lumis-core/lang-comment"]
+lang-comment = ["lumis-core/lang-comment"]
 lang-commonlisp = ["dep:tree-sitter-commonlisp", "lumis-core/lang-commonlisp"]
 lang-cpp = ["dep:tree-sitter-cpp", "lumis-core/lang-cpp"]
 lang-csharp = ["dep:tree-sitter-c-sharp", "lumis-core/lang-csharp"]
@@ -241,7 +241,7 @@ lang-jinja-inline = ["dep:tree-sitter-jinja-inline", "lumis-core/lang-jinja-inli
 lang-just = ["lumis-core/lang-just"]
 lang-javadoc = ["dep:tree-sitter-javadoc", "lumis-core/lang-javadoc"]
 lang-jq = ["lumis-core/lang-jq"]
-lang-julia = ["dep:tree-sitter-julia", "lumis-core/lang-julia"]
+lang-julia = ["lumis-core/lang-julia"]
 lang-kdl = ["dep:tree-sitter-kdl", "lumis-core/lang-kdl"]
 lang-kotlin = ["lumis-core/lang-kotlin"]
 lang-latex = ["dep:codebook-tree-sitter-latex", "lumis-core/lang-latex"]
@@ -324,7 +324,6 @@ tree-sitter-clojure-orchard = { version = "0.2.9", optional = true }
 tree-sitter-commonlisp = { version = "0.4.1", optional = true }
 tree-sitter-c-sharp = { version = "0.25.1", optional = true }
 tree-sitter-cmake = { version = "0.7.6", optional = true }
-tree-sitter-comment = { version = "0.3.0", optional = true }
 tree-sitter-cpp = { version = "0.23.4", optional = true }
 tree-sitter-css = { version = "0.25.0", optional = true }
 tree-sitter-d = { version = "0.8.2", optional = true }
@@ -348,7 +347,6 @@ tree-sitter-javadoc = { version = "0.3.1", optional = true }
 tree-sitter-jinja = { version = "0.13.1", optional = true }
 tree-sitter-jinja-inline = { version = "0.13.1", optional = true }
 tree-sitter-json = { version = "0.24.8", optional = true }
-tree-sitter-julia = { version = "0.23.1", optional = true }
 tree-sitter-kdl = { version = "2.0.0", optional = true }
 tree-sitter-language = "0.1.7"
 tree-sitter-llvm = { version = "1.1.0", optional = true }
@@ -403,9 +401,11 @@ xz2 = "0.1"
 
 [dev-dependencies]
 ansi-to-tui = "9"
+lumis-build = { version = "1.2.2", path = "../lumis-build" }
 pretty_assertions = "1.4"
 ratatui = "0.30"
 ratatui-core = "0.1"
+regex = "1"
 syn = { version = "3.0", features = ["full", "parsing"] }
 
 [lints]

@@ -135,6 +135,8 @@ unsafe extern "C" {
     fn tree_sitter_blood() -> *const ();
     #[cfg(feature = "lang-carve")]
     fn tree_sitter_carve() -> *const ();
+    #[cfg(feature = "lang-comment")]
+    fn tree_sitter_comment() -> *const ();
     #[cfg(feature = "lang-csv")]
     fn tree_sitter_csv() -> *const ();
     #[cfg(feature = "lang-dart")]
@@ -167,6 +169,8 @@ unsafe extern "C" {
     fn tree_sitter_jq() -> *const ();
     #[cfg(feature = "lang-json5")]
     fn tree_sitter_json5() -> *const ();
+    #[cfg(feature = "lang-julia")]
+    fn tree_sitter_julia() -> *const ();
     #[cfg(feature = "lang-just")]
     fn tree_sitter_just() -> *const ();
     #[cfg(feature = "lang-kotlin")]
@@ -679,8 +683,10 @@ static CLOJURE_CONFIG: LazyLock<HighlightConfiguration> = LazyLock::new(|| {
 
 #[cfg(feature = "lang-comment")]
 static COMMENT_CONFIG: LazyLock<HighlightConfiguration> = LazyLock::new(|| {
+    let language_fn = unsafe { tree_sitter_language::LanguageFn::from_raw(tree_sitter_comment) };
+
     let mut config = HighlightConfiguration::new(
-        tree_sitter::Language::new(tree_sitter_comment::LANGUAGE),
+        tree_sitter::Language::new(language_fn),
         "comment",
         COMMENT_HIGHLIGHTS,
         COMMENT_INJECTIONS,
@@ -1312,8 +1318,10 @@ static JSON5_CONFIG: LazyLock<HighlightConfiguration> = LazyLock::new(|| {
 
 #[cfg(feature = "lang-julia")]
 static JULIA_CONFIG: LazyLock<HighlightConfiguration> = LazyLock::new(|| {
+    let language_fn = unsafe { tree_sitter_language::LanguageFn::from_raw(tree_sitter_julia) };
+
     let mut config = HighlightConfiguration::new(
-        tree_sitter::Language::new(tree_sitter_julia::LANGUAGE),
+        tree_sitter::Language::new(language_fn),
         "julia",
         JULIA_HIGHLIGHTS,
         JULIA_INJECTIONS,

@@ -27,7 +27,6 @@ url = { version = "2", optional = true }
 
 [dev-dependencies]
 regex = "1"
-tree-sitter-comment = "0.3.0"
 spdx = { version = "0.13.6", features = ["text"] }
 
 [lints]
