@@ -322,18 +322,18 @@
 [comment-documentation-lua]----------------------------------------------------[/comment-documentation-lua]
 
 [comment-lua]-- Suppose the file mod.lua looks like this:[/comment-lua]
-[keyword-lua]local[/keyword-lua] [constant-lua]M[/constant-lua] [operator-lua]=[/operator-lua] [constructor-lua]{}[/constructor-lua]
+[keyword-lua]local[/keyword-lua] [variable-lua]M[/variable-lua] [operator-lua]=[/operator-lua] [constructor-lua]{}[/constructor-lua]
 
 [keyword-lua]local[/keyword-lua] [keyword-function-lua]function[/keyword-function-lua] [function-lua]sayMyName[/function-lua][punctuation-bracket-lua]()[/punctuation-bracket-lua]
   [function-builtin-lua]print[/function-builtin-lua][punctuation-bracket-lua]([/punctuation-bracket-lua][string-lua]'Hrunkner'[/string-lua][punctuation-bracket-lua])[/punctuation-bracket-lua]
 [keyword-function-lua]end[/keyword-function-lua]
 
-[keyword-function-lua]function[/keyword-function-lua] [constant-lua]M[/constant-lua][punctuation-delimiter-lua].[/punctuation-delimiter-lua][function-lua]sayHello[/function-lua][punctuation-bracket-lua]()[/punctuation-bracket-lua]
+[keyword-function-lua]function[/keyword-function-lua] [variable-lua]M[/variable-lua][punctuation-delimiter-lua].[/punctuation-delimiter-lua][function-lua]sayHello[/function-lua][punctuation-bracket-lua]()[/punctuation-bracket-lua]
   [function-builtin-lua]print[/function-builtin-lua][punctuation-bracket-lua]([/punctuation-bracket-lua][string-lua]'Why hello there'[/string-lua][punctuation-bracket-lua])[/punctuation-bracket-lua]
   [function-call-lua]sayMyName[/function-call-lua][punctuation-bracket-lua]()[/punctuation-bracket-lua]
 [keyword-function-lua]end[/keyword-function-lua]
 
-[keyword-return-lua]return[/keyword-return-lua] [constant-lua]M[/constant-lua]
+[keyword-return-lua]return[/keyword-return-lua] [variable-lua]M[/variable-lua]
 
 [comment-lua]-- Another file can use mod.lua's functionality:[/comment-lua]
 [keyword-lua]local[/keyword-lua] [variable-lua]mod[/variable-lua] [operator-lua]=[/operator-lua] [function-builtin-lua]require[/function-builtin-lua][punctuation-bracket-lua]([/punctuation-bracket-lua][string-lua]'mod'[/string-lua][punctuation-bracket-lua])[/punctuation-bracket-lua]  [comment-lua]-- Run the file mod.lua.[/comment-lua]

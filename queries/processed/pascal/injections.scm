@@ -4,4 +4,5 @@
   (#match? @injection.content "TODO|WIP|NOTE|XXX|INFO|DOCS|PERF|TEST|HACK|WARN|FIX|BUG|ERROR|#[0-9]+|https?://"))
 
 ((asmBody) @injection.content
-  (#set! injection.language "asm"))
+  (#set! injection.language "asm")
+  (#set! injection.include-children))

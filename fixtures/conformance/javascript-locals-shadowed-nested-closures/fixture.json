@@ -170,7 +170,7 @@
     },
     {
       "type": "start",
-      "scope": "operator",
+      "scope": "punctuation.delimiter",
       "language": "javascript"
     },
     {
@@ -384,7 +384,7 @@
     },
     {
       "type": "start",
-      "scope": "operator",
+      "scope": "punctuation.delimiter",
       "language": "javascript"
     },
     {

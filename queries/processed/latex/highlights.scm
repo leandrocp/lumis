@@ -12,7 +12,7 @@
 (text_mode
   command: _ @function 
   content: (curly_group
-    (_) @none ))
+    (_) ))
 
 ; Variables, parameters
 (placeholder) @variable
@@ -197,11 +197,15 @@
     (_) @markup.link)?)
 
 ; Sectioning
+; A capture followed by an optional node keeps the match pending (and all later captures
+; waiting) until the parent ends, so the optional part is a separate pattern.
 (title_declaration
   command: _ @module
-  options: (brack_group
-    (_) @markup.heading.1)?
   text: (curly_group
+    (_) @markup.heading.1))
+
+(title_declaration
+  options: (brack_group
     (_) @markup.heading.1))
 
 (author_declaration
@@ -211,51 +215,65 @@
 
 (chapter
   command: _ @module
-  toc: (brack_group
-    (_) @markup.heading.2)?
   text: (curly_group
+    (_) @markup.heading.2))
+
+(chapter
+  toc: (brack_group
     (_) @markup.heading.2))
 
 (part
   command: _ @module
-  toc: (brack_group
-    (_) @markup.heading.2)?
   text: (curly_group
+    (_) @markup.heading.2))
+
+(part
+  toc: (brack_group
     (_) @markup.heading.2))
 
 (section
   command: _ @module
-  toc: (brack_group
-    (_) @markup.heading.3)?
   text: (curly_group
+    (_) @markup.heading.3))
+
+(section
+  toc: (brack_group
     (_) @markup.heading.3))
 
 (subsection
   command: _ @module
-  toc: (brack_group
-    (_) @markup.heading.4)?
   text: (curly_group
+    (_) @markup.heading.4))
+
+(subsection
+  toc: (brack_group
     (_) @markup.heading.4))
 
 (subsubsection
   command: _ @module
-  toc: (brack_group
-    (_) @markup.heading.5)?
   text: (curly_group
+    (_) @markup.heading.5))
+
+(subsubsection
+  toc: (brack_group
     (_) @markup.heading.5))
 
 (paragraph
   command: _ @module
-  toc: (brack_group
-    (_) @markup.heading.6)?
   text: (curly_group
+    (_) @markup.heading.6))
+
+(paragraph
+  toc: (brack_group
     (_) @markup.heading.6))
 
 (subparagraph
   command: _ @module
-  toc: (brack_group
-    (_) @markup.heading.6)?
   text: (curly_group
+    (_) @markup.heading.6))
+
+(subparagraph
+  toc: (brack_group
     (_) @markup.heading.6))
 
 ; Beamer frames

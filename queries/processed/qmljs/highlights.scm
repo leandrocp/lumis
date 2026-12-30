@@ -27,10 +27,10 @@
   (#match? @type "^[A-Z]"))
 
 ((identifier) @constant
-  (#match? @constant "^_*[A-Z][A-Z0-9_]*$"))
+  (#match? @constant "^_*[A-Z][A-Z0-9_]+$"))
 
 ((shorthand_property_identifier) @constant
-  (#match? @constant "^_*[A-Z][A-Z0-9_]*$"))
+  (#match? @constant "^_*[A-Z][A-Z0-9_]+$"))
 
 ((identifier) @variable.builtin
   (#any-of? @variable.builtin "arguments" "module" "console" "window" "document"))
@@ -222,6 +222,7 @@
   "."
   ","
   ":"
+  "=>"
 ] @punctuation.delimiter
 
 [
@@ -244,7 +245,6 @@
   "==="
   "!="
   "!=="
-  "=>"
   ">"
   ">="
   ">>"
@@ -305,7 +305,7 @@
   [
     "${"
     "}"
-  ] @punctuation.special) @none
+  ] @punctuation.special)
 
 ; Imports
 ;----------
@@ -342,21 +342,23 @@
   "do"
   "while"
   "continue"
+  "break"
 ] @keyword.repeat
 
 [
-  "break"
   "const"
-  "debugger"
   "extends"
   "get"
   "let"
   "set"
-  "static"
   "target"
   "var"
   "with"
 ] @keyword
+
+"debugger" @keyword.debug
+
+"static" @keyword.modifier
 
 "class" @keyword.type
 
@@ -471,6 +473,8 @@
   "default"
   "readonly"
   "required"
+  "override"
+  "virtual"
 ] @keyword.modifier
 
 ; from typescript
@@ -496,7 +500,6 @@
   "signal"
   "declare"
   "implements"
-  "override"
 ] @keyword
 
 [

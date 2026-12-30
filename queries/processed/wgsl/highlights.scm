@@ -33,13 +33,15 @@
   "enable"
   "fallthrough"
   "let"
-  "type"
   "var"
   "override"
   (texel_format)
 ] @keyword
 
-"struct" @keyword.type
+[
+  "struct"
+  "type"
+] @keyword.type
 
 [
   "private"

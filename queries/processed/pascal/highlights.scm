@@ -485,40 +485,40 @@
 ; VERY QUESTIONABLE: Highlighting of identifiers based on spelling
 (exprBinary
   ((identifier) @constant
-    (#match? @constant "^[A-Z][A-Z0-9_]+$|^[a-z]{2,3}[A-Z].+$")))
+    (#match? @constant "^_*[A-Z][A-Z0-9_]+$")))
 
 (exprUnary
   ((identifier) @constant
-    (#match? @constant "^[A-Z][A-Z0-9_]+$|^[a-z]{2,3}[A-Z].+$")))
+    (#match? @constant "^_*[A-Z][A-Z0-9_]+$")))
 
 (assignment
   rhs: ((identifier) @constant
-    (#match? @constant "^[A-Z][A-Z0-9_]+$|^[a-z]{2,3}[A-Z].+$")))
+    (#match? @constant "^_*[A-Z][A-Z0-9_]+$")))
 
 (exprBrackets
   ((identifier) @constant
-    (#match? @constant "^[A-Z][A-Z0-9_]+$|^[a-z]{2,3}[A-Z].+$")))
+    (#match? @constant "^_*[A-Z][A-Z0-9_]+$")))
 
 (exprParens
   ((identifier) @constant
-    (#match? @constant "^[A-Z][A-Z0-9_]+$|^[a-z]{2,3}[A-Z].+$")))
+    (#match? @constant "^_*[A-Z][A-Z0-9_]+$")))
 
 (exprDot
   rhs: ((identifier) @constant
-    (#match? @constant "^[A-Z][A-Z0-9_]+$|^[a-z]{2,3}[A-Z].+$")))
+    (#match? @constant "^_*[A-Z][A-Z0-9_]+$")))
 
 (exprTpl
   args: ((identifier) @constant
-    (#match? @constant "^[A-Z][A-Z0-9_]+$|^[a-z]{2,3}[A-Z].+$")))
+    (#match? @constant "^_*[A-Z][A-Z0-9_]+$")))
 
 (exprArgs
   ((identifier) @constant
-    (#match? @constant "^[A-Z][A-Z0-9_]+$|^[a-z]{2,3}[A-Z].+$")))
+    (#match? @constant "^_*[A-Z][A-Z0-9_]+$")))
 
 (declEnumValue
   ((identifier) @constant
-    (#match? @constant "^[A-Z][A-Z0-9_]+$|^[a-z]{2,3}[A-Z].+$")))
+    (#match? @constant "^_*[A-Z][A-Z0-9_]+$")))
 
 (defaultValue
   ((identifier) @constant
-    (#match? @constant "^[A-Z][A-Z0-9_]+$|^[a-z]{2,3}[A-Z].+$")))
+    (#match? @constant "^_*[A-Z][A-Z0-9_]+$")))

@@ -135,7 +135,7 @@
     },
     {
       "type": "start",
-      "scope": "operator",
+      "scope": "punctuation.delimiter",
       "language": "javascript"
     },
     {

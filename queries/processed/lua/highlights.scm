@@ -8,7 +8,7 @@
   "local"
 ] @keyword
 
-(break_statement) @keyword
+(break_statement) @keyword.repeat
 
 (do_statement
   [
@@ -134,7 +134,7 @@
 
 ; Constants
 ((identifier) @constant
-  (#match? @constant "^[A-Z][A-Z_0-9]*$"))
+  (#match? @constant "^_*[A-Z][A-Z0-9_]+$"))
 
 (nil) @constant.builtin
 
@@ -150,11 +150,10 @@
 (dot_index_expression
   field: (identifier) @variable.member)
 
-(table_constructor
-  [
-    "{"
-    "}"
-  ] @constructor)
+[
+  "{"
+  "}"
+] @constructor
 
 ; Functions
 (parameters
@@ -185,10 +184,9 @@
     .
     value: (function_definition)))
 
-(table_constructor
-  (field
-    name: (identifier) @function
-    value: (function_definition)))
+(field
+  name: (identifier) @function
+  value: (function_definition))
 
 (function_call
   name: [

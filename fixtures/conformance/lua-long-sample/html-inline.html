@@ -322,18 +322,18 @@
 <span class="l-line" data-line="322"><span style="color: #6272a4;">----------------------------------------------------</span></span>
 <span class="l-line" style="display: inline-block; width: 100%; min-height: 1lh; vertical-align: top;" data-line="323"></span>
 <span class="l-line" data-line="324"><span style="color: #6272a4;">-- Suppose the file mod.lua looks like this:</span></span>
-<span class="l-line" data-line="325"><span style="color: #ff79c6;">local</span> <span style="color: #bd93f9;">M</span> <span style="color: #ff79c6;">=</span> <span style="color: #8be9fd;">{}</span></span>
+<span class="l-line" data-line="325"><span style="color: #ff79c6;">local</span> <span style="color: #f8f8f2;">M</span> <span style="color: #ff79c6;">=</span> <span style="color: #8be9fd;">{}</span></span>
 <span class="l-line" style="display: inline-block; width: 100%; min-height: 1lh; vertical-align: top;" data-line="326"></span>
 <span class="l-line" data-line="327"><span style="color: #ff79c6;">local</span> <span style="color: #8be9fd;">function</span> <span style="color: #50fa7b;">sayMyName</span><span style="color: #f8f8f2;">()</span></span>
 <span class="l-line" data-line="328">  <span style="color: #8be9fd;">print</span><span style="color: #f8f8f2;">(</span><span style="color: #f1fa8c;">&#39;Hrunkner&#39;</span><span style="color: #f8f8f2;">)</span></span>
 <span class="l-line" data-line="329"><span style="color: #8be9fd;">end</span></span>
 <span class="l-line" style="display: inline-block; width: 100%; min-height: 1lh; vertical-align: top;" data-line="330"></span>
-<span class="l-line" data-line="331"><span style="color: #8be9fd;">function</span> <span style="color: #bd93f9;">M</span><span style="color: #f8f8f2;">.</span><span style="color: #50fa7b;">sayHello</span><span style="color: #f8f8f2;">()</span></span>
+<span class="l-line" data-line="331"><span style="color: #8be9fd;">function</span> <span style="color: #f8f8f2;">M</span><span style="color: #f8f8f2;">.</span><span style="color: #50fa7b;">sayHello</span><span style="color: #f8f8f2;">()</span></span>
 <span class="l-line" data-line="332">  <span style="color: #8be9fd;">print</span><span style="color: #f8f8f2;">(</span><span style="color: #f1fa8c;">&#39;Why hello there&#39;</span><span style="color: #f8f8f2;">)</span></span>
 <span class="l-line" data-line="333">  <span style="color: #50fa7b;">sayMyName</span><span style="color: #f8f8f2;">()</span></span>
 <span class="l-line" data-line="334"><span style="color: #8be9fd;">end</span></span>
 <span class="l-line" style="display: inline-block; width: 100%; min-height: 1lh; vertical-align: top;" data-line="335"></span>
-<span class="l-line" data-line="336"><span style="color: #ff79c6;">return</span> <span style="color: #bd93f9;">M</span></span>
+<span class="l-line" data-line="336"><span style="color: #ff79c6;">return</span> <span style="color: #f8f8f2;">M</span></span>
 <span class="l-line" style="display: inline-block; width: 100%; min-height: 1lh; vertical-align: top;" data-line="337"></span>
 <span class="l-line" data-line="338"><span style="color: #6272a4;">-- Another file can use mod.lua&#39;s functionality:</span></span>
 <span class="l-line" data-line="339"><span style="color: #ff79c6;">local</span> <span style="color: #f8f8f2;">mod</span> <span style="color: #ff79c6;">=</span> <span style="color: #8be9fd;">require</span><span style="color: #f8f8f2;">(</span><span style="color: #f1fa8c;">&#39;mod&#39;</span><span style="color: #f8f8f2;">)</span>  <span style="color: #6272a4;">-- Run the file mod.lua.</span></span>

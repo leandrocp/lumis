@@ -9,7 +9,7 @@
 
 (boolean_literal) @boolean
 
-(null_literal) @constant
+(null_literal) @constant.builtin
 
 "defined" @constant
 

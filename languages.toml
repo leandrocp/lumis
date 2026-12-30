@@ -6,7 +6,7 @@
 
 [queries.default]
 git = "https://github.com/nvim-treesitter/nvim-treesitter.git"
-rev = "ac130d8d0b6bbcd7e1bb77c350790739557b224b"
+rev = "46378f2964dad5cbbfb2f35a6035561f782f4e30"
 path = "runtime/queries"
 
 [queries.iex]
@@ -29,20 +29,10 @@ git = "https://github.com/markup-carve/tree-sitter-carve.git"
 rev = "a27191d4918d866ab9b6884bb066d44474e0066f"
 path = "queries"
 
-[queries.comment]
-git = "https://github.com/nvim-treesitter/nvim-treesitter.git"
-rev = "46378f2964dad5cbbfb2f35a6035561f782f4e30"
-path = "runtime/queries/comment"
-
 [queries.gleam]
 git = "https://github.com/gleam-lang/tree-sitter-gleam.git"
 rev = "fa6d0d94804f1b342e175865a3dbeb316ee5115e"
 path = "queries"
-
-[queries.julia]
-git = "https://github.com/nvim-treesitter/nvim-treesitter.git"
-rev = "46378f2964dad5cbbfb2f35a6035561f782f4e30"
-path = "runtime/queries/julia"
 
 [queries.lean]
 git = "https://github.com/Julian/tree-sitter-lean.git"
@@ -74,20 +64,10 @@ git = "https://github.com/tree-sitter/tree-sitter-python.git"
 rev = "26855eabccb19c6abf499fbc5b8dc7cc9ab8bc64"
 path = "queries"
 
-[queries.scss]
-git = "https://github.com/nvim-treesitter/nvim-treesitter.git"
-rev = "46378f2964dad5cbbfb2f35a6035561f782f4e30"
-path = "runtime/queries/scss"
-
 [queries.sql]
 git = "https://github.com/derekstride/tree-sitter-sql.git"
 rev = "6d4b4c1d6000050a2dc6c3fb33b30cfdd8ae6a97"
 path = "queries"
-
-[queries.vim]
-git = "https://github.com/nvim-treesitter/nvim-treesitter.git"
-rev = "46378f2964dad5cbbfb2f35a6035561f782f4e30"
-path = "runtime/queries/vim"
 
 [queries.wat]
 git = "https://github.com/helix-editor/helix.git"

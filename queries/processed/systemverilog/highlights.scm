@@ -16,7 +16,6 @@
   "config"
   "endconfig"
   "pure"
-  "virtual"
   "extends"
   "implements"
   "super"
@@ -31,20 +30,15 @@
   "join_none"
   "join_any"
   "default"
-  "break"
   "tagged"
-  "extern"
   "alias"
   "posedge"
   "negedge"
   "bind"
   "expect"
-  "type"
-  "void"
   "coverpoint"
   "cross"
   "nettype"
-  "export"
   "force"
   "release"
   "timeunit"
@@ -70,13 +64,12 @@
   "genvar"
   "inside"
   "rand"
-  "continue"
   "randc"
   "event"
   "global"
   "ref"
   "initial"
-  "string"
+  "final"
   (unique_priority)
   (bins_keyword)
   (always_keyword)
@@ -91,6 +84,7 @@
   "struct"
   "union"
   "typedef"
+  "type"
 ] @keyword.type
 
 [
@@ -108,6 +102,8 @@
   "repeat"
   "forever"
   "while"
+  "break"
+  "continue"
 ] @keyword.repeat
 
 ; for
@@ -222,7 +218,6 @@
   "inout"
   "signed"
   "unsigned"
-  "assert"
   "cover"
   "assume"
   "disable"
@@ -230,12 +225,17 @@
   "static"
   (dpi_function_import_property)
   (dpi_task_import_property)
+  "virtual"
+  "extern"
 ] @keyword.modifier
+
+"assert" @keyword.debug
 
 [
   "include"
   "import"
   "`include"
+  "export"
 ] @keyword.import
 
 [
@@ -268,6 +268,8 @@
   (time_unit)
   (integer_atom_type)
   (non_integer_type)
+  "string"
+  "void"
 ] @type.builtin
 
 (data_type
@@ -359,59 +361,48 @@ port_name: (simple_identifier) @variable
 ; declaration
 (task_body_declaration
   .
-  name: (simple_identifier) @function
-  (simple_identifier)? @label)
+  name: (simple_identifier) @function)
 
 (function_body_declaration
   .
-  name: (simple_identifier) @function
-  (simple_identifier)? @label)
+  name: (simple_identifier) @function)
 
 (function_body_declaration
   .
   (data_type_or_void)
-  name: (simple_identifier) @function
-  (simple_identifier)? @label)
+  name: (simple_identifier) @function)
 
 (clocking_declaration
   .
-  name: (simple_identifier) @constructor
-  (simple_identifier)? @label)
+  name: (simple_identifier) @constructor)
 
 (sequence_declaration
   .
-  name: (simple_identifier) @constructor
-  (simple_identifier)? @label)
+  name: (simple_identifier) @constructor)
 
 (property_declaration
   .
-  name: (simple_identifier) @constructor
-  (simple_identifier)? @label)
+  name: (simple_identifier) @constructor)
 
 (class_declaration
   .
-  name: (simple_identifier) @constructor
-  (simple_identifier)? @label)
+  name: (simple_identifier) @constructor)
 
 (interface_class_declaration
   .
-  name: (simple_identifier) @constructor
-  (simple_identifier)? @label)
+  name: (simple_identifier) @constructor)
 
 (covergroup_declaration
   .
-  name: (simple_identifier) @constructor
-  (simple_identifier)? @label)
+  name: (simple_identifier) @constructor)
 
 (package_declaration
   .
-  name: (simple_identifier) @constructor
-  (simple_identifier)? @label)
+  name: (simple_identifier) @constructor)
 
 (checker_declaration
   .
-  name: (simple_identifier) @constructor
-  (simple_identifier)? @label)
+  name: (simple_identifier) @constructor)
 
 (interface_declaration
   .
@@ -421,8 +412,7 @@ port_name: (simple_identifier) @variable
       (simple_identifier) @constructor)
     (interface_ansi_header
       (simple_identifier) @constructor)
-  ]
-  (simple_identifier)? @label)
+  ])
 
 (module_declaration
   .
@@ -432,8 +422,7 @@ port_name: (simple_identifier) @variable
       (simple_identifier) @constructor)
     (module_ansi_header
       (simple_identifier) @constructor)
-  ]
-  (simple_identifier)? @label)
+  ])
 
 (program_declaration
   .
@@ -443,8 +432,65 @@ port_name: (simple_identifier) @variable
       (simple_identifier) @constructor)
     (program_ansi_header
       (simple_identifier) @constructor)
-  ]
-  (simple_identifier)? @label)
+  ])
+
+; end labels (`endmodule : name`)
+; A capture followed by an optional node keeps the match pending (and all later captures
+; waiting) until the parent ends, so the optional part is a separate pattern.
+[
+  (task_body_declaration
+    ":"
+    .
+    (simple_identifier) @label .)
+  (function_body_declaration
+    ":"
+    .
+    (simple_identifier) @label .)
+  (clocking_declaration
+    ":"
+    .
+    (simple_identifier) @label .)
+  (sequence_declaration
+    ":"
+    .
+    (simple_identifier) @label .)
+  (property_declaration
+    ":"
+    .
+    (simple_identifier) @label .)
+  (class_declaration
+    ":"
+    .
+    (simple_identifier) @label .)
+  (interface_class_declaration
+    ":"
+    .
+    (simple_identifier) @label .)
+  (covergroup_declaration
+    ":"
+    .
+    (simple_identifier) @label .)
+  (package_declaration
+    ":"
+    .
+    (simple_identifier) @label .)
+  (checker_declaration
+    ":"
+    .
+    (simple_identifier) @label .)
+  (interface_declaration
+    ":"
+    .
+    (simple_identifier) @label .)
+  (module_declaration
+    ":"
+    .
+    (simple_identifier) @label .)
+  (program_declaration
+    ":"
+    .
+    (simple_identifier) @label .)
+]
 
 (generate_block
   name: (simple_identifier) @label)

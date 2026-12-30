@@ -33,14 +33,7 @@
   (sym_lit) @_defvar
   .
   (sym_lit) @local.definition.var)
-  (#match? @_defvar "^(cl:)?(defvar|defparameter)$"))
-
-(list_lit
-  .
-  (sym_lit) @_deftest
-  .
-  (sym_lit) @local.definition.function
-  (#eq? @_deftest "deftest")) @local.scope
+  (#any-of? @_defvar "defvar" "defparameter" "cl:defvar" "cl:defparameter"))
 
 (list_lit
   .
@@ -62,7 +55,10 @@
 (list_lit
   .
   (sym_lit) @_let
-  (#match? @_let "(cl:|cffi:)?(with-accessors|with-foreign-objects|let[*]?)")
+  (#any-of? @_let
+    "with-accessors" "with-foreign-objects" "let" "let*" "cl:with-accessors"
+    "cl:with-foreign-objects" "cl:let" "cl:let*" "cffi:with-accessors" "cffi:with-foreign-objects"
+    "cffi:let" "cffi:let*")
   .
   (list_lit
     (list_lit
@@ -72,7 +68,10 @@
 (list_lit
   .
   (sym_lit) @_let
-  (#match? @_let "(cl:|alexandria:)?(with-gensyms|dotimes|with-foreign-object)")
+  (#any-of? @_let
+    "with-gensyms" "dotimes" "with-foreign-object" "cl:with-gensyms" "cl:dotimes"
+    "cl:with-foreign-object" "alexandria:with-gensyms" "alexandria:dotimes"
+    "alexandria:with-foreign-object")
   .
   (list_lit
     .

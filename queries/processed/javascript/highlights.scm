@@ -27,10 +27,10 @@
   (#match? @type "^[A-Z]"))
 
 ((identifier) @constant
-  (#match? @constant "^_*[A-Z][A-Z0-9_]*$"))
+  (#match? @constant "^_*[A-Z][A-Z0-9_]+$"))
 
 ((shorthand_property_identifier) @constant
-  (#match? @constant "^_*[A-Z][A-Z0-9_]*$"))
+  (#match? @constant "^_*[A-Z][A-Z0-9_]+$"))
 
 ((identifier) @variable.builtin
   (#any-of? @variable.builtin "arguments" "module" "console" "window" "document"))
@@ -222,6 +222,7 @@
   "."
   ","
   ":"
+  "=>"
 ] @punctuation.delimiter
 
 [
@@ -244,7 +245,6 @@
   "==="
   "!="
   "!=="
-  "=>"
   ">"
   ">="
   ">>"
@@ -305,7 +305,7 @@
   [
     "${"
     "}"
-  ] @punctuation.special) @none
+  ] @punctuation.special)
 
 ; Imports
 ;----------
@@ -342,21 +342,23 @@
   "do"
   "while"
   "continue"
+  "break"
 ] @keyword.repeat
 
 [
-  "break"
   "const"
-  "debugger"
   "extends"
   "get"
   "let"
   "set"
-  "static"
   "target"
   "var"
   "with"
 ] @keyword
+
+"debugger" @keyword.debug
+
+"static" @keyword.modifier
 
 "class" @keyword.type
 
@@ -457,86 +459,88 @@
 
 (html_character_reference) @tag
 
-(jsx_text) @none 
+(jsx_text) 
 
 (html_character_reference) @character.special
 
+; Take the tag name from the closing element: a match that has captured the opening
+; element blocks all later captures until its element ends.
 ((jsx_element
-  (jsx_opening_element
-    name: (identifier) @_tag)
-  (jsx_text) @markup.heading)
+  (jsx_text) @markup.heading
+  (jsx_closing_element
+    name: (identifier) @_tag))
   (#eq? @_tag "title"))
 
 ((jsx_element
-  (jsx_opening_element
-    name: (identifier) @_tag)
-  (jsx_text) @markup.heading.1)
+  (jsx_text) @markup.heading.1
+  (jsx_closing_element
+    name: (identifier) @_tag))
   (#eq? @_tag "h1"))
 
 ((jsx_element
-  (jsx_opening_element
-    name: (identifier) @_tag)
-  (jsx_text) @markup.heading.2)
+  (jsx_text) @markup.heading.2
+  (jsx_closing_element
+    name: (identifier) @_tag))
   (#eq? @_tag "h2"))
 
 ((jsx_element
-  (jsx_opening_element
-    name: (identifier) @_tag)
-  (jsx_text) @markup.heading.3)
+  (jsx_text) @markup.heading.3
+  (jsx_closing_element
+    name: (identifier) @_tag))
   (#eq? @_tag "h3"))
 
 ((jsx_element
-  (jsx_opening_element
-    name: (identifier) @_tag)
-  (jsx_text) @markup.heading.4)
+  (jsx_text) @markup.heading.4
+  (jsx_closing_element
+    name: (identifier) @_tag))
   (#eq? @_tag "h4"))
 
 ((jsx_element
-  (jsx_opening_element
-    name: (identifier) @_tag)
-  (jsx_text) @markup.heading.5)
+  (jsx_text) @markup.heading.5
+  (jsx_closing_element
+    name: (identifier) @_tag))
   (#eq? @_tag "h5"))
 
 ((jsx_element
-  (jsx_opening_element
-    name: (identifier) @_tag)
-  (jsx_text) @markup.heading.6)
+  (jsx_text) @markup.heading.6
+  (jsx_closing_element
+    name: (identifier) @_tag))
   (#eq? @_tag "h6"))
 
 ((jsx_element
-  (jsx_opening_element
-    name: (identifier) @_tag)
-  (jsx_text) @markup.strong)
+  (jsx_text) @markup.strong
+  (jsx_closing_element
+    name: (identifier) @_tag))
   (#any-of? @_tag "strong" "b"))
 
 ((jsx_element
-  (jsx_opening_element
-    name: (identifier) @_tag)
-  (jsx_text) @markup.italic)
+  (jsx_text) @markup.italic
+  (jsx_closing_element
+    name: (identifier) @_tag))
   (#any-of? @_tag "em" "i"))
 
 ((jsx_element
-  (jsx_opening_element
-    name: (identifier) @_tag)
-  (jsx_text) @markup.strikethrough)
+  (jsx_text) @markup.strikethrough
+  (jsx_closing_element
+    name: (identifier) @_tag))
   (#any-of? @_tag "s" "del"))
 
 ((jsx_element
-  (jsx_opening_element
-    name: (identifier) @_tag)
-  (jsx_text) @markup.underline)
+  (jsx_text) @markup.underline
+  (jsx_closing_element
+    name: (identifier) @_tag))
   (#eq? @_tag "u"))
 
 ((jsx_element
-  (jsx_opening_element
-    name: (identifier) @_tag)
-  (jsx_text) @markup.raw)
+  (jsx_text) @markup.raw
+  (jsx_closing_element
+    name: (identifier) @_tag))
   (#any-of? @_tag "code" "kbd"))
 
 ((jsx_element
-  (jsx_opening_element
-    name: (identifier) @_tag)
-  (jsx_text) @markup.link.label)
+  (jsx_text) @markup.link.label
+  (jsx_closing_element
+    name: (identifier) @_tag))
   (#eq? @_tag "a"))
 
 ((jsx_attribute

@@ -21,9 +21,9 @@
   (switch_body
     (switch_clauses
       (switch_clause
-        (switch_clause_condition
-          (string_literal) @injection.content))))
+        (switch_clause_condition) @injection.content)))
   (#eq? @_parameter "-regex")
+  (#match? @injection.content "^[\"'][\\s\\S]*[\"']$")
   (#set! injection.language "regex")
   (#offset! @injection.content 0 1 0 -1)
   (#set! injection.include-children))

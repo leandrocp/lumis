@@ -78,7 +78,6 @@
   "alignstack"
   "inteldialect"
   "unwind"
-  "type"
   "global"
   "constant"
   "externally_initialized"
@@ -95,6 +94,8 @@
   "attributes"
   "vscale"
 ] @keyword
+
+"type" @keyword.type
 
 [
   "no_cfi"

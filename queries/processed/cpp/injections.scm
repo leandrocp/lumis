@@ -8,7 +8,7 @@
   (#match? @injection.content "TODO|WIP|NOTE|XXX|INFO|DOCS|PERF|TEST|HACK|WARN|FIX|BUG|ERROR|#[0-9]+|https?://"))
 
 ((comment) @injection.content
-  (#match? @injection.content "/\\*!([a-zA-Z]+:)?re2c")
+  (#match? @injection.content "^/\\*![a-zA-Z]*:?re2c")
   (#set! injection.language "re2c"))
 
 ((comment) @injection.content
