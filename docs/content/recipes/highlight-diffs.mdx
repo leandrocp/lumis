@@ -87,15 +87,16 @@ keep their red and green backgrounds underneath them.](/img/diff-hunk-injection.
 
 From the `+++` path, matched against the same file name globs that
 `lumis languages list` reports, so `+++ b/lib/varsel.ex` selects Elixir. A path
-Lumis has no language for, including `/dev/null`, leaves the hunk uncoloured but
-still marks its added and removed lines. When a diff covers files in several
-languages, each file is highlighted as its own.
+Lumis has no language for leaves the hunk uncoloured but still marks its added and
+removed lines. That includes a deleted file, whose `+++` path is `/dev/null`. When
+a diff covers files in several languages, each file is highlighted as its own.
 
-This works for the output of `git diff`, `git format-patch` and `diff -ru`, which
-start each file with a `diff` line. `diff -u` on two files leaves that line out.
-JavaScript and Rust highlight the code in its output anyway, but the CLI and
-Elixir may only mark the added and removed lines. To compare two files with
-those, use Git, which also works outside a repository:
+This works for the output of `git diff`, `git format-patch` and `diff -ru` on two
+directories, which start each file with a `diff` line. The `diff` command leaves
+that line out when it compares two files, with `-u` or `-ru`. JavaScript and Rust
+highlight the code in that output anyway, but the CLI and Elixir may only mark the
+added and removed lines. To compare two files with those, use Git, which also
+works outside a repository:
 
 ```sh
 git diff --no-index old.ex new.ex | lumis highlight -l diff
