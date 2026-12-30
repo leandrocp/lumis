@@ -356,6 +356,10 @@ define_catalog! {
             aliases: [],
             package_name: "@lumis-sh/wasm-bicep"
         },
+        "blood" => {
+            aliases: [],
+            package_name: "@lumis-sh/wasm-blood"
+        },
         "dot" => {
             aliases: [],
             package_name: "@lumis-sh/wasm-dot"

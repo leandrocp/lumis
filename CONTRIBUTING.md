@@ -671,12 +671,13 @@ an unreleased source fix is required. Its C sources are then compiled by
 `crates/lumis/build.rs`, including Lumis's compiler flags, instead of by the
 external crate's build script.
 
-Forks inherit upstream tags, so the newest release tag can point behind the
-recorded fork revision. `upgrade-parsers` checks Git ancestry and never replaces
-the recorded revision with one of its ancestors. This protects unreleased fork
-fixes without separate configuration while still allowing a later descendant
-release to advance normally. When the fix ships in an upstream crate release,
-return the parser entry to the upstream repository and crate.
+Forks inherit upstream tags, and some repositories tag releases on a branch of
+their own, so the newest release tag can be older than the recorded revision.
+`upgrade-parsers` never replaces the recorded revision with one of its ancestors
+or with a commit made before it. This protects unreleased fixes without separate
+configuration while still allowing a later release to advance normally. When the
+fix ships in an upstream crate release, return the parser entry to the upstream
+repository and crate.
 
 #### Query entry fields
 
