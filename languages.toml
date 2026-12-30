@@ -14,6 +14,11 @@ git = "https://github.com/elixir-lang/tree-sitter-iex.git"
 rev = "39f20bb51f502e32058684e893c0c0b00bb2332c"
 path = "queries"
 
+[queries.bash]
+git = "https://github.com/nvim-treesitter/nvim-treesitter.git"
+rev = "46378f2964dad5cbbfb2f35a6035561f782f4e30"
+path = "runtime/queries/bash"
+
 [queries.bend]
 git = "https://github.com/HigherOrderCO/tree-sitter-bend.git"
 rev = "7e7b88b77103e4d9c11a68d719be8702e4d6ad7f"
