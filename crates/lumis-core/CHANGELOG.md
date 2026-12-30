@@ -1,3 +1,11 @@
+## [6.8.0](https://github.com/leandrocp/lumis/compare/cargo-lumis-core/v6.7.0...cargo-lumis-core/v6.8.0) (2026-12-30)
+
+### Features
+
+- Add a common language bundle in [\#2289](https://github.com/leandrocp/lumis/pull/2289)
+- **themes:** Update themes in [\#2283](https://github.com/leandrocp/lumis/pull/2283)
+- **languages:** Add Blood in [\#2317](https://github.com/leandrocp/lumis/pull/2317)
+
 ## [6.7.0](https://github.com/leandrocp/lumis/compare/cargo-lumis-core/v6.6.0...cargo-lumis-core/v6.7.0) (2026-12-23)
 
 ### Features
