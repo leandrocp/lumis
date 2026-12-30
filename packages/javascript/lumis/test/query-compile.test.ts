@@ -34,7 +34,38 @@ import { parse as parseToml } from "smol-toml";
 import { beforeAll, describe, expect, it } from "vitest";
 import { Language as TSLanguage, Parser, Query } from "web-tree-sitter";
 
-const QUERY_KINDS = ["highlights", "injections", "locals"] as const;
+// `brackets` is a language's own query. The default one, which a language
+// without its own ships, names tokens some grammars lack and is allowed to
+// fail there, so it is not compiled here.
+const QUERY_KINDS = ["highlights", "injections", "locals", "brackets"] as const;
+
+/**
+ * Languages whose own brackets query the grammar rejects: each copies the
+ * default `(`, `[` and `{` patterns, and its grammar has no `(` token. A
+ * runtime reads a rejected brackets query as "no rainbow brackets here", so
+ * these two have none. The list can only shrink: a language on it whose query
+ * compiles fails too.
+ */
+const BRACKETS_WAIVED = new Set(["heex", "html"]);
+
+/** Compile `kind` for `id`, or say why what happened is not what is expected. */
+function compileQuery(
+  grammar: TSLanguage,
+  id: string,
+  kind: string,
+  source: string,
+): { query?: Query; failure?: string } {
+  const waived = kind === "brackets" && BRACKETS_WAIVED.has(id);
+  try {
+    const query = new Query(grammar, source);
+    if (!waived) return { query };
+    query.delete();
+    return { failure: `${kind}: compiles, so take ${id} out of BRACKETS_WAIVED` };
+  } catch (error) {
+    if (waived) return {};
+    return { failure: `${kind}: ${error instanceof Error ? error.message : String(error)}` };
+  }
+}
 
 const workspaceRoot = fileURLToPath(new URL("../../../../", import.meta.url));
 
@@ -134,11 +165,9 @@ describe("processed queries compile against their pinned grammar", () => {
       for (const kind of QUERY_KINDS) {
         const path = queryPath(entry, id, kind);
         if (!existsSync(path)) continue;
-        try {
-          compiled.set(kind, new Query(grammar, readFileSync(path, "utf8")));
-        } catch (error) {
-          failures.push(`${kind}: ${error instanceof Error ? error.message : String(error)}`);
-        }
+        const { query, failure } = compileQuery(grammar, id, kind, readFileSync(path, "utf8"));
+        if (query) compiled.set(kind, query);
+        if (failure) failures.push(failure);
       }
       expect(failures, `${id} queries failed to compile`).toEqual([]);
 
