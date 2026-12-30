@@ -9,7 +9,6 @@ declare const queries: {
   entries: {
     revision: string
     format?: number
-    requires?: Record<string, string>
     highlights: string
     injections?: string
     locals?: string

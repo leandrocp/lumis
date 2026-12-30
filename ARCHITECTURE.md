@@ -274,14 +274,14 @@ a current language, which is what the package root or a wrong path looks like.
 A language the released package has and `languages.toml` no longer does keeps
 the file it was released with.
 
-An entry also lists the revisions of other grammars its injections query was
-derived beside. `lumis-build` writes a `#match?` filter into every `comment`
-injection from the comment language's highlights query, so that injection is
-only right next to that comment query. When the comment parser the project
-would load was built at another revision, the entry still applies and only its
-injections query gives way to the parser package's own. Dropping the whole
-entry would cost every language that injects comments its newer queries
-each time the comment grammar moved.
+An entry applies whichever comment parser is loaded beside it, though
+`lumis-build` derives the `#match?` filter on its `comment` injections from the
+comment language's highlights query. Holding the injections back until the two
+match would withhold every other injection the entry changed, from any project
+whose comment parser is older or not downloaded yet. A mismatch costs less: when
+the comment query colors something new, that text stays plain where only one of
+the two is current. Queries packages up to 0.26.5 name the comment revision in a
+`requires` field, which runtimes released before this rule changed still check.
 
 `LanguageStore::queries` and `Runtime` implement this once for the CLI and the
 Elixir NIF. The Node addon finds `@lumis-sh/queries` through JavaScript, as it
@@ -318,14 +318,6 @@ bundle holds the files of the parser packages it imports and no others, which
 queries in `languagePackage` beside the file, and the loader applies the table
 above to the two, so a queries package ahead of or behind the parser changes
 nothing.
-
-A browser cannot apply the comment rule: it has no installed set to read, and
-`createHighlighter` loads its languages together, so "the comment parser this
-page will load" has no answer when another language's entry is chosen. An
-imported entry's injections query is therefore checked against the installed
-comment parser where Node can read one, and not at all in a browser. A parser package's own
-injections query carries a filter from the day it was published and has the
-same exposure. The cost of a mismatch is a comment tag left plain.
 
 | Runtime | Where it reads the queries package |
 | --- | --- |

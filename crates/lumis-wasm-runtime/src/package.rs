@@ -112,12 +112,6 @@ pub struct QueriesEntry {
     /// parser package's own.
     #[serde(default = "first_format", skip_serializing_if = "is_first_format")]
     pub format: u32,
-    /// Grammar revisions of other languages the injections query was derived
-    /// from, by language id. A `comment` injection carries a `#match?` filter
-    /// derived from the comment language's highlights query, so it is only
-    /// right beside that query.
-    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
-    pub requires: BTreeMap<String, String>,
     pub highlights: String,
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub injections: String,
@@ -125,17 +119,6 @@ pub struct QueriesEntry {
     pub locals: String,
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub brackets: String,
-}
-
-/// The parser a project would load a required language with.
-#[derive(Clone, Debug, Eq, PartialEq)]
-pub enum RequiredGrammar {
-    /// The project cannot load that language, so nothing runs its queries.
-    NotLoadable,
-    /// It may load, from a parser whose revision is not known yet.
-    Unknown,
-    /// It loads from a parser built at this revision.
-    Revision(String),
 }
 
 impl LanguageQueries {
@@ -165,39 +148,15 @@ impl LanguageQueries {
     /// The queries `package`'s parser loads this language with: the entry
     /// compiled against its grammar revision, or `None` to keep its own.
     ///
-    /// The entry's injections query is replaced by the package's own when a
-    /// grammar it was derived from is not the one `required` reports. Dropping
-    /// the whole entry instead would cost every language that injects comments
-    /// its newer queries each time the comment grammar moved.
-    ///
     /// A package published without a revision never matches: nothing says
     /// which grammar its parser was built from. Neither does an entry in a
     /// [`QueriesEntry::format`] newer than this runtime's.
-    pub fn for_parser(
-        &self,
-        package: &LanguagePackage,
-        required: impl Fn(&str) -> RequiredGrammar,
-    ) -> Option<QueriesEntry> {
+    pub fn for_parser(&self, package: &LanguagePackage) -> Option<QueriesEntry> {
         let revision = package.parser.revision.as_deref()?;
-        let entry = self
-            .entries
+        self.entries
             .iter()
-            .find(|entry| entry.revision == revision && entry.format <= QUERIES_FORMAT)?;
-        let derived = entry
-            .requires
-            .iter()
-            .all(|(language, revision)| match required(language) {
-                RequiredGrammar::NotLoadable => true,
-                RequiredGrammar::Unknown => false,
-                RequiredGrammar::Revision(installed) => installed == *revision,
-            });
-        let mut entry = entry.clone();
-        if !derived {
-            entry
-                .injections
-                .clone_from(&package.languages.get(&self.language)?.injections);
-        }
-        Some(entry)
+            .find(|entry| entry.revision == revision && entry.format <= QUERIES_FORMAT)
+            .cloned()
     }
 }
 

@@ -15,8 +15,8 @@ use lumis_core::formatter::{Formatter as _, HtmlElement, HtmlInlineBuilder, Html
 use lumis_core::languages::Language;
 use lumis_core::themes::{Appearance, Style, Theme};
 use lumis_wasm_runtime::{
-    catalog, store, Fetcher as _, HighlightOptions, InjectionResolution, RequiredGrammar, Runtime,
-    RuntimeError, DEFAULT_MATCH_LIMIT,
+    catalog, store, Fetcher as _, HighlightOptions, InjectionResolution, Runtime, RuntimeError,
+    DEFAULT_MATCH_LIMIT,
 };
 use napi::bindgen_prelude::{AsyncTask, Buffer, FnArgs, Function};
 use napi::{Env, Error, Result, Status, Task};
@@ -469,7 +469,7 @@ fn installed_spec(name: &str) -> Result<(lumis_wasm_runtime::LanguageSpec, bool)
     let (package, spec) = installed_package_spec(name)?;
     let newest = installed_manifest(QUERIES_PACKAGE)
         .and_then(|manifest| store::read_queries(&[manifest.with_file_name("queries")], &spec.id))
-        .and_then(|queries| queries.for_parser(&package, installed_grammar));
+        .and_then(|queries| queries.for_parser(&package));
     Ok(match newest {
         Some(queries) => (spec.with_queries(&queries), true),
         None => (spec, false),
@@ -483,22 +483,6 @@ fn own_queries_spec(name: &str, newest: bool) -> Option<lumis_wasm_runtime::Lang
         .then(|| installed_package_spec(name).ok())
         .flatten()
         .map(|(_, spec)| spec)
-}
-
-/// The grammar revision this project would load `language` with.
-fn installed_grammar(language: &str) -> RequiredGrammar {
-    let package = catalog::find(language)
-        .and_then(|location| installed_manifest(location.package_name))
-        .and_then(|manifest| std::fs::read_to_string(manifest).ok())
-        .and_then(|json| lumis_wasm_runtime::LanguagePackage::from_json(&json).ok());
-    match package {
-        // Installed packages are the whole set, so this one never loads.
-        None => RequiredGrammar::NotLoadable,
-        Some(package) => package
-            .parser
-            .revision
-            .map_or(RequiredGrammar::Unknown, RequiredGrammar::Revision),
-    }
 }
 
 /// The language `name` as its installed package defines it, with that package.

@@ -3,9 +3,9 @@
 
 use crate::{
     download_at_most, fetch_packument, hex_package_files, hex_registry, hex_series_requirement,
-    injected_languages, newest_in_series, next_patch, npm_package_files, packaged_languages,
-    parser_download_agent, patch_of, read_hex_package, registry_agent, render_template,
-    supported_tree_sitter_series, verify_npm_integrity, LanguagesToml, NPM_PARSER_LIMIT,
+    newest_in_series, next_patch, npm_package_files, packaged_languages, parser_download_agent,
+    patch_of, read_hex_package, registry_agent, render_template, supported_tree_sitter_series,
+    verify_npm_integrity, LanguagesToml, NPM_PARSER_LIMIT,
 };
 use anyhow::{bail, Context, Result};
 use lumis_wasm_runtime::{LanguageQueries, QueriesEntry, QUERIES_FORMAT};
@@ -21,10 +21,6 @@ pub(crate) const NPM_PACKAGE: &str = "@lumis-sh/queries";
 
 /// The Hex package, which `lumis` depends on.
 const HEX_PACKAGE: &str = "lumis_queries";
-
-/// The language whose highlights query `lumis-build` derives every other
-/// language's `comment` injection filter from.
-const COMMENT: &str = "comment";
 
 /// Each language's queries beside the grammar revision `languages.toml` pins,
 /// which they are compiled against.
@@ -44,16 +40,9 @@ pub(crate) fn language_queries(toml: &LanguagesToml) -> Result<BTreeMap<String, 
         let default_name = format!("tree-sitter-{parser}");
         let wasm_name = info.wasm_name.as_deref().unwrap_or(&default_name);
         for (id, language) in packaged_languages(toml, wasm_name)? {
-            let (injected, _) = injected_languages(&language.injections, &id);
-            let requires = if injected.contains(&COMMENT) {
-                BTreeMap::from([(COMMENT.to_string(), revision(COMMENT)?)])
-            } else {
-                BTreeMap::new()
-            };
             let entry = QueriesEntry {
                 revision: revision(&id)?,
                 format: QUERIES_FORMAT,
-                requires,
                 highlights: language.highlights,
                 injections: language.injections,
                 locals: language.locals,
@@ -402,6 +391,8 @@ fn by_language(files: BTreeMap<String, Vec<u8>>, directory: &str) -> BTreeMap<St
 
 /// The languages whose staged file is not the one in `published`, the
 /// `queries` directory of the newest release. Every language, without one.
+///
+/// Compared as JSON, so a field an entry no longer has is a change.
 fn changed_languages(
     staged: &BTreeMap<String, LanguageQueries>,
     published: Option<&Path>,
@@ -409,10 +400,11 @@ fn changed_languages(
     let mut changed = Vec::new();
     for (id, file) in staged {
         let released = published
-            .map(|published| published_queries(published, id))
-            .transpose()?
-            .flatten();
-        if released.as_ref() != Some(file) {
+            .map(|published| published.join(format!("{id}.json")))
+            .filter(|released| released.exists())
+            .map(|released| anyhow::Ok(serde_json::from_str(&fs::read_to_string(released)?)?))
+            .transpose()?;
+        if released != Some(serde_json::to_value(file)?) {
             changed.push(id.clone());
         }
     }
@@ -618,7 +610,6 @@ mod tests {
         QueriesEntry {
             revision: revision.into(),
             format: QUERIES_FORMAT,
-            requires: BTreeMap::new(),
             highlights: highlights.into(),
             injections: String::new(),
             locals: String::new(),
@@ -808,6 +799,7 @@ mod tests {
         let moved = file([&entry("r2", "moved"), &entry("r1", "before")]);
         let staged = BTreeMap::from([
             ("added".to_string(), same.clone()),
+            ("field".to_string(), same.clone()),
             ("moved".to_string(), moved),
             ("same".to_string(), same.clone()),
         ]);
@@ -820,6 +812,19 @@ mod tests {
             )
             .expect("a queries file");
         }
+        fs::write(
+            released.join("field.json"),
+            serde_json::to_vec(&serde_json::json!({
+                "language": "field",
+                "entries": [{
+                    "revision": "r1",
+                    "requires": { "comment": "c1" },
+                    "highlights": "same",
+                }],
+            }))
+            .expect("JSON"),
+        )
+        .expect("a queries file");
         let staged: BTreeMap<String, LanguageQueries> = staged
             .into_iter()
             .map(|(id, mut file)| {
@@ -830,11 +835,12 @@ mod tests {
 
         assert_eq!(
             changed_languages(&staged, Some(&released)).expect("changed"),
-            ["added", "moved"]
+            ["added", "field", "moved"],
+            "a field that entries no longer have is a change to the file"
         );
         assert_eq!(
             changed_languages(&staged, None).expect("changed"),
-            ["added", "moved", "same"],
+            ["added", "field", "moved", "same"],
             "before the first release every language is new"
         );
         let _ = fs::remove_dir_all(&released);
@@ -862,20 +868,5 @@ mod tests {
             language_id("package/queries/nested/css.json", "package/queries/"),
             None
         );
-    }
-
-    #[test]
-    fn a_language_that_injects_comments_requires_the_comment_grammar_its_filter_came_from() {
-        let (toml, queries) = catalog();
-        let comment = toml.parsers[COMMENT].rev.clone().expect("comment revision");
-
-        assert!(queries["rust"].injections.contains("\"comment\""));
-        assert_eq!(
-            queries["rust"].requires,
-            BTreeMap::from([(COMMENT.to_string(), comment)])
-        );
-        assert!(!queries["regex"].injections.contains("\"comment\""));
-        assert!(queries["regex"].requires.is_empty());
-        assert!(queries[COMMENT].requires.is_empty());
     }
 }
