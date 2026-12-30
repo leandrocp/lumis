@@ -98,6 +98,10 @@ the next release pull request picks the bundle up.
 - `@lumis-sh/wasm-*` parser packages are outside this flow: `wasm-release.yml` publishes
   them on any push to `main` that touches parsers, queries or the package templates.
   `mise run wasm-publish-needed` lists pending ones.
+- `@lumis-sh/queries` and `lumis_queries` are outside it too. The same run of
+  `wasm-release.yml` publishes them, before its parsers, when a language's
+  queries file differs from the newest release. See
+  [Queries package](#queries-package).
 - A change to what a parser package contains bumps `PACKAGE_FORMAT_VERSION` in
   `crates/dev`, and merging it republishes every parser on npm. That happens on the
   push to `main`, before any runtime release that reads the new format can ship, so
@@ -119,9 +123,9 @@ the next release pull request picks the bundle up.
   them. `dev stage-wasm` finds that release on npm, where each one lists its
   languages under `lumis.languages` in `package.json`. When no release has them
   all, the range starts at the next one, and `npm install` of the parser package
-  fails until that release is on npm. So publish the queries package before the
-  push to `main` that republishes the parsers, before the parser of a new
-  language, and again before the first parser of a new Tree-sitter series.
+  fails until that release is on npm. `wasm-release.yml` publishes the queries
+  package before the parsers of the same run for that reason, and holds the
+  parsers back when the queries release fails.
 - Each registry is checked on its own. Hex gets a parser release only when its newest
   release ships another definition (a new parser, queries, required grammar or
   `generate = false` setting), read
@@ -253,7 +257,7 @@ and publishing a new version directly with a token is removed in January 2027 �
 which is every `npm publish` here. Direct publish stays available to a trusted
 publisher; only the token path goes away.
 
-Trust is configured **per package**, and this repository publishes 151:
+Trust is configured **per package**, and this repository publishes 152:
 
 | | count | workflow |
 | --- | --- | --- |
@@ -261,6 +265,7 @@ Trust is configured **per package**, and this repository publishes 151:
 | `@lumis-sh/lumis-native-*` platform packages | 8 | `javascript-release.yml` |
 | `@lumis-sh/cli-*` platform packages | 8 | `javascript-release.yml` |
 | `@lumis-sh/wasm-bundle-*` | 6 | `wasm-release.yml` |
+| `@lumis-sh/queries` | 1 | `wasm-release.yml` |
 | `lumis`, `cli`, `themes`, `react`, `markdown-it-lumis`, `rehype-lumis`, `vite` | 7 | `javascript-release.yml` |
 
 ```sh
@@ -268,8 +273,9 @@ mise run npm-trust
 ```
 
 That visits each one and skips those already configured. Both lists are derived
-rather than written down — the parsers and bundles from `languages.toml`, the
-rest from `mise run release-packages` and the platform package directories — so
+rather than written down — the parsers, the bundles and the queries package
+from `dev wasm-packages`, which reads `languages.toml`, the rest from
+`mise run release-packages` and the platform package directories — so
 a package added to either cannot be forgotten. `mise run npm-packages` prints
 what it will visit.
 
@@ -286,7 +292,7 @@ cannot run in CI, under a pipe, or with its output redirected to a file.
 
 Expect to answer the challenge several times. npm's approval lasts about five
 minutes and the calls are spaced two seconds apart as npm asks, so a full pass
-over 151 packages outlives it. The task notices and re-prompts rather than
+over 152 packages outlives it. The task notices and re-prompts rather than
 failing. The approval covers only the command that asked for it, so the read
 after the prompt gets through only when npm's authentication page was told to
 skip two-factor for the next few minutes; choose that, or the task stops.
@@ -335,7 +341,7 @@ anyone with write access can too. Note what that is worth: `workflow_dispatch`
 runs the workflow file **from the ref you pick**, so the guard is only as good
 as the file on that branch. npm's third, optional claim is a GitHub
 **environment**, which would move the check into repository settings where a
-branch cannot rewrite it. It is deliberately not used. Adding it later means revoking and re-adding all 151
+branch cannot rewrite it. It is deliberately not used. Adding it later means revoking and re-adding all 152
 configurations, so it is a decision to revisit as a whole, not per package.
 
 Two things do limit the damage:
@@ -449,6 +455,44 @@ Alpine, next to mdex_native's Lumis build, and checks both highlight. A failure
 stops the GitHub Release and Hex. Run it locally against downloaded artifacts with
 `elixir test/precompiled_smoke.exs`, `RUSTLER_PRECOMPILED_GLOBAL_CACHE_PATH` set to
 their directory and a matching `checksum-Elixir.Lumis.Native.exs` in the package.
+
+## Queries package
+
+`@lumis-sh/queries` and `lumis_queries` publish from `wasm-release.yml`, on the
+same pushes to `main` as the parsers and before them.
+
+- The version comes from the files. `mise run wasm-queries-plan` stages every
+  language's file and compares it with the newest release on either registry.
+  When every file is equal, that release is the version: a registry that has it
+  receives nothing, and one that lacks it receives that same version. When a
+  file differs, both receive the next patch.
+- Each changed language is checked first. `mise run wasm-queries-check <ids>`
+  runs `mise run wasm-check` against the parser npm publishes for the grammar
+  revision `languages.toml` pins, and builds the parser when npm has no release
+  of that revision. A language that fails publishes nothing and holds the
+  parsers of that run back.
+- A language's entry for the grammar revision before the pinned one is carried
+  from the newest release unchanged, and is not checked again.
+- npm and Hex publish in parallel, and the parsers wait for npm alone. The npm
+  job ends once the registry lists the version, and publishes nothing when the
+  version is listed already, so it is safe to re-run. When the Hex job fails,
+  re-run it or leave it: the next run finds the files unchanged and hands Hex
+  the version npm has.
+- Runs on `main` queue and never overlap, and each plans from its own checkout
+  and from what the registries list. Query changes merged close together
+  publish one after another, each a patch above the last. A run that waited
+  behind another and was replaced by a newer one loses nothing, because the
+  newer checkout holds its change.
+- A merge that adds a language publishes a queries release that holds it on
+  both registries, then the language's parser. The parser's first npm publish
+  fails as it does for [a brand-new package](#a-brand-new-package), which
+  leaves the queries release and the Hex parser published.
+- A pull request runs the plan, the check and the staging, and prints the plan
+  in the run summary. It publishes nothing.
+- `@lumis-sh/queries` 0.26.0 was published by hand, so no version has used a
+  trusted publisher yet. Run `mise run npm-trust @lumis-sh/queries` within the
+  48 hours before the first release from the workflow, for the reason under
+  [Publishing to npm](#publishing-to-npm).
 
 ## Java package
 

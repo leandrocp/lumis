@@ -1120,6 +1120,44 @@ set -euo pipefail
 cargo run -q --manifest-path crates/dev/Cargo.toml -- stage-queries ${usage_version:+--version "$usage_version"} ${usage_published:+--published "$usage_published"}
 '''
 
+[tasks.'wasm-queries-plan']
+description = "Plan a release of the queries package: its version, the registries missing it and the languages that changed"
+run = "cargo run -q --manifest-path crates/dev/Cargo.toml -- queries-release-plan"
+
+[tasks.'wasm-queries-check']
+description = "Check languages as wasm-check does, against the parser npm publishes for the pinned grammar revision, or one built from it"
+usage = '''
+arg "<languages>" help="Language ids, comma-separated"
+'''
+run = '''
+#!/usr/bin/env bash
+set -euo pipefail
+export PATH="$(mise where tree-sitter):$PATH"
+pairs="$(node packages/javascript/lumis/scripts/list-parsers.mjs --pairs)"
+parsers="$(awk -v languages="${usage_languages?}" '
+    BEGIN { count = split(languages, ids, ","); for (i = 1; i <= count; i++) wanted[ids[i]] = 1 }
+    $1 in wanted { print $2; found[$1] = 1 }
+    END { for (id in wanted) if (!(id in found)) { print "unknown language: " id > "/dev/stderr"; exit 1 } }
+' <<<"$pairs" | sort -u)"
+[ -n "$parsers" ] || { echo "no language to check" >&2; exit 1; }
+check() {
+    local released
+    released="$(cargo run -q --manifest-path crates/dev/Cargo.toml -- fetch-released-wasm "$1")" || return
+    if [ -n "$released" ]; then
+        echo "$1: the parser npm publishes as $released"
+    else
+        echo "$1: npm has no release of the pinned revision, building it"
+        cargo run -q --manifest-path crates/dev/Cargo.toml -- build-wasm "$1" || return
+    fi
+    mise run wasm-check "$1"
+}
+failed=""
+for parser in $parsers; do
+    check "$parser" || failed="$failed $parser"
+done
+[ -z "$failed" ] || { echo "queries failed for:$failed" >&2; exit 1; }
+'''
+
 [tasks.'wasm-sizes']
 description = "Measure the published parsers into parser-sizes.json for the docs table"
 usage = '''
