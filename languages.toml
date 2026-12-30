@@ -19,6 +19,11 @@ git = "https://github.com/HigherOrderCO/tree-sitter-bend.git"
 rev = "7e7b88b77103e4d9c11a68d719be8702e4d6ad7f"
 path = "queries"
 
+[queries.blood]
+git = "https://github.com/anomalyco/blood.git"
+rev = "7b12fa6b3a1ec8591e702659d91d5c18d95b0921"
+path = "editors/nvim/queries/blood"
+
 [queries.carve]
 git = "https://github.com/markup-carve/tree-sitter-carve.git"
 rev = "a27191d4918d866ab9b6884bb066d44474e0066f"
@@ -864,6 +869,15 @@ crate = "tree-sitter-bicep"
 version = "1.1.0"
 globs = ["*.bicep", "*.bicepparam"]
 
+[parsers.blood]
+git = "https://github.com/anomalyco/blood.git"
+rev = "7b12fa6b3a1ec8591e702659d91d5c18d95b0921"
+version = "0.0.26"
+location = "editors/tree-sitter"
+# The repository ignores its generated parser.c.
+generate = true
+globs = ["*.blood"]
+
 [parsers.dot]
 git = "https://github.com/rydesun/tree-sitter-dot.git"
 rev = "80327abbba6f47530edeb0df9f11bd5d5c93c14d"
@@ -1281,6 +1295,7 @@ parsers = "all"
 max_memory_mb = 80
 exclude = [
   "arduino",
+  "blood",
   "carve",
   "d",
   "fortran",

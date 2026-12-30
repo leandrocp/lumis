@@ -671,12 +671,13 @@ an unreleased source fix is required. Its C sources are then compiled by
 `crates/lumis/build.rs`, including Lumis's compiler flags, instead of by the
 external crate's build script.
 
-Forks inherit upstream tags, so the newest release tag can point behind the
-recorded fork revision. `upgrade-parsers` checks Git ancestry and never replaces
-the recorded revision with one of its ancestors. This protects unreleased fork
-fixes without separate configuration while still allowing a later descendant
-release to advance normally. When the fix ships in an upstream crate release,
-return the parser entry to the upstream repository and crate.
+Forks inherit upstream tags, and some repositories tag releases on a branch of
+their own, so the newest release tag can be older than the recorded revision.
+`upgrade-parsers` never replaces the recorded revision with one of its ancestors
+or with a commit made before it. This protects unreleased fixes without separate
+configuration while still allowing a later release to advance normally. When the
+fix ships in an upstream crate release, return the parser entry to the upstream
+repository and crate.
 
 #### Query entry fields
 
@@ -1122,7 +1123,7 @@ The `wasm-release` workflow publishes to npm and Hex:
      package format (`from_npm` names the newest one). `dev fetch-npm-wasm`
      uses the tarball only if it matches the integrity npm records for that
      version, and its package only if it holds the grammar revision and the
-     definition this checkout pins;
+     definition this checkout pins, whatever its queries are;
    - compiled from the grammar, when neither applies.
 
    It then runs `mise run wasm-check` against that `.wasm` and stages both
@@ -1151,6 +1152,20 @@ receives that same version rather than a fresh one — which is what stops
 that did not change. Only a definition neither registry has seen takes the next
 patch, computed from both so one cannot hand out a version the other used.
 
+**Query text is no news to a parser.** A `definitionHash` covers the queries a
+package was staged with, so the plan does not compare it with the checkout's
+alone. It takes the newest release on each registry, computes the hash this
+checkout gives the parser with that release's own queries, and treats the
+release as current when the two are equal. The grammar revision, the languages
+and their aliases, `requires` and `generate` come from `languages.toml` in that
+computation, so any of them moving is still a new version. Hex's release is
+downloaded for the plan already; npm's tarball is read only when its hash is
+neither the checkout's nor the one Hex's release settled. A query change is
+published by [the queries package](RELEASE.md#queries-package), and a parser
+package's own copy moves the next time that parser is published. When npm
+takes a version Hex already has, it is staged from Hex's parser with the
+checkout's queries, so one version can hold another copy on npm than on Hex.
+
 **Each registry is asked about itself.** npm packuments carry every version's
 `definitionHash`. For Hex, `repo.hex.pm/versions` lists the versions, fetched
 **once per plan** because that file is the whole registry; the per-package API
@@ -1170,7 +1185,7 @@ reaches it. A language's `requires` is part of its definition, so a new required
 grammar is a new version on both.
 
 `mise run wasm-publish-needed` still answers the narrower question of which
-parsers npm is behind on.
+parsers npm is behind on, by the same rule.
 
 ### Publishing to Hex
 
@@ -1211,6 +1226,8 @@ an entry there and a parser package's own queries.
 
 ```bash
 mise run wasm-queries-stage       # tmp/wasm/queries/npm and tmp/wasm/queries/hex/lumis_queries
+mise run wasm-queries-plan        # the next version, the registries missing it, the languages that changed
+mise run wasm-queries-check css   # check languages against the parsers npm publishes
 ```
 
 Both are written from `queries/processed` and `languages.toml`, so run
@@ -1219,8 +1236,14 @@ Both are written from `queries/processed` and `languages.toml`, so run
 to keep each language's entry for the grammar revision before the current one;
 without it every file holds the current entry alone. The command fails when
 that directory holds no file of a current language, and a language it has that
-`languages.toml` dropped keeps its released file. No workflow publishes them
-yet. To try a staged package with the CLI, copy
+`languages.toml` dropped keeps its released file. `wasm-queries-plan` reads npm
+and Hex and leaves the newest release's directory in
+`tmp/wasm/queries/published`. `wasm-queries-check` takes language ids separated
+by commas. For each it fetches the parser of the newest npm release when that
+release was built from the grammar revision `languages.toml` pins, builds the
+parser otherwise, and runs `mise run wasm-check` on it. `wasm-release.yml` runs
+the three in that order and publishes the result, as `RELEASE.md` describes.
+To try a staged package with the CLI, copy
 `tmp/wasm/queries/npm/queries` to `queries` inside the data directory. The CLI
 replaces a file there when it downloads that language's parser package, so
 stage the parser first, or copy the files after the download.

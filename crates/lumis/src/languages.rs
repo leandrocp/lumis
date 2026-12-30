@@ -131,6 +131,8 @@ unsafe extern "C" {
     fn tree_sitter_bash() -> *const ();
     #[cfg(feature = "lang-bend")]
     fn tree_sitter_bend() -> *const ();
+    #[cfg(feature = "lang-blood")]
+    fn tree_sitter_blood() -> *const ();
     #[cfg(feature = "lang-carve")]
     fn tree_sitter_carve() -> *const ();
     #[cfg(feature = "lang-comment")]
@@ -261,6 +263,8 @@ impl LanguageConfig for Language {
             Language::Bend => &BEND_CONFIG,
             #[cfg(feature = "lang-bicep")]
             Language::Bicep => &BICEP_CONFIG,
+            #[cfg(feature = "lang-blood")]
+            Language::Blood => &BLOOD_CONFIG,
             #[cfg(feature = "lang-c")]
             Language::C => &C_CONFIG,
             #[cfg(feature = "lang-caddy")]
@@ -598,6 +602,21 @@ static BICEP_CONFIG: LazyLock<HighlightConfiguration> = LazyLock::new(|| {
         BICEP_LOCALS,
     )
     .expect("failed to create bicep highlight configuration");
+    config.configure(&HIGHLIGHT_NAMES);
+    config
+});
+
+#[cfg(feature = "lang-blood")]
+static BLOOD_CONFIG: LazyLock<HighlightConfiguration> = LazyLock::new(|| {
+    let language_fn = unsafe { tree_sitter_language::LanguageFn::from_raw(tree_sitter_blood) };
+    let mut config = HighlightConfiguration::new(
+        tree_sitter::Language::new(language_fn),
+        "blood",
+        BLOOD_HIGHLIGHTS,
+        BLOOD_INJECTIONS,
+        BLOOD_LOCALS,
+    )
+    .expect("failed to create blood highlight configuration");
     config.configure(&HIGHLIGHT_NAMES);
     config
 });
@@ -2556,6 +2575,8 @@ mod tests {
         test_bend_config_loads => (Language::Bend, "Bend", "bend.bend");
         #[cfg(feature = "lang-bicep")]
         test_bicep_config_loads => (Language::Bicep, "Bicep", "bicep.bicep");
+        #[cfg(feature = "lang-blood")]
+        test_blood_config_loads => (Language::Blood, "Blood", "blood.blood");
         #[cfg(feature = "lang-c")]
         test_c_config_loads => (Language::C, "C", "c.c");
         #[cfg(feature = "lang-caddy")]

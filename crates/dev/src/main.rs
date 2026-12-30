@@ -139,6 +139,18 @@ enum Commands {
         #[arg(long)]
         version: String,
     },
+    /// Write a parser's `.wasm` from its newest npm release, where
+    /// `build-wasm` would, and print that release's version. Prints nothing
+    /// when the release was built from another grammar revision than
+    /// `languages.toml` pins.
+    FetchReleasedWasm {
+        name: String,
+    },
+    /// Plan a release of the queries package: its version, which registries
+    /// are missing it and which languages changed. Emits JSON, and leaves the
+    /// last release's `queries` directory in `tmp/wasm/queries/published` for
+    /// `stage-queries --published`.
+    QueriesReleasePlan,
     /// Plan a release: the version each parser resolves to, and which
     /// registries are missing it. Emits JSON for the workflow matrix.
     WasmReleasePlan {
@@ -288,6 +300,8 @@ fn main() -> Result<()> {
         ),
         Commands::FetchHexWasm { name, version } => fetch_hex_wasm(&name, &version),
         Commands::FetchNpmWasm { name, version } => fetch_npm_wasm(&name, &version),
+        Commands::FetchReleasedWasm { name } => fetch_released_wasm(&name),
+        Commands::QueriesReleasePlan => queries_package::release_plan(&read_languages_toml()?),
         Commands::WasmReleasePlan { filter } => wasm_release_plan(&filter),
         Commands::StageNpmBundle { name, out } => {
             stage_npm_bundles(name.as_deref(), Path::new(&out))
@@ -1667,8 +1681,10 @@ fn git_latest_release_rev(url: &str) -> Result<Option<(String, String)>> {
     Ok(Some((version.to_string(), rev)))
 }
 
-fn git_is_ancestor(url: &str, ancestor: &str, descendant: &str) -> Result<bool> {
-    if ancestor == descendant {
+/// Whether moving from `current` to `candidate` would go back: `candidate` is an
+/// ancestor of `current`, or was committed earlier on another branch.
+fn git_is_backward(url: &str, candidate: &str, current: &str) -> Result<bool> {
+    if candidate == current {
         return Ok(true);
     }
 
@@ -1682,8 +1698,8 @@ fn git_is_ancestor(url: &str, ancestor: &str, descendant: &str) -> Result<bool> 
             bail!("failed to initialize temporary git repository at {repo}");
         }
 
-        let ancestor_ref = "refs/lumis/ancestor";
-        let descendant_ref = "refs/lumis/descendant";
+        let candidate_ref = "refs/lumis/candidate";
+        let current_ref = "refs/lumis/current";
         let fetch = Command::new("git")
             .args([
                 "-C",
@@ -1693,39 +1709,43 @@ fn git_is_ancestor(url: &str, ancestor: &str, descendant: &str) -> Result<bool> 
                 "--filter=blob:none",
                 "--no-tags",
                 url,
-                &format!("{ancestor}:{ancestor_ref}"),
-                &format!("{descendant}:{descendant_ref}"),
+                &format!("{candidate}:{candidate_ref}"),
+                &format!("{current}:{current_ref}"),
             ])
             .output()
             .with_context(|| {
-                format!("failed to fetch parser revisions {ancestor} and {descendant} from {url}")
+                format!("failed to fetch parser revisions {candidate} and {current} from {url}")
             })?;
         if !fetch.status.success() {
             bail!(
-                "failed to fetch parser revisions {ancestor} and {descendant} from {url}: {}",
+                "failed to fetch parser revisions {candidate} and {current} from {url}: {}",
                 String::from_utf8_lossy(&fetch.stderr).trim()
             );
         }
 
+        let committed_at = |reference: &str| -> Result<i64> {
+            let date = run_cmd(&format!("git -C {repo} log -1 --format=%ct {reference}"))?;
+            Ok(date.trim().parse()?)
+        };
         let status = Command::new("git")
             .args([
                 "-C",
                 &repo,
                 "merge-base",
                 "--is-ancestor",
-                ancestor_ref,
-                descendant_ref,
+                candidate_ref,
+                current_ref,
             ])
             .status()
             .with_context(|| {
-                format!("failed to compare parser revisions {ancestor} and {descendant} from {url}")
+                format!("failed to compare parser revisions {candidate} and {current} from {url}")
             })?;
 
         match status.code() {
             Some(0) => Ok(true),
-            Some(1) => Ok(false),
+            Some(1) => Ok(committed_at(candidate_ref)? < committed_at(current_ref)?),
             _ => bail!(
-                "git merge-base failed while comparing parser revisions {ancestor} and {descendant} from {url}"
+                "git merge-base failed while comparing parser revisions {candidate} and {current} from {url}"
             ),
         }
     })();
@@ -1883,13 +1903,14 @@ fn upgrade_parsers(name: &str) -> Result<()> {
             continue;
         }
 
-        // Forks inherit upstream tags. Never replace a recorded fork revision
-        // with an older tagged commit that it already contains.
+        // Forks inherit upstream tags, and some repositories tag releases on a
+        // branch of their own. Never replace the recorded revision with an
+        // older tagged commit.
         if !current_rev.is_empty()
             && current_rev != new_rev
-            && git_is_ancestor(git, &new_rev, current_rev)?
+            && git_is_backward(git, &new_rev, current_rev)?
         {
-            println!("  {parser_name}: keeping {current_rev}; candidate {new_rev} is an ancestor");
+            println!("  {parser_name}: keeping {current_rev}; candidate {new_rev} is older");
             continue;
         }
 
@@ -1922,14 +1943,18 @@ fn fetch_parser(tmp: &str, parser_name: &str, info: &ParserInfo, git: &str) -> R
 
     let dest = format!("crates/lumis/vendored_parsers/{parser_dir}");
     if info.generate.unwrap_or(false) {
-        run_cmd_ok(&format!("cd {clone_dir} && tree-sitter generate"))?;
-        let src = format!("{clone_dir}/src");
+        let grammar_dir = info.location.as_ref().map_or_else(
+            || clone_dir.clone(),
+            |location| format!("{clone_dir}/{location}"),
+        );
+        run_cmd_ok(&format!("cd {grammar_dir} && tree-sitter generate"))?;
+        let src = format!("{grammar_dir}/src");
         if !Path::new(&src).is_dir() {
             bail!("no generated src directory found for {parser_name} at {src}");
         }
 
-        let _ = run_cmd_ok(&format!("rm -rf {dest}"));
         fs::create_dir_all(&dest)?;
+        let _ = run_cmd_ok(&format!("rm -rf {dest}/src"));
         run_cmd_ok(&format!("cp -r {src} {dest}/"))?;
         println!("  Updated {parser_name} (generated)");
     } else if let Some(ref location) = info.location {
@@ -4095,7 +4120,7 @@ struct PublishedLanguagePackage {
     version: String,
     definition_hash: String,
     parser: PublishedParser,
-    languages: BTreeMap<String, PackagedLanguage>,
+    languages: PackagedLanguages,
 }
 
 #[derive(Serialize)]
@@ -4360,10 +4385,10 @@ fn stage_test_parsers(out: &Path) -> Result<()> {
     Ok(())
 }
 
-fn packaged_languages(
-    toml: &LanguagesToml,
-    wasm_name: &str,
-) -> Result<BTreeMap<String, PackagedLanguage>> {
+/// The languages one parser package ships, by id.
+type PackagedLanguages = BTreeMap<String, PackagedLanguage>;
+
+fn packaged_languages(toml: &LanguagesToml, wasm_name: &str) -> Result<PackagedLanguages> {
     let default_brackets =
         fs::read_to_string("queries/processed/default/brackets.scm").unwrap_or_default();
     let mut languages = BTreeMap::new();
@@ -4409,7 +4434,7 @@ fn packaged_languages(
 fn language_definition_hash(
     toml: &LanguagesToml,
     wasm_name: &str,
-    languages: &BTreeMap<String, PackagedLanguage>,
+    languages: &PackagedLanguages,
 ) -> Result<String> {
     use sha2::{Digest, Sha256};
 
@@ -4866,6 +4891,7 @@ fn wasm_packages() -> Result<()> {
     for bundle in toml.bundles.keys() {
         packages.insert(format!("@lumis-sh/wasm-bundle-{bundle}"));
     }
+    packages.insert(queries_package::NPM_PACKAGE.to_string());
     for package in packages {
         println!("{package}");
     }
@@ -4919,7 +4945,7 @@ fn required_package(toml: &LanguagesToml, id: &str, required: &str) -> Result<St
 fn required_packages(
     toml: &LanguagesToml,
     package_name: &str,
-    languages: &BTreeMap<String, PackagedLanguage>,
+    languages: &PackagedLanguages,
     ts_cli_minor: &str,
 ) -> Result<(BTreeMap<String, String>, BTreeMap<String, String>)> {
     let mut dependencies = BTreeMap::new();
@@ -5291,7 +5317,12 @@ fn wasm_release_plan(filter: &str) -> Result<()> {
         .collect();
     let packuments = fetch_packuments(&npm_packages);
     let registry = hex_registry()?;
-    let hex_definitions = fetch_hex_definitions(&candidates, &registry, &series);
+    let hex_releases = fetch_hex_releases(&candidates, &registry, &series);
+    let candidates = with_other_queries(&toml, candidates, &packuments, &hex_releases, &series)?;
+    let hex_definitions = hex_releases
+        .into_iter()
+        .map(|release| Ok(release?.and_then(|release| release.definition_hash)))
+        .collect();
 
     let parsers = plan_parsers(candidates, packuments, hex_definitions, &registry, &series)?;
 
@@ -5315,6 +5346,11 @@ struct ReleaseCandidate {
     /// Its `definitionHash`: the parser, queries and languages it ships, and
     /// the grammars they require.
     definition: String,
+    /// The `definitionHash` of each published release that [`ships_parser`]
+    /// says holds this parser with other queries: the newest on npm and the
+    /// newest on Hex. A registry whose release carries one is current, so a
+    /// query change alone publishes no parser. The queries package carries it.
+    with_other_queries: Vec<String>,
 }
 
 /// Every parser matching `filter`, with the npm package and definition hash
@@ -5338,10 +5374,188 @@ fn release_candidates(toml: &LanguagesToml, filter: &str) -> Result<Vec<ReleaseC
         candidates.push(ReleaseCandidate {
             wasm_name: wasm_name.to_string(),
             definition: language_definition_hash(toml, wasm_name, &languages)?,
+            with_other_queries: Vec::new(),
             npm_package: format!("@lumis-sh/wasm-{}", wasm_package_suffix(wasm_name)),
         });
     }
     Ok(candidates)
+}
+
+/// What a published parser package says of itself in its `lumis.json`: the
+/// `definitionHash` it was published under, and the languages it ships with
+/// their queries.
+#[derive(Debug, Default)]
+struct PublishedDefinition {
+    /// `None` for a package staged before packages carried one.
+    definition_hash: Option<String>,
+    languages: PackagedLanguages,
+}
+
+/// Read a published `lumis.json`. Languages this checkout cannot read are
+/// another format's, and count as none: such a package is no release of a
+/// parser here.
+fn published_definition(manifest: &[u8]) -> Result<PublishedDefinition> {
+    let manifest: Value = serde_json::from_slice(manifest).context("invalid lumis.json")?;
+    Ok(PublishedDefinition {
+        definition_hash: manifest
+            .get("definitionHash")
+            .and_then(Value::as_str)
+            .map(str::to_string),
+        languages: manifest
+            .get("languages")
+            .and_then(|languages| serde_json::from_value(languages.clone()).ok())
+            .unwrap_or_default(),
+    })
+}
+
+/// The `definitionHash` this checkout gives a parser when its queries are the
+/// ones `shipped` holds. It covers everything a definition does but the query
+/// text: the grammar revision, the languages and their aliases, the grammars
+/// they require and how the parser is built. `None` when `shipped` lacks one
+/// of the parser's languages.
+fn definition_with_queries(
+    toml: &LanguagesToml,
+    wasm_name: &str,
+    shipped: &PackagedLanguages,
+) -> Result<Option<String>> {
+    let mut languages = BTreeMap::new();
+    for (id, info) in &toml.parsers {
+        let default_name = format!("tree-sitter-{id}");
+        if info.wasm_name.as_deref().unwrap_or(&default_name) != wasm_name {
+            continue;
+        }
+        let Some(shipped) = shipped.get(id) else {
+            return Ok(None);
+        };
+        languages.insert(
+            id.clone(),
+            PackagedLanguage {
+                aliases: info.aliases.clone(),
+                ..shipped.clone()
+            },
+        );
+    }
+    language_definition_hash(toml, wasm_name, &languages).map(Some)
+}
+
+/// Whether a published package holds this checkout's parser, whatever its
+/// queries say: the hash it was published under is the one this checkout
+/// computes from the package's own queries. A package that ships a language
+/// this checkout dropped fails too, since its hash covers that language.
+fn ships_parser(
+    toml: &LanguagesToml,
+    wasm_name: &str,
+    published: &PublishedDefinition,
+) -> Result<bool> {
+    let Some(hash) = &published.definition_hash else {
+        return Ok(false);
+    };
+    Ok(definition_with_queries(toml, wasm_name, &published.languages)?.as_ref() == Some(hash))
+}
+
+/// Give each candidate the definitions its newest npm and Hex releases carry
+/// when they hold its parser with other queries.
+///
+/// Hex's release is already read. npm's packument has the hash alone, so the
+/// release's tarball is read too, unless Hex's release settled that hash.
+fn with_other_queries(
+    toml: &LanguagesToml,
+    candidates: Vec<ReleaseCandidate>,
+    packuments: &[Result<Option<Value>>],
+    hex_releases: &[Result<Option<PublishedDefinition>>],
+    series: &str,
+) -> Result<Vec<ReleaseCandidate>> {
+    let downloads = parser_download_agent();
+    let published: Vec<_> = candidates
+        .iter()
+        .zip(packuments)
+        .zip(hex_releases)
+        .collect();
+    let found = fetch_each(&published, |_, ((candidate, packument), hex_release)| {
+        let mut definitions = Vec::new();
+        if let Ok(Some(release)) = hex_release {
+            if ships_parser(toml, &candidate.wasm_name, release)? {
+                definitions.extend(release.definition_hash.clone());
+            }
+        }
+        if let Ok(Some(packument)) = packument {
+            let npm = NpmRelease::newest(packument, series)
+                .filter(|npm| npm.definition != candidate.definition)
+                .filter(|npm| !definitions.iter().any(|known| known == npm.definition));
+            if let Some(npm) = npm {
+                if ships_parser(toml, &candidate.wasm_name, &npm.published(&downloads)?)? {
+                    definitions.push(npm.definition.to_string());
+                }
+            }
+        }
+        definitions.retain(|definition| *definition != candidate.definition);
+        Ok(definitions)
+    });
+    candidates
+        .into_iter()
+        .zip(found)
+        .map(|(candidate, definitions): (_, Result<Vec<String>>)| {
+            Ok(ReleaseCandidate {
+                with_other_queries: definitions?,
+                ..candidate
+            })
+        })
+        .collect()
+}
+
+/// The newest release of a parser package on npm, as its packument lists it.
+struct NpmRelease<'a> {
+    version: String,
+    definition: &'a str,
+    dist: &'a Value,
+}
+
+impl<'a> NpmRelease<'a> {
+    /// `None` when npm has no release in `series`, or its newest one was
+    /// staged before packages carried a `definitionHash`.
+    fn newest(packument: &'a Value, series: &str) -> Option<Self> {
+        let version = newest_version(packument, series, |_| true)?;
+        let release = packument.get("versions")?.get(&version)?;
+        Some(Self {
+            definition: release.pointer("/lumis/definitionHash")?.as_str()?,
+            dist: release.get("dist")?,
+            version,
+        })
+    }
+
+    /// What the release's tarball holds, downloaded from the address the
+    /// packument names.
+    fn published(&self, downloads: &ureq::Agent) -> Result<PublishedDefinition> {
+        let url = self
+            .dist
+            .get("tarball")
+            .and_then(Value::as_str)
+            .with_context(|| format!("npm names no tarball for {}", self.version))?;
+        self.definition_in(&download_at_most(downloads, url, NPM_PARSER_LIMIT)?)
+    }
+
+    /// The languages in `tarball`, once it is the tarball the registry
+    /// recorded, under the hash the packument lists: that hash is the one a
+    /// plan looks a version up by.
+    fn definition_in(&self, tarball: &[u8]) -> Result<PublishedDefinition> {
+        verify_npm_integrity(tarball, self.dist.get("integrity").and_then(Value::as_str))?;
+        Ok(PublishedDefinition {
+            definition_hash: Some(self.definition.to_string()),
+            ..npm_tarball_definition(tarball)?
+        })
+    }
+}
+
+/// What the `lumis.json` in an npm parser tarball says the package holds. A
+/// package with no `lumis.json`, or with one that is not JSON, holds no
+/// language: it is no release of a parser here, so the parser is published
+/// rather than the plan stopped.
+fn npm_tarball_definition(tarball: &[u8]) -> Result<PublishedDefinition> {
+    let manifest = npm_package_files(tarball, |path| path == "package/lumis.json")?
+        .remove("package/lumis.json");
+    Ok(manifest
+        .and_then(|manifest| published_definition(&manifest).ok())
+        .unwrap_or_default())
 }
 
 /// The parsers a registry is missing, and the version each resolves to.
@@ -5355,6 +5569,11 @@ fn release_candidates(toml: &LanguagesToml, filter: &str) -> Result<Vec<ReleaseC
 /// A format change that reaches npm alone gives npm a new version and leaves
 /// Hex where it is: publishing a release with nothing new in it would cost
 /// everyone who updates their deps for no reason.
+///
+/// A release that holds the parser with other queries ships the definition
+/// too, on either registry: [`ReleaseCandidate::with_other_queries`] lists its
+/// hash. The newest release that carries any of them is the one a project
+/// already has.
 fn plan_parsers(
     candidates: Vec<ReleaseCandidate>,
     packuments: Vec<Result<Option<Value>>>,
@@ -5371,10 +5590,23 @@ fn plan_parsers(
             wasm_name,
             npm_package,
             definition,
+            with_other_queries,
         } = candidate;
+        let definitions: Vec<&str> = std::iter::once(definition.as_str())
+            .chain(with_other_queries.iter().map(String::as_str))
+            .collect();
+        let newest_for = |packument: &Value, find: fn(&Value, &str, &str) -> Option<String>| {
+            let versions: Vec<String> = definitions
+                .iter()
+                .filter_map(|definition| find(packument, definition, series))
+                .collect();
+            newest_in_series(&versions, series)
+        };
         let hex_package = hex_app_name(&wasm_name);
         let hex = registry.get(&hex_package).cloned().unwrap_or_default();
-        let hex_current = hex_definition?.as_deref() == Some(definition.as_str());
+        let hex_current = hex_definition?
+            .as_deref()
+            .is_some_and(|shipped| definitions.contains(&shipped));
         let on_npm = |version: &str| {
             packument
                 .as_ref()
@@ -5385,7 +5617,7 @@ fn plan_parsers(
 
         let version = packument
             .as_ref()
-            .and_then(|p| version_for_definition(p, &definition, series))
+            .and_then(|p| newest_for(p, version_for_definition))
             // Published already: the registry that has it fixes the version,
             // and the other gets the same one.
             .or_else(|| {
@@ -5401,7 +5633,7 @@ fn plan_parsers(
             let from_npm = packument
                 .as_ref()
                 .filter(|_| npm_needed && !from_hex)
-                .and_then(|p| version_for_parser(p, &definition, series));
+                .and_then(|p| newest_for(p, version_for_parser));
             parsers.push(ReleasePlanEntry {
                 wasm_name,
                 npm_package,
@@ -5427,13 +5659,13 @@ fn newest_in_series(versions: &[String], series: &str) -> Option<String> {
         .cloned()
 }
 
-/// The `definitionHash` each candidate's newest Hex release ships, or `None`
-/// when Hex has no release in `series`. Results come back in candidate order.
-fn fetch_hex_definitions(
+/// What each candidate's newest Hex release ships, or `None` when Hex has no
+/// release in `series`. Results come back in candidate order.
+fn fetch_hex_releases(
     candidates: &[ReleaseCandidate],
     registry: &HashMap<String, Vec<String>>,
     series: &str,
-) -> Vec<Result<Option<String>>> {
+) -> Vec<Result<Option<PublishedDefinition>>> {
     let releases: Vec<Option<(String, String)>> = candidates
         .iter()
         .map(|candidate| {
@@ -5443,18 +5675,22 @@ fn fetch_hex_definitions(
         })
         .collect();
     fetch_each(&releases, |agent, release| match release {
-        Some((app, version)) => fetch_hex_definition(agent, app, version),
+        Some((app, version)) => fetch_hex_definition(agent, app, version).map(Some),
         None => Ok(None),
     })
 }
 
-/// The `definitionHash` a Hex release ships in `priv/parsers/*.lumis.json`.
+/// What a Hex release ships, from its `priv/parsers/*.lumis.json`.
 ///
 /// Read from the tarball because nothing else Hex serves carries it: the
 /// registry has versions and dependencies, and the API has neither and
 /// rate-limits. `repo.hex.pm` is a CDN, so a hundred tarballs cost bandwidth and
 /// nothing else.
-fn fetch_hex_definition(agent: &ureq::Agent, app: &str, version: &str) -> Result<Option<String>> {
+fn fetch_hex_definition(
+    agent: &ureq::Agent,
+    app: &str,
+    version: &str,
+) -> Result<PublishedDefinition> {
     read_hex_package(agent, app, version, hex_package_definition)
 }
 
@@ -5486,19 +5722,14 @@ fn read_hex_package<T>(
         .with_context(|| format!("failed to read {app} {version} from Hex"))
 }
 
-/// The `definitionHash` in a Hex package, `None` for one staged before
-/// packages carried it.
-fn hex_package_definition(package: &mut dyn std::io::Read) -> Result<Option<String>> {
+/// What the `lumis.json` in a Hex package says the package holds.
+fn hex_package_definition(package: &mut dyn std::io::Read) -> Result<PublishedDefinition> {
     let files = hex_parser_files(package, |path| path.ends_with(".lumis.json"))?;
     let manifest = files
         .values()
         .next()
         .context("the Hex package ships no lumis.json")?;
-    let manifest: Value = serde_json::from_slice(manifest).context("invalid lumis.json")?;
-    Ok(manifest
-        .get("definitionHash")
-        .and_then(Value::as_str)
-        .map(str::to_string))
+    published_definition(manifest)
 }
 
 /// The parser a Hex package ships, checked against the `lumis.json` beside it.
@@ -5523,8 +5754,19 @@ fn hex_package_parser(wasm_name: &str, package: &mut dyn std::io::Read) -> Resul
 }
 
 /// The files under `priv/parsers/` in a Hex package that `wanted` accepts, by
-/// path. A Hex package is a tar holding another, `contents.tar.gz`.
+/// path.
 fn hex_parser_files(
+    package: &mut dyn std::io::Read,
+    wanted: impl Fn(&str) -> bool,
+) -> Result<BTreeMap<String, Vec<u8>>> {
+    hex_package_files(package, |path| {
+        path.starts_with("priv/parsers/") && wanted(path)
+    })
+}
+
+/// The files in a Hex package that `wanted` accepts, by path. A Hex package is
+/// a tar holding another, `contents.tar.gz`.
+fn hex_package_files(
     package: &mut dyn std::io::Read,
     wanted: impl Fn(&str) -> bool,
 ) -> Result<BTreeMap<String, Vec<u8>>> {
@@ -5540,7 +5782,7 @@ fn hex_parser_files(
         for file in contents.entries()? {
             let mut file = file?;
             let path = file.path()?.to_string_lossy().into_owned();
-            if path.starts_with("priv/parsers/") && wanted(&path) {
+            if wanted(&path) {
                 let mut bytes = Vec::new();
                 file.read_to_end(&mut bytes)?;
                 files.insert(path, bytes);
@@ -5593,8 +5835,9 @@ struct PinnedParser<'a> {
     wasm_name: &'a str,
     /// The `rev` `languages.toml` pins, which `build-wasm` would compile.
     revision: Option<&'a str>,
-    /// Its `definitionHash`, as `language_definition_hash` computes it here.
-    definition: &'a str,
+    /// The `definitionHash` this checkout gives the parser with a package's
+    /// own queries, as [`definition_with_queries`] computes it.
+    definition: &'a dyn Fn(&PackagedLanguages) -> Result<Option<String>>,
 }
 
 /// A tarball's Subresource Integrity string, as npm records one in
@@ -5625,15 +5868,19 @@ fn verify_npm_integrity(tarball: &[u8], recorded: Option<&str>) -> Result<()> {
     Ok(())
 }
 
-/// The files at `paths` in an npm tarball, a gzipped tar with everything
-/// under `package/`. They are read into memory; nothing is extracted.
-fn npm_package_files(tarball: &[u8], paths: &[&str]) -> Result<BTreeMap<String, Vec<u8>>> {
+/// The files in an npm tarball whose path `wanted` accepts. The tarball is a
+/// gzipped tar with everything under `package/`. They are read into memory;
+/// nothing is extracted.
+fn npm_package_files(
+    tarball: &[u8],
+    wanted: impl Fn(&str) -> bool,
+) -> Result<BTreeMap<String, Vec<u8>>> {
     let mut files = BTreeMap::new();
     let mut contents = tar::Archive::new(flate2::read::GzDecoder::new(tarball));
     for file in contents.entries()? {
         let mut file = file?;
         let path = file.path()?.to_string_lossy().into_owned();
-        if !paths.contains(&path.as_str()) {
+        if !wanted(&path) {
             continue;
         }
         ensure!(
@@ -5648,30 +5895,50 @@ fn npm_package_files(tarball: &[u8], paths: &[&str]) -> Result<BTreeMap<String, 
     Ok(files)
 }
 
-/// The parser an npm package ships, checked against the `lumis.json` beside it
-/// and against what this checkout pins.
-fn npm_package_parser(pinned: &PinnedParser<'_>, tarball: &[u8]) -> Result<Vec<u8>> {
+/// What an npm parser package ships: its `lumis.json`, its `package.json` and
+/// its parser, which is checked against the `lumis.json` beside it.
+struct NpmParserPackage {
+    manifest: LanguagePackage,
+    entry: Value,
+    wasm: Vec<u8>,
+}
+
+fn read_npm_parser_package(wasm_name: &str, tarball: &[u8]) -> Result<NpmParserPackage> {
     let manifest_path = "package/lumis.json";
     let entry_path = "package/package.json";
-    let wasm_path = format!("package/{}.wasm", pinned.wasm_name);
-    let files = npm_package_files(tarball, &[manifest_path, entry_path, &wasm_path])?;
-    let file = |path: &str| {
+    let wasm_path = format!("package/{wasm_name}.wasm");
+    let mut files = npm_package_files(tarball, |path| {
+        [manifest_path, entry_path, wasm_path.as_str()].contains(&path)
+    })?;
+    let mut file = |path: &str| {
         files
-            .get(path)
+            .remove(path)
             .with_context(|| format!("the npm package ships no {path}"))
     };
     let manifest: LanguagePackage =
-        serde_json::from_slice(file(manifest_path)?).context("invalid lumis.json")?;
-    let entry: Value = serde_json::from_slice(file(entry_path)?).context("invalid package.json")?;
+        serde_json::from_slice(&file(manifest_path)?).context("invalid lumis.json")?;
+    let entry: Value =
+        serde_json::from_slice(&file(entry_path)?).context("invalid package.json")?;
     let wasm = file(&wasm_path)?;
-    verify_staged_parser(pinned.wasm_name, wasm, &manifest)?;
-    verify_pinned_parser(pinned, &manifest, &entry)?;
-    Ok(wasm.clone())
+    verify_staged_parser(wasm_name, &wasm, &manifest)?;
+    Ok(NpmParserPackage {
+        manifest,
+        entry,
+        wasm,
+    })
+}
+
+/// The parser an npm package ships, checked against the `lumis.json` beside it
+/// and against what this checkout pins.
+fn npm_package_parser(pinned: &PinnedParser<'_>, tarball: &[u8]) -> Result<Vec<u8>> {
+    let package = read_npm_parser_package(pinned.wasm_name, tarball)?;
+    verify_pinned_parser(pinned, &package.manifest, &package.entry)?;
+    Ok(package.wasm)
 }
 
 /// Fail unless a published package holds the grammar revision and the
-/// definition this checkout pins: only then is its `.wasm` the parser
-/// `build-wasm` would compile here.
+/// definition this checkout pins, whatever its queries are: only then is its
+/// `.wasm` the parser `build-wasm` would compile here.
 fn verify_pinned_parser(
     pinned: &PinnedParser<'_>,
     manifest: &LanguagePackage,
@@ -5688,11 +5955,12 @@ fn verify_pinned_parser(
     let definition = entry
         .pointer("/lumis/definitionHash")
         .and_then(Value::as_str);
+    let pinned_definition = (pinned.definition)(&manifest.languages)?;
     ensure!(
-        definition == Some(pinned.definition),
-        "the npm package ships another definition\n  \
+        definition.is_some() && definition == pinned_definition.as_deref(),
+        "the npm package ships another definition, apart from its queries\n  \
          this checkout {}\n  npm package   {}",
-        pinned.definition,
+        pinned_definition.as_deref().unwrap_or("none"),
         definition.unwrap_or("none")
     );
     Ok(())
@@ -5724,7 +5992,7 @@ fn fetch_npm_wasm(name: &str, version: &str) -> Result<()> {
     let wasm_name = info.wasm_name.as_deref().unwrap_or(&default_wasm_name);
     let npm_package = format!("@lumis-sh/wasm-{}", wasm_package_suffix(wasm_name));
     let definition =
-        language_definition_hash(&toml, wasm_name, &packaged_languages(&toml, wasm_name)?)?;
+        |shipped: &PackagedLanguages| definition_with_queries(&toml, wasm_name, shipped);
     let pinned = PinnedParser {
         wasm_name,
         revision: info.rev.as_deref(),
@@ -5747,6 +6015,61 @@ fn fetch_npm_wasm(name: &str, version: &str) -> Result<()> {
     let wasm = verified_npm_parser(&pinned, integrity, &tarball)
         .with_context(|| format!("cannot reuse the parser of {npm_package}@{version}"))?;
     place_fetched_parser(Path::new("tmp/wasm/build"), wasm_name, &wasm)
+}
+
+/// Put the parser of the newest npm release where `build-wasm` writes one,
+/// when that release was built from the grammar revision `languages.toml`
+/// pins, and print its version. That is the parser a project that updated its
+/// dependencies runs, so a queries release is checked against it rather than
+/// against a rebuild.
+///
+/// Prints nothing and writes nothing when npm has no release, or its newest
+/// one was built from another revision: the pin moved and its parser is not
+/// out yet, so the caller builds it. Unlike [`fetch_npm_wasm`] the release may
+/// ship other queries than this checkout, since those are what is being
+/// replaced.
+fn fetch_released_wasm(name: &str) -> Result<()> {
+    let toml = read_languages_toml()?;
+    let (parser_name, info) = find_parser(&toml, name)?;
+    let default_wasm_name = format!("tree-sitter-{parser_name}");
+    let wasm_name = info.wasm_name.as_deref().unwrap_or(&default_wasm_name);
+    let npm_package = format!("@lumis-sh/wasm-{}", wasm_package_suffix(wasm_name));
+    let series = supported_tree_sitter_series()?;
+
+    let Some(packument) = fetch_packument(&registry_agent(), &npm_package)? else {
+        return Ok(());
+    };
+    let Some(version) = newest_version(&packument, &series, |manifest| {
+        manifest.get("deprecated").is_none()
+    }) else {
+        return Ok(());
+    };
+    let dist = packument
+        .pointer(&format!("/versions/{version}/dist"))
+        .with_context(|| format!("npm names no tarball for {npm_package}@{version}"))?;
+    let url = dist
+        .get("tarball")
+        .and_then(Value::as_str)
+        .with_context(|| format!("npm names no tarball for {npm_package}@{version}"))?;
+
+    let tarball = download_at_most(&parser_download_agent(), url, NPM_PARSER_LIMIT)?;
+    verify_npm_integrity(&tarball, dist.get("integrity").and_then(Value::as_str))
+        .with_context(|| format!("cannot use the parser of {npm_package}@{version}"))?;
+    let package = read_npm_parser_package(wasm_name, &tarball)
+        .with_context(|| format!("cannot use the parser of {npm_package}@{version}"))?;
+    if !released_from_pinned_revision(&package.manifest, info.rev.as_deref()) {
+        return Ok(());
+    }
+    place_fetched_parser(Path::new("tmp/wasm/build"), wasm_name, &package.wasm)?;
+    println!("{version}");
+    Ok(())
+}
+
+/// Whether a published parser package was built from `pinned`, the grammar
+/// revision `languages.toml` names. A package or a pin without a revision
+/// vouches for nothing.
+fn released_from_pinned_revision(manifest: &LanguagePackage, pinned: Option<&str>) -> bool {
+    pinned.is_some() && manifest.parser.revision.as_deref() == pinned
 }
 
 /// Each bundle's latest release on each registry. Only `release-prepare` writes
@@ -6585,20 +6908,35 @@ fn wasm_needed(filter: &str, force: &str) -> Result<()> {
     let mut checks = Vec::with_capacity(candidates.len());
     for wasm_name in candidates {
         let languages = packaged_languages(&toml, &wasm_name)?;
-        let expected = language_definition_hash(&toml, &wasm_name, &languages)?;
-        let pkg = format!("@lumis-sh/wasm-{}", wasm_package_suffix(&wasm_name));
-        checks.push((wasm_name, pkg, expected));
+        checks.push(ReleaseCandidate {
+            definition: language_definition_hash(&toml, &wasm_name, &languages)?,
+            with_other_queries: Vec::new(),
+            npm_package: format!("@lumis-sh/wasm-{}", wasm_package_suffix(&wasm_name)),
+            wasm_name,
+        });
     }
 
-    let packages: Vec<String> = checks.iter().map(|(_, pkg, _)| pkg.clone()).collect();
+    let packages: Vec<String> = checks.iter().map(|c| c.npm_package.clone()).collect();
+    let packuments = fetch_packuments(&packages);
+    let no_hex: Vec<_> = checks.iter().map(|_| Ok(None)).collect();
+    let checks = with_other_queries(&toml, checks, &packuments, &no_hex, &series)?;
 
     let mut needed = Vec::new();
-    for ((wasm_name, pkg, expected), packument) in checks.iter().zip(fetch_packuments(&packages)) {
-        let published = packument?
-            .is_some_and(|packument| published_for_definition(&packument, expected, &series));
+    for (candidate, packument) in checks.iter().zip(packuments) {
+        let packument = packument?;
+        let published = std::iter::once(&candidate.definition)
+            .chain(&candidate.with_other_queries)
+            .any(|definition| {
+                packument
+                    .as_ref()
+                    .is_some_and(|p| published_for_definition(p, definition, &series))
+            });
         if !published {
-            eprintln!("Need to publish {pkg} for {expected}");
-            needed.push(wasm_name.clone());
+            eprintln!(
+                "Need to publish {} for {}",
+                candidate.npm_package, candidate.definition
+            );
+            needed.push(candidate.wasm_name.clone());
         }
     }
 
@@ -7536,10 +7874,23 @@ mod hex_wasm_tests {
         hex_definition: Option<&str>,
         definition: &str,
     ) -> Vec<ReleasePlanEntry> {
+        plan_markdown_with_other_queries(npm, hex, hex_definition, definition, &[])
+    }
+
+    /// As [`plan_markdown`], where `with_other_queries` are the definitions of
+    /// published releases that hold this parser with other queries.
+    fn plan_markdown_with_other_queries(
+        npm: Value,
+        hex: &[&str],
+        hex_definition: Option<&str>,
+        definition: &str,
+        with_other_queries: &[&str],
+    ) -> Vec<ReleasePlanEntry> {
         let candidate = ReleaseCandidate {
             wasm_name: "tree-sitter-markdown".to_string(),
             npm_package: "@lumis-sh/wasm-markdown".to_string(),
             definition: definition.to_string(),
+            with_other_queries: with_other_queries.iter().map(ToString::to_string).collect(),
         };
         let registry = HashMap::from([(
             "lumis_wasm_markdown".to_string(),
@@ -7691,6 +8042,310 @@ mod hex_wasm_tests {
         assert_eq!(plan[0].from_npm, None, "Hex's parser is this exact version");
     }
 
+    /// Both registries hold the parser with the queries it was published
+    /// with, and the queries package carries the new ones.
+    #[test]
+    fn a_query_change_alone_publishes_no_parser() {
+        let npm = || json!({ "0.26.3": parser_version("before", PACKAGE_FORMAT_VERSION) });
+
+        let plan = plan_markdown_with_other_queries(
+            npm(),
+            &["0.26.3"],
+            Some("before"),
+            "after",
+            &["before"],
+        );
+        assert!(plan.is_empty(), "{plan:?}");
+
+        let grammar_moved = plan_markdown(npm(), &["0.26.3"], Some("before"), "after");
+        assert_eq!(grammar_moved.len(), 1, "nothing vouches for `before`");
+        assert!(grammar_moved[0].npm && grammar_moved[0].hex);
+    }
+
+    /// Each registry is judged by its own release: the one that holds the
+    /// parser gets nothing, and the other gets it.
+    #[test]
+    fn a_registry_that_lacks_the_parser_still_gets_it_after_a_query_change() {
+        let npm = json!({ "0.26.3": parser_version("before", PACKAGE_FORMAT_VERSION) });
+        let hex_behind = plan_markdown_with_other_queries(
+            npm,
+            &["0.26.2"],
+            Some("older-grammar"),
+            "after",
+            &["before"],
+        );
+        assert_eq!(hex_behind[0].version, "0.26.3", "the version npm has");
+        assert!(!hex_behind[0].npm);
+        assert!(hex_behind[0].hex);
+
+        let npm = json!({ "0.26.0": parser_version("older-grammar", PACKAGE_FORMAT_VERSION) });
+        let npm_behind = plan_markdown_with_other_queries(
+            npm,
+            &["0.26.0", "0.26.1"],
+            Some("before"),
+            "after",
+            &["before"],
+        );
+        assert_eq!(npm_behind[0].version, "0.26.1", "the version Hex has");
+        assert!(npm_behind[0].npm);
+        assert!(!npm_behind[0].hex);
+        assert!(npm_behind[0].from_hex, "staged from Hex's parser");
+    }
+
+    /// A format change after a query change still reuses the parser npm has:
+    /// the `.wasm` is the same one, whatever queries were packed beside it.
+    #[test]
+    fn a_format_change_reuses_a_parser_published_with_other_queries() {
+        let older_format = PACKAGE_FORMAT_VERSION - 1;
+        let npm = json!({
+            "0.26.2": parser_version("after", older_format - 1),
+            "0.26.3": parser_version("before", older_format),
+        });
+
+        let plan = plan_markdown_with_other_queries(
+            npm,
+            &["0.26.3"],
+            Some("before"),
+            "after",
+            &["before"],
+        );
+
+        assert_eq!(plan[0].version, "0.26.4");
+        assert!(plan[0].npm);
+        assert!(!plan[0].hex);
+        assert_eq!(
+            plan[0].from_npm.as_deref(),
+            Some("0.26.3"),
+            "the newest version with this parser, not the older one with these queries"
+        );
+    }
+
+    /// Queries that went back to what an older version shipped do not send the
+    /// plan back to that version: the newest release with the parser is what a
+    /// project has.
+    #[test]
+    fn the_newest_release_with_the_parser_is_the_current_one() {
+        let npm = json!({
+            "0.26.3": parser_version("after", PACKAGE_FORMAT_VERSION),
+            "0.26.4": parser_version("before", PACKAGE_FORMAT_VERSION),
+        });
+
+        let plan = plan_markdown_with_other_queries(
+            npm,
+            &["0.26.3", "0.26.4"],
+            Some("before"),
+            "after",
+            &["before"],
+        );
+
+        assert!(plan.is_empty(), "{plan:?}");
+    }
+
+    fn catalog() -> LanguagesToml {
+        let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../languages.toml");
+        let text = fs::read_to_string(&path).expect("languages.toml should be readable");
+        toml::from_str(&text).expect("languages.toml should parse")
+    }
+
+    /// A package as it was published: the hash of the languages it ships.
+    fn published(
+        toml: &LanguagesToml,
+        wasm_name: &str,
+        languages: PackagedLanguages,
+    ) -> PublishedDefinition {
+        PublishedDefinition {
+            definition_hash: Some(
+                language_definition_hash(toml, wasm_name, &languages).expect("hash"),
+            ),
+            languages,
+        }
+    }
+
+    /// Markdown ships two languages and requires a grammar, so every part of a
+    /// definition that is not query text is there to change.
+    #[test]
+    fn a_package_ships_the_parser_when_only_its_queries_differ() {
+        fn markdown(toml: &mut LanguagesToml) -> &mut ParserInfo {
+            toml.parsers
+                .get_mut("markdown")
+                .expect("markdown is in the catalog")
+        }
+
+        let wasm_name = "tree-sitter-markdown";
+        let mut toml = catalog();
+        let current = packaged_languages(&toml, wasm_name).expect("languages should load");
+        assert!(current.len() > 1, "markdown and mdx share the parser");
+
+        let mut other_queries = current.clone();
+        for language in other_queries.values_mut() {
+            language.highlights.push_str("\n(paragraph) @spell");
+            language.injections.clear();
+            language.brackets = "(_) @open".to_string();
+        }
+        let before = published(&toml, wasm_name, other_queries);
+        assert_ne!(
+            before.definition_hash,
+            published(&toml, wasm_name, current.clone()).definition_hash,
+            "the query text is part of the hash"
+        );
+        assert!(ships_parser(&toml, wasm_name, &before).expect("compared"));
+
+        let mut one_language = current.clone();
+        one_language
+            .remove("mdx")
+            .expect("mdx is a markdown language");
+        let fewer = published(&toml, wasm_name, one_language);
+        assert!(!ships_parser(&toml, wasm_name, &fewer).expect("compared"));
+        assert_eq!(
+            definition_with_queries(&toml, wasm_name, &fewer.languages).expect("compared"),
+            None
+        );
+
+        let mut another_language = current;
+        another_language.insert("dropped".to_string(), PackagedLanguage::default());
+        let more = published(&toml, wasm_name, another_language);
+        assert!(!ships_parser(&toml, wasm_name, &more).expect("compared"));
+
+        let unhashed = PublishedDefinition {
+            definition_hash: None,
+            ..published(&toml, wasm_name, before.languages.clone())
+        };
+        assert!(!ships_parser(&toml, wasm_name, &unhashed).expect("compared"));
+
+        markdown(&mut toml).aliases.push("zz-markdown".to_string());
+        assert!(
+            !ships_parser(&toml, wasm_name, &before).expect("compared"),
+            "an alias is the package's, not a query's"
+        );
+        markdown(&mut toml).aliases.pop();
+        assert!(ships_parser(&toml, wasm_name, &before).expect("compared"));
+
+        markdown(&mut toml).requires.clear();
+        assert!(
+            !ships_parser(&toml, wasm_name, &before).expect("compared"),
+            "a required grammar is a dependency of the package"
+        );
+    }
+
+    #[test]
+    fn a_grammar_revision_that_moved_is_another_parser() {
+        let wasm_name = "tree-sitter-css";
+        let mut toml = catalog();
+        let languages = packaged_languages(&toml, wasm_name).expect("languages should load");
+        let before = published(&toml, wasm_name, languages);
+        assert!(ships_parser(&toml, wasm_name, &before).expect("compared"));
+
+        toml.parsers
+            .get_mut("css")
+            .expect("css is in the catalog")
+            .rev = Some("0000000000000000000000000000000000000000".to_string());
+
+        assert!(!ships_parser(&toml, wasm_name, &before).expect("compared"));
+    }
+
+    #[test]
+    fn a_published_definition_is_read_from_a_lumis_json() {
+        let manifest = json!({
+            "definitionHash": "d",
+            "languages": { "css": { "aliases": ["style"], "highlights": "(comment) @comment" } },
+        });
+        let read = published_definition(manifest.to_string().as_bytes()).expect("read");
+        assert_eq!(read.definition_hash.as_deref(), Some("d"));
+        assert_eq!(read.languages["css"].highlights, "(comment) @comment");
+        assert_eq!(read.languages["css"].aliases, ["style"]);
+
+        let another_format = json!({ "definitionHash": "d", "languages": { "css": "queries" } });
+        let read = published_definition(another_format.to_string().as_bytes()).expect("read");
+        assert_eq!(read.definition_hash.as_deref(), Some("d"));
+        assert!(
+            read.languages.is_empty(),
+            "languages this checkout cannot read"
+        );
+
+        assert!(published_definition(b"not json").is_err());
+    }
+
+    #[test]
+    fn an_npm_tarball_definition_is_read_from_its_lumis_json() {
+        let manifest = json!({ "definitionHash": "d", "languages": {} });
+        let tarball = gzip_of(&tar_of(&[
+            ("package/package.json", b"{}"),
+            ("package/lumis.json", manifest.to_string().as_bytes()),
+        ]));
+        let read = npm_tarball_definition(&tarball).expect("read");
+        assert_eq!(read.definition_hash.as_deref(), Some("d"));
+
+        assert!(npm_tarball_definition(b"not a tarball").is_err());
+    }
+
+    /// A release whose manifest is missing or unreadable gets its parser
+    /// published again. It must not stop the plan for every other parser.
+    #[test]
+    fn an_npm_release_with_no_readable_lumis_json_ships_no_parser() {
+        let wasm_name = "tree-sitter-css";
+        let toml = catalog();
+        let languages = packaged_languages(&toml, wasm_name).expect("languages should load");
+        let current = published(&toml, wasm_name, languages);
+        let hash = current.definition_hash.clone().expect("a hash");
+        let manifest = json!({ "languages": current.languages });
+
+        let ships = |files: &[(&str, &[u8])]| {
+            let tarball = gzip_of(&tar_of(files));
+            let dist = json!({ "integrity": sha512_integrity(&tarball) });
+            let release = NpmRelease {
+                version: "0.26.3".to_string(),
+                definition: &hash,
+                dist: &dist,
+            };
+            let read = release.definition_in(&tarball).expect("read");
+            ships_parser(&toml, wasm_name, &read).expect("compared")
+        };
+
+        assert!(ships(&[(
+            "package/lumis.json",
+            manifest.to_string().as_bytes()
+        )]));
+        assert!(!ships(&[("package/package.json", b"{}")]));
+        assert!(!ships(&[("package/lumis.json", b"not json")]));
+
+        let tarball = gzip_of(&tar_of(&[("package/package.json", b"{}")]));
+        let dist = json!({ "integrity": sha512_integrity(b"another tarball") });
+        let release = NpmRelease {
+            version: "0.26.3".to_string(),
+            definition: &hash,
+            dist: &dist,
+        };
+        assert!(
+            release.definition_in(&tarball).is_err(),
+            "a tarball the registry did not record is an error, not a release to replace"
+        );
+    }
+
+    /// The release whose tarball is read is the newest one in the series, a
+    /// prerelease aside, and only when it says which definition it carries.
+    #[test]
+    fn the_newest_npm_release_is_the_one_read() {
+        let mut packument = packument_of(json!({
+            "0.25.9": parser_version("another-series", PACKAGE_FORMAT_VERSION),
+            "0.26.3": parser_version("older", PACKAGE_FORMAT_VERSION),
+            "0.26.10": parser_version("newest", PACKAGE_FORMAT_VERSION - 1),
+            "0.26.11-rc.1": parser_version("prerelease", PACKAGE_FORMAT_VERSION),
+        }));
+        assert!(
+            NpmRelease::newest(&packument, "0.26").is_none(),
+            "a release with no tarball to read"
+        );
+
+        packument["versions"]["0.26.10"]["dist"] = json!({ "tarball": "https://example.test/t" });
+        let newest = NpmRelease::newest(&packument, "0.26").expect("a release");
+        assert_eq!(newest.version, "0.26.10");
+        assert_eq!(newest.definition, "newest");
+
+        packument["versions"]["0.26.10"]["lumis"] = json!({});
+        assert!(NpmRelease::newest(&packument, "0.26").is_none());
+        assert!(NpmRelease::newest(&packument, "0.27").is_none());
+    }
+
     fn tar_of(files: &[(&str, &[u8])]) -> Vec<u8> {
         let mut tar = tar::Builder::new(Vec::new());
         for (path, bytes) in files {
@@ -7725,6 +8380,7 @@ mod hex_wasm_tests {
 
         assert_eq!(
             hex_package_definition(&mut package.as_slice())
+                .map(|published| published.definition_hash)
                 .unwrap()
                 .as_deref(),
             Some("d")
@@ -7772,7 +8428,7 @@ mod hex_wasm_tests {
     const PINNED: PinnedParser<'static> = PinnedParser {
         wasm_name: "tree-sitter-markdown",
         revision: Some("revision-pinned"),
-        definition: "definition-pinned",
+        definition: &|_| Ok(Some("definition-pinned".to_string())),
     };
 
     /// What one `@lumis-sh/wasm-markdown` tarball holds.
@@ -7927,6 +8583,20 @@ mod hex_wasm_tests {
             no_definition.contains("npm package   none"),
             "{no_definition}"
         );
+
+        let language_dropped = PinnedParser {
+            definition: &|_| Ok(None),
+            ..PINNED
+        };
+        let unhashed = NpmPackage {
+            definition: None,
+            ..NpmPackage::pinned()
+        }
+        .tarball();
+        assert!(
+            npm_package_parser(&language_dropped, &unhashed).is_err(),
+            "neither side names a definition"
+        );
     }
 
     /// A header may claim any size, so the claim is refused before a byte of
@@ -7942,7 +8612,7 @@ mod hex_wasm_tests {
         tar.append(&header, std::io::empty()).unwrap();
         let tarball = gzip_of(&tar.into_inner().unwrap());
 
-        let refused = npm_package_files(&tarball, &["package/lumis.json"]).unwrap_err();
+        let refused = npm_package_files(&tarball, |path| path == "package/lumis.json").unwrap_err();
         assert!(refused.to_string().contains("over the"), "{refused:#}");
     }
 
@@ -9070,10 +9740,17 @@ mod tests {
         String::from_utf8_lossy(&output.stdout).trim().to_string()
     }
 
-    fn commit_test_revision(repo: &Path, contents: &str) -> String {
+    fn commit_test_revision(repo: &Path, contents: &str, committed_at: &str) -> String {
         fs::write(repo.join("parser.c"), contents).expect("test revision should be written");
         run_test_git(repo, &["add", "parser.c"]);
-        run_test_git(repo, &["commit", "--quiet", "-m", contents.trim()]);
+        let commit = Command::new("git")
+            .arg("-C")
+            .arg(repo)
+            .args(["commit", "--quiet", "-m", contents.trim()])
+            .env("GIT_COMMITTER_DATE", committed_at)
+            .status()
+            .expect("test git command should run");
+        assert!(commit.success(), "git commit failed");
         run_test_git(repo, &["rev-parse", "HEAD"])
     }
 
@@ -9112,7 +9789,7 @@ mod tests {
     }
 
     #[test]
-    fn git_ancestry_detects_backward_parser_updates() {
+    fn backward_parser_updates_are_detected() {
         let root = unique_test_root();
         let source = root.join("source");
         fs::create_dir_all(&source).expect("test repository should be created");
@@ -9121,14 +9798,20 @@ mod tests {
         run_test_git(&source, &["config", "commit.gpgsign", "false"]);
         run_test_git(&source, &["config", "user.name", "Lumis"]);
         run_test_git(&source, &["config", "user.email", "dev@lumis.sh"]);
-        let first = commit_test_revision(&source, "first\n");
-        let second = commit_test_revision(&source, "second\n");
+        let base = commit_test_revision(&source, "base\n", "2026-12-01T00:00:00Z");
+        let pinned = commit_test_revision(&source, "pinned\n", "2026-12-03T00:00:00Z");
+        run_test_git(&source, &["checkout", "--quiet", "-b", "release", &base]);
+        let older = commit_test_revision(&source, "older release\n", "2026-12-02T00:00:00Z");
+        let newer = commit_test_revision(&source, "newer release\n", "2026-12-04T00:00:00Z");
         let source_url = source.to_string_lossy();
+        let is_backward = |candidate: &str, current: &str| {
+            git_is_backward(&source_url, candidate, current).expect("revisions should compare")
+        };
 
-        assert!(git_is_ancestor(&source_url, &first, &second)
-            .expect("forward ancestry check should succeed"));
-        assert!(!git_is_ancestor(&source_url, &second, &first)
-            .expect("backward ancestry check should succeed"));
+        assert!(is_backward(&base, &pinned));
+        assert!(!is_backward(&pinned, &base));
+        assert!(is_backward(&older, &pinned));
+        assert!(!is_backward(&newer, &pinned));
 
         let _ = fs::remove_dir_all(root);
     }

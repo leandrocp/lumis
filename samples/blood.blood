@@ -1,0 +1,112 @@
+/// A small shop: products, carts and an order log.
+namespace shop.cart
+
+// Prices are kept in cents, so totals never round.
+priv const TAX_PERCENT: u64 = 13
+priv const FREE_SHIPPING_FROM: u64 = 50_00
+
+type Quantity = u64 where self <= 1_000
+
+@derive(Copy, Eq, Show)
+pub enum Status {
+    Open,
+    Paid { at: u64 },
+    Cancelled,
+}
+
+pub struct Line {
+    sku: str,
+    price: u64,
+    qty: u64 = 1,
+}
+
+@derive(Show)
+pub enum CartError {
+    Empty,
+    UnknownSku { sku: str },
+}
+
+pub struct Cart {
+    lines: Vec<Line>,
+    status: Status = .Open,
+}
+
+pub trait Priced {
+    fn price(item: Self) -> u64
+}
+
+impl Priced for Line {
+    fn price(item: Self) -> u64 { item.price * item.qty }
+}
+
+pub fn Cart.new() -> Cart { Cart { lines: [] } }
+
+pub fn Cart.add(mut c: Cart, move line: Line) {
+    c.lines.push(line)
+}
+
+/// The total in cents, with tax and shipping.
+pub fn Cart.total(c: Cart) -> u64 fails { CartError } {
+    if c.lines.len() == 0 { fail .Empty }
+    let sum = 0u64
+    for line in c.lines {
+        sum += Priced.price(line)
+    }
+    let shipping = if sum >= FREE_SHIPPING_FROM { 0 } else { 7_50 }
+    sum + sum * TAX_PERCENT / 100 + shipping
+}
+
+pub fn Cart.find(c: Cart, sku: str) -> u64 fails { CartError } {
+    for i in 0..c.lines.len() {
+        if c.lines[i].sku == sku { return i }
+    }
+    fail .UnknownSku { sku: sku.clone() }
+}
+
+fn describe(status: Status) -> str {
+    match status {
+        .Open => "open",
+        .Paid { at } if at > 0 => "paid at ${at}",
+        .Paid { .. } => "paid",
+        .Cancelled => "cancelled\t(\u{2717})",
+    }
+}
+
+fn largest<T: std.Ord + Copy>(xs: [T]) -> Option<T> {
+    let best: Option<T> = .None
+    for x in xs {
+        if best is .Some(b) && b >= x { continue }
+        best = .Some(x)
+    }
+    best
+}
+
+fn sum_to(n: u64) -> u64
+    requires n < 1_000_000
+{
+    loop (i: u64 = 0, acc: u64 = 0) {
+        if i > n { break acc }
+        continue(i + 1, acc + i)
+    }
+}
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let cart = Cart.new()
+    cart.add(Line { sku: "tea", price: 4_50, qty: 3 })
+    cart.add(Line { sku: r#"mug "large""#, price: 0x4B0 })
+
+    let total = cart.total() catch { _ => 0 }
+    let cheap = cart.lines.filter { line => line.price < 10_00 }.len()
+    std.sys.Stdio.write_out("$cheap cheap, total $$${total / 100}\n")?
+    std.sys.Stdio.write_out("""
+        Status: ${describe(cart.status)}
+        """)?
+}
+
+test "an empty cart has no total" {
+    let cart = Cart.new()
+    assert (cart.total() catch { CartError.Empty => 0, _ => 1 }) == 0
+    assert largest([3u64, 9, 4]) == .Some(9)
+    assert sum_to(4) == 10
+    assert b"tea"[0] == 't'
+}

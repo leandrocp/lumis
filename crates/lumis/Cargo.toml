@@ -54,6 +54,7 @@ all-languages = [
     "lang-bash",
     "lang-bend",
     "lang-bicep",
+    "lang-blood",
     "lang-c",
     "lang-caddy",
     "lang-carve",
@@ -187,6 +188,7 @@ lang-astro = ["lumis-core/lang-astro"]
 lang-bash = ["lumis-core/lang-bash"]
 lang-bend = ["lumis-core/lang-bend"]
 lang-bicep = ["dep:tree-sitter-bicep", "lumis-core/lang-bicep"]
+lang-blood = ["lumis-core/lang-blood"]
 lang-c = ["dep:tree-sitter-c", "lumis-core/lang-c"]
 lang-caddy = ["dep:tree-sitter-caddy", "lumis-core/lang-caddy"]
 lang-carve = ["lumis-core/lang-carve"]
