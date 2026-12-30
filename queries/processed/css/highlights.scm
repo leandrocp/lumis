@@ -108,4 +108,3 @@
   "["
   "]"
 ] @punctuation.bracket
-(comment) @comment
