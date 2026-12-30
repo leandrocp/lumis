@@ -157,75 +157,144 @@ fn function_name<'a>(function: Node<'_>, source: &'a str) -> Option<&'a str> {
 #[cfg(test)]
 mod tests {
     use super::split;
+    use std::fs;
+    use std::path::Path;
+    use std::process::Command;
 
-    const PARSER: &str = "\
-static const int before = 1;
-
+    const LEXER: &str = "\
 static bool ts_lex(TSLexer *lexer, TSStateId state) {
   START_LEXER();
   eof = lexer->eof(lexer);
   switch (state) {
     case 0:
-      if (eof) ADVANCE(2);
+      if (eof) ADVANCE(4);
       ADVANCE_MAP(
         '!', 1,
         '\"', 2,
       );
-      if (lookahead == ' ') SKIP(0);
+      if (lookahead == ' ') SKIP(3);
       END_STATE();
     case 1:
-      if (lookahead == '=') ADVANCE(2);
+      ACCEPT_TOKEN(1);
+      if (lookahead == '=') ADVANCE(3);
       END_STATE();
     case 2:
-      ACCEPT_TOKEN(ts_builtin_sym_end);
+      if (lookahead == '=') ADVANCE(1);
+      END_STATE();
+    case 3:
+      if (lookahead == '!') ADVANCE(0);
+      if (lookahead == ' ') SKIP(0);
+      if (lookahead == '=') ADVANCE(4);
+      END_STATE();
+    case 4:
+      ACCEPT_TOKEN(2);
       END_STATE();
     default:
       return false;
   }
 }
-
-static const int after = 1;
 ";
 
+    /// Runs `ts_lex` from every state, and one past the last, on every string
+    /// of up to five characters, and prints everything a parser can observe.
+    const HARNESS: &str = r#"
+#include <stdio.h>
+#include <string.h>
+
+static const char *input;
+static size_t position, marked;
+static char advances[16];
+
+static void advance(TSLexer *lexer, bool skip) {
+  advances[strlen(advances)] = skip ? 's' : 'a';
+  if (input[position]) position++;
+  lexer->lookahead = input[position];
+}
+static void mark_end(TSLexer *lexer) { (void)lexer; marked = position; }
+static bool at_eof(const TSLexer *lexer) { (void)lexer; return !input[position]; }
+
+int main(void) {
+  const char alphabet[] = "!\"= x";
+  for (int length = 0, count = 1; length <= 5; length++, count *= 5) {
+    for (int n = 0; n < count; n++) {
+      char text[6] = {0};
+      for (int i = 0, rest = n; i < length; i++, rest /= 5) text[i] = alphabet[rest % 5];
+      for (int state = 0; state <= 5; state++) {
+        input = text;
+        position = marked = 0;
+        memset(advances, 0, sizeof advances);
+        TSLexer lexer = {.lookahead = text[0], .advance = advance, .mark_end = mark_end, .eof = at_eof};
+        bool result = ts_lex(&lexer, state);
+        printf("%d [%s] result=%d symbol=%d marked=%zu position=%zu %s\n", state, text, result,
+               lexer.result_symbol, marked, position, advances);
+      }
+    }
+  }
+}
+"#;
+
+    fn run(dir: &Path, name: &str, lexer: &str) -> String {
+        let source = dir.join(format!("{name}.c"));
+        let program = dir.join(name);
+        fs::write(
+            &source,
+            format!("#include \"tree_sitter/parser.h\"\n\n{lexer}{HARNESS}"),
+        )
+        .unwrap();
+        let header = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../lumis/vendored_parsers/tree-sitter-bash/src");
+        let compiled = Command::new("cc")
+            .arg("-I")
+            .arg(header)
+            .arg(&source)
+            .arg("-o")
+            .arg(&program)
+            .output()
+            .expect("cc should run");
+        assert!(
+            compiled.status.success(),
+            "{}",
+            String::from_utf8_lossy(&compiled.stderr)
+        );
+        let output = Command::new(&program).output().expect("lexer should run");
+        assert!(output.status.success(), "{name}: {}", output.status);
+        String::from_utf8(output.stdout).unwrap()
+    }
+
     #[test]
-    fn every_state_lands_in_the_function_the_driver_calls_for_it() {
-        let output = split(PARSER, 2).unwrap();
+    fn a_split_lexer_behaves_like_the_original() {
+        let dir = std::env::temp_dir().join(format!("lumis-split-lexer-{}", std::process::id()));
+        fs::create_dir_all(&dir).unwrap();
 
-        let (before, functions) = output.split_once("static __attribute__").unwrap();
-        assert_eq!(before, "static const int before = 1;\n\n");
-        let (first, rest) = functions.split_once("static __attribute__").unwrap();
-        let (second, driver) = rest.split_once("static bool ts_lex(").unwrap();
+        let original = run(&dir, "original", LEXER);
+        assert_eq!(original.lines().count(), 3_906 * 6);
+        assert!(
+            original.contains("\n0 [!=] result=1 symbol=1 marked=1 position=2 aa\n"),
+            "a token accepted before the last advance is still returned"
+        );
 
-        assert!(first.contains("uint32_t ts_lex_0("));
-        assert!(first.contains("case 0:") && first.contains("case 1:"));
-        assert!(first.contains("'\"', 2,\n      );\n      if (lookahead == ' ') SKIP(0);"));
-        assert!(!first.contains("case 2:"));
-        assert!(second.contains("uint32_t ts_lex_1("));
-        assert!(second.contains("case 2:\n      ACCEPT_TOKEN(ts_builtin_sym_end);"));
-        assert!(!second.contains("case 1:"));
-
-        assert!(driver.contains("switch (state / 2)"));
-        assert!(driver.contains("case 0: step = ts_lex_0("));
-        assert!(driver.contains("case 1: step = ts_lex_1("));
-        assert!(!driver.contains("ts_lex_2("));
-        assert!(driver.ends_with("}\n\nstatic const int after = 1;\n"));
+        for (states_per_function, functions) in [(1, 5), (2, 3), (256, 1)] {
+            let lexer = split(LEXER, states_per_function).unwrap();
+            assert_eq!(lexer.matches("noinline").count(), functions);
+            let output = run(&dir, &format!("split-{states_per_function}"), &lexer);
+            let difference = original.lines().zip(output.lines()).find(|(a, b)| a != b);
+            assert_eq!(difference, None, "{states_per_function} states each");
+            assert_eq!(output.len(), original.len());
+        }
+        fs::remove_dir_all(&dir).unwrap();
     }
 
     #[test]
     fn a_lexer_with_another_shape_is_an_error() {
         for (from, to, reason) in [
             ("ts_lex(", "other(", "no ts_lex function"),
-            ("  START_LEXER();", "  START_LEXER2();", "unexpected code"),
+            ("START_LEXER();", "START_LEXER2();", "unexpected code"),
             ("case 2:", "case 3:", "expected `case 2:`"),
             ("return false;", "return true;", "does not end with"),
-            (
-                "  }\n}\n\nstatic",
-                "  }\n  done();\n}\n\nstatic",
-                "after its switch",
-            ),
+            ("  }\n}\n", "  }\n  done();\n}\n", "after its switch"),
         ] {
-            let source = PARSER.replacen(from, to, 1);
-            assert_ne!(source, PARSER);
+            let source = LEXER.replacen(from, to, 1);
+            assert_ne!(source, LEXER);
             let error = split(&source, 2).unwrap_err().to_string();
             assert!(error.contains(reason), "{error}");
         }
