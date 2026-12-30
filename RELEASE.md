@@ -96,8 +96,15 @@ the next release pull request picks the bundle up.
   metadata only; highlighting changes must regenerate the comparison before release.
 - `hex-lumis` goes last — see [Elixir package](#elixir-package).
 - `@lumis-sh/wasm-*` parser packages are outside this flow: `wasm-release.yml` publishes
-  them on any push to `main` that touches parsers, queries or the package templates.
+  them on any push to `main` that touches parsers or the package templates.
   `mise run wasm-publish-needed` lists pending ones.
+- A query change alone publishes no parser. The plan reads the newest release of
+  each parser on npm and on Hex, and a release counts as current when the
+  `definitionHash` it was published under is the one this checkout computes from
+  that release's own queries. The grammar revision, the languages and their
+  aliases, `requires` and `generate` still give a parser a new version; the
+  query text does not. The queries package carries the change, and the copy
+  inside a parser package moves the next time that parser is published.
 - `@lumis-sh/queries` and `lumis_queries` are outside it too. The same run of
   `wasm-release.yml` publishes them, before its parsers, when a language's
   queries file differs from the newest release. See
@@ -109,7 +116,8 @@ the next release pull request picks the bundle up.
   `npm-lumis`. Bumping `NPM_BUNDLE_FORMAT` in `crates/dev` puts every
   npm bundle in the next release pull requests instead.
 - A format bump republishes the `.wasm` bytes npm already has. When an npm version
-  ships the same definition, the plan names the newest one (`from_npm`) and the new
+  ships the same definition, or the same one with other queries, the plan names
+  the newest one (`from_npm`) and the new
   package is staged from that version's parser. A parser is staged from Hex's
   `.wasm` instead when Hex already publishes the version npm is about to get
   (`from_hex`), and it is compiled only when neither applies. So a format bump does
@@ -127,8 +135,8 @@ the next release pull request picks the bundle up.
   package before the parsers of the same run for that reason, and holds the
   parsers back when the queries release fails.
 - Each registry is checked on its own. Hex gets a parser release only when its newest
-  release ships another definition (a new parser, queries, required grammar or
-  `generate = false` setting), read
+  release ships another definition (a new parser, language, alias, required
+  grammar or `generate = false` setting), read
   from that release's `lumis.json`. A format change that
   touches only the npm entry leaves Hex on the version it has, so Hex and npm versions
   can differ. When a format change does reach what Hex ships (`priv/parsers`,
