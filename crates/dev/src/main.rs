@@ -20,6 +20,7 @@ use xz2::write::XzEncoder;
 mod java_catalog;
 mod java_wasm;
 mod queries_package;
+mod split_lexer;
 mod stress;
 mod theme_licenses;
 mod wasi_sdk;
@@ -1468,6 +1469,9 @@ struct ParserInfo {
     location: Option<String>,
     query_name: Option<String>,
     generate: Option<bool>,
+    /// Compile the generated lexer as many functions instead of one.
+    #[serde(default)]
+    split_lexer: bool,
     wasm_name: Option<String>,
     feature: Option<String>,
     #[serde(default)]
@@ -3610,6 +3614,7 @@ fn build_parser_wasm(
         rev,
         info.location.as_deref(),
         info.generate,
+        info.split_lexer,
         context.toolchain,
     );
 
@@ -3667,13 +3672,19 @@ fn build_parser_wasm(
     let build_log = context.log_dir.join(format!("{wasm_name}.log"));
     println!("* building wasm in {repo_dir}");
     println!("* build log: {}", build_log.display());
-    let succeeded = if let Ok(()) = build_repo_wasm(&repo_dir, &wasm_file, &build_log, &wasi_sdk) {
+    let split = if info.split_lexer {
+        split_lexer::split_file(&Path::new(&repo_dir).join("src/parser.c"))
+    } else {
+        Ok(())
+    };
+    let built = split.and_then(|()| build_repo_wasm(&repo_dir, &wasm_file, &build_log, &wasi_sdk));
+    let succeeded = if let Err(error) = built {
+        println!("  ERROR: failed to build {parser_name}: {error:#}");
+        false
+    } else {
         fs::write(&build_id_file, &build_id)?;
         println!("{wasm_path}");
         true
-    } else {
-        println!("  ERROR: failed to build {parser_name}");
-        false
     };
 
     let _ = run_cmd_ok(&format!("rm -rf {clone_dir}"));
@@ -3786,10 +3797,11 @@ fn wasm_build_id(
     rev: &str,
     location: Option<&str>,
     generate: Option<bool>,
+    split_lexer: bool,
     toolchain: &str,
 ) -> String {
     format!(
-        "{git}\n{rev}\n{}\n{generate:?}\n{toolchain}\n",
+        "{git}\n{rev}\n{}\n{generate:?}\n{split_lexer}\n{toolchain}\n",
         location.unwrap_or("")
     )
 }
@@ -4491,6 +4503,9 @@ fn language_definition_hash(
         // Preserve published hashes for parsers that still use generation.
         if toml.parsers.get(id).and_then(|info| info.generate) == Some(false) {
             hash_definition_field(&mut digest, b"generate=false");
+        }
+        if toml.parsers.get(id).is_some_and(|info| info.split_lexer) {
+            hash_definition_field(&mut digest, b"split_lexer=true");
         }
 
         // A required grammar is a dependency of the package, by the package
@@ -9549,32 +9564,36 @@ mod tests {
 
     #[test]
     fn every_build_input_changes_the_build_id() {
-        let baseline = wasm_build_id("git://g", "rev1", Some("sub"), None, "ts\nem");
+        let baseline = wasm_build_id("git://g", "rev1", Some("sub"), None, false, "ts\nem");
 
         for (label, other) in [
             (
                 "git",
-                wasm_build_id("git://other", "rev1", Some("sub"), None, "ts\nem"),
+                wasm_build_id("git://other", "rev1", Some("sub"), None, false, "ts\nem"),
             ),
             (
                 "rev",
-                wasm_build_id("git://g", "rev2", Some("sub"), None, "ts\nem"),
+                wasm_build_id("git://g", "rev2", Some("sub"), None, false, "ts\nem"),
             ),
             (
                 "location",
-                wasm_build_id("git://g", "rev1", None, None, "ts\nem"),
+                wasm_build_id("git://g", "rev1", None, None, false, "ts\nem"),
             ),
             (
                 "generate",
-                wasm_build_id("git://g", "rev1", Some("sub"), Some(true), "ts\nem"),
+                wasm_build_id("git://g", "rev1", Some("sub"), Some(true), false, "ts\nem"),
             ),
             (
                 "do not generate",
-                wasm_build_id("git://g", "rev1", Some("sub"), Some(false), "ts\nem"),
+                wasm_build_id("git://g", "rev1", Some("sub"), Some(false), false, "ts\nem"),
+            ),
+            (
+                "split_lexer",
+                wasm_build_id("git://g", "rev1", Some("sub"), None, true, "ts\nem"),
             ),
             (
                 "toolchain",
-                wasm_build_id("git://g", "rev1", Some("sub"), None, "ts\nem2"),
+                wasm_build_id("git://g", "rev1", Some("sub"), None, false, "ts\nem2"),
             ),
         ] {
             assert_ne!(baseline, other, "{label} must invalidate a cached parser");
@@ -9582,7 +9601,7 @@ mod tests {
 
         assert_eq!(
             baseline,
-            wasm_build_id("git://g", "rev1", Some("sub"), None, "ts\nem"),
+            wasm_build_id("git://g", "rev1", Some("sub"), None, false, "ts\nem"),
             "the same inputs must reuse a cached parser"
         );
     }
@@ -9851,7 +9870,7 @@ mod tests {
         fs::write(dir.join("tree-sitter-x.wasm"), b"\0asm").unwrap();
         fs::write(
             dir.join("tree-sitter-x.build-id"),
-            wasm_build_id(SDK_TEST_GIT, "abc", None, None, "toolchain"),
+            wasm_build_id(SDK_TEST_GIT, "abc", None, None, false, "toolchain"),
         )
         .unwrap();
         let fetches = std::cell::Cell::new(0);
@@ -10457,6 +10476,22 @@ mod tests {
         assert_ne!(default, shipped);
         toml.parsers.get_mut("slim").unwrap().generate = Some(true);
         assert_eq!(hash(&toml), default);
+    }
+
+    #[test]
+    fn splitting_a_lexer_changes_its_definition() {
+        let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../languages.toml");
+        let text = fs::read_to_string(&path).expect("languages.toml should be readable");
+        let mut toml: LanguagesToml = toml::from_str(&text).expect("languages.toml should parse");
+        let hash = |toml: &LanguagesToml| {
+            let languages = packaged_languages(toml, "tree-sitter-llvm").expect("languages load");
+            language_definition_hash(toml, "tree-sitter-llvm", &languages).expect("hash")
+        };
+
+        let split = hash(&toml);
+        toml.parsers.get_mut("llvm").unwrap().split_lexer = false;
+
+        assert_ne!(hash(&toml), split);
     }
 
     /// The dependency is the package, so the same grammar moving to another

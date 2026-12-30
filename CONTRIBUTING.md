@@ -636,6 +636,7 @@ crate = "tree-sitter-bash"        # optional -- Rust crate name on crates.io
 version = "0.25.1"                # required -- crate version (if crate) and WASM release version
 location = "bash"                 # optional -- subdirectory in multi-grammar repos
 generate = true                   # optional -- run `tree-sitter generate` before build
+split_lexer = true                # optional -- compile the lexer as many Wasm functions (default: false)
 aliases = ["sh", "zsh"]           # optional -- alternative names (extra from_str matches)
 wasm_name = "tree-sitter-bash"    # optional -- override WASM filename (default: tree-sitter-{name})
 query_name = "bash"               # optional -- override query directory name (default: parser name)
@@ -653,6 +654,16 @@ feature = "lang-ocaml"            # optional -- override feature name (default: 
 WASM builds regenerate parser sources when `grammar.js` or `grammar.json` is present.
 Set `generate = false` to compile the upstream's shipped sources instead, or
 `generate = true` to require regeneration even without those files.
+
+Set `split_lexer = true` when a parser aborts Node 24 or 25 with
+`Fatal process out of memory: Zone`. Tree-sitter generates the lexer as one C
+function, `ts_lex`, with a `case` per state, and V8's optimizing compiler in
+those versions runs out of memory on a large enough one
+([nodejs/node#68104](https://github.com/nodejs/node/issues/68104)). `llvm`
+(848 KB) and `zsh` (760 KB) did; `fortran` (579 KB) does not.
+`mise run wasm-build` then rewrites `ts_lex` in `src/parser.c` as one function
+per 256 states before compiling, and fails if `ts_lex` does not have the shape
+it expects. Parse results do not change.
 
 `git` + `rev` and `crate` are not alternatives:
 
@@ -1077,9 +1088,7 @@ revision bump is validated before it is published rather than after.
   every processed query for all 115 language definitions against the grammar its
   language actually pins, then parses the language's `samples/` file. Each shard
   runs in fresh batches of four selected languages, so no process retains more
-  than four grammars. A parser that fails to build fails its shard. `llvm`,
-  `vim` and `zsh` each compile to one lexer function of 650-800 KB, so each also
-  runs in a process of its own.
+  than four grammars. A parser that fails to build fails its shard.
   A failing batch fails its shard only after the shard's other batches have
   run. Each shard then runs the same check through Wasmtime, which the Elixir
   NIF, the native addon and the CLI load, because the two loaders do not always
@@ -1161,9 +1170,9 @@ package was staged with, so the plan does not compare it with the checkout's
 alone. It takes the newest release on each registry, computes the hash this
 checkout gives the parser with that release's own queries, and treats the
 release as current when the two are equal. The grammar revision, the languages
-and their aliases, `requires` and `generate` come from `languages.toml` in that
-computation, so any of them moving is still a new version. Hex's release is
-downloaded for the plan already; npm's tarball is read only when its hash is
+and their aliases, `requires`, `generate` and `split_lexer` come from
+`languages.toml` in that computation, so any of them moving is still a new
+version. Hex's release is downloaded for the plan already; npm's tarball is read only when its hash is
 neither the checkout's nor the one Hex's release settled. A query change is
 published by [the queries package](RELEASE.md#queries-package), and a parser
 package's own copy moves the next time that parser is published. When npm
