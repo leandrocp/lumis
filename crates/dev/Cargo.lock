@@ -870,7 +870,6 @@ dependencies = [
  "tree-sitter-caddy",
  "tree-sitter-clojure-orchard",
  "tree-sitter-cmake",
- "tree-sitter-comment",
  "tree-sitter-commonlisp",
  "tree-sitter-cpp",
  "tree-sitter-css",
@@ -895,7 +894,6 @@ dependencies = [
  "tree-sitter-jinja",
  "tree-sitter-jinja-inline",
  "tree-sitter-json",
- "tree-sitter-julia",
  "tree-sitter-kdl",
  "tree-sitter-language",
  "tree-sitter-llvm",
@@ -1590,16 +1588,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "tree-sitter-comment"
-version = "0.3.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d2cf7dab05507f8f0b60e264a540c4c8bd426c0cf139af5bbd5d031bce917886"
-dependencies = [
- "cc",
- "tree-sitter-language",
-]
-
-[[package]]
 name = "tree-sitter-commonlisp"
 version = "0.4.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1834,16 +1822,6 @@ name = "tree-sitter-json"
 version = "0.24.8"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "4d727acca406c0020cffc6cf35516764f36c8e3dc4408e5ebe2cb35a947ec471"
-dependencies = [
- "cc",
- "tree-sitter-language",
-]
-
-[[package]]
-name = "tree-sitter-julia"
-version = "0.23.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "4144731a178812ee867619b1e98b3b91e54c1652304b26e5ebe3175b701de323"
 dependencies = [
  "cc",
  "tree-sitter-language",
