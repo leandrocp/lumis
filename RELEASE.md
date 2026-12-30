@@ -104,9 +104,9 @@ the next release pull request picks the bundle up.
   each parser on npm and on Hex, and a release counts as current when the
   `definitionHash` it was published under is the one this checkout computes from
   that release's own queries. The grammar revision, the languages and their
-  aliases, `requires` and `generate` still give a parser a new version; the
-  query text does not. The queries package carries the change, and the copy
-  inside a parser package moves the next time that parser is published.
+  aliases, `requires`, `generate` and `split_lexer` still give a parser a new
+  version; the query text does not. The queries package carries the change, and
+  the copy inside a parser package moves the next time that parser is published.
 - `wasm-queries` is `@lumis-sh/queries` and `lumis_queries`: one release pull
   request and one version for both registries. Merging a query change publishes
   neither. See [Queries package](#queries-package).
@@ -136,7 +136,7 @@ the next release pull request picks the bundle up.
   [Queries package](#queries-package).
 - Each registry is checked on its own. Hex gets a parser release only when its newest
   release ships another definition (a new parser, language, alias, required
-  grammar or `generate = false` setting), read
+  grammar, `generate = false` or `split_lexer = true` setting), read
   from that release's `lumis.json`. A format change that
   touches only the npm entry leaves Hex on the version it has, so Hex and npm versions
   can differ. When a format change does reach what Hex ships (`priv/parsers`,

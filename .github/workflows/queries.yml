@@ -192,9 +192,7 @@ jobs:
       # what has to be bounded is grammars per process, not per shard. Sharding
       # balances parser *count*, and shard 5 has repeatedly exhausted V8's zone
       # allocator because its ten grammars are unusually large. Run the shard in
-      # batches of four selected languages. llvm, vim and zsh each compile to a
-      # single lexer function of 650-800 KB, and TurboFan's zone for one of them
-      # has exhausted a runner beside other grammars, so each runs alone.
+      # batches of four selected languages.
       - name: Compile queries for this shard
         run: |
           set -euo pipefail
@@ -211,14 +209,6 @@ jobs:
           }
           while read -r language; do
             [ -n "$language" ] || continue
-            case "$language" in
-              llvm|vim|zsh)
-                run_batch
-                batch=("$language")
-                run_batch
-                continue
-                ;;
-            esac
             batch+=("$language")
             [ ${#batch[@]} -lt "$QUERY_BATCH" ] || run_batch
           done < /tmp/shard-languages.txt

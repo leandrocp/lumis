@@ -412,6 +412,7 @@ dependencies = [
  "toml",
  "toml_edit",
  "tree-sitter",
+ "tree-sitter-c",
  "tree-sitter-tsquery",
  "ureq",
  "xz2",
