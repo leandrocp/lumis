@@ -105,6 +105,13 @@ If the code in `diff -u` output stays uncoloured, update to at least these versi
 | Elixir | `lumis` 0.10.15 | `lumis_queries` 0.26.6 |
 | CLI | `lumis-cli` 0.8.15 | Downloaded by the CLI |
 
+The CLI keeps the queries it has already downloaded. If it highlighted a diff before
+you updated it, download them again:
+
+```sh
+lumis languages download diff --force
+```
+
 In the browser, load the inner language up front along with `diff`. A browser
 cannot download a parser in the middle of highlighting, so a language first
 named by a diff header has to already be loaded on the page. Node, the CLI, Elixir and
