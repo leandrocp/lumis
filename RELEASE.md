@@ -564,7 +564,8 @@ Branch workflows skip a `chore(release):` head commit and any `release/*` pull r
 - macOS, nightly Rust and the MSRV on Windows run once a day on `main`, not on every
   push. Before the first merge of a release, start both workflows on `main` and wait
   for them to pass. They test the code you are about to ship, not the version bump
-  that the release commit adds:
+  that the release commit adds. If another change lands on `main` before that merge,
+  run them again:
 
   ```sh
   gh workflow run rust.yml --ref main
