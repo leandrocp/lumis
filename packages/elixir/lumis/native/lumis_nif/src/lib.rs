@@ -296,6 +296,9 @@ struct StorePaths {
     /// load none. It is never `None`, because an Elixir application always
     /// declares; only the CLI resolves without one.
     installed_dirs: Vec<std::path::PathBuf>,
+    /// `priv/queries` of the `lumis_queries` application, when the project
+    /// depends on it.
+    queries_dirs: Vec<std::path::PathBuf>,
 }
 
 static STORE_PATHS: std::sync::LazyLock<RwLock<StorePaths>> =
@@ -317,6 +320,7 @@ fn language_store(cache_dir: Option<std::path::PathBuf>) -> store::LanguageStore
         },
         Box::new(store::NoNetwork),
     )
+    .with_queries_dirs(paths.queries_dirs.clone())
 }
 
 struct WasmExecutor {
@@ -977,7 +981,11 @@ fn executor() -> Result<&'static WasmExecutor> {
 /// Elixir entry point that reaches the store, which can run before the
 /// application starts.
 #[cfg_attr(not(test), rustler::nif)]
-fn configure_store(data_dir: Option<String>, installed_dirs: Vec<String>) -> bool {
+fn configure_store(
+    data_dir: Option<String>,
+    installed_dirs: Vec<String>,
+    queries_dirs: Vec<String>,
+) -> bool {
     let _settled = STORE_SETTLED.lock();
     if Lazy::get(&EXECUTOR).is_some() {
         return false;
@@ -985,6 +993,10 @@ fn configure_store(data_dir: Option<String>, installed_dirs: Vec<String>) -> boo
     let mut paths = STORE_PATHS.write();
     paths.data_dir = data_dir.map(std::path::PathBuf::from);
     paths.installed_dirs = installed_dirs
+        .into_iter()
+        .map(std::path::PathBuf::from)
+        .collect();
+    paths.queries_dirs = queries_dirs
         .into_iter()
         .map(std::path::PathBuf::from)
         .collect();

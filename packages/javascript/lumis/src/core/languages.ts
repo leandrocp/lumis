@@ -62,14 +62,117 @@ export interface LanguagePackage {
   languages: Record<string, PackagedLanguage>;
 }
 
-export interface ResolvedLanguagePackage {
-  definition: LanguageDefinition;
-  wasm: WasmRef;
-  grammarName: string;
+export interface LanguageQuerySources {
   highlights: string;
   injections?: string;
   locals?: string;
   brackets?: string;
+}
+
+export interface ResolvedLanguagePackage extends LanguageQuerySources {
+  definition: LanguageDefinition;
+  wasm: WasmRef;
+  grammarName: string;
+  /** The grammar revision the parser was built from, when its package says. */
+  revision?: string;
+  /**
+   * The package's own queries, when the ones above came from
+   * `@lumis-sh/queries`. They compile if the parser rejects those.
+   */
+  own?: LanguageQuerySources;
+}
+
+/**
+ * One language's file in `@lumis-sh/queries`. Mirrors `LanguageQueries` in
+ * `crates/lumis-wasm-runtime/src/package.rs`.
+ */
+interface LanguageQueries {
+  language: string;
+  /** At most one entry per grammar revision. */
+  entries: QueriesEntry[];
+}
+
+/** A language's queries for one grammar revision. */
+interface QueriesEntry extends LanguageQuerySources {
+  /** The grammar revision these queries were compiled against. */
+  revision: string;
+  /** What a runtime must understand to highlight with these queries. */
+  format: number;
+  /**
+   * Grammar revisions of other languages the injections query was derived
+   * from, by id.
+   */
+  requires: Record<string, string>;
+}
+
+const QUERIES_PACKAGE_NAME = "@lumis-sh/queries";
+/**
+ * The newest entry format this runtime highlights with. A query can rely on
+ * behavior only newer runtimes have and still compile here, so an entry above
+ * this is skipped.
+ */
+const QUERIES_FORMAT = 1;
+
+function requireNonEmptyString(value: unknown): string {
+  return typeof value === "string" && value !== ""
+    ? value
+    : invalidLanguagePackage(QUERIES_PACKAGE_NAME);
+}
+
+function parseRequiredRevisions(value: unknown): Record<string, string> {
+  if (value === undefined) return {};
+  const revisions = requireObject(value, QUERIES_PACKAGE_NAME);
+  return Object.fromEntries(
+    Object.keys(revisions).map((language): [string, string] => [
+      language,
+      requireString(property(revisions, language), QUERIES_PACKAGE_NAME),
+    ]),
+  );
+}
+
+function parseQueriesFormat(value: unknown): number {
+  if (value === undefined) return 1;
+  return typeof value === "number" && Number.isInteger(value) && value >= 0
+    ? value
+    : invalidLanguagePackage(QUERIES_PACKAGE_NAME);
+}
+
+function parseQueriesEntry(value: unknown): QueriesEntry {
+  const entry = requireObject(value, QUERIES_PACKAGE_NAME);
+  return {
+    revision: requireNonEmptyString(property(entry, "revision")),
+    format: parseQueriesFormat(property(entry, "format")),
+    requires: parseRequiredRevisions(property(entry, "requires")),
+    highlights: requireNonEmptyString(property(entry, "highlights")),
+    injections: optionalString(property(entry, "injections"), QUERIES_PACKAGE_NAME),
+    locals: optionalString(property(entry, "locals"), QUERIES_PACKAGE_NAME),
+    brackets: optionalString(property(entry, "brackets"), QUERIES_PACKAGE_NAME),
+  };
+}
+
+/** The file for `id` that `file` holds, or nothing when it does not describe `id`. */
+function languageQueriesFrom(file: unknown, id: string): LanguageQueries | undefined {
+  try {
+    const value = requireObject(file, QUERIES_PACKAGE_NAME);
+    const entries: unknown = property(value, "entries");
+    if (!Array.isArray(entries) || entries.length === 0) return undefined;
+    const queries: LanguageQueries = {
+      language: requireNonEmptyString(property(value, "language")),
+      entries: entries.map((entry: unknown) => parseQueriesEntry(entry)),
+    };
+    return queries.language === id ? queries : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/** The file for `id` in `data`, or nothing when it does not describe `id`. */
+function parseLanguageQueries(data: Uint8Array, id: string): LanguageQueries | undefined {
+  try {
+    return languageQueriesFrom(JSON.parse(decoder.decode(data)), id);
+  } catch {
+    return undefined;
+  }
 }
 
 export interface SharedRuntimeCache {
@@ -122,6 +225,8 @@ export interface LoadLanguageOptions {
   wasm?: WasmRef | RuntimeWasmInput;
   /** The `lumis.json` of an imported package, so nothing has to be resolved. */
   languagePackage?: object;
+  /** The language's file in `@lumis-sh/queries` the imported package came with. */
+  queries?: object;
 }
 
 export interface HighlighterRuntimeOptions {
@@ -140,10 +245,15 @@ export interface RuntimeLike {
   getLoadedLanguage(nameOrAlias: string): LoadedLanguage | undefined;
   getLoadedLanguageIds(): string[];
   loadLanguage(opts: LoadLanguageOptions): Promise<LoadedLanguage>;
+  /**
+   * `languagePackage` and `queries` are what an imported package carries: its
+   * `lumis.json`, and its language's file in `@lumis-sh/queries`.
+   */
   resolveLanguagePackage(
     language: LanguageDefinition,
     packageName: string,
     languagePackage?: object,
+    queries?: object,
   ): Promise<ResolvedLanguagePackage>;
   /** Parser bytes for `wasm`, resolved through this runtime's resolver and cached. */
   resolveParserWasm(language: string, wasm: WasmRef): Promise<Uint8Array>;
@@ -639,6 +749,34 @@ const SYNC_INSTANTIATE_LIMIT = 8 * 1024 * 1024;
  * making it ready in a runtime is synchronous: compile its queries and create
  * a parser.
  */
+/**
+ * A language's highlight configuration and the brackets query that goes with
+ * it: from `resolved`, or from its package's own queries when `resolved` holds
+ * the ones `@lumis-sh/queries` ships and the parser rejects them.
+ */
+function compileLanguageQueries(
+  language: Language,
+  QueryCtor: typeof TreeSitterQuery,
+  resolved: ResolvedLanguagePackage,
+): { config: CompiledHighlightConfig; brackets?: string } {
+  const compile = (queries: LanguageQuerySources) => ({
+    config: compileHighlightConfig(
+      language,
+      QueryCtor,
+      queries.highlights,
+      queries.injections,
+      queries.locals,
+    ),
+    brackets: queries.brackets,
+  });
+  try {
+    return compile(resolved);
+  } catch (error) {
+    if (!resolved.own) throw error;
+    return compile(resolved.own);
+  }
+}
+
 interface PreparedLanguage {
   definition: LanguageDefinition;
   digest: string;
@@ -1479,10 +1617,14 @@ export function createLanguagesModule(runtime: RuntimeEnvironment): LanguagesMod
         throw new Error(`Language "${opts.definition.id}" has no packageName`);
       }
 
-      const packaged = await this.resolveLanguagePackage(
-        opts.definition,
-        opts.packageName,
-        opts.languagePackage,
+      const packaged = await this.withInstalledQueries(
+        opts,
+        await this.resolveLanguagePackage(
+          opts.definition,
+          opts.packageName,
+          opts.languagePackage,
+          opts.queries,
+        ),
       );
       const resolved = { ...packaged, ...(opts.wasm === undefined ? {} : { wasm: opts.wasm }) };
       if (!resolved.wasm || resolved.highlights === undefined) {
@@ -1494,6 +1636,92 @@ export function createLanguagesModule(runtime: RuntimeEnvironment): LanguagesMod
       await loadParserLanguage(Language, parserWasm, packaged);
 
       return { definition: packaged.definition, digest: parserWasm.digest, resolved: packaged };
+    }
+
+    /**
+     * `resolved` with the queries the installed `@lumis-sh/queries` has for
+     * it, when this project installed that package.
+     *
+     * Only for a language loaded from its installed package. A caller that
+     * supplied a resolver or the parser bytes said what to load, and gets that
+     * package's own queries. An imported package brought its own entry, which
+     * {@link resolveLanguagePackage} already applied.
+     */
+    private async withInstalledQueries(
+      opts: LoadLanguageOptions,
+      resolved: ResolvedLanguagePackage,
+    ): Promise<ResolvedLanguagePackage> {
+      const installed =
+        !this.callerResolved && opts.languagePackage === undefined && opts.wasm === undefined;
+      return installed && this.isCatalogPackage(resolved)
+        ? this.withQueries(resolved, await this.installedQueries(resolved.definition.id))
+        : resolved;
+    }
+
+    /** Whether `resolved` is the package the catalog names for its language. */
+    private isCatalogPackage({ definition, wasm }: ResolvedLanguagePackage): boolean {
+      return LANGUAGE_PACKAGES[normalizeLanguageName(definition.id)] === wasm.packageName;
+    }
+
+    /**
+     * `resolved` highlighting with the entry `queries`, its file in
+     * `@lumis-sh/queries`, holds for the grammar revision of this parser.
+     * Without one, `resolved` as it is.
+     *
+     * The entry's injections query gives way to the package's own when a
+     * grammar it was derived from is installed at another revision. Dropping
+     * the whole entry would cost every language that injects comments its
+     * newer queries each time the comment grammar moved.
+     */
+    private async withQueries(
+      resolved: ResolvedLanguagePackage,
+      queries: LanguageQueries | undefined,
+    ): Promise<ResolvedLanguagePackage> {
+      const entry = queries?.entries.find(
+        (candidate) =>
+          candidate.revision === resolved.revision && candidate.format <= QUERIES_FORMAT,
+      );
+      if (!entry) return resolved;
+
+      const { highlights, injections, locals, brackets } = resolved;
+      return {
+        ...resolved,
+        highlights: entry.highlights,
+        injections: (await this.hasRequiredGrammars(entry)) ? entry.injections : injections,
+        locals: entry.locals,
+        brackets: entry.brackets,
+        own: { highlights, injections, locals, brackets },
+      };
+    }
+
+    private async installedQueries(id: string): Promise<LanguageQueries | undefined> {
+      const manifest = await runtime.resolveInstalledManifest?.(QUERIES_PACKAGE_NAME);
+      if (!manifest) return undefined;
+      try {
+        const data = await runtime.readResolvedWasmFromDisk(
+          new URL(`./queries/${id}.json`, manifest),
+        );
+        return data ? parseLanguageQueries(data, id) : undefined;
+      } catch {
+        return undefined;
+      }
+    }
+
+    /**
+     * Whether every grammar `entry` was derived beside is installed at that
+     * revision. One that is not installed, or whose manifest cannot be read,
+     * cannot load from there, so it runs no queries to disagree with. A
+     * browser reads no installed package, so nothing is checked in one.
+     */
+    private async hasRequiredGrammars(entry: QueriesEntry): Promise<boolean> {
+      for (const [language, revision] of Object.entries(entry.requires)) {
+        const packageName = LANGUAGE_PACKAGES[normalizeLanguageName(language)];
+        const installed = packageName
+          ? await this.loadInstalledLanguagePackage(packageName).catch(() => undefined)
+          : undefined;
+        if (installed && installed.parser.revision !== revision) return false;
+      }
+      return true;
     }
 
     /**
@@ -1519,14 +1747,7 @@ export function createLanguagesModule(runtime: RuntimeEnvironment): LanguagesMod
       const language = parserModules.get(prepared.digest)?.language;
       if (!language) throw new Error(`Parser for "${prepared.definition.id}" is not instantiated`);
 
-      const { resolved } = prepared;
-      const config = compileHighlightConfig(
-        language,
-        Query,
-        resolved.highlights,
-        resolved.injections,
-        resolved.locals,
-      );
+      const { config, brackets } = compileLanguageQueries(language, Query, prepared.resolved);
       let parser: InstanceType<typeof Parser> | undefined;
       try {
         parser = new Parser();
@@ -1544,10 +1765,8 @@ export function createLanguagesModule(runtime: RuntimeEnvironment): LanguagesMod
         language,
         config,
       };
-      if (resolved.brackets) {
-        this.bracketCompilers.set(loaded, () =>
-          compileBracketConfig(language, Query, resolved.brackets),
-        );
+      if (brackets) {
+        this.bracketCompilers.set(loaded, () => compileBracketConfig(language, Query, brackets));
       }
 
       this.loadedLanguages.set(prepared.definition.id, loaded);
@@ -1592,12 +1811,13 @@ export function createLanguagesModule(runtime: RuntimeEnvironment): LanguagesMod
       language: LanguageDefinition,
       packageName: string,
       languagePackage?: object,
+      queries?: object,
     ): Promise<ResolvedLanguagePackage> {
       const packageMetadata = languagePackage
         ? this.importedPackage(languagePackage, packageName)
         : await this.resolvePackage(packageName);
       const [id, packaged] = packagedLanguage(language, packageMetadata);
-      return {
+      const resolved: ResolvedLanguagePackage = {
         definition: { id, aliases: packaged.aliases },
         wasm: {
           packageName: packageMetadata.packageName,
@@ -1606,11 +1826,15 @@ export function createLanguagesModule(runtime: RuntimeEnvironment): LanguagesMod
           sha256: packageMetadata.parser.sha256,
         },
         grammarName: packageMetadata.parser.grammarName,
+        revision: packageMetadata.parser.revision,
         highlights: packaged.highlights,
         injections: packaged.injections,
         locals: packaged.locals,
         brackets: packaged.brackets,
       };
+      return languagePackage && queries && this.isCatalogPackage(resolved)
+        ? this.withQueries(resolved, languageQueriesFrom(queries, id))
+        : resolved;
     }
 
     registerPackageRoot(source: URL): Promise<void> {

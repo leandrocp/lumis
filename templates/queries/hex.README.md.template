@@ -1,0 +1,36 @@
+# lumis_queries
+
+The queries [Lumis](https://lumis.sh) highlights with, for {language_count} languages.
+
+Each `lumis_wasm_*` parser package also carries the queries it was published with. This package updates them without a new parser release.
+
+## Installation
+
+Every `lumis` release after 0.10.14 depends on this package, so a project on one of those already has it. Releases up to 0.10.14 do not read it.
+
+To get the newest queries without updating a parser:
+
+```sh
+mix deps.update lumis_queries
+```
+
+To hold a version, name the package in your own `deps`:
+
+```elixir
+{:lumis_queries, "~> {hex_requirement}"}
+```
+
+## What it contains
+
+`priv/queries/<language>.json` holds one language's highlights, injections, locals and brackets queries for the current revision of its grammar and, once that grammar has moved, for the revision before it. Each entry names the revision it was written for.
+
+Lumis uses the entry written for the revision the installed parser was built from. For a parser the file has no entry for, and for an entry the parser cannot compile, it uses the queries in the parser package.
+
+The application has no code. It starts nothing and supervises nothing.
+
+## License
+
+The Lumis packaging is MIT. Most queries are redistributed from
+[nvim-treesitter](https://github.com/nvim-treesitter/nvim-treesitter) and from the
+grammar repositories listed in the [language catalog](https://docs.lumis.sh/reference/languages);
+see those projects for their licenses.

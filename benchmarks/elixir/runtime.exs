@@ -23,6 +23,6 @@ defmodule Lumis.BenchmarkRuntime do
     #
     # After Application.start, so the NIF store is configured here rather than
     # from config; it is built lazily on first use, which has not happened yet.
-    true = Lumis.Native.configure_store(packages, [parsers])
+    true = Lumis.Native.configure_store(packages, [parsers], [])
   end
 end

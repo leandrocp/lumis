@@ -28,6 +28,7 @@ on:
       - "packages/javascript/lumis/src/generated/**"
       - "packages/javascript/scripts/build-wasm-bundles.ts"
       - "templates/wasm/**"
+      - "templates/queries/**"
       - "mise.toml"
       - ".github/workflows/wasm-release.yml"
       - ".github/workflows/wasm-release-parser.yml"
@@ -47,6 +48,7 @@ on:
       - "packages/javascript/lumis/src/generated/**"
       - "packages/javascript/scripts/build-wasm-bundles.ts"
       - "templates/wasm/**"
+      - "templates/queries/**"
       - "mise.toml"
       - ".github/workflows/wasm-release.yml"
       - ".github/workflows/wasm-release-parser.yml"
@@ -120,13 +122,34 @@ jobs:
             echo "### Release plan"
             echo
             echo '```'
-            echo "$plan" | jq -r '.parsers[] | "parser  \(.wasm_name) \(.version) npm=\(.npm) hex=\(.hex)"'
+            echo "$plan" | jq -r '.parsers[] | "parser  \(.wasm_name) \(.version) npm=\(.npm) hex=\(.hex)\(if .from_npm then " parser from npm \(.from_npm)" else "" end)"'
             echo '```'
             echo
             printf 'Merging publishes %s parsers.\n' "$(echo "$plan" | jq -r '.parsers | length')"
           } >> "$GITHUB_STEP_SUMMARY"
 
           echo "$plan" | jq .
+          echo "$plan" > "$RUNNER_TEMP/plan.json"
+
+      # A parser job takes its `.wasm` from npm only in a release this plan
+      # gives a `from_npm`, which a package format change does for every parser
+      # at once. The pull request that plans such a release fetches one of those
+      # parsers here, at the version the plan chose, so `fetch-npm-wasm` has run
+      # against the registry before every parser job depends on it.
+      #
+      # A plan that takes nothing from npm has nothing to fetch: the release it
+      # previews does not run the command.
+      - name: Fetch one parser the plan takes from npm
+        run: |
+          set -euo pipefail
+          reused=$(jq -r '[.parsers[] | select(.from_npm)][0] // empty | "\(.wasm_name) \(.from_npm)"' "$RUNNER_TEMP/plan.json")
+          if [ -z "$reused" ]; then
+            echo "The plan takes no parser from npm, so there is nothing to fetch."
+            exit 0
+          fi
+          read -r parser version <<<"$reused"
+          cargo run -q --manifest-path crates/dev/Cargo.toml -- fetch-npm-wasm "$parser" --version "$version"
+          echo "Fetched $parser from npm $version."
 
   # What to publish, and where. The version comes from the definition rather
   # than a counter: a definition already on one registry keeps the version it
@@ -170,12 +193,12 @@ jobs:
         run: |
           plan=$(cargo run -q --manifest-path crates/dev/Cargo.toml -- \
             wasm-release-plan "$PARSER_FILTER")
-          echo "$plan" | jq -r '.parsers[] | "\(.wasm_name) \(.version) npm=\(.npm) hex=\(.hex)"'
+          echo "$plan" | jq -r '.parsers[] | "\(.wasm_name) \(.version) npm=\(.npm) hex=\(.hex)\(if .from_npm then " parser from npm \(.from_npm)" else "" end)"'
 
           # One pipeline per parser that any registry is missing, publishing to
           # whichever registries are missing it.
           {
-            echo "parsers=$(echo "$plan" | jq -c '[.parsers[] | {parser: .wasm_name, version: .version, npm: .npm, hex: .hex, from_hex: .from_hex, npm_package: .npm_package, app: .hex_package}]')"
+            echo "parsers=$(echo "$plan" | jq -c '[.parsers[] | {parser: .wasm_name, version: .version, npm: .npm, hex: .hex, from_hex: .from_hex, from_npm: (.from_npm // ""), npm_package: .npm_package, app: .hex_package}]')"
             echo "any=$(echo "$plan" | jq -r '.parsers | length > 0')"
           } >> "$GITHUB_OUTPUT"
 
@@ -243,6 +266,222 @@ jobs:
           retention-days: 1
           if-no-files-found: error
 
+  # The queries package, `@lumis-sh/queries` and `lumis_queries`: planned,
+  # checked and staged here. A pull request stops at that; on `main` the two
+  # jobs below publish what this one staged.
+  #
+  # The version comes from the files, as a parser's does. Files that equal the
+  # newest release are that release, so a registry that has it receives nothing
+  # and one that lacks it receives that same version. A changed file takes the
+  # next patch on both.
+  #
+  # Each changed language is checked the way a parser job checks its own, but
+  # against the parser npm publishes for the grammar revision `languages.toml`
+  # pins: the one an installed project highlights with, and the queries package
+  # replaces its queries without replacing it. A revision npm has no release of
+  # is built. An entry for the revision before is carried unchanged from the
+  # newest release and is not checked again.
+  queries:
+    needs: query-check
+    if: >-
+      ${{ (github.ref == 'refs/heads/main' &&
+           !startsWith(github.event.head_commit.message, 'chore(release):')) ||
+          (github.event_name == 'pull_request' && !startsWith(github.head_ref, 'release/')) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    outputs:
+      version: ${{ steps.plan.outputs.version }}
+      npm: ${{ steps.plan.outputs.npm }}
+      hex: ${{ steps.plan.outputs.hex }}
+    steps:
+      # No credential left in `.git/config`: this job can run a third-party
+      # grammar's build, and pushes nothing.
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: jdx/mise-action@v5.6.2
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@v1
+        with:
+          toolchain: stable
+
+      - name: Cache Rust build artifacts
+        uses: Swatinem/rust-cache@v2.9.3
+        with:
+          workspaces: "crates/dev -> target"
+          shared-key: wasm-release-plan
+
+      - name: Plan the queries release
+        id: plan
+        run: |
+          set -euo pipefail
+          plan=$(cargo run -q --manifest-path crates/dev/Cargo.toml -- queries-release-plan)
+          echo "$plan" | jq .
+
+          {
+            echo "### Queries release plan"
+            echo
+            echo '```'
+            echo "$plan" | jq -r '.queries | "queries \(.version) npm=\(.npm) hex=\(.hex) after \(.published // "no release")"'
+            echo "$plan" | jq -r '.queries.changed | if length == 0 then "no language changed" else "changed: \(join(", "))" end'
+            echo '```'
+            echo
+            echo "$plan" | jq -r '.queries | if .npm or .hex then "Merging publishes the queries package as \(.version)." else "Merging publishes no queries package." end'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          {
+            echo "version=$(echo "$plan" | jq -r '.queries.version')"
+            echo "npm=$(echo "$plan" | jq -r '.queries.npm')"
+            echo "hex=$(echo "$plan" | jq -r '.queries.hex')"
+            echo "changed=$(echo "$plan" | jq -r '.queries.changed | join(",")')"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Cache the WASI SDK
+        if: steps.plan.outputs.changed != ''
+        uses: actions/cache@v6.1.0
+        with:
+          path: ~/.cache/tree-sitter
+          key: ${{ runner.os }}-wasi-sdk-${{ hashFiles('crates/dev/src/wasi_sdk.rs') }}
+
+      - uses: actions/download-artifact@v8.0.2
+        if: steps.plan.outputs.changed != ''
+        with:
+          name: query-check
+          path: ${{ runner.temp }}/bin
+
+      # Artifacts do not keep file modes.
+      - name: Make the query check executable
+        if: steps.plan.outputs.changed != ''
+        run: chmod +x "$RUNNER_TEMP/bin/query_compile"
+
+      - uses: pnpm/action-setup@v6.1.1
+        if: steps.plan.outputs.changed != ''
+        with:
+          version: 11.15.1
+
+      - uses: actions/setup-node@v7.2.0
+        if: steps.plan.outputs.changed != ''
+        with:
+          node-version: 'lts/*'
+          cache: 'pnpm'
+          cache-dependency-path: pnpm-lock.yaml
+
+      - if: steps.plan.outputs.changed != ''
+        run: pnpm install --frozen-lockfile
+
+      - name: Check the changed languages
+        if: steps.plan.outputs.changed != ''
+        run: mise run wasm-queries-check "$CHANGED"
+        env:
+          CHANGED: ${{ steps.plan.outputs.changed }}
+          LUMIS_QUERY_CHECK: ${{ runner.temp }}/bin/query_compile
+
+      # The plan left the newest release in `published`, which is where each
+      # language's entry for the revision before comes from. A series with no
+      # release yet has none.
+      - name: Stage both packages
+        run: |
+          set -euo pipefail
+          published=tmp/wasm/queries/published
+          [ -d "$published" ] || published=
+          cargo run -q --manifest-path crates/dev/Cargo.toml -- \
+            stage-queries --version "$VERSION" ${published:+--published "$published"}
+        env:
+          VERSION: ${{ steps.plan.outputs.version }}
+
+      - uses: actions/upload-artifact@v7.0.2
+        if: >-
+          ${{ github.ref == 'refs/heads/main' &&
+              (steps.plan.outputs.npm == 'true' || steps.plan.outputs.hex == 'true') }}
+        with:
+          name: staged-queries
+          path: |
+            tmp/wasm/queries/npm
+            tmp/wasm/queries/hex
+          retention-days: 1
+          if-no-files-found: error
+
+  # Publishes the artifact and nothing else: no checkout, so none of this
+  # repository's tooling runs beside the credential. As for a parser,
+  # `id-token: write` is the whole credential, and it works because
+  # `@lumis-sh/queries` names `wasm-release.yml` as a trusted publisher.
+  queries-publish-npm:
+    needs: queries
+    if: ${{ github.ref == 'refs/heads/main' && needs.queries.outputs.npm == 'true' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          name: staged-queries
+
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: "lts/*"
+          registry-url: "https://registry.npmjs.org"
+
+      - run: npm install --global npm@12
+
+      # npm lists a version a few minutes after it accepts it. The parser jobs
+      # and the plan of the next run both read that list, and a plan that cannot
+      # see this version chooses it again, so the job ends once it is listed. A
+      # version that is listed already is not published twice, which is what
+      # makes this job safe to re-run.
+      - name: Publish to npm
+        run: |
+          set -euo pipefail
+          listed() {
+            curl -fsS https://registry.npmjs.org/@lumis-sh/queries |
+              jq -e --arg version "$VERSION" '.versions[$version]' > /dev/null
+          }
+          if listed; then
+            echo "npm already lists @lumis-sh/queries@$VERSION"
+            exit 0
+          fi
+          (cd npm && npm publish --access public --provenance) || {
+              grep -h ' oidc ' ~/.npm/_logs/*-debug-0.log >&2 || true
+              exit 1
+          }
+          until listed; do
+            if [ "$SECONDS" -ge 900 ]; then
+              echo "::error::npm does not list @lumis-sh/queries@$VERSION 15 minutes after publishing it"
+              exit 1
+            fi
+            sleep 15
+          done
+        env:
+          VERSION: ${{ needs.queries.outputs.version }}
+
+  # In parallel with npm. If one registry fails, the next plan finds the files
+  # unchanged from the release the other has, and hands this one that version.
+  queries-publish-hex:
+    needs: queries
+    if: ${{ github.ref == 'refs/heads/main' && needs.queries.outputs.hex == 'true' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          name: staged-queries
+
+      - uses: erlef/setup-beam@v1.24.1
+        with:
+          otp-version: "27"
+          elixir-version: "1.18"
+
+      # Before the key exists. The package has no dependency to fetch.
+      - run: mix local.hex --force
+
+      - name: Publish to Hex
+        run: |
+          cd hex/lumis_queries
+          mix hex.publish package --yes
+        env:
+          HEX_API_KEY: ${{ secrets.HEX_API_KEY }}
+
   # Stages a few parsers and a bundle from this checkout, installs them as
   # tarballs into a Vite 8 project, and highlights with them in Chromium. A
   # parser package finds its parser relative to its own module, so a template
@@ -306,9 +545,23 @@ jobs:
   # Twenty pipelines at once. A full run is 113 builds of a minute or two each,
   # so this is what bounds how long a release takes; other workflows can queue
   # behind it meanwhile.
+  #
+  # After the queries package reaches npm, because a parser package depends on
+  # the first `@lumis-sh/queries` release that ships its languages, and for a
+  # new language that is the release this run publishes. A queries release that
+  # failed therefore holds every parser back. One with nothing to publish is
+  # skipped, and a job that needs a skipped job is skipped too unless its `if`
+  # says otherwise, so each result is named.
   release:
-    needs: [plan, query-check, bundler-check]
-    if: needs.plan.outputs.any == 'true'
+    needs: [plan, query-check, bundler-check, queries, queries-publish-npm]
+    if: >-
+      ${{ !cancelled() &&
+          needs.plan.result == 'success' && needs.plan.outputs.any == 'true' &&
+          needs.query-check.result == 'success' &&
+          needs.bundler-check.result == 'success' &&
+          needs.queries.result == 'success' &&
+          (needs.queries-publish-npm.result == 'success' ||
+           needs.queries-publish-npm.result == 'skipped') }}
     name: ${{ matrix.parser }}
     permissions:
       contents: read
@@ -325,6 +578,7 @@ jobs:
       npm: ${{ matrix.npm }}
       hex: ${{ matrix.hex }}
       from_hex: ${{ matrix.from_hex }}
+      from_npm: ${{ matrix.from_npm }}
       npm_package: ${{ matrix.npm_package }}
       app: ${{ matrix.app }}
     secrets:

@@ -671,12 +671,13 @@ an unreleased source fix is required. Its C sources are then compiled by
 `crates/lumis/build.rs`, including Lumis's compiler flags, instead of by the
 external crate's build script.
 
-Forks inherit upstream tags, so the newest release tag can point behind the
-recorded fork revision. `upgrade-parsers` checks Git ancestry and never replaces
-the recorded revision with one of its ancestors. This protects unreleased fork
-fixes without separate configuration while still allowing a later descendant
-release to advance normally. When the fix ships in an upstream crate release,
-return the parser entry to the upstream repository and crate.
+Forks inherit upstream tags, and some repositories tag releases on a branch of
+their own, so the newest release tag can be older than the recorded revision.
+`upgrade-parsers` never replaces the recorded revision with one of its ancestors
+or with a commit made before it. This protects unreleased fixes without separate
+configuration while still allowing a later release to advance normally. When the
+fix ships in an upstream crate release, return the parser entry to the upstream
+repository and crate.
 
 #### Query entry fields
 
@@ -905,8 +906,12 @@ same bar as one the workflow publishes.
 A package finds its parser relative to its own module, so a page loads it only
 if the bundler ships the parser where that URL points. This stages `css`,
 `markdown` (which requires `markdown_inline`) and every member of the `web`
-bundle, installs them as tarballs into a Vite 8 project, and highlights one of
-each through the dev server and `vite build` in Chromium and WebKit. WebKit is
+bundle, installs them and the staged queries package as tarballs into a Vite 8
+project, and highlights one of each through the dev server and `vite build` in
+Chromium and WebKit. The `css` entry in the installed queries package is
+rewritten first, so the page shows whether it highlights with the entry its
+parser package imports, and the build is searched for entries no installed
+parser package imports. WebKit is
 there because these are the parsers the release toolchain just built, and
 JavaScriptCore compiles WebAssembly with its own tiers:
 
@@ -1110,10 +1115,20 @@ The `wasm-release` workflow publishes to npm and Hex:
    a template change Vite cannot follow stops the release. Both also run on a
    pull request.
 2. **One pipeline per parser** that anything is missing, from
-   `wasm-release-parser.yml`. **build** compiles the grammar, runs
-   `mise run wasm-check` against that build, and stages both packages at the
-   version the plan resolved as an artifact — or, when npm already has that
-   version, **fetch** stages Hex from npm's tarball. Then
+   `wasm-release-parser.yml`. **build** gets the parser's `.wasm` in one of
+   three ways:
+   - fetched from Hex, when Hex already publishes the version npm is about to
+     get (`from_hex` in the plan);
+   - fetched from npm, when an npm version ships the same definition in another
+     package format (`from_npm` names the newest one). `dev fetch-npm-wasm`
+     uses the tarball only if it matches the integrity npm records for that
+     version, and its package only if it holds the grammar revision and the
+     definition this checkout pins, whatever its queries are;
+   - compiled from the grammar, when neither applies.
+
+   It then runs `mise run wasm-check` against that `.wasm` and stages both
+   packages at the version the plan resolved as an artifact. When npm already
+   has that version, **fetch** stages Hex from npm's tarball instead. Then
    **publish-npm** and **publish-hex** publish that artifact, in parallel, to
    whichever registries need it. A parser that fails stops its own pipeline;
    every other parser still publishes.
@@ -1137,6 +1152,20 @@ receives that same version rather than a fresh one — which is what stops
 that did not change. Only a definition neither registry has seen takes the next
 patch, computed from both so one cannot hand out a version the other used.
 
+**Query text is no news to a parser.** A `definitionHash` covers the queries a
+package was staged with, so the plan does not compare it with the checkout's
+alone. It takes the newest release on each registry, computes the hash this
+checkout gives the parser with that release's own queries, and treats the
+release as current when the two are equal. The grammar revision, the languages
+and their aliases, `requires` and `generate` come from `languages.toml` in that
+computation, so any of them moving is still a new version. Hex's release is
+downloaded for the plan already; npm's tarball is read only when its hash is
+neither the checkout's nor the one Hex's release settled. A query change is
+published by [the queries package](RELEASE.md#queries-package), and a parser
+package's own copy moves the next time that parser is published. When npm
+takes a version Hex already has, it is staged from Hex's parser with the
+checkout's queries, so one version can hold another copy on npm than on Hex.
+
 **Each registry is asked about itself.** npm packuments carry every version's
 `definitionHash`. For Hex, `repo.hex.pm/versions` lists the versions, fetched
 **once per plan** because that file is the whole registry; the per-package API
@@ -1156,7 +1185,7 @@ reaches it. A language's `requires` is part of its definition, so a new required
 grammar is a new version on both.
 
 `mise run wasm-publish-needed` still answers the narrower question of which
-parsers npm is behind on.
+parsers npm is behind on, by the same rule.
 
 ### Publishing to Hex
 
@@ -1188,6 +1217,54 @@ The layouts differ because each runtime reads its own: npm ships
 `tree-sitter-json.wasm` next to `lumis.json`, and Hex ships
 `priv/parsers/json.lumis.json` beside the content-addressed name the store
 resolves. The parser file is byte-identical either way.
+
+### The queries package
+
+`@lumis-sh/queries` and `lumis_queries` hold every language's processed queries
+apart from the parsers. `ARCHITECTURE.md` explains how a runtime chooses between
+an entry there and a parser package's own queries.
+
+```bash
+mise run wasm-queries-stage       # tmp/wasm/queries/npm and tmp/wasm/queries/hex/lumis_queries
+mise run wasm-queries-plan        # the next version, the registries missing it, the languages that changed
+mise run wasm-queries-check css   # check languages against the parsers npm publishes
+```
+
+Both are written from `queries/processed` and `languages.toml`, so run
+`mise run langs-preprocess-queries` first after editing a query. Pass
+`--published <dir>` with the `queries` directory of the last released package
+to keep each language's entry for the grammar revision before the current one;
+without it every file holds the current entry alone. The command fails when
+that directory holds no file of a current language, and a language it has that
+`languages.toml` dropped keeps its released file. `wasm-queries-plan` reads npm
+and Hex and leaves the newest release's directory in
+`tmp/wasm/queries/published`. `wasm-queries-check` takes language ids separated
+by commas. For each it fetches the parser of the newest npm release when that
+release was built from the grammar revision `languages.toml` pins, builds the
+parser otherwise, and runs `mise run wasm-check` on it. `wasm-release.yml` runs
+the three in that order and publishes the result, as `RELEASE.md` describes.
+To try a staged package with the CLI, copy
+`tmp/wasm/queries/npm/queries` to `queries` inside the data directory. The CLI
+replaces a file there when it downloads that language's parser package, so
+stage the parser first, or copy the files after the download.
+
+The npm package also holds each file as `queries/<language>.js`, exported as
+`@lumis-sh/queries/<language>`. Every npm parser package imports its languages'
+files from there and depends on the package by range, which is how a browser
+build gets them. The range starts at the first release that lists every
+language of the parser package under `lumis.languages` in its `package.json`,
+because a project that already holds an older release keeps it, and an older
+release has no file for a language added since. `dev stage-wasm` reads that
+release from npm. A check that stages its own queries package, as
+`mise run wasm-check-bundler` does, names its version with `--queries-version`
+instead. So the queries package has to be on npm before a parser
+package that imports it is, and a language's file is never removed within a Tree-sitter
+series: a parser package still installed would import a path that is gone, and
+its bundle would stop building. Hex parser packages do not depend on
+`lumis_queries`; `lumis` depends on it and reads it. In
+`packages/elixir/lumis/mix.exs` the dependency is `only: :prod`, which Hex still
+publishes as a requirement, so the Elixir suite runs without the released
+package and highlights its staged parsers with the queries in the working tree.
 
 Bundles are meta-packages: dependencies on every language they group, and no
 bytes at all. `crates/dev` writes each registry's package from the bundle

@@ -206,6 +206,7 @@ Useful for dropdowns, config validation, and docs tooling:
 - the addon carries no parsers and loads each from the `@lumis-sh/wasm-*` package the project installed, so it costs about 4.7 MB of download on top of the Wasm runtime rather than one binary per language
 - the package uses conditional exports so Node and web-standard runtimes get the right entry point automatically
 - every language package contains matching queries plus an exact parser version and SHA-256 digest; parser bytes a resolver downloads are checked against that digest
+- every language package also depends on `@lumis-sh/queries`, which carries query updates between parser releases; Lumis highlights a language with the queries there that were written for the grammar revision of that parser, and with the queries in the language package when there are none
 - Node keeps compiled parser modules, and anything a custom resolver fetched, in the platform user data directory; `LUMIS_DATA_DIR` overrides it
 - browsers load only the parser packages you import, and fetch nothing unless you configure a resolver; parser bytes a resolver fetched are kept in CacheStorage, with an IndexedDB fallback
 - Node loads installed parser packages such as `@lumis-sh/wasm-elixir` or bundle packages such as `@lumis-sh/wasm-bundle-web`, and nothing else unless you configure a resolver
@@ -234,7 +235,12 @@ const hl = await createHighlighter({ languages: [rust] });
 In Node, Lumis reads the parser out of `node_modules`, next to its `lumis.json`.
 In a browser, your bundler ships it with your code, and Lumis checks the bytes
 against the package's digest when it fetches them. Either way nothing comes
-from a CDN, and a parser runs with the queries it was released with.
+from a CDN.
+
+The parser package depends on `@lumis-sh/queries`, which carries query updates
+between parser releases. Lumis highlights with the queries that package holds
+for the parser's grammar revision, and with the queries the parser package was
+released with when it holds none.
 
 A bundle package exports a whole set, and loads each language the first time
 it is used:
@@ -296,6 +302,62 @@ export default defineConfig({
     exclude: ["@lumis-sh/wasm-rust", "@lumis-sh/wasm-bundle-web"],
   },
 });
+```
+
+### Import maps
+
+A parser package imports `@lumis-sh/queries/<language>` by name. npm, a
+bundler, and a CDN that rewrites imports, such as esm.sh or jsDelivr's `+esm`,
+resolve that. A page that loads a parser package's `index.js` as a plain file,
+from a CDN or from your own server, needs an import map that says where the
+name lives. Without one the import fails with
+`Failed to resolve module specifier "@lumis-sh/queries/css"`.
+
+When the parser file comes from a CDN, one entry that points at esm.sh covers
+every language:
+
+```html
+<script type="importmap">
+  {
+    "imports": {
+      "@lumis-sh/queries/": "https://esm.sh/@lumis-sh/queries@0.26/"
+    }
+  }
+</script>
+```
+
+When you serve the packages yourself, add one entry per language and name its
+file. The import has no extension and the file is `queries/<language>.js`, so
+an entry ending in `/` that points at the `queries/` directory answers 404:
+
+```html
+<script type="importmap">
+  {
+    "imports": {
+      "@lumis-sh/queries/css": "/vendor/@lumis-sh/queries/queries/css.js",
+      "@lumis-sh/queries/html": "/vendor/@lumis-sh/queries/queries/html.js"
+    }
+  }
+</script>
+```
+
+List every language a package's `index.js` imports. The Markdown package
+imports `markdown` and `mdx`, and with only one of them the import fails.
+
+A language that needs another grammar imports that parser package by name too:
+Markdown and MDX import `@lumis-sh/wasm-markdown_inline`, and Jinja imports
+`@lumis-sh/wasm-jinja_inline`. Give the package an entry that names its
+`index.js`, in either kind of import map:
+
+```html
+<script type="importmap">
+  {
+    "imports": {
+      "@lumis-sh/queries/": "https://esm.sh/@lumis-sh/queries@0.26/",
+      "@lumis-sh/wasm-markdown_inline": "https://cdn.jsdelivr.net/npm/@lumis-sh/wasm-markdown_inline@0.26/index.js"
+    }
+  }
+</script>
 ```
 
 ## Custom resolvers

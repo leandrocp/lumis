@@ -32,6 +32,27 @@ pub struct LanguageSpec {
     pub brackets: String,
 }
 
+/// Which queries a language loads with.
+#[derive(Clone, Copy, Eq, PartialEq)]
+enum Queries {
+    /// The queries package's entry when it matches the parser, else `Own`.
+    Newest,
+    /// The ones its language package was published with.
+    Own,
+}
+
+impl LanguageSpec {
+    /// This language with the queries package's entry in place of its own.
+    #[must_use]
+    pub fn with_queries(mut self, queries: &crate::QueriesEntry) -> Self {
+        self.highlights.clone_from(&queries.highlights);
+        self.injections.clone_from(&queries.injections);
+        self.locals.clone_from(&queries.locals);
+        self.brackets.clone_from(&queries.brackets);
+        self
+    }
+}
+
 struct LoadedLanguage {
     highlight: HighlightConfiguration,
     /// The grammar the parser was built from, which decides the node kinds a
@@ -460,15 +481,27 @@ impl Runtime {
         // spec joins the batch, `Some(Err)` for one the store could not supply.
         let mut claimed = std::collections::HashSet::new();
         let mut specs = Vec::new();
+        // For each spec built from the queries package, what rebuilds it from
+        // its own package's queries.
+        let mut own = Vec::new();
         let mut slots: Vec<Option<Result<(), RuntimeError>>> = Vec::with_capacity(names.len());
         for name in names {
             let location = crate::catalog::find(name)
                 .filter(|location| !self.has_language(name) && claimed.insert(location.id));
             slots.push(location.map(|location| {
-                Self::store_spec(store, name, location).map(|spec| specs.push(spec))
+                Self::store_spec(store, name, location, Queries::Newest).map(|(spec, source)| {
+                    specs.push(spec);
+                    own.push((source == Queries::Newest).then_some((name, location)));
+                })
             }));
         }
-        let mut loaded = self.load_languages(specs).into_iter();
+        let mut loaded = self
+            .load_languages_or_else(specs, |index| {
+                let (name, location) = own[index]?;
+                let (spec, _) = Self::store_spec(store, name, location, Queries::Own).ok()?;
+                Some(spec)
+            })
+            .into_iter();
         let results: Vec<Option<Result<(), RuntimeError>>> = slots
             .into_iter()
             .map(|slot| {
@@ -547,13 +580,26 @@ impl Runtime {
         let (id, definition) = package
             .language(name)
             .ok_or_else(|| RuntimeError::UnknownLanguage(name.into()))?;
-        compile_highlight(
-            language,
-            id,
-            &definition.highlights,
-            &definition.injections,
-            &definition.locals,
-        )
+        let own = || {
+            compile_highlight(
+                language.clone(),
+                id,
+                &definition.highlights,
+                &definition.injections,
+                &definition.locals,
+            )
+        };
+        match store.queries(&package, id) {
+            Some(queries) => compile_highlight(
+                language.clone(),
+                id,
+                &queries.highlights,
+                &queries.injections,
+                &queries.locals,
+            )
+            .or_else(|_| own()),
+            None => own(),
+        }
         .map(drop)
     }
 
@@ -580,20 +626,31 @@ impl Runtime {
             return Ok(loaded);
         }
 
-        let spec = Self::store_spec(store, id, location)?;
+        let (spec, source) = Self::store_spec(store, id, location, Queries::Newest)?;
         let resolved_id = spec.id.clone();
-        self.load_language(spec)?;
+        self.load_languages_or_else(vec![spec], |_| {
+            (source == Queries::Newest)
+                .then(|| Self::store_spec(store, id, location, Queries::Own).ok())
+                .flatten()
+                .map(|(spec, _)| spec)
+        })
+        .pop()
+        .expect("one result per spec")?;
 
         self.loaded(&resolved_id)
             .ok_or_else(|| RuntimeError::LanguageNotLoaded(id.into()))
     }
 
-    /// Read `name`'s package and parser from the store.
+    /// Read `name`'s package and parser from the store, with the queries
+    /// package's entry for it when `queries` allows one and one applies.
+    ///
+    /// Returns which queries the spec holds.
     fn store_spec(
         store: &LanguageStore,
         name: &str,
         location: &crate::catalog::LanguagePackageRef,
-    ) -> Result<LanguageSpec, RuntimeError> {
+        queries: Queries,
+    ) -> Result<(LanguageSpec, Queries), RuntimeError> {
         let store_error = |error: StoreError| RuntimeError::Store {
             language: name.to_string(),
             source: Box::new(error),
@@ -604,7 +661,7 @@ impl Runtime {
             .ok_or_else(|| RuntimeError::LanguageNotLoaded(name.into()))?;
         let wasm = store.parser(&package).map_err(store_error)?;
 
-        Ok(LanguageSpec {
+        let spec = LanguageSpec {
             id: resolved_id.to_string(),
             aliases: definition.aliases.clone(),
             grammar_name: package.parser.grammar_name.clone(),
@@ -613,6 +670,13 @@ impl Runtime {
             injections: definition.injections.clone(),
             locals: definition.locals.clone(),
             brackets: definition.brackets.clone(),
+        };
+        let newest = (queries == Queries::Newest)
+            .then(|| store.queries(&package, resolved_id))
+            .flatten();
+        Ok(match newest {
+            Some(newest) => (spec.with_queries(&newest), Queries::Newest),
+            None => (spec, Queries::Own),
         })
     }
 
@@ -650,6 +714,57 @@ impl Runtime {
             .expect("one result per spec")
     }
 
+    /// [`Runtime::load_languages`], loading what `own` returns for a spec in
+    /// place of one whose queries its parser rejects.
+    ///
+    /// For specs built with [`LanguageSpec::with_queries`]: `own` takes the
+    /// spec's index and returns the same language with its package's own
+    /// queries, or `None` when the spec already held them. The parser module
+    /// is kept from the first attempt, so only the queries compile again.
+    ///
+    /// A spec repeating an earlier one's id is loaded after that one and what
+    /// `own` returned for it, so the first spec for an id is the one that
+    /// stays whichever of its two query sets compiled.
+    #[must_use]
+    pub fn load_languages_or_else(
+        &self,
+        specs: Vec<LanguageSpec>,
+        own: impl Fn(usize) -> Option<LanguageSpec>,
+    ) -> Vec<Result<(), RuntimeError>> {
+        let count = specs.len();
+        let mut seen = std::collections::HashSet::new();
+        let (distinct, repeated): (Vec<_>, Vec<_>) = specs
+            .into_iter()
+            .enumerate()
+            .partition(|(_, spec)| seen.insert(spec.id.clone()));
+        let (indices, distinct): (Vec<usize>, Vec<LanguageSpec>) = distinct.into_iter().unzip();
+        let or_own = |index: usize, result: Result<(), RuntimeError>| match result {
+            Err(RuntimeError::Query { language, message }) => match own(index) {
+                Some(spec) => self.load_one(spec),
+                None => Err(RuntimeError::Query { language, message }),
+            },
+            other => other,
+        };
+
+        let mut results: Vec<Option<Result<(), RuntimeError>>> = (0..count).map(|_| None).collect();
+        for (index, result) in indices.into_iter().zip(self.load_distinct(distinct)) {
+            results[index] = Some(or_own(index, result));
+        }
+        for (index, spec) in repeated {
+            results[index] = Some(or_own(index, self.load_one(spec)));
+        }
+        results
+            .into_iter()
+            .map(|result| result.expect("every spec answered"))
+            .collect()
+    }
+
+    fn load_one(&self, spec: LanguageSpec) -> Result<(), RuntimeError> {
+        self.load_distinct(vec![spec])
+            .pop()
+            .expect("one result per spec")
+    }
+
     /// Load several languages, returning one result per spec in the order given.
     ///
     /// Parser modules join the shared store one at a time, because a
@@ -661,25 +776,7 @@ impl Runtime {
     /// [`Runtime::load_language`] would, after the batch.
     #[must_use]
     pub fn load_languages(&self, specs: Vec<LanguageSpec>) -> Vec<Result<(), RuntimeError>> {
-        let count = specs.len();
-        let mut seen = std::collections::HashSet::new();
-        let (distinct, repeated): (Vec<_>, Vec<_>) = specs
-            .into_iter()
-            .enumerate()
-            .partition(|(_, spec)| seen.insert(spec.id.clone()));
-        let (indices, distinct): (Vec<usize>, Vec<LanguageSpec>) = distinct.into_iter().unzip();
-
-        let mut results: Vec<Option<Result<(), RuntimeError>>> = (0..count).map(|_| None).collect();
-        for (index, result) in indices.into_iter().zip(self.load_distinct(distinct)) {
-            results[index] = Some(result);
-        }
-        for (index, spec) in repeated {
-            results[index] = self.load_distinct(vec![spec]).pop();
-        }
-        results
-            .into_iter()
-            .map(|result| result.expect("every spec answered"))
-            .collect()
+        self.load_languages_or_else(specs, |_| None)
     }
 
     /// [`Runtime::load_languages`] for specs whose ids are all different.
@@ -1891,6 +1988,144 @@ mod tests {
             &results[0],
             Err(RuntimeError::Query { language, .. }) if language == "json"
         ));
+    }
+
+    /// A store whose JSON parser was built at revision `parser`, beside a
+    /// queries package entry compiled against `entry` that colors with
+    /// `highlights`. The parser package's own queries color strings.
+    fn store_with_queries(
+        dir: &std::path::Path,
+        parser: &str,
+        entry: &str,
+        highlights: &str,
+    ) -> LanguageStore {
+        let store = LanguageStore::new(
+            StoreConfig {
+                cache_dir: dir.to_path_buf(),
+                installed_dirs: None,
+            },
+            Box::new(crate::NoNetwork),
+        );
+        let mut package = json_package(JSON_WASM);
+        package.parser.revision = Some(parser.into());
+        cache_package(&store, &package, JSON_WASM);
+
+        let queries = crate::LanguageQueries {
+            language: "json".into(),
+            entries: vec![crate::QueriesEntry {
+                revision: entry.into(),
+                format: crate::QUERIES_FORMAT,
+                requires: std::collections::BTreeMap::new(),
+                highlights: highlights.into(),
+                injections: String::new(),
+                locals: String::new(),
+                brackets: String::new(),
+            }],
+        };
+        std::fs::create_dir_all(dir.join("queries")).unwrap();
+        std::fs::write(
+            dir.join("queries/json.json"),
+            serde_json::to_vec(&queries).unwrap(),
+        )
+        .unwrap();
+        store
+    }
+
+    fn json_scopes(runtime: &Runtime) -> Vec<&'static str> {
+        runtime
+            .highlight(r#"[1, "a"]"#, "json", false)
+            .unwrap()
+            .iter()
+            .filter_map(HighlightEvent::scope)
+            .collect()
+    }
+
+    #[test]
+    fn a_language_loads_with_the_queries_compiled_against_its_grammar_revision() {
+        let dir = tempfile::tempdir().unwrap();
+        let store = store_with_queries(dir.path(), "new", "new", "(number) @number");
+        let runtime = Runtime::with_worker_limit(1).unwrap().with_store(store);
+
+        runtime.load_named_language("json").unwrap();
+        assert_eq!(json_scopes(&runtime), ["number"]);
+    }
+
+    #[test]
+    fn queries_compiled_against_another_revision_leave_the_parsers_own_in_use() {
+        let dir = tempfile::tempdir().unwrap();
+        let store = store_with_queries(dir.path(), "old", "new", "(number) @number");
+        let runtime = Runtime::with_worker_limit(1).unwrap().with_store(store);
+
+        runtime.load_named_language("json").unwrap();
+        assert_eq!(json_scopes(&runtime), ["string"]);
+    }
+
+    #[test]
+    fn queries_the_parser_rejects_leave_its_own_in_use() {
+        let rejected = "(definitely_not_a_json_node) @number";
+
+        let dir = tempfile::tempdir().unwrap();
+        let store = store_with_queries(dir.path(), "new", "new", rejected);
+        let runtime = Runtime::with_worker_limit(1).unwrap().with_store(store);
+        runtime.load_named_language("json").unwrap();
+        assert_eq!(json_scopes(&runtime), ["string"]);
+        assert_eq!(runtime.module_load_attempt_count(), 1);
+
+        let dir = tempfile::tempdir().unwrap();
+        let store = store_with_queries(dir.path(), "new", "new", rejected);
+        let runtime = Runtime::with_worker_limit(1).unwrap().with_store(store);
+        let results = runtime.load_named_languages(&["json".to_string()]);
+        assert!(results[0].is_ok(), "{:?}", results[0]);
+        assert_eq!(json_scopes(&runtime), ["string"]);
+
+        let results = runtime.precompile_languages(&["json".to_string()], 1);
+        assert!(results[0].is_ok(), "{:?}", results[0]);
+    }
+
+    #[test]
+    fn a_repeated_id_waits_for_the_first_specs_own_queries() {
+        let runtime = Runtime::with_worker_limit(1).unwrap();
+        let json = |highlights: &str| LanguageSpec {
+            id: "json".into(),
+            aliases: Vec::new(),
+            grammar_name: "json".into(),
+            wasm: JSON_WASM.to_vec(),
+            highlights: highlights.into(),
+            injections: String::new(),
+            locals: String::new(),
+            brackets: String::new(),
+        };
+
+        let results = runtime.load_languages_or_else(
+            vec![json("(not_a_json_node) @number"), json("(number) @number")],
+            |index| (index == 0).then(|| json("(string) @string")),
+        );
+
+        assert!(results.iter().all(Result::is_ok), "{results:?}");
+        assert_eq!(json_scopes(&runtime), ["string"]);
+    }
+
+    #[test]
+    fn a_rejected_queries_entry_does_not_hide_a_package_whose_own_queries_are_invalid() {
+        let dir = tempfile::tempdir().unwrap();
+        let store = store_with_queries(dir.path(), "new", "new", "(not_a_json_node) @number");
+        let mut invalid = json_package(JSON_WASM);
+        invalid.parser.revision = Some("new".into());
+        invalid.languages.get_mut("json").unwrap().highlights = "(nor_this) @string".into();
+        cache_package(&store, &invalid, JSON_WASM);
+        let runtime = Runtime::with_worker_limit(1).unwrap().with_store(store);
+
+        let error = runtime.load_named_language("json").unwrap_err();
+        assert!(
+            matches!(&error, RuntimeError::Query { message, .. } if message.contains("nor_this")),
+            "the package's own failure is the one to report: {error:?}"
+        );
+        let results = runtime.precompile_languages(&["json".to_string()], 1);
+        assert!(
+            matches!(&results[0], Err(RuntimeError::Query { message, .. }) if message.contains("nor_this")),
+            "{:?}",
+            results[0]
+        );
     }
 
     #[test]

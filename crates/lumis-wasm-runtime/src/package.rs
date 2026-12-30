@@ -62,6 +62,145 @@ pub struct PackagedLanguage {
     pub brackets: String,
 }
 
+/// One language's file in the queries package, apart from its parser.
+///
+/// A language package still carries its own queries. An entry here replaces
+/// them only for the grammar revision it was compiled against, so a parser the
+/// file has no entry for keeps the queries it was published with.
+///
+/// The package publishes the entry for the grammar revision `languages.toml`
+/// pins and the last entry it published for the revision before that one. A
+/// project that updates the queries package before a parser therefore keeps
+/// the newest queries written for the parser it still has.
+///
+/// Additive-only, like [`LanguagePackage`]: unknown fields are ignored.
+#[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LanguageQueries {
+    pub language: String,
+    /// At most one entry per grammar revision.
+    pub entries: Vec<QueriesEntry>,
+}
+
+/// The newest [`QueriesEntry::format`] this runtime highlights with.
+pub const QUERIES_FORMAT: u32 = 1;
+
+fn first_format() -> u32 {
+    1
+}
+
+#[allow(clippy::trivially_copy_pass_by_ref)]
+fn is_first_format(format: &u32) -> bool {
+    *format == 1
+}
+
+/// A language's queries for one grammar revision.
+#[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct QueriesEntry {
+    /// The grammar revision these queries were compiled against, compared with
+    /// [`ParserMetadata::revision`].
+    pub revision: String,
+    /// What a runtime must understand to highlight with these queries, 1 when
+    /// absent. A runtime skips an entry above its [`QUERIES_FORMAT`].
+    ///
+    /// The queries package is read by every runtime released since it was
+    /// first published, and a query can rely on behavior only newer ones
+    /// have. A predicate a runtime does not know is ignored, not rejected, so
+    /// such a query compiles everywhere and highlights wrongly on the older
+    /// ones. Raising this number with the query is what keeps them on their
+    /// parser package's own.
+    #[serde(default = "first_format", skip_serializing_if = "is_first_format")]
+    pub format: u32,
+    /// Grammar revisions of other languages the injections query was derived
+    /// from, by language id. A `comment` injection carries a `#match?` filter
+    /// derived from the comment language's highlights query, so it is only
+    /// right beside that query.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub requires: BTreeMap<String, String>,
+    pub highlights: String,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub injections: String,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub locals: String,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub brackets: String,
+}
+
+/// The parser a project would load a required language with.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub enum RequiredGrammar {
+    /// The project cannot load that language, so nothing runs its queries.
+    NotLoadable,
+    /// It may load, from a parser whose revision is not known yet.
+    Unknown,
+    /// It loads from a parser built at this revision.
+    Revision(String),
+}
+
+impl LanguageQueries {
+    /// # Errors
+    /// Fails when the JSON does not describe one language's queries.
+    pub fn from_json(json: &str) -> Result<Self, LanguagePackageError> {
+        let queries: Self = serde_json::from_str(json)?;
+        if queries.language.is_empty() {
+            return Err(LanguagePackageError::Missing("language"));
+        }
+        if queries.entries.is_empty() {
+            return Err(LanguagePackageError::Missing("entries"));
+        }
+        for entry in &queries.entries {
+            for (value, field) in [
+                (&entry.revision, "revision"),
+                (&entry.highlights, "highlights"),
+            ] {
+                if value.is_empty() {
+                    return Err(LanguagePackageError::Missing(field));
+                }
+            }
+        }
+        Ok(queries)
+    }
+
+    /// The queries `package`'s parser loads this language with: the entry
+    /// compiled against its grammar revision, or `None` to keep its own.
+    ///
+    /// The entry's injections query is replaced by the package's own when a
+    /// grammar it was derived from is not the one `required` reports. Dropping
+    /// the whole entry instead would cost every language that injects comments
+    /// its newer queries each time the comment grammar moved.
+    ///
+    /// A package published without a revision never matches: nothing says
+    /// which grammar its parser was built from. Neither does an entry in a
+    /// [`QueriesEntry::format`] newer than this runtime's.
+    pub fn for_parser(
+        &self,
+        package: &LanguagePackage,
+        required: impl Fn(&str) -> RequiredGrammar,
+    ) -> Option<QueriesEntry> {
+        let revision = package.parser.revision.as_deref()?;
+        let entry = self
+            .entries
+            .iter()
+            .find(|entry| entry.revision == revision && entry.format <= QUERIES_FORMAT)?;
+        let derived = entry
+            .requires
+            .iter()
+            .all(|(language, revision)| match required(language) {
+                RequiredGrammar::NotLoadable => true,
+                RequiredGrammar::Unknown => false,
+                RequiredGrammar::Revision(installed) => installed == *revision,
+            });
+        let mut entry = entry.clone();
+        if !derived {
+            entry
+                .injections
+                .clone_from(&package.languages.get(&self.language)?.injections);
+        }
+        Some(entry)
+    }
+}
+
 #[derive(Debug, Error)]
 #[non_exhaustive]
 pub enum LanguagePackageError {

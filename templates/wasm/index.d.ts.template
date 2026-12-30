@@ -12,6 +12,12 @@ export interface Language {
    */
   wasm: URL | WebAssembly.Module
   languagePackage: LanguagePackage
+  /**
+   * This language's queries in `@lumis-sh/queries`. Lumis highlights with the
+   * ones written for the grammar revision of this parser, and with the queries
+   * in `languagePackage` when there are none.
+   */
+  queries: object
   /** Grammars this language cannot highlight without, loaded along with it. */
   requires?: Language[]
 }

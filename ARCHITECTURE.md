@@ -206,15 +206,147 @@ Tree-sitter WASM store, read from its `dylink.0` section. The language catalog
 is generated in a checkout with no network and no built WASM, so the numbers
 cannot be measured where they are rendered.
 
-Changing a parser or one of its queries publishes only that language package.
-It does not require a JavaScript, CLI, Rust, or Elixir runtime release unless
-the language-package format or supported Tree-sitter ABI series changes.
+Changing a parser publishes only that language package, and changing one of
+its queries publishes only [the queries package](#the-queries-package). Neither
+requires a JavaScript, CLI, Rust, or Elixir runtime release unless the
+language-package format or supported Tree-sitter ABI series changes.
+
+### The queries package
+
+A query update rarely needs a new parser: the `.wasm` is byte-identical and only
+the text in `lumis.json` moves. `@lumis-sh/queries` on npm and `lumis_queries`
+on Hex hold that text on its own, one `<language>.json` per language, so one
+package can carry a query update for every language. The npm package holds each
+entry a second time as `queries/<language>.js`, the module a parser package
+imports. `mise run
+wasm-queries-stage` writes both from `queries/processed`. `wasm-release.yml`
+publishes them when a language's file differs from the newest release, after
+checking each changed language against the parser npm publishes for its pinned
+grammar revision. A query change gives its parser package no new version: the
+copy of the queries inside a parser package is the one it was published with,
+and moves the next time that parser is published for another reason.
+
+A language's file holds up to two entries, and each records the grammar
+revision it was compiled against: the one `languages.toml` pins, and the last
+entry the package published for the revision before it. When a runtime loads a
+language it looks for the entry whose revision is `parser.revision` in the
+installed parser's `lumis.json`:
+
+```text
+installed parser package          queries package file
+parser.revision = R               an entry with revision = R   -> that entry's queries
+parser.revision = R               entries for S and T only     -> the parser package's own
+no file, or no queries package                                 -> the parser package's own
+entry at R, parser rejects it                                  -> the parser package's own
+entry at R, in a format the runtime does not read              -> the parser package's own
+```
+
+The second entry is for a project that updates the queries package before a
+parser. A parser package's own queries date from the day it was published, and
+query updates for its grammar kept arriving in the queries package after that.
+With one entry per language, the update that moved the grammar would send that
+project back to the parser package's older text. With two, a parser one
+revision behind keeps the newest queries written for it. `dev stage-queries
+--published <dir>` builds the file from the last released package: the entry
+that package holds for another revision than the current one becomes the
+previous entry, and anything older is dropped, so the package stays under twice
+the size of one entry per language.
+
+A parser the file has no entry for keeps the queries it was published with, and
+a query that names a node its parser lacks is never the reason a language fails
+to load. The brackets query is outside that check, as
+it is for a parser package: it compiles when rainbow brackets are first asked
+for, and one the parser rejects means no rainbow brackets for that language. The revision is compared, never the version:
+a grammar can move to another repository and keep its version number.
+
+An entry carries a `format` number, 1 when absent, and a runtime skips an entry
+above the one it reads (`QUERIES_FORMAT`). Every runtime released since the
+package was first published reads it, and a query can rely on highlighting
+behavior only newer ones have. Such a query still compiles on the older ones,
+because a predicate a runtime does not know is ignored, so the compile check
+above cannot catch it. `dev stage-queries` writes the format of the runtime in
+the same checkout: a change that makes queries depend on new runtime behavior
+raises `QUERIES_FORMAT` in Rust and in `packages/javascript/lumis`, and older
+runtimes then stay on their parser packages' own queries.
+
+`dev stage-queries --published <dir>` fails when the directory holds no file of
+a current language, which is what the package root or a wrong path looks like.
+A language the released package has and `languages.toml` no longer does keeps
+the file it was released with.
+
+An entry also lists the revisions of other grammars its injections query was
+derived beside. `lumis-build` writes a `#match?` filter into every `comment`
+injection from the comment language's highlights query, so that injection is
+only right next to that comment query. When the comment parser the project
+would load was built at another revision, the entry still applies and only its
+injections query gives way to the parser package's own. Dropping the whole
+entry would cost every language that injects comments its newer queries
+each time the comment grammar moved.
+
+`LanguageStore::queries` and `Runtime` implement this once for the CLI and the
+Elixir NIF. The Node addon finds `@lumis-sh/queries` through JavaScript, as it
+finds parsers, and applies the same `LanguageQueries::for_parser`. The
+`web-tree-sitter` runtime in Node ports the rule, and
+`packages/javascript/lumis/test/queries-package.test.ts` runs the same
+expectations on both. A language loaded through a caller's resolver, or with
+caller-supplied parser bytes and no parser package beside them, keeps its
+package's own queries.
+
+A browser reads no installed package, so a language's file has to arrive the
+way the parser does, through an import. Each `@lumis-sh/wasm-*` package depends on
+`@lumis-sh/queries` by range and its entry module says so:
+
+```js
+import cssQueries from "@lumis-sh/queries/css"
+import { languagePackage } from './language-package.js'
+
+export const css = { id: "css", /* ... */ languagePackage, queries: cssQueries }
+```
+
+A bundler follows that line, so a page gets the file of the
+`@lumis-sh/queries` version its project resolved: a query release reaches it at
+the next install or build, with the parser package untouched. A CDN that
+rewrites imports follows it too, and differs in when: esm.sh keeps the `^`
+range in the rewritten import, so a query release reaches the page at its next
+load, while jsDelivr's `+esm` build of a parser version can keep the queries
+version it resolved when it first built that parser version, and then a query
+release reaches the page only when the parser version it loads changes. A page
+that loads `index.js` as a plain file, with nothing rewriting imports, needs an
+import map entry for `@lumis-sh/queries/`, or the module does not load. A
+bundle holds the files of the parser packages it imports and no others, which
+`mise run wasm-check-bundler` checks on a Vite build. The language keeps the
+queries in `languagePackage` beside the file, and the loader applies the table
+above to the two, so a queries package ahead of or behind the parser changes
+nothing.
+
+A browser cannot apply the comment rule: it has no installed set to read, and
+`createHighlighter` loads its languages together, so "the comment parser this
+page will load" has no answer when another language's entry is chosen. An
+imported entry's injections query is therefore checked against the installed
+comment parser where Node can read one, and not at all in a browser. A parser package's own
+injections query carries a filter from the day it was published and has the
+same exposure. The cost of a mismatch is a comment tag left plain.
+
+| Runtime | Where it reads the queries package |
+| --- | --- |
+| CLI | `LUMIS_DATA_DIR/queries`, downloaded beside each parser package or staged there by a build step |
+| Elixir | `priv/queries` of `lumis_queries`, which Hex `lumis` depends on |
+| JavaScript on Node | `queries/` of `@lumis-sh/queries` in `node_modules` |
+| JavaScript in a browser, a Worker or a bundle | the entry each imported parser package imports |
+| Rust `lumis` crate, Java | not read: their queries are compiled in |
 
 Node, Elixir and browsers never ask a CDN: they read the manifest and parser
 from the package a project installed or an application imported, and check it
 against the compatible range. The CLI asks npm CDNs to resolve the range,
 validates the exact version returned in the package metadata, then loads the
-exact parser that metadata identifies:
+exact parser that metadata identifies. Whenever it downloads a package's
+`lumis.json`, it also asks the CDN for
+`@lumis-sh/queries@<range>/queries/<language>.json` for each language the
+package ships and writes it to `queries/`. That is the only moment it asks: a
+parser already in the store loads with the file the store holds, and
+`lumis languages download --force` resolves both again. A file the CDN cannot
+serve costs nothing but the request, and the language loads with its package's
+own queries.
 
 ```text
 stable language catalog + compatible range
@@ -312,9 +444,10 @@ therefore does not free its parser. Dropping the whole private runtime does, so
 caller-resolved definitions are isolated between highlighters and reclaimed when
 their highlighter and any in-flight formatting task are gone.
 
-Queries are not part of that surface. A parser and the queries written against it
-are released together in one package, so a caller names a package and, at most,
-where its parser bytes come from. Supplying queries directly is a planned
+Queries are not part of that surface. A parser package carries the queries
+written against it, and [the queries package](#the-queries-package) replaces
+them only for the grammar revision they were compiled against, so a caller
+names a package and, at most, where its parser bytes come from. Supplying queries directly is a planned
 cross-runtime capability; it existed in JavaScript alone and was removed rather
 than shipped half-designed.
 
@@ -431,8 +564,9 @@ New roots extend the process-wide installed set and refresh the addon before
 highlighting. Already discovered package versions keep their identity.
 
 Everything a runtime persists lives under one directory, named by
-`LUMIS_DATA_DIR`: `parsers/` for language packages and parser WASM, `themes/`
-for the CLI's custom themes, `compiled/` for Wasmtime's module cache. Only the
+`LUMIS_DATA_DIR`: `parsers/` for language packages and parser WASM, `queries/`
+for queries package files, `themes/` for the CLI's custom themes,
+`compiled/` for Wasmtime's module cache. Only the
 CLI reads `parsers/`, whether the files were downloaded or staged there by a
 build step; Elixir and Node load the parser packages a project installed, and
 share `compiled/` with the CLI. Browsers keep parsers a configured resolver fetched in CacheStorage instead, having no filesystem. Parser

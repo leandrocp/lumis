@@ -14,6 +14,7 @@ defmodule Lumis.Packages do
   # already has.
 
   @prefix "lumis_wasm_"
+  @queries "lumis_queries"
 
   @doc false
   # `priv/parsers` of every installed parser application.
@@ -38,6 +39,24 @@ defmodule Lumis.Packages do
     :lumis
     |> Application.get_env(:parser_dirs, [])
     |> Enum.map(&Path.expand/1)
+  end
+
+  @doc false
+  @spec queries_dirs() :: [Path.t()]
+  def queries_dirs do
+    for path <- :code.get_path(),
+        ebin = to_string(path),
+        Path.basename(ebin) == "ebin",
+        root = Path.dirname(ebin),
+        queries_application?(Path.basename(root)),
+        dir = Path.join([root, "priv", "queries"]),
+        File.dir?(dir),
+        uniq: true,
+        do: dir
+  end
+
+  defp queries_application?(name) do
+    name == @queries or String.starts_with?(name, @queries <> "-")
   end
 
   @doc false
