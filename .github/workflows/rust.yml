@@ -1,7 +1,8 @@
 name: Rust CI
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  # The event keeps a push to main from cancelling the daily or a manual run.
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 on:
@@ -48,6 +49,10 @@ on:
       - "packages/java/lumis/src/main/java/sh/lumis/Lang.java"
       - "packages/java/lumis/wasm/**"
       - ".github/workflows/rust.yml"
+  # macOS, nightly and the MSRV on Windows run only here and on a manual run. GitHub
+  # is short of macOS machines, so on every push they kept main waiting and red.
+  schedule:
+    - cron: "23 8 * * *"
   workflow_dispatch:
 
 jobs:
@@ -60,9 +65,9 @@ jobs:
     with:
       msrv: '1.95'
       manifest-path: 'crates/lumis/Cargo.toml'
-      stable-os-versions: ${{ github.event_name == 'pull_request' && '["ubuntu-22.04", "windows-2022"]' || '["ubuntu-22.04", "windows-2022", "macos-15"]' }}
-      msrv-os-versions: ${{ github.event_name == 'pull_request' && '["ubuntu-22.04"]' || '' }}
-      nightly-os-versions: ${{ github.event_name == 'pull_request' && '[]' || '["ubuntu-latest", "windows-latest", "macos-latest"]' }}
+      stable-os-versions: ${{ contains(fromJSON('["pull_request", "push"]'), github.event_name) && '["ubuntu-22.04", "windows-2022"]' || '["ubuntu-22.04", "windows-2022", "macos-15"]' }}
+      msrv-os-versions: ${{ contains(fromJSON('["pull_request", "push"]'), github.event_name) && '["ubuntu-22.04"]' || '' }}
+      nightly-os-versions: ${{ contains(fromJSON('["pull_request", "push"]'), github.event_name) && '[]' || '["ubuntu-latest", "windows-latest", "macos-latest"]' }}
   test-lumis-build:
     if: >-
       ${{ !startsWith(github.event.head_commit.message, 'chore(release):') &&
@@ -72,9 +77,9 @@ jobs:
     with:
       msrv: '1.95'
       manifest-path: 'crates/lumis-build/Cargo.toml'
-      stable-os-versions: ${{ github.event_name == 'pull_request' && '["ubuntu-22.04"]' || '["ubuntu-22.04", "windows-2022", "macos-15"]' }}
-      msrv-os-versions: ${{ github.event_name == 'pull_request' && '["ubuntu-22.04"]' || '' }}
-      nightly-os-versions: ${{ github.event_name == 'pull_request' && '[]' || '["ubuntu-latest", "windows-latest", "macos-latest"]' }}
+      stable-os-versions: ${{ github.event_name == 'pull_request' && '["ubuntu-22.04"]' || github.event_name == 'push' && '["ubuntu-22.04", "windows-2022"]' || '["ubuntu-22.04", "windows-2022", "macos-15"]' }}
+      msrv-os-versions: ${{ contains(fromJSON('["pull_request", "push"]'), github.event_name) && '["ubuntu-22.04"]' || '' }}
+      nightly-os-versions: ${{ contains(fromJSON('["pull_request", "push"]'), github.event_name) && '[]' || '["ubuntu-latest", "windows-latest", "macos-latest"]' }}
   test-lumis-core:
     if: >-
       ${{ !startsWith(github.event.head_commit.message, 'chore(release):') &&
@@ -84,9 +89,9 @@ jobs:
     with:
       msrv: '1.95'
       manifest-path: 'crates/lumis-core/Cargo.toml'
-      stable-os-versions: ${{ github.event_name == 'pull_request' && '["ubuntu-22.04"]' || '["ubuntu-22.04", "windows-2022", "macos-15"]' }}
-      msrv-os-versions: ${{ github.event_name == 'pull_request' && '["ubuntu-22.04"]' || '' }}
-      nightly-os-versions: ${{ github.event_name == 'pull_request' && '[]' || '["ubuntu-latest", "windows-latest", "macos-latest"]' }}
+      stable-os-versions: ${{ github.event_name == 'pull_request' && '["ubuntu-22.04"]' || github.event_name == 'push' && '["ubuntu-22.04", "windows-2022"]' || '["ubuntu-22.04", "windows-2022", "macos-15"]' }}
+      msrv-os-versions: ${{ contains(fromJSON('["pull_request", "push"]'), github.event_name) && '["ubuntu-22.04"]' || '' }}
+      nightly-os-versions: ${{ contains(fromJSON('["pull_request", "push"]'), github.event_name) && '[]' || '["ubuntu-latest", "windows-latest", "macos-latest"]' }}
   test-lumis-cli:
     if: >-
       ${{ !startsWith(github.event.head_commit.message, 'chore(release):') &&
@@ -96,9 +101,9 @@ jobs:
     with:
       msrv: '1.95'
       manifest-path: 'crates/lumis-cli/Cargo.toml'
-      stable-os-versions: ${{ github.event_name == 'pull_request' && '["ubuntu-22.04", "windows-2022"]' || '["ubuntu-22.04", "windows-2022", "macos-15"]' }}
-      msrv-os-versions: ${{ github.event_name == 'pull_request' && '["ubuntu-22.04"]' || '' }}
-      nightly-os-versions: ${{ github.event_name == 'pull_request' && '[]' || '["ubuntu-latest", "windows-latest", "macos-latest"]' }}
+      stable-os-versions: ${{ contains(fromJSON('["pull_request", "push"]'), github.event_name) && '["ubuntu-22.04", "windows-2022"]' || '["ubuntu-22.04", "windows-2022", "macos-15"]' }}
+      msrv-os-versions: ${{ contains(fromJSON('["pull_request", "push"]'), github.event_name) && '["ubuntu-22.04"]' || '' }}
+      nightly-os-versions: ${{ contains(fromJSON('["pull_request", "push"]'), github.event_name) && '[]' || '["ubuntu-latest", "windows-latest", "macos-latest"]' }}
   test-lumis-wasm-runtime:
     if: >-
       ${{ !startsWith(github.event.head_commit.message, 'chore(release):') &&
@@ -108,9 +113,9 @@ jobs:
     with:
       msrv: '1.95'
       manifest-path: 'crates/lumis-wasm-runtime/Cargo.toml'
-      stable-os-versions: ${{ github.event_name == 'pull_request' && '["ubuntu-22.04", "windows-2022"]' || '["ubuntu-22.04", "windows-2022", "macos-15"]' }}
-      msrv-os-versions: ${{ github.event_name == 'pull_request' && '["ubuntu-22.04"]' || '' }}
-      nightly-os-versions: ${{ github.event_name == 'pull_request' && '[]' || '["ubuntu-latest", "windows-latest", "macos-latest"]' }}
+      stable-os-versions: ${{ contains(fromJSON('["pull_request", "push"]'), github.event_name) && '["ubuntu-22.04", "windows-2022"]' || '["ubuntu-22.04", "windows-2022", "macos-15"]' }}
+      msrv-os-versions: ${{ contains(fromJSON('["pull_request", "push"]'), github.event_name) && '["ubuntu-22.04"]' || '' }}
+      nightly-os-versions: ${{ contains(fromJSON('["pull_request", "push"]'), github.event_name) && '[]' || '["ubuntu-latest", "windows-latest", "macos-latest"]' }}
   test-source-archive:
     name: CLI from MSYS2-extracted source archive
     if: >-

@@ -529,6 +529,14 @@ Branch workflows skip a `chore(release):` head commit and any `release/*` pull r
   suppress the publish too.
 - A misspelled subject runs the full matrix against a bare version bump, and
   `Standalone packaged NIF lockfile` fails on a crates.io version that does not exist yet.
+- macOS, nightly Rust and the MSRV on Windows run once a day on `main`, not on every
+  push. Before a release, run them on the commit you are about to ship:
+
+  ```sh
+  gh workflow run rust.yml --ref main
+  gh workflow run elixir-nif-rust.yml --ref main
+  ```
+
 - Tag workflows and `release-prepare.yml` carry no guard and must not grow one.
   `crate-deps` in `rust.yml` is exempt on purpose — it reads manifests, not the registry.
 
