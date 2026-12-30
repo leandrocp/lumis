@@ -3,6 +3,7 @@
   ";"
   ":"
   ","
+  "->"
 ] @punctuation.delimiter
 
 [
@@ -36,6 +37,8 @@
   (parameter_modifier)
   (inheritance_modifier)
   (mutation_modifier)
+  "override"
+  "required"
 ] @keyword.modifier
 
 (simple_identifier) @variable
@@ -71,9 +74,7 @@
   "extension"
   "indirect"
   "nonisolated"
-  "override"
   "convenience"
-  "required"
   "some"
   "any"
   "weak"
@@ -323,7 +324,6 @@
   "==="
   "?"
   "??"
-  "->"
   "..<"
   "..."
   (bang)

@@ -31,11 +31,14 @@
   ">"
   ">="
   "="
+] @operator
+
+[
   "in"
   "and"
   "or"
   "not"
-] @operator
+] @keyword.operator
 
 ; keywords
 [

@@ -26,7 +26,11 @@ fn modifier_words_used_as_names_highlight_as_names() {
         ("unowned()", "unowned", "function.call"),
         ("a.override()", "override", "function.call"),
         ("class A { weak var b: B? }", "weak", "keyword"),
-        ("class A { override func f() {} }", "override", "keyword"),
+        (
+            "class A { override func f() {} }",
+            "override",
+            "keyword.modifier",
+        ),
     ] {
         let mut scopes = Vec::new();
         highlight_iter(source, Language::Swift, None, |text, _, _, scope, _| {

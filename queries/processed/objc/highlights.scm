@@ -8,7 +8,6 @@
   (preproc_arg) @variable)
 
 [
-  "default"
   "goto"
   "asm"
   "__asm__"
@@ -45,6 +44,7 @@
   "else"
   "case"
   "switch"
+  "default"
 ] @keyword.conditional
 
 [
@@ -69,6 +69,7 @@
   ","
   "."
   "::"
+  "->"
 ] @punctuation.delimiter
 
 "..." @punctuation.special
@@ -95,7 +96,6 @@
   "^"
   "<<"
   ">>"
-  "->"
   "<"
   "<="
   ">="
@@ -150,14 +150,14 @@
 (preproc_defined) @function.macro
 
 ((field_expression
-  (field_identifier) @property) @_parent
+  (field_identifier) @variable.member) @_parent
   (#not-has-parent? @_parent function_declarator call_expression))
 
-(field_designator) @property
+(field_designator) @variable.member
 
-((field_identifier) @property
-  (#has-ancestor? @property field_declaration)
-  (#not-has-ancestor? @property function_declarator))
+((field_identifier) @variable.member
+  (#has-ancestor? @variable.member field_declaration)
+  (#not-has-ancestor? @variable.member function_declarator))
 
 (statement_identifier) @label
 
@@ -192,11 +192,11 @@
   type: _?)
 
 ((identifier) @constant
-  (#match? @constant "^[A-Z][A-Z0-9_]+$"))
+  (#match? @constant "^_*[A-Z][A-Z0-9_]+$"))
 
 (preproc_def
   (preproc_arg) @constant
-  (#match? @constant "^[A-Z][A-Z0-9_]+$"))
+  (#match? @constant "^_*[A-Z][A-Z0-9_]+$"))
 
 (enumerator
   name: (identifier) @constant)
@@ -531,19 +531,29 @@
 (class_declaration
   (identifier) @type)
 
+; A capture followed by an optional node keeps the match pending (and all later captures
+; waiting) until the parent ends, so the optional part is a separate pattern.
 (class_interface
   "@interface"
   .
-  (identifier) @type
-  superclass: _? @type
-  category: _? @module)
+  (identifier) @type)
+
+(class_interface
+  [
+    superclass: _ @type
+    category: _ @module
+  ])
 
 (class_implementation
   "@implementation"
   .
-  (identifier) @type
-  superclass: _? @type
-  category: _? @module)
+  (identifier) @type)
+
+(class_implementation
+  [
+    superclass: _ @type
+    category: _ @module
+  ])
 
 (protocol_forward_declaration
   (identifier) @type) ; @interface :(

@@ -322,18 +322,18 @@
 <span class="l-line" data-line="322"><span class="l-comment-documentation">----------------------------------------------------</span></span>
 <span class="l-line" data-line="323"></span>
 <span class="l-line" data-line="324"><span class="l-comment">-- Suppose the file mod.lua looks like this:</span></span>
-<span class="l-line" data-line="325"><span class="l-keyword">local</span> <span class="l-constant">M</span> <span class="l-operator">=</span> <span class="l-constructor">{}</span></span>
+<span class="l-line" data-line="325"><span class="l-keyword">local</span> <span class="l-variable">M</span> <span class="l-operator">=</span> <span class="l-constructor">{}</span></span>
 <span class="l-line" data-line="326"></span>
 <span class="l-line" data-line="327"><span class="l-keyword">local</span> <span class="l-keyword-function">function</span> <span class="l-function">sayMyName</span><span class="l-punctuation-bracket">()</span></span>
 <span class="l-line" data-line="328">  <span class="l-function-builtin">print</span><span class="l-punctuation-bracket">(</span><span class="l-string">&#39;Hrunkner&#39;</span><span class="l-punctuation-bracket">)</span></span>
 <span class="l-line" data-line="329"><span class="l-keyword-function">end</span></span>
 <span class="l-line" data-line="330"></span>
-<span class="l-line" data-line="331"><span class="l-keyword-function">function</span> <span class="l-constant">M</span><span class="l-punctuation-delimiter">.</span><span class="l-function">sayHello</span><span class="l-punctuation-bracket">()</span></span>
+<span class="l-line" data-line="331"><span class="l-keyword-function">function</span> <span class="l-variable">M</span><span class="l-punctuation-delimiter">.</span><span class="l-function">sayHello</span><span class="l-punctuation-bracket">()</span></span>
 <span class="l-line" data-line="332">  <span class="l-function-builtin">print</span><span class="l-punctuation-bracket">(</span><span class="l-string">&#39;Why hello there&#39;</span><span class="l-punctuation-bracket">)</span></span>
 <span class="l-line" data-line="333">  <span class="l-function-call">sayMyName</span><span class="l-punctuation-bracket">()</span></span>
 <span class="l-line" data-line="334"><span class="l-keyword-function">end</span></span>
 <span class="l-line" data-line="335"></span>
-<span class="l-line" data-line="336"><span class="l-keyword-return">return</span> <span class="l-constant">M</span></span>
+<span class="l-line" data-line="336"><span class="l-keyword-return">return</span> <span class="l-variable">M</span></span>
 <span class="l-line" data-line="337"></span>
 <span class="l-line" data-line="338"><span class="l-comment">-- Another file can use mod.lua&#39;s functionality:</span></span>
 <span class="l-line" data-line="339"><span class="l-keyword">local</span> <span class="l-variable">mod</span> <span class="l-operator">=</span> <span class="l-function-builtin">require</span><span class="l-punctuation-bracket">(</span><span class="l-string">&#39;mod&#39;</span><span class="l-punctuation-bracket">)</span>  <span class="l-comment">-- Run the file mod.lua.</span></span>

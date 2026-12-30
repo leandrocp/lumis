@@ -6,6 +6,8 @@
   "with"
   "as"
   "from"
+  "module"
+  "using"
 ] @keyword.import
 
 ; Namespaces
@@ -130,22 +132,21 @@
 
 ; Keywords
 [
-  "module"
   "metadata"
   "output"
   "param"
   "resource"
   "existing"
   "targetScope"
-  "type"
   "var"
-  "using"
   "test"
 ] @keyword
 
+"type" @keyword.type
+
 "func" @keyword.function
 
-"assert" @keyword.exception
+"assert" @keyword.debug
 
 ; Operators
 [
@@ -219,8 +220,6 @@
 ] @punctuation.delimiter
 
 ; Interpolation
-(interpolation) @none
-
 (interpolation
   "${" @punctuation.special
   "}" @punctuation.special)

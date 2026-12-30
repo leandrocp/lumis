@@ -43,7 +43,6 @@
   (else)
   (switch)
   (case)
-  (break)
 ] @keyword.conditional
 
 [
@@ -53,6 +52,7 @@
   (foreach_reverse)
   (while)
   (continue)
+  (break)
 ] @keyword.repeat
 
 (return) @keyword.return
@@ -72,7 +72,6 @@
 ] @keyword.modifier
 
 [
-  (assert)
   (try)
   (catch)
   (finally)
@@ -114,7 +113,10 @@
 (parameter_attribute
   (out) @keyword.modifier)
 
-(debug) @keyword.debug
+[
+  (debug)
+  (assert)
+] @keyword.debug
 
 ; Operators
 [
@@ -275,16 +277,16 @@
   (identifier) @function)
 
 (call_expression
-  (identifier) @function)
+  (identifier) @function.call)
 
 (call_expression
   (type
-    (identifier) @function .))
+    (identifier) @function.call .))
 
 (call_expression
   (property_expression
     (call_expression)
-    (identifier) @function .))
+    (identifier) @function.call .))
 
 ; Parameters
 (parameter
@@ -344,10 +346,9 @@
 ; Literals
 (string_literal) @string
 
-[
-  (int_literal)
-  (float_literal)
-] @number
+(int_literal) @number
+
+(float_literal) @number.float
 
 (char_literal) @character
 

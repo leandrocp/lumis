@@ -6,7 +6,7 @@
 
 [queries.default]
 git = "https://github.com/nvim-treesitter/nvim-treesitter.git"
-rev = "ac130d8d0b6bbcd7e1bb77c350790739557b224b"
+rev = "46378f2964dad5cbbfb2f35a6035561f782f4e30"
 path = "runtime/queries"
 
 [queries.iex]
@@ -68,6 +68,26 @@ path = "queries"
 git = "https://github.com/derekstride/tree-sitter-sql.git"
 rev = "6d4b4c1d6000050a2dc6c3fb33b30cfdd8ae6a97"
 path = "queries"
+
+[queries.comment]
+git = "https://github.com/nvim-treesitter/nvim-treesitter.git"
+rev = "ac130d8d0b6bbcd7e1bb77c350790739557b224b"
+path = "runtime/queries/comment"
+
+[queries.julia]
+git = "https://github.com/nvim-treesitter/nvim-treesitter.git"
+rev = "ac130d8d0b6bbcd7e1bb77c350790739557b224b"
+path = "runtime/queries/julia"
+
+[queries.scss]
+git = "https://github.com/nvim-treesitter/nvim-treesitter.git"
+rev = "ac130d8d0b6bbcd7e1bb77c350790739557b224b"
+path = "runtime/queries/scss"
+
+[queries.vim]
+git = "https://github.com/nvim-treesitter/nvim-treesitter.git"
+rev = "ac130d8d0b6bbcd7e1bb77c350790739557b224b"
+path = "runtime/queries/vim"
 
 [queries.wat]
 git = "https://github.com/helix-editor/helix.git"

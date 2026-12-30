@@ -16,7 +16,7 @@
 
 (integer_scalar) @number
 
-(float_scalar) @number
+(float_scalar) @number.float
 
 (comment) @comment 
 

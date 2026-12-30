@@ -54,7 +54,7 @@
   ] @punctuation.special)
 
 ((variable) @constant
-  (#match? @constant "^[A-Z][A-Z_0-9]*$"))
+  (#match? @constant "^_*[A-Z][A-Z0-9_]+$"))
 
 (arg_instruction
   .

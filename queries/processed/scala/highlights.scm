@@ -25,12 +25,6 @@
 (self_type
   (identifier) @variable.parameter)
 
-(interpolation
-  (identifier) @none)
-
-(interpolation
-  (block) @none)
-
 ; types
 (type_definition
   name: (type_identifier) @type.definition)
@@ -50,12 +44,33 @@
 (var_declaration
   name: (identifier) @variable)
 
-; method definition
+; function definitions
 (function_declaration
-  name: (identifier) @function.method)
+  name: (identifier) @function)
 
 (function_definition
-  name: (identifier) @function.method)
+  name: (identifier) @function)
+
+; method definitions
+[
+  (template_body
+    [
+      (function_declaration
+        name: (identifier) @function.method)
+      (function_definition
+        name: (identifier) @function.method)
+    ])
+  (enum_body
+    [
+      (function_declaration
+        name: (identifier) @function.method)
+      (function_definition
+        name: (identifier) @function.method)
+    ])
+  (extension_definition
+    (function_definition
+      name: (identifier) @function.method))
+]
 
 ; imports/exports
 (import_declaration
@@ -110,10 +125,6 @@
 
 (interpolated_string_expression
   interpolator: (identifier) @function.call)
-
-; function definitions
-(function_definition
-  name: (identifier) @function)
 
 (parameter
   name: (identifier) @variable.parameter)
@@ -174,11 +185,9 @@
   "case"
   "extends"
   "derives"
-  "finally"
-  ; `forSome` existential types not implemented yet
+  "uses"
+  "forSome"
   ; `macro` not implemented yet
-  "object"
-  "override"
   "val"
   "var"
   "with"
@@ -195,6 +204,7 @@
   "class"
   "trait"
   "type"
+  "object"
 ] @keyword.type
 
 [
@@ -204,9 +214,22 @@
   "sealed"
   "private"
   "protected"
+  "override"
 ] @keyword.modifier
 
-(inline_modifier) @keyword.modifier
+[
+  (inline_modifier)
+  (erased_modifier)
+  (consume_modifier)
+  (update_modifier)
+  (into_modifier)
+  (tracked_modifier)
+] @keyword.modifier
+
+[
+  "${"
+  "$["
+] @punctuation.special
 
 (null_literal) @constant.builtin
 
@@ -244,6 +267,8 @@
   "."
   ","
   ":"
+  "->"
+  "?->"
 ] @punctuation.delimiter
 
 [
@@ -261,8 +286,23 @@
   "="
   "!"
   "<-"
+  "←"
   "@"
 ] @operator
+
+; Capture checking
+(capturing_type
+  "^" @operator)
+
+(capture_ref
+  "cap" @variable.builtin)
+
+(capture_ref
+  [
+    "only"
+    "except"
+    "rd"
+  ] @keyword.modifier)
 
 [
   "import"
@@ -274,6 +314,7 @@
   "try"
   "catch"
   "throw"
+  "finally"
 ] @keyword.exception
 
 "return" @keyword.return
@@ -310,3 +351,27 @@
 (using_directive_key) @variable.parameter
 
 (using_directive_value) @string
+
+; XML literals
+(xml_name) @tag
+
+(xml_attribute
+  key: (xml_name) @tag.attribute)
+
+(xml_string) @string
+
+(xml_text) 
+
+(xml_comment) @comment 
+
+(xml_cdata) @string
+
+(xml_processing_instruction) @keyword.directive
+
+(xml_element
+  [
+    "<"
+    ">"
+    "</"
+    "/>"
+  ] @tag.delimiter)
