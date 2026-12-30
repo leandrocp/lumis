@@ -1212,6 +1212,8 @@ an entry there and a parser package's own queries.
 
 ```bash
 mise run wasm-queries-stage       # tmp/wasm/queries/npm and tmp/wasm/queries/hex/lumis_queries
+mise run wasm-queries-plan        # the next version, the registries missing it, the languages that changed
+mise run wasm-queries-check css   # check languages against the parsers npm publishes
 ```
 
 Both are written from `queries/processed` and `languages.toml`, so run
@@ -1220,8 +1222,14 @@ Both are written from `queries/processed` and `languages.toml`, so run
 to keep each language's entry for the grammar revision before the current one;
 without it every file holds the current entry alone. The command fails when
 that directory holds no file of a current language, and a language it has that
-`languages.toml` dropped keeps its released file. No workflow publishes them
-yet. To try a staged package with the CLI, copy
+`languages.toml` dropped keeps its released file. `wasm-queries-plan` reads npm
+and Hex and leaves the newest release's directory in
+`tmp/wasm/queries/published`. `wasm-queries-check` takes language ids separated
+by commas. For each it fetches the parser of the newest npm release when that
+release was built from the grammar revision `languages.toml` pins, builds the
+parser otherwise, and runs `mise run wasm-check` on it. `wasm-release.yml` runs
+the three in that order and publishes the result, as `RELEASE.md` describes.
+To try a staged package with the CLI, copy
 `tmp/wasm/queries/npm/queries` to `queries` inside the data directory. The CLI
 replaces a file there when it downloads that language's parser package, so
 stage the parser first, or copy the files after the download.

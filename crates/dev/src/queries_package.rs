@@ -2,8 +2,10 @@
 //! from the parsers as `@lumis-sh/queries` and `lumis_queries`.
 
 use crate::{
-    hex_series_requirement, injected_languages, next_patch, packaged_languages, patch_of,
-    render_template, supported_tree_sitter_series, LanguagesToml,
+    download_at_most, fetch_packument, hex_package_files, hex_registry, hex_series_requirement,
+    injected_languages, newest_in_series, next_patch, npm_package_files, packaged_languages,
+    parser_download_agent, patch_of, read_hex_package, registry_agent, render_template,
+    supported_tree_sitter_series, verify_npm_integrity, LanguagesToml, NPM_PARSER_LIMIT,
 };
 use anyhow::{bail, Context, Result};
 use lumis_wasm_runtime::{LanguageQueries, QueriesEntry, QUERIES_FORMAT};
@@ -16,6 +18,9 @@ const STAGE: &str = "tmp/wasm/queries";
 
 /// The npm package, which every `@lumis-sh/wasm-*` parser package depends on.
 pub(crate) const NPM_PACKAGE: &str = "@lumis-sh/queries";
+
+/// The Hex package, which `lumis` depends on.
+const HEX_PACKAGE: &str = "lumis_queries";
 
 /// The language whose highlights query `lumis-build` derives every other
 /// language's `comment` injection filter from.
@@ -304,6 +309,158 @@ pub(crate) fn stage(
     Ok(())
 }
 
+/// What a queries release resolves to, and where it is missing.
+#[derive(Debug, PartialEq, serde::Serialize)]
+struct ReleasePlan {
+    version: String,
+    npm: bool,
+    hex: bool,
+    /// The release each language's previous entry comes from: the newest on
+    /// either registry. `None` before the first release of a series.
+    published: Option<String>,
+    /// The languages whose file differs from the one `published` ships.
+    changed: Vec<String>,
+}
+
+/// The version a queries release takes, from what each registry has in
+/// `series` and the languages that `changed` since the newest release.
+///
+/// The version comes from the content, as a parser's does. Files that equal
+/// the newest release are that release, so a registry that lacks it receives
+/// that exact version and one that has it receives nothing. Any changed file
+/// takes the next patch on both, above whatever either registry has used.
+fn plan_release(series: &str, npm: &[String], hex: &[String], changed: Vec<String>) -> ReleasePlan {
+    let released: Vec<String> = npm.iter().chain(hex).cloned().collect();
+    let published = newest_in_series(&released, series);
+    match &published {
+        Some(newest) if changed.is_empty() => ReleasePlan {
+            version: newest.clone(),
+            npm: !npm.contains(newest),
+            hex: !hex.contains(newest),
+            published,
+            changed,
+        },
+        _ => ReleasePlan {
+            version: next_patch(series, None, &released),
+            npm: true,
+            hex: true,
+            published,
+            changed,
+        },
+    }
+}
+
+/// The versions an npm packument lists.
+fn npm_versions(packument: Option<&Value>) -> Vec<String> {
+    packument
+        .and_then(|packument| packument.get("versions"))
+        .and_then(Value::as_object)
+        .into_iter()
+        .flat_map(|versions| versions.keys().cloned())
+        .collect()
+}
+
+/// The language files npm publishes at `version`, by language id. The tarball
+/// is the one the registry recorded when the version was published.
+fn npm_release_files(packument: &Value, version: &str) -> Result<BTreeMap<String, Vec<u8>>> {
+    let dist = packument
+        .pointer(&format!("/versions/{version}/dist"))
+        .with_context(|| format!("npm has no {NPM_PACKAGE}@{version}"))?;
+    let url = dist
+        .get("tarball")
+        .and_then(Value::as_str)
+        .with_context(|| format!("npm names no tarball for {NPM_PACKAGE}@{version}"))?;
+    let tarball = download_at_most(&parser_download_agent(), url, NPM_PARSER_LIMIT)?;
+    verify_npm_integrity(&tarball, dist.get("integrity").and_then(Value::as_str))?;
+    let files = npm_package_files(&tarball, |path| {
+        language_id(path, "package/queries/").is_some()
+    })?;
+    Ok(by_language(files, "package/queries/"))
+}
+
+/// The language files Hex publishes at `version`, by language id.
+fn hex_release_files(version: &str) -> Result<BTreeMap<String, Vec<u8>>> {
+    let files = read_hex_package(&registry_agent(), HEX_PACKAGE, version, |package| {
+        hex_package_files(package, |path| language_id(path, "priv/queries/").is_some())
+    })?;
+    Ok(by_language(files, "priv/queries/"))
+}
+
+/// The language a package path names: `<directory><id>.json`.
+fn language_id<'a>(path: &'a str, directory: &str) -> Option<&'a str> {
+    path.strip_prefix(directory)?
+        .strip_suffix(".json")
+        .filter(|id| !id.is_empty() && !id.contains('/'))
+}
+
+fn by_language(files: BTreeMap<String, Vec<u8>>, directory: &str) -> BTreeMap<String, Vec<u8>> {
+    files
+        .into_iter()
+        .filter_map(|(path, bytes)| Some((language_id(&path, directory)?.to_string(), bytes)))
+        .collect()
+}
+
+/// The languages whose staged file is not the one in `published`, the
+/// `queries` directory of the newest release. Every language, without one.
+fn changed_languages(
+    staged: &BTreeMap<String, LanguageQueries>,
+    published: Option<&Path>,
+) -> Result<Vec<String>> {
+    let mut changed = Vec::new();
+    for (id, file) in staged {
+        let released = published
+            .map(|published| published_queries(published, id))
+            .transpose()?
+            .flatten();
+        if released.as_ref() != Some(file) {
+            changed.push(id.clone());
+        }
+    }
+    Ok(changed)
+}
+
+/// Plan a release of the queries package and print it as JSON.
+///
+/// Reads both registries, and leaves the newest release's `queries` directory
+/// in `tmp/wasm/queries/published`, which [`stage`] takes as `published`. It
+/// is read from npm when npm has that release and from Hex otherwise, so a
+/// release that reached one registry is still the one the next builds on.
+pub(crate) fn release_plan(toml: &LanguagesToml) -> Result<()> {
+    let series = supported_tree_sitter_series()?;
+    let packument = fetch_packument(&registry_agent(), NPM_PACKAGE)?;
+    let npm = npm_versions(packument.as_ref());
+    let hex = hex_registry()?.remove(HEX_PACKAGE).unwrap_or_default();
+
+    let directory = Path::new(STAGE).join("published");
+    let _ = fs::remove_dir_all(&directory);
+    let released: Vec<String> = npm.iter().chain(&hex).cloned().collect();
+    let published = newest_in_series(&released, &series);
+    if let Some(version) = &published {
+        let files = match &packument {
+            Some(packument) if npm.contains(version) => npm_release_files(packument, version),
+            _ => hex_release_files(version),
+        }
+        .with_context(|| format!("cannot read the queries released as {version}"))?;
+        if files.is_empty() {
+            bail!("the queries released as {version} hold no language file");
+        }
+        fs::create_dir_all(&directory)?;
+        for (id, bytes) in files {
+            fs::write(directory.join(format!("{id}.json")), bytes)?;
+        }
+    }
+
+    let published_directory = published.as_ref().map(|_| directory.as_path());
+    let staged = language_files(toml, published_directory)?;
+    let changed = changed_languages(&staged, published_directory)?;
+    let plan = plan_release(&series, &npm, &hex, changed);
+    println!(
+        "{}",
+        serde_json::to_string(&serde_json::json!({ "queries": plan }))?
+    );
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -569,6 +726,142 @@ mod tests {
             assert_eq!(files.len(), queries.len() + 1);
         });
         let _ = fs::remove_dir_all(&released);
+    }
+
+    fn versions<const N: usize>(versions: [&str; N]) -> Vec<String> {
+        versions.iter().map(ToString::to_string).collect()
+    }
+
+    fn plan(npm: &[String], hex: &[String], changed: &[&str]) -> ReleasePlan {
+        plan_release(
+            "0.26",
+            npm,
+            hex,
+            changed.iter().map(ToString::to_string).collect(),
+        )
+    }
+
+    #[test]
+    fn unchanged_files_publish_nothing_where_the_newest_release_is_out() {
+        let both = versions(["0.0.0-stage", "0.26.0", "0.26.1"]);
+
+        let plan = plan(&both, &versions(["0.26.0", "0.26.1"]), &[]);
+
+        assert_eq!(plan.version, "0.26.1");
+        assert_eq!((plan.npm, plan.hex), (false, false));
+        assert_eq!(plan.published.as_deref(), Some("0.26.1"));
+    }
+
+    #[test]
+    fn a_registry_that_lacks_the_newest_release_gets_that_version_and_not_a_new_one() {
+        let ahead = versions(["0.26.0", "0.26.9", "0.26.10"]);
+        let behind = versions(["0.26.0", "0.26.9"]);
+
+        let hex_behind = plan(&ahead, &behind, &[]);
+        assert_eq!(
+            hex_behind.version, "0.26.10",
+            "10 is newer than 9, and Hex gets what npm already has"
+        );
+        assert_eq!((hex_behind.npm, hex_behind.hex), (false, true));
+
+        let npm_behind = plan(&behind, &ahead, &[]);
+        assert_eq!(npm_behind.version, "0.26.10");
+        assert_eq!((npm_behind.npm, npm_behind.hex), (true, false));
+    }
+
+    #[test]
+    fn a_changed_language_takes_the_next_patch_on_both_registries() {
+        let plan = plan(
+            &versions(["0.26.0", "0.26.3"]),
+            &versions(["0.26.0", "0.26.1"]),
+            &["css"],
+        );
+
+        assert_eq!(
+            plan.version, "0.26.4",
+            "above the highest patch either registry has used"
+        );
+        assert_eq!((plan.npm, plan.hex), (true, true));
+        assert_eq!(plan.published.as_deref(), Some("0.26.3"));
+        assert_eq!(plan.changed, ["css"]);
+    }
+
+    #[test]
+    fn a_series_with_no_release_starts_at_its_first_patch() {
+        let other = versions(["0.0.0-stage", "0.25.4", "0.27.0", "0.26.1-rc.1"]);
+
+        let plan = plan(&other, &[], &["css", "rust"]);
+
+        assert_eq!(plan.version, "0.26.0");
+        assert_eq!((plan.npm, plan.hex), (true, true));
+        assert_eq!(plan.published, None);
+    }
+
+    #[test]
+    fn a_language_changed_when_its_file_is_not_the_released_one() {
+        let released = std::env::temp_dir().join(format!(
+            "lumis-published-queries-changed-{}",
+            std::process::id()
+        ));
+        fs::create_dir_all(&released).expect("a directory");
+        let same = file([&entry("r1", "same")]);
+        let moved = file([&entry("r2", "moved"), &entry("r1", "before")]);
+        let staged = BTreeMap::from([
+            ("added".to_string(), same.clone()),
+            ("moved".to_string(), moved),
+            ("same".to_string(), same.clone()),
+        ]);
+        for id in ["moved", "same"] {
+            let mut file = same.clone();
+            file.language = id.into();
+            fs::write(
+                released.join(format!("{id}.json")),
+                serde_json::to_vec(&file).expect("JSON"),
+            )
+            .expect("a queries file");
+        }
+        let staged: BTreeMap<String, LanguageQueries> = staged
+            .into_iter()
+            .map(|(id, mut file)| {
+                file.language.clone_from(&id);
+                (id, file)
+            })
+            .collect();
+
+        assert_eq!(
+            changed_languages(&staged, Some(&released)).expect("changed"),
+            ["added", "moved"]
+        );
+        assert_eq!(
+            changed_languages(&staged, None).expect("changed"),
+            ["added", "moved", "same"],
+            "before the first release every language is new"
+        );
+        let _ = fs::remove_dir_all(&released);
+    }
+
+    #[test]
+    fn a_package_path_names_a_language_only_as_a_json_file_in_the_queries_directory() {
+        assert_eq!(
+            language_id("package/queries/css.json", "package/queries/"),
+            Some("css")
+        );
+        assert_eq!(
+            language_id("priv/queries/markdown_inline.json", "priv/queries/"),
+            Some("markdown_inline")
+        );
+        assert_eq!(
+            language_id("package/queries/css.js", "package/queries/"),
+            None
+        );
+        assert_eq!(
+            language_id("package/package.json", "package/queries/"),
+            None
+        );
+        assert_eq!(
+            language_id("package/queries/nested/css.json", "package/queries/"),
+            None
+        );
     }
 
     #[test]

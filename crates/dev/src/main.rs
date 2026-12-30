@@ -139,6 +139,18 @@ enum Commands {
         #[arg(long)]
         version: String,
     },
+    /// Write a parser's `.wasm` from its newest npm release, where
+    /// `build-wasm` would, and print that release's version. Prints nothing
+    /// when the release was built from another grammar revision than
+    /// `languages.toml` pins.
+    FetchReleasedWasm {
+        name: String,
+    },
+    /// Plan a release of the queries package: its version, which registries
+    /// are missing it and which languages changed. Emits JSON, and leaves the
+    /// last release's `queries` directory in `tmp/wasm/queries/published` for
+    /// `stage-queries --published`.
+    QueriesReleasePlan,
     /// Plan a release: the version each parser resolves to, and which
     /// registries are missing it. Emits JSON for the workflow matrix.
     WasmReleasePlan {
@@ -288,6 +300,8 @@ fn main() -> Result<()> {
         ),
         Commands::FetchHexWasm { name, version } => fetch_hex_wasm(&name, &version),
         Commands::FetchNpmWasm { name, version } => fetch_npm_wasm(&name, &version),
+        Commands::FetchReleasedWasm { name } => fetch_released_wasm(&name),
+        Commands::QueriesReleasePlan => queries_package::release_plan(&read_languages_toml()?),
         Commands::WasmReleasePlan { filter } => wasm_release_plan(&filter),
         Commands::StageNpmBundle { name, out } => {
             stage_npm_bundles(name.as_deref(), Path::new(&out))
@@ -4877,6 +4891,7 @@ fn wasm_packages() -> Result<()> {
     for bundle in toml.bundles.keys() {
         packages.insert(format!("@lumis-sh/wasm-bundle-{bundle}"));
     }
+    packages.insert(queries_package::NPM_PACKAGE.to_string());
     for package in packages {
         println!("{package}");
     }
@@ -5534,8 +5549,19 @@ fn hex_package_parser(wasm_name: &str, package: &mut dyn std::io::Read) -> Resul
 }
 
 /// The files under `priv/parsers/` in a Hex package that `wanted` accepts, by
-/// path. A Hex package is a tar holding another, `contents.tar.gz`.
+/// path.
 fn hex_parser_files(
+    package: &mut dyn std::io::Read,
+    wanted: impl Fn(&str) -> bool,
+) -> Result<BTreeMap<String, Vec<u8>>> {
+    hex_package_files(package, |path| {
+        path.starts_with("priv/parsers/") && wanted(path)
+    })
+}
+
+/// The files in a Hex package that `wanted` accepts, by path. A Hex package is
+/// a tar holding another, `contents.tar.gz`.
+fn hex_package_files(
     package: &mut dyn std::io::Read,
     wanted: impl Fn(&str) -> bool,
 ) -> Result<BTreeMap<String, Vec<u8>>> {
@@ -5551,7 +5577,7 @@ fn hex_parser_files(
         for file in contents.entries()? {
             let mut file = file?;
             let path = file.path()?.to_string_lossy().into_owned();
-            if path.starts_with("priv/parsers/") && wanted(&path) {
+            if wanted(&path) {
                 let mut bytes = Vec::new();
                 file.read_to_end(&mut bytes)?;
                 files.insert(path, bytes);
@@ -5636,15 +5662,19 @@ fn verify_npm_integrity(tarball: &[u8], recorded: Option<&str>) -> Result<()> {
     Ok(())
 }
 
-/// The files at `paths` in an npm tarball, a gzipped tar with everything
-/// under `package/`. They are read into memory; nothing is extracted.
-fn npm_package_files(tarball: &[u8], paths: &[&str]) -> Result<BTreeMap<String, Vec<u8>>> {
+/// The files in an npm tarball whose path `wanted` accepts. The tarball is a
+/// gzipped tar with everything under `package/`. They are read into memory;
+/// nothing is extracted.
+fn npm_package_files(
+    tarball: &[u8],
+    wanted: impl Fn(&str) -> bool,
+) -> Result<BTreeMap<String, Vec<u8>>> {
     let mut files = BTreeMap::new();
     let mut contents = tar::Archive::new(flate2::read::GzDecoder::new(tarball));
     for file in contents.entries()? {
         let mut file = file?;
         let path = file.path()?.to_string_lossy().into_owned();
-        if !paths.contains(&path.as_str()) {
+        if !wanted(&path) {
             continue;
         }
         ensure!(
@@ -5659,25 +5689,45 @@ fn npm_package_files(tarball: &[u8], paths: &[&str]) -> Result<BTreeMap<String, 
     Ok(files)
 }
 
-/// The parser an npm package ships, checked against the `lumis.json` beside it
-/// and against what this checkout pins.
-fn npm_package_parser(pinned: &PinnedParser<'_>, tarball: &[u8]) -> Result<Vec<u8>> {
+/// What an npm parser package ships: its `lumis.json`, its `package.json` and
+/// its parser, which is checked against the `lumis.json` beside it.
+struct NpmParserPackage {
+    manifest: LanguagePackage,
+    entry: Value,
+    wasm: Vec<u8>,
+}
+
+fn read_npm_parser_package(wasm_name: &str, tarball: &[u8]) -> Result<NpmParserPackage> {
     let manifest_path = "package/lumis.json";
     let entry_path = "package/package.json";
-    let wasm_path = format!("package/{}.wasm", pinned.wasm_name);
-    let files = npm_package_files(tarball, &[manifest_path, entry_path, &wasm_path])?;
-    let file = |path: &str| {
+    let wasm_path = format!("package/{wasm_name}.wasm");
+    let mut files = npm_package_files(tarball, |path| {
+        [manifest_path, entry_path, wasm_path.as_str()].contains(&path)
+    })?;
+    let mut file = |path: &str| {
         files
-            .get(path)
+            .remove(path)
             .with_context(|| format!("the npm package ships no {path}"))
     };
     let manifest: LanguagePackage =
-        serde_json::from_slice(file(manifest_path)?).context("invalid lumis.json")?;
-    let entry: Value = serde_json::from_slice(file(entry_path)?).context("invalid package.json")?;
+        serde_json::from_slice(&file(manifest_path)?).context("invalid lumis.json")?;
+    let entry: Value =
+        serde_json::from_slice(&file(entry_path)?).context("invalid package.json")?;
     let wasm = file(&wasm_path)?;
-    verify_staged_parser(pinned.wasm_name, wasm, &manifest)?;
-    verify_pinned_parser(pinned, &manifest, &entry)?;
-    Ok(wasm.clone())
+    verify_staged_parser(wasm_name, &wasm, &manifest)?;
+    Ok(NpmParserPackage {
+        manifest,
+        entry,
+        wasm,
+    })
+}
+
+/// The parser an npm package ships, checked against the `lumis.json` beside it
+/// and against what this checkout pins.
+fn npm_package_parser(pinned: &PinnedParser<'_>, tarball: &[u8]) -> Result<Vec<u8>> {
+    let package = read_npm_parser_package(pinned.wasm_name, tarball)?;
+    verify_pinned_parser(pinned, &package.manifest, &package.entry)?;
+    Ok(package.wasm)
 }
 
 /// Fail unless a published package holds the grammar revision and the
@@ -5758,6 +5808,61 @@ fn fetch_npm_wasm(name: &str, version: &str) -> Result<()> {
     let wasm = verified_npm_parser(&pinned, integrity, &tarball)
         .with_context(|| format!("cannot reuse the parser of {npm_package}@{version}"))?;
     place_fetched_parser(Path::new("tmp/wasm/build"), wasm_name, &wasm)
+}
+
+/// Put the parser of the newest npm release where `build-wasm` writes one,
+/// when that release was built from the grammar revision `languages.toml`
+/// pins, and print its version. That is the parser a project that updated its
+/// dependencies runs, so a queries release is checked against it rather than
+/// against a rebuild.
+///
+/// Prints nothing and writes nothing when npm has no release, or its newest
+/// one was built from another revision: the pin moved and its parser is not
+/// out yet, so the caller builds it. Unlike [`fetch_npm_wasm`] the release may
+/// ship other queries than this checkout, since those are what is being
+/// replaced.
+fn fetch_released_wasm(name: &str) -> Result<()> {
+    let toml = read_languages_toml()?;
+    let (parser_name, info) = find_parser(&toml, name)?;
+    let default_wasm_name = format!("tree-sitter-{parser_name}");
+    let wasm_name = info.wasm_name.as_deref().unwrap_or(&default_wasm_name);
+    let npm_package = format!("@lumis-sh/wasm-{}", wasm_package_suffix(wasm_name));
+    let series = supported_tree_sitter_series()?;
+
+    let Some(packument) = fetch_packument(&registry_agent(), &npm_package)? else {
+        return Ok(());
+    };
+    let Some(version) = newest_version(&packument, &series, |manifest| {
+        manifest.get("deprecated").is_none()
+    }) else {
+        return Ok(());
+    };
+    let dist = packument
+        .pointer(&format!("/versions/{version}/dist"))
+        .with_context(|| format!("npm names no tarball for {npm_package}@{version}"))?;
+    let url = dist
+        .get("tarball")
+        .and_then(Value::as_str)
+        .with_context(|| format!("npm names no tarball for {npm_package}@{version}"))?;
+
+    let tarball = download_at_most(&parser_download_agent(), url, NPM_PARSER_LIMIT)?;
+    verify_npm_integrity(&tarball, dist.get("integrity").and_then(Value::as_str))
+        .with_context(|| format!("cannot use the parser of {npm_package}@{version}"))?;
+    let package = read_npm_parser_package(wasm_name, &tarball)
+        .with_context(|| format!("cannot use the parser of {npm_package}@{version}"))?;
+    if !released_from_pinned_revision(&package.manifest, info.rev.as_deref()) {
+        return Ok(());
+    }
+    place_fetched_parser(Path::new("tmp/wasm/build"), wasm_name, &package.wasm)?;
+    println!("{version}");
+    Ok(())
+}
+
+/// Whether a published parser package was built from `pinned`, the grammar
+/// revision `languages.toml` names. A package or a pin without a revision
+/// vouches for nothing.
+fn released_from_pinned_revision(manifest: &LanguagePackage, pinned: Option<&str>) -> bool {
+    pinned.is_some() && manifest.parser.revision.as_deref() == pinned
 }
 
 /// Each bundle's latest release on each registry. Only `release-prepare` writes
@@ -7953,7 +8058,7 @@ mod hex_wasm_tests {
         tar.append(&header, std::io::empty()).unwrap();
         let tarball = gzip_of(&tar.into_inner().unwrap());
 
-        let refused = npm_package_files(&tarball, &["package/lumis.json"]).unwrap_err();
+        let refused = npm_package_files(&tarball, |path| path == "package/lumis.json").unwrap_err();
         assert!(refused.to_string().contains("over the"), "{refused:#}");
     }
 
