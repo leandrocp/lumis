@@ -7,8 +7,9 @@ Merging a release pull request ships that package. Nothing else does.
 1. Open the [release pull requests](https://github.com/leandrocp/lumis/pulls?q=is%3Apr+is%3Aopen+head%3Arelease%2F).
    `release-prepare.yml` keeps one per package (`chore(release): <package> <version>`
    on `release/<package>`) up to date on every push to `main`.
-2. Merge what you want to ship, one at a time, in publish order, waiting for each
-   publish to finish.
+2. Merge what you want to ship, in publish order. Packages that do not need each
+   other can publish at the same time: see
+   [Releasing several packages](#releasing-several-packages).
 3. `release-tag.yml` tags the merge commit `<package>/v<version>`; the tag publishes.
 
 Not merged is not released.
@@ -53,7 +54,7 @@ mise run release-prepare npm-lumis 0.10.1 --bump patch
  2. cargo-lumis-build
  3. cargo-lumis-wasm-runtime     needs 1
  4. cargo-lumis                  needs 1, 2, 3
- 5. cargo-lumis-cli              needs 1, 3
+ 5. cargo-lumis-cli              needs 1, 2, 3
  6. npm-themes
  7. npm-lumis                    builds against 6
  8. npm-markdown-it-lumis        needs 7
@@ -149,6 +150,31 @@ the next release pull request picks the bundle up.
   `Size` and `Memory` columns in the language catalog. It downloads only what it
   has not already measured at that version, so the sweep after one parser
   release fetches that one parser; name a parser to narrow it further.
+
+### Releasing several packages
+
+Merge a package once every version it needs is on its registry. Packages that do
+not need each other can merge together, such as `npm-themes`, `maven-lumis` and
+`cargo-lumis-core`. Four things still need an order or a wait:
+
+- **Library crates, then `refresh-nif-lock`, then `hex-lumis` and
+  `cargo-lumis-cli`.** Every crate tag runs the `refresh-nif-lock` job in
+  `rust-release.yml`. When `main` has moved, that job rebases the open pull request
+  and its checks start over. Publish crates 1 to 4 first, merge that pull request
+  once it is green, then merge `hex-lumis` and `cargo-lumis-cli` together.
+- **`cargo-lumis-build` before `cargo-lumis`.** Merging `cargo-lumis-build` raises
+  the version `lumis` requires, and `cargo publish` fails until crates.io has it.
+- **Wait for `release-prepare.yml` between groups.** Every push to `main` restarts
+  it, and it takes about four minutes to update the remaining release pull
+  requests. Merge a group together, then let it finish.
+- **No library crate while a WASM Release run is waiting on `main`.** Crates 1 to 4
+  change `crates/dev/Cargo.lock`, so merging one starts a WASM Release run. GitHub
+  keeps one waiting run per concurrency group, so the new run cancels the waiting
+  one, then skips its own jobs because the commit is a release. If that happens,
+  publish the lost changes with `gh workflow run wasm-release.yml --ref main`.
+
+`npm-cli` comes last, because its release pull request opens only after
+`cargo-lumis-cli` publishes and `align-npm-cli` merges. See [npm CLI](#npm-cli).
 
 ## By hand
 
@@ -455,7 +481,9 @@ GitHub, which `Lumis.Native.ArtifactURL` defaults to.
 includes it in the `hex-lumis` paths: a change there prepares a release and appears
 in its changelog. Pull requests that touch it, `packages/elixir/lumis/native` or
 `test/precompiled_smoke.exs` run the same build matrix, and its artifact checks,
-without publishing.
+without publishing. `refresh-nif-lock` is the exception: it only checks the
+lockfile, because the `hex-lumis` tag builds and smoke tests the same NIFs before
+it publishes.
 
 Before anything is published, `test/precompiled_smoke.exs` installs the NIFs just
 built through rustler_precompiled on Rocky Linux 8, Ubuntu 22.04, Debian 13 and
@@ -490,7 +518,8 @@ same pushes to `main` as the parsers and before them.
   and from what the registries list. Query changes merged close together
   publish one after another, each a patch above the last. A run that waited
   behind another and was replaced by a newer one loses nothing, because the
-  newer checkout holds its change.
+  newer checkout holds its change. A release commit is the exception: see
+  [Releasing several packages](#releasing-several-packages).
 - A merge that adds a language publishes a queries release that holds it on
   both registries, then the language's parser. The parser's first npm publish
   fails as it does for [a brand-new package](#a-brand-new-package), which
@@ -513,8 +542,11 @@ changes under `crates/lumis`, `crates/lumis-core`, `crates/lumis-wasm-runtime`,
 `java-release.yml` publishes on the `maven-lumis/v*` tag. It builds the WebAssembly
 module from the tagged tree and runs `mvn -Prelease deploy`, which needs the secrets
 `MAVEN_CENTRAL_USERNAME`, `MAVEN_CENTRAL_PASSWORD`, `MAVEN_GPG_PRIVATE_KEY` and
-`MAVEN_GPG_PASSPHRASE`. Central publishes the upload without a manual step. A
-deployment that fails validation stays unpublished: drop it in the Central Portal.
+`MAVEN_GPG_PASSPHRASE`. Central publishes the upload without a manual step. The run
+ends once Central validates the upload. Publishing then took 7 to 28 minutes in the
+last two releases, and a failure there shows only in the Central Portal, so check
+that the version is published. A deployment that fails validation stays
+unpublished: drop it in the Central Portal.
 A re-run of the tag rebuilds the same tree, so it only helps with a transient
 failure; for a rejected artifact, follow [Failed release](#failed-release). A
 version Central has published cannot be removed, so fix that with a patch release.
@@ -529,6 +561,17 @@ Branch workflows skip a `chore(release):` head commit and any `release/*` pull r
   suppress the publish too.
 - A misspelled subject runs the full matrix against a bare version bump, and
   `Standalone packaged NIF lockfile` fails on a crates.io version that does not exist yet.
+- macOS, nightly Rust and the MSRV on Windows run once a day on `main`, not on every
+  push. Before the first merge of a release, start both workflows on `main` and wait
+  for them to pass. They test the code you are about to ship, not the version bump
+  that the release commit adds. If another change lands on `main` before that merge,
+  run them again:
+
+  ```sh
+  gh workflow run rust.yml --ref main
+  gh workflow run elixir-nif-rust.yml --ref main
+  ```
+
 - Tag workflows and `release-prepare.yml` carry no guard and must not grow one.
   `crate-deps` in `rust.yml` is exempt on purpose — it reads manifests, not the registry.
 
