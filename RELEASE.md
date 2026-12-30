@@ -546,7 +546,9 @@ publishes every change since the last release as one version.
   `awaiting_queries`. Hex waits too: a parser job that publishes nothing to npm
   stages Hex from the package npm has. The same holds for a language id added
   to a parser package that is already published, which keeps its current
-  release on both registries meanwhile.
+  release on both registries meanwhile. A parser that `requires` such a
+  language, directly or through another one, waits as well: its npm package
+  imports that language by name from the package that ships it.
 - Once the tag publishes to npm, `parsers-after-queries` starts
   `wasm-release.yml` on `main`, and that plan publishes the parsers that
   waited, on npm and Hex. It is a separate run, started after the queries

@@ -5338,7 +5338,7 @@ fn wasm_release_plan(filter: &str) -> Result<()> {
     let toml = read_languages_toml()?;
     let queries = fetch_packument(&registry_agent(), queries_package::NPM_PACKAGE)?;
     let candidates = release_candidates(&toml, filter, |languages| {
-        queries_package::ships(queries.as_ref(), &series, languages.keys())
+        queries_package::ships(queries.as_ref(), &series, languages)
     })?;
 
     let npm_packages: Vec<String> = candidates
@@ -5381,21 +5381,43 @@ struct ReleaseCandidate {
     /// newest on Hex. A registry whose release carries one is current, so a
     /// query change alone publishes no parser. The queries package carries it.
     with_other_queries: Vec<String>,
-    /// No `@lumis-sh/queries` release ships every language of this parser. Its
-    /// npm package imports each one's file and requires a release that has
-    /// them all, so until one is out the package cannot be installed, and the
-    /// parser is not published. Hex waits with npm: a parser job stages Hex
-    /// from the package npm gets, or from the one npm has.
+    /// No `@lumis-sh/queries` release ships every language this parser's npm
+    /// package loads: its own, whose files it imports, and the ones they
+    /// require, which it imports by name from their packages. Until a release
+    /// has them all the package cannot be installed or its import fails, so
+    /// the parser is not published. Hex waits with npm: a parser job stages
+    /// Hex from the package npm gets, or from the one npm has.
     awaits_queries: bool,
+}
+
+/// `ids` and every language they require, however deep: the languages an npm
+/// parser package that ships `ids` loads.
+fn with_required<'a>(
+    toml: &LanguagesToml,
+    ids: impl IntoIterator<Item = &'a String>,
+) -> BTreeSet<String> {
+    let mut languages = BTreeSet::new();
+    let mut pending: Vec<&String> = ids.into_iter().collect();
+    while let Some(id) = pending.pop() {
+        if languages.insert(id.clone()) {
+            pending.extend(
+                toml.parsers
+                    .get(id)
+                    .into_iter()
+                    .flat_map(|info| &info.requires),
+            );
+        }
+    }
+    languages
 }
 
 /// Every parser matching `filter`, with the npm package and definition hash
 /// that decide where it stands. `queries_ship` says whether a
-/// `@lumis-sh/queries` release ships every one of a parser's languages.
+/// `@lumis-sh/queries` release ships every language a parser's package loads.
 fn release_candidates(
     toml: &LanguagesToml,
     filter: &str,
-    queries_ship: impl Fn(&PackagedLanguages) -> bool,
+    queries_ship: impl Fn(&BTreeSet<String>) -> bool,
 ) -> Result<Vec<ReleaseCandidate>> {
     let wanted = filter_parsers(filter);
 
@@ -5416,7 +5438,7 @@ fn release_candidates(
             wasm_name: wasm_name.to_string(),
             definition: language_definition_hash(toml, wasm_name, &languages)?,
             with_other_queries: Vec::new(),
-            awaits_queries: !queries_ship(&languages),
+            awaits_queries: !queries_ship(&with_required(toml, languages.keys())),
             npm_package: format!("@lumis-sh/wasm-{}", wasm_package_suffix(wasm_name)),
         });
     }
@@ -8342,6 +8364,50 @@ mod hex_wasm_tests {
         assert!(
             !ships_parser(&toml, wasm_name, &before).expect("compared"),
             "a required grammar is a dependency of the package"
+        );
+    }
+
+    /// A package imports each language it requires by name from that
+    /// language's package. Published before a queries release ships the
+    /// required language, it would import a name the released package lacks.
+    #[test]
+    fn a_parser_waits_for_the_queries_of_every_language_it_requires() {
+        let waiting = |toml: &LanguagesToml, filter: &str, unreleased: &str| -> Vec<String> {
+            release_candidates(toml, filter, |languages| !languages.contains(unreleased))
+                .expect("candidates")
+                .into_iter()
+                .filter(|candidate| candidate.awaits_queries)
+                .map(|candidate| candidate.wasm_name)
+                .collect()
+        };
+        let mut toml = catalog();
+        let all = "css,json,markdown,markdown_inline";
+
+        assert_eq!(waiting(&toml, all, "css"), ["tree-sitter-css"]);
+        assert_eq!(
+            waiting(&toml, all, "markdown_inline"),
+            ["tree-sitter-markdown", "tree-sitter-markdown_inline"],
+            "markdown requires markdown_inline"
+        );
+        assert_eq!(waiting(&toml, all, "json"), ["tree-sitter-json"]);
+
+        toml.parsers
+            .get_mut("markdown_inline")
+            .expect("markdown_inline is in the catalog")
+            .requires = vec!["json".to_string()];
+        assert_eq!(
+            waiting(&toml, all, "json"),
+            [
+                "tree-sitter-json",
+                "tree-sitter-markdown",
+                "tree-sitter-markdown_inline"
+            ],
+            "markdown requires json through markdown_inline"
+        );
+        assert_eq!(
+            waiting(&toml, "markdown", "json"),
+            ["tree-sitter-markdown"],
+            "a plan that names one parser still follows what it requires"
         );
     }
 
