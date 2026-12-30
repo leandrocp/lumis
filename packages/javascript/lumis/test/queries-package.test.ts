@@ -8,7 +8,7 @@
  * `web-tree-sitter`. The addon reads the package in Rust and the other in
  * TypeScript, so the same expectations here are what pins the two together.
  */
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -41,12 +41,10 @@ beforeAll(() => {
   installAtRevision("json", "json-new");
   installAtRevision("css", "css-old");
   installAtRevision("diff", "diff-new");
-  installAtRevision("lua", "lua-new");
   installAtRevision("html", "html-new");
   installAtRevision("python", undefined);
   installAtRevision("ruby", "ruby-new");
   installAtRevision("xml", "xml-new");
-  installAtRevision("dockerfile", "dockerfile-new");
   installAtRevision("c", "c-old");
   installAtRevision("bash", "bash-new");
 
@@ -71,17 +69,9 @@ beforeAll(() => {
     { revision: "c-previous", highlights: "(primitive_type) @number" },
   ]);
   writeQueries("diff", [{ revision: "diff-new", highlights: "(not_a_diff_node) @number" }]);
-  // Both inject JSON, whose entry colors a string as a number, into a place
-  // the language's own injections query leaves alone.
-  writeQueries("lua", [
-    {
-      revision: "lua-new",
-      // json is installed at this revision, and haskell is not installed.
-      requires: { json: "json-new", haskell: "haskell-new" },
-      highlights: "(identifier) @boolean",
-      injections: '((string_content) @injection.content (#set! injection.language "json"))',
-    },
-  ]);
+  // Injects JSON, whose entry colors a string as a number, into a place the
+  // language's own injections query leaves alone. json is installed at another
+  // revision than `requires` names, a field queries packages had up to 0.26.5.
   writeQueries("html", [
     {
       revision: "html-new",
@@ -93,14 +83,6 @@ beforeAll(() => {
   writeQueries("python", [{ revision: "python-new", highlights: "(identifier) @number" }]);
   // Its parser package is imported in a test, never installed.
   writeQueries("rust", [{ revision: "rust-new", highlights: "(identifier) @number" }]);
-  writeQueries("dockerfile", [
-    {
-      revision: "dockerfile-new",
-      requires: { c: "c-new" },
-      highlights: "(image_name) @boolean",
-      injections: '((comment) @injection.content (#set! injection.language "json"))',
-    },
-  ]);
   writeQueries("bash", [{ revision: "bash-new", format: 2, highlights: "(word) @number" }]);
   writeQueries("ruby", "{");
   writeQueries("xml", [{ revision: "xml-new", highlights: "(Name) @number" }], "html");
@@ -122,16 +104,12 @@ async function render(language: string, source: string, options: object = {}): P
   return hl.highlight(source, htmlLinked({ language }));
 }
 
-/** `render`, with `injected` loaded first for the queries that inject them. */
-async function renderInjecting(
-  language: string,
-  source: string,
-  injected = ["json"],
-): Promise<string> {
+/** `render`, with json loaded first for the queries that inject it. */
+async function renderInjecting(language: string, source: string): Promise<string> {
   const { createHighlighter } = await import("../src/index.js");
   const { htmlLinked } = await import("../src/formatters.js");
   const hl = await createHighlighter({ languages: [] });
-  for (const name of injected) await hl.loadLanguage(name);
+  await hl.loadLanguage("json");
   await hl.loadLanguage(language);
   return hl.highlight(source, htmlLinked({ language }));
 }
@@ -165,32 +143,10 @@ describe("the installed queries package", () => {
     expect(html).not.toContain('class="l-number"');
   });
 
-  it("runs an entry's injections when their required grammars are installed at that revision or not at all", async () => {
-    const html = await renderInjecting("lua", "local x = '\"text\"'");
-
-    expect(html).toContain('class="l-boolean"');
-    expect(html).toContain('class="l-number"');
-  });
-
-  // The html package's own injections query puts CSS inside `<style>`, and
-  // the css parser here colors a tag name with `@boolean`.
-  it("keeps the parser's own injections under an entry derived beside a grammar installed at another revision", async () => {
-    const source = '<style>a { color: red }</style><p>"text"</p>';
-    const html = await renderInjecting("html", source, ["json", "css"]);
+  it("runs an entry's injections whatever revision an injected grammar is installed at", async () => {
+    const html = await renderInjecting("html", '<p>"text"</p>');
 
     expect(html).toContain('class="l-constant"');
-    expect(html).toContain('class="l-boolean"');
-    expect(html).not.toContain('class="l-number"');
-  });
-
-  // An installed parser whose manifest is gone cannot load, so it runs no
-  // queries for the entry to disagree with, whatever revision it was built at.
-  it("runs an entry's injections when a required grammar's manifest can no longer be read", async () => {
-    await render("json", "1");
-    rmSync(join(project, "node_modules", "@lumis-sh", "wasm-c", "lumis.json"));
-
-    const html = await renderInjecting("dockerfile", 'FROM alpine\n# "text"');
-    expect(html).toContain('class="l-boolean"');
     expect(html).toContain('class="l-number"');
   });
 
@@ -274,11 +230,9 @@ async function renderImported(
 }
 
 describe("the queries file a parser package imported", () => {
-  // json is installed at `json-new`, and Node can read that. A browser reads
-  // no installed package, so there an entry applies whatever it requires.
   it("supplies the queries for a parser built at the revision it names", async () => {
     const rust = importedAtRevision("rust", "rust-new", [
-      { revision: "rust-new", requires: { json: "json-new" }, highlights: "(identifier) @number" },
+      { revision: "rust-new", highlights: "(identifier) @number" },
     ]);
 
     const html = await renderImported(rust, "let x = y;");
@@ -297,30 +251,20 @@ describe("the queries file a parser package imported", () => {
     expect(html).not.toContain('class="l-string"');
   });
 
-  // json is installed at `json-new`, and its entry colors a string as a
-  // number. The JavaScript package's own injections query puts JSON inside a
-  // template tagged `json`, and the entry's puts it inside a plain string.
-  it("keeps the package's own injections under an entry derived beside a grammar installed at another revision", async () => {
-    const entry = {
-      revision: "js-new",
-      highlights: "(identifier) @boolean",
-      injections: '((string_fragment) @injection.content (#set! injection.language "json"))',
-    };
-    const injecting = (requires: Record<string, string>) =>
-      renderImported(
-        importedAtRevision("javascript", "js-new", [{ ...entry, requires }]),
-        'const x = \'"plain"\'; const y = json`"tagged"`',
-        ["json"],
-      );
-    const plain = '<span class="l-number">&quot;plain&quot;</span>';
-    const tagged = '<span class="l-number">&quot;tagged&quot;</span>';
+  // json is installed at `json-new`, and its entry colors a string as a number.
+  it("runs an entry's injections whatever revision an injected grammar is installed at", async () => {
+    const javascript = importedAtRevision("javascript", "js-new", [
+      {
+        revision: "js-new",
+        requires: { json: "json-old" },
+        highlights: "(identifier) @boolean",
+        injections: '((string_fragment) @injection.content (#set! injection.language "json"))',
+      },
+    ]);
 
-    const derived = await injecting({ json: "json-new" });
-    expect(derived).toContain(plain);
-    const html = await injecting({ json: "json-old" });
+    const html = await renderImported(javascript, "const x = '\"plain\"'", ["json"]);
     expect(html).toContain('class="l-boolean"');
-    expect(html).toContain(tagged);
-    expect(html).not.toContain(plain);
+    expect(html).toContain('<span class="l-number">&quot;plain&quot;</span>');
   });
 
   it.each([
