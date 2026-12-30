@@ -1,3 +1,9 @@
+## [0.8.15](https://github.com/leandrocp/lumis/compare/cargo-lumis-cli/v0.8.14...cargo-lumis-cli/v0.8.15) (2026-12-30)
+
+### Bug Fixes
+
+- Apply new language queries beside any comment parser in [\#2330](https://github.com/leandrocp/lumis/pull/2330)
+
 ## [0.8.14](https://github.com/leandrocp/lumis/compare/cargo-lumis-cli/v0.8.13...cargo-lumis-cli/v0.8.14) (2026-12-30)
 
 ### Features
