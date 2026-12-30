@@ -1,3 +1,9 @@
+## [0.7.0](https://github.com/leandrocp/lumis/compare/cargo-lumis-wasm-runtime/v0.6.10...cargo-lumis-wasm-runtime/v0.7.0) (2026-12-30)
+
+### Bug Fixes
+
+- **Breaking:** Apply new language queries beside any comment parser in [\#2330](https://github.com/leandrocp/lumis/pull/2330)
+
 ## [0.6.10](https://github.com/leandrocp/lumis/compare/cargo-lumis-wasm-runtime/v0.6.9...cargo-lumis-wasm-runtime/v0.6.10) (2026-12-30)
 
 ### Features
