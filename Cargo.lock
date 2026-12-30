@@ -1908,7 +1908,7 @@ dependencies = [
 
 [[package]]
 name = "lumis-js-native"
-version = "0.10.13"
+version = "0.10.14"
 dependencies = [
  "base64 0.23.1",
  "lumis-core",

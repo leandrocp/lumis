@@ -1,3 +1,23 @@
+## [0.10.14](https://github.com/leandrocp/lumis/compare/npm-lumis/v0.10.13...npm-lumis/v0.10.14) (2026-12-30)
+
+### Features
+
+- Add a common language bundle in [\#2289](https://github.com/leandrocp/lumis/pull/2289)
+- **themes:** Update themes in [\#2283](https://github.com/leandrocp/lumis/pull/2283)
+- Read queries from a queries package in [\#2301](https://github.com/leandrocp/lumis/pull/2301)
+- Import queries in npm parser packages in [\#2303](https://github.com/leandrocp/lumis/pull/2303)
+- **cli:** Download queries with parsers in [\#2304](https://github.com/leandrocp/lumis/pull/2304)
+- **languages:** Add Blood in [\#2317](https://github.com/leandrocp/lumis/pull/2317)
+
+### Bug Fixes
+
+- Highlight each file in a diff as its own language in [\#2310](https://github.com/leandrocp/lumis/pull/2310)
+
+### Documentation
+
+- Say what Lumis does in page titles, descriptions and package metadata in [\#2275](https://github.com/leandrocp/lumis/pull/2275)
+- **javascript:** Show working import maps in [\#2313](https://github.com/leandrocp/lumis/pull/2313)
+
 ## [0.10.13](https://github.com/leandrocp/lumis/compare/npm-lumis/v0.10.12...npm-lumis/v0.10.13) (2026-12-23)
 
 ### Features
