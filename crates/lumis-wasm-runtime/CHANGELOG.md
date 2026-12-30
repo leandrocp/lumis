@@ -1,3 +1,16 @@
+## [0.6.10](https://github.com/leandrocp/lumis/compare/cargo-lumis-wasm-runtime/v0.6.9...cargo-lumis-wasm-runtime/v0.6.10) (2026-12-30)
+
+### Features
+
+- Add a common language bundle in [\#2289](https://github.com/leandrocp/lumis/pull/2289)
+- Read queries from a queries package in [\#2301](https://github.com/leandrocp/lumis/pull/2301)
+- **cli:** Download queries with parsers in [\#2304](https://github.com/leandrocp/lumis/pull/2304)
+- **languages:** Add Blood in [\#2317](https://github.com/leandrocp/lumis/pull/2317)
+
+### Bug Fixes
+
+- Highlight each file in a diff as its own language in [\#2310](https://github.com/leandrocp/lumis/pull/2310)
+
 ## [0.6.9](https://github.com/leandrocp/lumis/compare/cargo-lumis-wasm-runtime/v0.6.8...cargo-lumis-wasm-runtime/v0.6.9) (2026-12-23)
 
 ### Features
