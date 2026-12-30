@@ -1,3 +1,30 @@
+## [0.19.11](https://github.com/leandrocp/lumis/compare/cargo-lumis/v0.19.10...cargo-lumis/v0.19.11) (2026-12-30)
+
+### Features
+
+- Add a common language bundle in [\#2289](https://github.com/leandrocp/lumis/pull/2289)
+- **themes:** Update themes in [\#2283](https://github.com/leandrocp/lumis/pull/2283)
+- Update lang csharp in [\#2281](https://github.com/leandrocp/lumis/pull/2281)
+- Update lang lean in [\#2284](https://github.com/leandrocp/lumis/pull/2284)
+- Update lang matlab in [\#2285](https://github.com/leandrocp/lumis/pull/2285)
+- Update lang swift in [\#2286](https://github.com/leandrocp/lumis/pull/2286)
+- Update lang php in [\#2298](https://github.com/leandrocp/lumis/pull/2298)
+- **languages:** Add Blood in [\#2317](https://github.com/leandrocp/lumis/pull/2317)
+- Update lang julia in [\#2319](https://github.com/leandrocp/lumis/pull/2319)
+- Update lang scss in [\#2320](https://github.com/leandrocp/lumis/pull/2320)
+- Update lang vim in [\#2321](https://github.com/leandrocp/lumis/pull/2321)
+- Update lang comment in [\#2322](https://github.com/leandrocp/lumis/pull/2322)
+- Update default queries in [\#2324](https://github.com/leandrocp/lumis/pull/2324)
+
+### Bug Fixes
+
+- **swift:** Move the Wasm parser to 0.7.6 and color names correctly in [\#2296](https://github.com/leandrocp/lumis/pull/2296)
+
+### Documentation
+
+- Correct install versions, missing-parser behavior and dead links in [\#2268](https://github.com/leandrocp/lumis/pull/2268)
+- Say what Lumis does in page titles, descriptions and package metadata in [\#2275](https://github.com/leandrocp/lumis/pull/2275)
+
 ## [0.19.10](https://github.com/leandrocp/lumis/compare/cargo-lumis/v0.19.9...cargo-lumis/v0.19.10) (2026-12-23)
 
 ### Features
