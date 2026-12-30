@@ -193,7 +193,7 @@ fn convert_line(line: &str, fallback: PatternFallback) -> Result<String, LuaPatt
         let Some(pattern_start) = rest.find('"') else {
             break;
         };
-        let Some(pattern_length) = rest[pattern_start + 1..].find('"') else {
+        let Some(pattern_length) = closing_quote(&rest[pattern_start + 1..]) else {
             break;
         };
         let pattern_end = pattern_start + 1 + pattern_length;
@@ -216,6 +216,17 @@ fn convert_line(line: &str, fallback: PatternFallback) -> Result<String, LuaPatt
 
     result.push_str(&expand_query_case_insensitive_regexes(rest));
     Ok(result)
+}
+
+/// Where a query string ends, given the text after its opening quote. `\"` is a
+/// quote inside the string.
+fn closing_quote(text: &str) -> Option<usize> {
+    let mut escaped = false;
+    text.find(|character| {
+        let closes = character == '"' && !escaped;
+        escaped = character == '\\' && !escaped;
+        closes
+    })
 }
 
 fn next_lua_match_operator(haystack: &str) -> Option<(usize, &'static str, &'static str)> {
@@ -854,6 +865,17 @@ mod tests {
         // pattern contains a tab and the regex must say `\t`, not a backslash.
         let input = r#"((comment) @d (#lua-match? @d "^#![ \t]*/"))"#;
         let expected = r#"((comment) @d (#match? @d "^#![ \\t]*/"))"#;
+        assert_eq!(convert_lua_matches(input), expected);
+    }
+
+    #[test]
+    fn an_escaped_quote_does_not_end_the_pattern() {
+        let input = r#"((s) @x (#lua-match? @x "^[\"'].*[\"']$") (#eq? @y "\"%d"))"#;
+        let expected = r#"((s) @x (#match? @x "^[\"'][\\s\\S]*[\"']$") (#eq? @y "\"%d"))"#;
+        assert_eq!(convert_lua_matches(input), expected);
+
+        let input = r#"((s) @x (#lua-match? @x "a\\") (#eq? @y "%d"))"#;
+        let expected = r#"((s) @x (#match? @x "a\\\\") (#eq? @y "%d"))"#;
         assert_eq!(convert_lua_matches(input), expected);
     }
 
