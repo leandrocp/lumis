@@ -59,6 +59,11 @@ git = "https://github.com/tree-sitter/tree-sitter-python.git"
 rev = "26855eabccb19c6abf499fbc5b8dc7cc9ab8bc64"
 path = "queries"
 
+[queries.scss]
+git = "https://github.com/nvim-treesitter/nvim-treesitter.git"
+rev = "46378f2964dad5cbbfb2f35a6035561f782f4e30"
+path = "runtime/queries/scss"
+
 [queries.sql]
 git = "https://github.com/derekstride/tree-sitter-sql.git"
 rev = "6d4b4c1d6000050a2dc6c3fb33b30cfdd8ae6a97"
@@ -688,9 +693,9 @@ globs = ["*.scala", "*.sbt", "*.sc"]
 emacs = ["scala"]
 
 [parsers.scss]
-git = "https://github.com/serenadeai/tree-sitter-scss.git"
-rev = "c478c6868648eff49eb04a4df90d703dc45b312a"
-version = "1.0.0"
+git = "https://github.com/simeonoff/tree-sitter-scss.git"
+rev = "db0072fc9af1a2b488b646b4e6360e96541f495d"
+version = "0.2.0"
 variant = "SCSS"
 globs = ["*.scss"]
 emacs = ["scss"]
