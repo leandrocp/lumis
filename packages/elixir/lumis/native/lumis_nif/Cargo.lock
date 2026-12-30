@@ -838,9 +838,9 @@ checksum = "0ceec5bc11778974d1bcb055b18002eba7f4b3518b6a0081b3af5f21666da9ad"
 
 [[package]]
 name = "lumis-core"
-version = "6.7.0"
+version = "6.8.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "cb07adc4d98cf6848cc376f640cc11e6abdeb524fedeebf4980b4869a4487cad"
+checksum = "11a272d724a46dcbc15cdefff07637c0e81beeae60e6606ba3d4529844e7a3c2"
 dependencies = [
  "derive_builder",
  "glob",
@@ -857,9 +857,9 @@ dependencies = [
 
 [[package]]
 name = "lumis-wasm-runtime"
-version = "0.6.9"
+version = "0.6.10"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "349a2724df09794c0b2dc6cd2112cf82f3390b3dc02107f35e1b964ad898416f"
+checksum = "fbd3aa2920e24a62fe34963aeb0bd4ffc012bde0631516011a5829b60716e324"
 dependencies = [
  "etcetera",
  "lumis-core",
