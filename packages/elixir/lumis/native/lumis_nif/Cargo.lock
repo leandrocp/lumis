@@ -857,9 +857,9 @@ dependencies = [
 
 [[package]]
 name = "lumis-wasm-runtime"
-version = "0.6.10"
+version = "0.7.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "fbd3aa2920e24a62fe34963aeb0bd4ffc012bde0631516011a5829b60716e324"
+checksum = "49f3bbb08533dbcdc5c54972ef2b0a2584fdd965b40d08c5243fa544b2b14337"
 dependencies = [
  "etcetera",
  "lumis-core",
