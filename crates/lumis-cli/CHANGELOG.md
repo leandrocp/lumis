@@ -1,3 +1,21 @@
+## [0.8.14](https://github.com/leandrocp/lumis/compare/cargo-lumis-cli/v0.8.13...cargo-lumis-cli/v0.8.14) (2026-12-30)
+
+### Features
+
+- Add a common language bundle in [\#2289](https://github.com/leandrocp/lumis/pull/2289)
+- Read queries from a queries package in [\#2301](https://github.com/leandrocp/lumis/pull/2301)
+- **cli:** Download queries with parsers in [\#2304](https://github.com/leandrocp/lumis/pull/2304)
+- **languages:** Add Blood in [\#2317](https://github.com/leandrocp/lumis/pull/2317)
+
+### Bug Fixes
+
+- Highlight each file in a diff as its own language in [\#2310](https://github.com/leandrocp/lumis/pull/2310)
+
+### Documentation
+
+- Correct install versions, missing-parser behavior and dead links in [\#2268](https://github.com/leandrocp/lumis/pull/2268)
+- Say what Lumis does in page titles, descriptions and package metadata in [\#2275](https://github.com/leandrocp/lumis/pull/2275)
+
 ## [0.8.13](https://github.com/leandrocp/lumis/compare/cargo-lumis-cli/v0.8.12...cargo-lumis-cli/v0.8.13) (2026-12-23)
 
 ### Features
