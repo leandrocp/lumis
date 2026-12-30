@@ -77,7 +77,7 @@ jobs:
         !(github.event.pull_request.head.repo.full_name == github.repository &&
           github.event.pull_request.head.ref == 'refresh-nif-lock')) ||
       github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/')
-    uses: leandrocp/github-actions/.github/workflows/nif-release.yml@dc799bb3b5cc127472568015f8c747f439e1c4cb
+    uses: leandrocp/github-actions/.github/workflows/nif-release.yml@b99dac511e43a70db4556515267ac71f4796ab99
     with:
       locked: true
       project-name: lumis_nif
