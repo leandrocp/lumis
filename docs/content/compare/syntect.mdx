@@ -22,7 +22,7 @@ was also faster on the file we timed.
 | Light and dark inline colors in one HTML output | Yes | No |
 | Ready-made themes | 231 | 7 |
 | Line numbers and highlighted lines | Yes | No |
-| Code inside a Git diff of files in one language | Yes | No |
+| Code inside a Git diff, each file in its own language | Yes | No |
 | TypeScript, TOML, Swift, Kotlin, and Elixir | Yes | With the `two-face` crate |
 | Astro, MDX, HEEx, Gleam, and Nushell | Yes | No |
 | Time to highlight 1,053 lines of Rust, once loaded | 10 ms | 42 ms |
@@ -85,4 +85,5 @@ file and exits is faster with syntect. In a new process, 40 lines of Rust took 5
 against 82 ms, and 1,053 lines took 45 ms, against 91 ms.
 
 Checked on December 29, 2026, with Lumis 0.19.10 and syntect 5.3.0. Each
-time comes from one file on one Linux machine.
+time comes from one file on one Linux machine. Git diffs were checked on
+December 30, 2026, with Lumis 0.19.11.
