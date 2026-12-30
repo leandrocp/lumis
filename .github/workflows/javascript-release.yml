@@ -437,11 +437,40 @@ jobs:
       # from the runner's environment, so it does not need the source tree that
       # `stage` had. Same run, same commit, same workflow — what it attests is
       # unchanged by the split.
+      #
+      # npm accepts a package minutes before it serves the tarball. Installing
+      # the main package in between succeeds without its platform package, which
+      # is an optional dependency, so this step ends once npm serves them all.
+      # The random query string keeps a cached 404 off the URL npm installs from.
+      # A version npm lists already is not published twice, which is what makes
+      # this job safe to re-run.
       - name: Publish the platform packages
         run: |
+          set -euo pipefail
           shopt -s nullglob
+          registry="https://registry.npmjs.org"
+          urls=()
           for tarball in tarballs/platform/*.tgz; do
+            manifest="$(tar -xOf "$tarball" package/package.json)"
+            name="$(jq -r .name <<< "$manifest")"
+            version="$(jq -r .version <<< "$manifest")"
+            urls+=("$registry/$name/-/${name#*/}-$version.tgz")
+            if curl -fsS "$registry/$name?$RANDOM$RANDOM" |
+              jq -e --arg version "$version" '.versions[$version]' > /dev/null; then
+              echo "npm already lists $name@$version"
+              continue
+            fi
             npm publish "$tarball" --access public --provenance
+          done
+          for url in "${urls[@]}"; do
+            until curl -fsS -o /dev/null "$url?$RANDOM$RANDOM"; do
+              if [ "$SECONDS" -ge 1800 ]; then
+                echo "::error::npm does not serve $url after 30 minutes. Re-run this job."
+                exit 1
+              fi
+              sleep 15
+            done
+            echo "npm serves $url"
           done
 
       - name: Publish the package for the tag
