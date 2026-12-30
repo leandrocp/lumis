@@ -355,7 +355,7 @@ jobs:
           elif [ -n "$prepared" ]; then
             outcome='if .npm or .hex then "Merging publishes the queries package as \(.version)." else "Both registries already have these queries as \(.version)." end'
           else
-            outcome='if .npm or .hex then "Merging publishes no queries package. The changed languages join the `release/wasm-queries` pull request, and merging that one publishes them." else "Merging changes no queries." end'
+            outcome='if .npm or .hex then "Merging publishes no queries package. The changed languages join the wasm-queries release pull request, and merging that one publishes them." else "Merging changes no queries." end'
           fi
           {
             echo "### Queries release plan"
