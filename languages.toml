@@ -79,6 +79,11 @@ git = "https://github.com/derekstride/tree-sitter-sql.git"
 rev = "6d4b4c1d6000050a2dc6c3fb33b30cfdd8ae6a97"
 path = "queries"
 
+[queries.vim]
+git = "https://github.com/nvim-treesitter/nvim-treesitter.git"
+rev = "46378f2964dad5cbbfb2f35a6035561f782f4e30"
+path = "runtime/queries/vim"
+
 [queries.wat]
 git = "https://github.com/helix-editor/helix.git"
 rev = "079a789e8cb08ead67f19e1971a1b7438b37354b"
@@ -802,7 +807,7 @@ globs = ["*.typ", "*.typst"]
 
 [parsers.vim]
 git = "https://github.com/tree-sitter-grammars/tree-sitter-vim.git"
-rev = "3092fcd99eb87bbd0fc434aa03650ba58bd5b43b"
+rev = "ba41904fb44cf53e4ca8bc0ea93715c55ad02b74"
 version = "0.8.1"
 aliases = ["viml", "vimscript"]
 globs = ["*.vim", "*.viml"]
