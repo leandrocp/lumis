@@ -10,7 +10,7 @@ The `diff` language colours added, removed and context lines, and highlights the
 code inside each hunk as whatever language the diff header names. Nothing has to
 be configured for `git diff` output: the `+++` path decides, and Lumis loads that
 language from its installed package during the same pass. `diff -u` on two files
-[works in some runtimes only](#which-language-a-hunk-gets).
+[has some limits](#which-language-a-hunk-gets).
 
 <Tabs groupId="runtime" persist items={['JavaScript / TypeScript', 'Rust', 'Elixir', 'CLI']}>
   <Tab value="JavaScript / TypeScript">
@@ -93,14 +93,23 @@ a diff covers files in several languages, each file is highlighted as its own.
 
 This works for the output of `git diff`, `git format-patch` and `diff -ru` on two
 directories, which start each file with a `diff` line. The `diff` command leaves
-that line out when it compares two files, with `-u` or `-ru`. JavaScript and Rust
-highlight the code in that output anyway, but the CLI and Elixir may only mark the
-added and removed lines. To compare two files with those, use Git, which also
-works outside a repository:
+that line out when it compares two files, with `-u` or `-ru`. JavaScript, Rust and
+Elixir highlight the code in that output anyway, but the CLI may only mark the added
+and removed lines. To compare two files with the CLI, use Git, which also works
+outside a repository:
 
 ```sh
 git diff --no-index old.ex new.ex | lumis highlight -l diff
 ```
+
+If JavaScript or Elixir leaves the code in `diff -u` output uncoloured, update these
+packages to at least the versions below. The comment parser only matters if your
+project has it installed:
+
+| | Lumis | Queries | Comment parser |
+| --- | --- | --- | --- |
+| JavaScript | `@lumis-sh/lumis` 0.10.14 | `@lumis-sh/queries` 0.26.5 | `@lumis-sh/wasm-comment` 0.26.6 |
+| Elixir | `lumis` 0.10.15 | `lumis_queries` 0.26.5 | `lumis_wasm_comment` 0.26.6 |
 
 In the browser, load the inner language up front along with `diff`. A browser
 cannot download a parser in the middle of highlighting, so a language first
