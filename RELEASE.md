@@ -562,7 +562,9 @@ Branch workflows skip a `chore(release):` head commit and any `release/*` pull r
 - A misspelled subject runs the full matrix against a bare version bump, and
   `Standalone packaged NIF lockfile` fails on a crates.io version that does not exist yet.
 - macOS, nightly Rust and the MSRV on Windows run once a day on `main`, not on every
-  push. Before a release, run them on the commit you are about to ship:
+  push. Before the first merge of a release, start both workflows on `main` and wait
+  for them to pass. They test the code you are about to ship, not the version bump
+  that the release commit adds:
 
   ```sh
   gh workflow run rust.yml --ref main
