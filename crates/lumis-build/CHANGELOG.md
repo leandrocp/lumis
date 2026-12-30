@@ -1,3 +1,13 @@
+## [1.3.0](https://github.com/leandrocp/lumis/compare/cargo-lumis-build/v1.2.2...cargo-lumis-build/v1.3.0) (2026-12-30)
+
+### Features
+
+- Update lang comment in [\#2322](https://github.com/leandrocp/lumis/pull/2322)
+
+### Bug Fixes
+
+- **build:** Convert queries with escaped quotes and issue tokens in [\#2315](https://github.com/leandrocp/lumis/pull/2315)
+
 ## [1.2.2](https://github.com/leandrocp/lumis/compare/cargo-lumis-build/v1.2.1...cargo-lumis-build/v1.2.2) (2026-11-07)
 
 ### Dependencies
