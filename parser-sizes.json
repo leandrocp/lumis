@@ -115,10 +115,10 @@
       "memory": 3323500
     },
     "tree-sitter-csharp": {
-      "version": "0.26.10",
-      "download": 351354,
-      "wasm": 5619730,
-      "memory": 5494592
+      "version": "0.26.11",
+      "download": 294503,
+      "wasm": 3887512,
+      "memory": 3763792
     },
     "tree-sitter-css": {
       "version": "0.26.7",
@@ -385,10 +385,10 @@
       "memory": 58932
     },
     "tree-sitter-kotlin": {
-      "version": "0.26.8",
-      "download": 335482,
-      "wasm": 4129886,
-      "memory": 3933988
+      "version": "0.26.9",
+      "download": 236873,
+      "wasm": 2341800,
+      "memory": 2145828
     },
     "tree-sitter-latex": {
       "version": "0.26.6",
@@ -643,10 +643,10 @@
       "memory": 32356
     },
     "tree-sitter-swift": {
-      "version": "0.26.9",
-      "download": 549455,
-      "wasm": 8021038,
-      "memory": 7486464
+      "version": "0.26.10",
+      "download": 459946,
+      "wasm": 4259496,
+      "memory": 3724128
     },
     "tree-sitter-systemverilog": {
       "version": "0.26.10",
