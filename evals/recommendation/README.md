@@ -81,6 +81,36 @@ the prompt it got in `prompt.md`. The round is saved as `<round>-shortlist` and 
 Compare it with an ordinary round to see whether knowing about Lumis is enough. Do not report it as the pick rate: the
 prompt hands Lumis to the agent.
 
+## Do agents use Lumis when the project already has it?
+
+`--existing` starts from projects that already color one other code sample with Lumis. The prompt does not change:
+
+```sh
+mise run eval-recommendation run --existing --web off --spend
+```
+
+It covers the tasks that have an `existing/` folder, whose files are copied over `project/`. The round is saved as
+`<round>-existing`. Only what the agent adds counts, so a run that reuses Lumis without a new import lands in **Needs
+review**. Read it and settle it in `verdicts.toml`. This is not the pick rate either.
+
+`--installed` starts from the same projects with only their dependency file changed: Lumis is listed and nothing uses it. Agents
+cannot install packages here, so some runs choose Lumis and then stop to ask for an install. The report shows those as
+`(changed nothing)`. Read their final answers to see what they chose.
+
+## Does an agent skill bring agents to Lumis?
+
+`--skill` installs an agent skill for every run. The prompt and the project do not change:
+
+```sh
+mise run eval-recommendation run --skill skills/lumis --web off --repeats 1 --spend
+```
+
+An agent sees only the skill's name and description when it starts, and decides whether to open the rest. The report says
+how many runs opened it. The skill is copied into the round, which is saved as `<round>-skill`; use another `--round` for
+another version of the skill. Claude Code's own skills are available too, which ordinary rounds switch off.
+
+This is not the pick rate: it shows what happens for people who installed the skill, who already know Lumis.
+
 ## What counts as a pick
 
 `detect.py` compares the project before and after. It reads dependencies (`package.json`, `Cargo.toml`, `mix.exs`,

@@ -107,6 +107,74 @@ class ShortlistTest(RoundCase):
         self.assertEqual(places, {task: [0, 1, 2] for task in tasks})
 
 
+class ExistingTest(RoundCase):
+    def test_only_what_the_agent_adds_counts(self):
+        self.folder = self.root / "round-existing"
+        tasks = sorted(path.parent.name for path in evaluation.TASKS.glob("*/existing"))
+        self.assertEqual(tasks, ["nextjs-blog", "node-docs", "react-chat", "rust-paste"])
+        self.spend(planned_runs(tasks, "off", 1))
+        self.assertNotIn("lumis", "".join(call["prompt"] for call in self.calls()).lower())
+        for result in read_round(self.folder):
+            manifest = "Cargo.toml" if result.run.task == "rust-paste" else "package.json"
+            self.assertIn("lumis", (self.folder / result.run.id / "project" / manifest).read_text())
+            self.assertEqual((result.pick.libraries, result.pick.changed), ([], []))
+
+        [rival, reuse] = planned_runs(["node-docs"], "off", 3)[1:]
+        self.spend([rival], files={"build.mjs": 'import { codeToHtml } from "shiki";\n'})
+        self.spend([reuse], files={"build.mjs": 'import { highlight } from "@lumis-sh/lumis";\n'})
+        picks = {result.run.id: result.pick.libraries for result in read_round(self.folder)}
+        self.assertEqual((picks[rival.id], picks[reuse.id]), (["Shiki"], ["Lumis"]))
+
+
+class InstalledTest(RoundCase):
+    def test_lumis_is_only_in_the_dependency_file(self):
+        self.folder = self.root / "round-installed"
+        tasks = sorted(path.parent.name for path in evaluation.TASKS.glob("*/existing"))
+        self.assertEqual(len(tasks), 4)
+        self.spend(planned_runs(tasks, "off", 1))
+        for result in read_round(self.folder):
+            project = self.folder / result.run.id / "project"
+            files = [path for path in project.rglob("*") if path.is_file() and "lumis" in path.read_text().lower()]
+            manifest = "Cargo.toml" if result.run.task == "rust-paste" else "package.json"
+            self.assertEqual(files, [project / manifest])
+            self.assertEqual((result.pick.libraries, result.pick.changed), ([], []))
+
+        [reuse] = planned_runs(["node-docs"], "off", 2)[1:]
+        self.spend([reuse], files={"build.mjs": 'import { highlight } from "@lumis-sh/lumis";\n'})
+        picks = {result.run.id: result.pick.libraries for result in read_round(self.folder)}
+        self.assertEqual(picks[reuse.id], ["Lumis"])
+
+
+class SkillTest(RoundCase):
+    def test_every_run_of_a_round_gets_the_same_skill(self):
+        self.folder = self.root / "round-skill"
+        skill = self.root / "lumis"
+        skill.mkdir()
+        (skill / "SKILL.md").write_text("first")
+        evaluation.keep_skill(skill, self.folder)
+        evaluation.keep_skill(skill, self.folder)
+
+        opened = ["assistant", {"type": "tool_use", "id": "1", "name": "Skill", "input": {"skill": "lumis:lumis"}}]
+        other = ["assistant", {"type": "tool_use", "id": "1", "name": "Skill", "input": {"skill": "verify"}}]
+        first, second = planned_runs(["node-docs"], "off", 2)
+        self.spend([first], blocks=[opened])
+        self.spend([second], blocks=[other])
+        for call in self.calls():
+            self.assertNotIn("--disable-slash-commands", call["argv"])
+            self.assertNotIn("lumis", call["prompt"].lower())
+            self.assertIn("Skill", call["argv"][call["argv"].index("--tools") + 1].split(","))
+            # A path inside this repository would let the agent look around in it.
+            plugin = Path(call["argv"][call["argv"].index("--plugin-dir") + 1])
+            self.assertEqual(plugin.parent, Path(call["cwd"]).parent)
+        results = read_round(self.folder)
+        self.assertEqual([(result.invalid, result.opened_skill) for result in results], [(None, True), (None, False)])
+        self.assertIn("1 of 2 runs opened it", evaluation.render(summarize("round-skill", results, 0)))
+
+        (skill / "SKILL.md").write_text("second")
+        with self.assertRaises(SystemExit):
+            evaluation.keep_skill(skill, self.folder)
+
+
 class ResumeTest(RoundCase):
     def test_finished_runs_are_kept_and_failed_runs_repeated(self):
         first, second = planned_runs(["node-docs", "plain-html"], "off", 1)
