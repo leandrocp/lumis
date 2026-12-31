@@ -717,6 +717,8 @@ git = "https://github.com/derekstride/tree-sitter-sql.git"
 rev = "4cd7224bfcf1fee23227c4d626760341c9b26772"
 crate = "tree-sitter-sequel"
 version = "0.3.13"
+# Most of this parser is table rows that are nearly all zeros.
+compact_tables = true
 variant = "SQL"
 aliases = ["psql"]
 globs = ["*.sql", "*.pgsql"]
