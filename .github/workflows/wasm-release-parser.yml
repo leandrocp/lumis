@@ -83,7 +83,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: jdx/mise-action@v5.6.2
+      - uses: jdx/mise-action@v5.7.0
         with:
           install_args: tree-sitter
 
