@@ -19,730 +19,742 @@
   "series": "0.26",
   "parsers": {
     "tree-sitter-angular": {
-      "version": "0.26.6",
-      "download": 36100,
+      "version": "0.26.9",
+      "download": 36438,
       "wasm": 141569,
       "memory": 81320
     },
     "tree-sitter-arduino": {
-      "version": "0.26.4",
-      "download": 298563,
+      "version": "0.26.6",
+      "download": 298946,
       "wasm": 3541520,
       "memory": 3371708
     },
     "tree-sitter-asm": {
-      "version": "0.26.5",
-      "download": 11716,
+      "version": "0.26.7",
+      "download": 12062,
       "wasm": 27819,
       "memory": 12220
     },
     "tree-sitter-astro": {
-      "version": "0.26.4",
-      "download": 14195,
+      "version": "0.26.7",
+      "download": 14538,
       "wasm": 28358,
       "memory": 15688
     },
     "tree-sitter-bash": {
-      "version": "0.26.7",
-      "download": 193709,
+      "version": "0.26.9",
+      "download": 194036,
       "wasm": 1414078,
       "memory": 1177744
     },
     "tree-sitter-bend": {
-      "version": "0.26.0",
-      "download": 39709,
+      "version": "0.26.1",
+      "download": 39957,
       "wasm": 204245,
       "memory": 185532
     },
     "tree-sitter-bicep": {
-      "version": "0.26.3",
-      "download": 29960,
+      "version": "0.26.5",
+      "download": 30287,
       "wasm": 149533,
       "memory": 126888
     },
+    "tree-sitter-blood": {
+      "version": "0.26.0",
+      "download": 290458,
+      "wasm": 3960596,
+      "memory": 3926204
+    },
     "tree-sitter-c": {
-      "version": "0.26.4",
-      "download": 82281,
+      "version": "0.26.6",
+      "download": 82590,
       "wasm": 646241,
       "memory": 552400
     },
     "tree-sitter-caddy": {
-      "version": "0.26.5",
-      "download": 17634,
+      "version": "0.26.7",
+      "download": 17995,
       "wasm": 49971,
       "memory": 34124
     },
     "tree-sitter-carve": {
-      "version": "0.26.0",
-      "download": 489207,
-      "wasm": 5708888,
-      "memory": 5409976
+      "version": "0.26.7",
+      "download": 452745,
+      "wasm": 5711277,
+      "memory": 5324304
     },
     "tree-sitter-clojure": {
-      "version": "0.26.4",
-      "download": 27938,
+      "version": "0.26.6",
+      "download": 28262,
       "wasm": 92541,
       "memory": 70128
     },
     "tree-sitter-cmake": {
-      "version": "0.26.7",
-      "download": 22761,
+      "version": "0.26.9",
+      "download": 23054,
       "wasm": 79690,
       "memory": 63792
     },
     "tree-sitter-comment": {
-      "version": "0.26.4",
-      "download": 6219,
-      "wasm": 7407,
-      "memory": 2604
+      "version": "0.26.6",
+      "download": 5733,
+      "wasm": 4996,
+      "memory": 1112
     },
     "tree-sitter-commonlisp": {
-      "version": "0.26.5",
-      "download": 109406,
+      "version": "0.26.7",
+      "download": 109779,
       "wasm": 802301,
       "memory": 715076
     },
     "tree-sitter-cpp": {
-      "version": "0.26.3",
-      "download": 292422,
+      "version": "0.26.5",
+      "download": 292838,
       "wasm": 3490486,
       "memory": 3323500
     },
     "tree-sitter-csharp": {
-      "version": "0.26.4",
-      "download": 326189,
-      "wasm": 5355402,
-      "memory": 5242060
+      "version": "0.26.10",
+      "download": 351354,
+      "wasm": 5619730,
+      "memory": 5494592
     },
     "tree-sitter-css": {
-      "version": "0.26.5",
-      "download": 26341,
+      "version": "0.26.7",
+      "download": 26671,
       "wasm": 150260,
       "memory": 50428
     },
     "tree-sitter-csv": {
-      "version": "0.26.4",
-      "download": 5832,
+      "version": "0.26.5",
+      "download": 6073,
       "wasm": 7393,
       "memory": 3580
     },
     "tree-sitter-d": {
-      "version": "0.26.4",
-      "download": 265013,
+      "version": "0.26.6",
+      "download": 265331,
       "wasm": 3850204,
       "memory": 3610648
     },
     "tree-sitter-dart": {
-      "version": "0.26.7",
-      "download": 127766,
+      "version": "0.26.9",
+      "download": 128115,
       "wasm": 1203430,
       "memory": 1165312
     },
     "tree-sitter-diff": {
-      "version": "0.26.6",
-      "download": 14653,
+      "version": "0.26.8",
+      "download": 14993,
       "wasm": 61464,
       "memory": 11668
     },
     "tree-sitter-dockerfile": {
-      "version": "0.26.4",
-      "download": 22774,
+      "version": "0.26.7",
+      "download": 23139,
       "wasm": 55129,
       "memory": 28328
     },
     "tree-sitter-dot": {
-      "version": "0.26.3",
-      "download": 14188,
+      "version": "0.26.5",
+      "download": 14562,
       "wasm": 27903,
       "memory": 20596
     },
     "tree-sitter-editorconfig": {
-      "version": "0.26.4",
-      "download": 7611,
+      "version": "0.26.6",
+      "download": 7949,
       "wasm": 11196,
       "memory": 5540
     },
     "tree-sitter-eex": {
-      "version": "0.26.4",
-      "download": 6234,
+      "version": "0.26.5",
+      "download": 6478,
       "wasm": 7620,
       "memory": 2860
     },
     "tree-sitter-elixir": {
-      "version": "0.26.9",
-      "download": 165001,
+      "version": "0.26.12",
+      "download": 165413,
       "wasm": 1644961,
       "memory": 1337768
     },
     "tree-sitter-elm": {
-      "version": "0.26.4",
-      "download": 45256,
+      "version": "0.26.6",
+      "download": 45613,
       "wasm": 185687,
       "memory": 160736
     },
     "tree-sitter-embedded-template": {
-      "version": "0.26.5",
-      "download": 5789,
+      "version": "0.26.6",
+      "download": 6055,
       "wasm": 6408,
       "memory": 3436
     },
     "tree-sitter-erlang": {
-      "version": "0.26.7",
-      "download": 55386,
-      "wasm": 452355,
-      "memory": 360456
+      "version": "0.26.11",
+      "download": 64402,
+      "wasm": 551763,
+      "memory": 456156
     },
     "tree-sitter-fish": {
-      "version": "0.26.3",
-      "download": 22185,
+      "version": "0.26.5",
+      "download": 22504,
       "wasm": 79370,
       "memory": 52552
     },
     "tree-sitter-fortran": {
-      "version": "0.26.4",
-      "download": 368501,
+      "version": "0.26.6",
+      "download": 368888,
       "wasm": 6713074,
       "memory": 6116268
     },
     "tree-sitter-fsharp": {
-      "version": "0.26.9",
-      "download": 903170,
-      "wasm": 11474634,
-      "memory": 11264160
+      "version": "0.26.12",
+      "download": 947571,
+      "wasm": 12058096,
+      "memory": 11838360
     },
     "tree-sitter-gitattributes": {
-      "version": "0.26.4",
-      "download": 11556,
+      "version": "0.26.6",
+      "download": 11901,
       "wasm": 21999,
       "memory": 12080
     },
     "tree-sitter-gitignore": {
-      "version": "0.26.3",
-      "download": 7914,
+      "version": "0.26.5",
+      "download": 8270,
       "wasm": 12211,
       "memory": 7472
     },
     "tree-sitter-gleam": {
-      "version": "0.26.7",
-      "download": 66955,
+      "version": "0.26.8",
+      "download": 67201,
       "wasm": 439907,
       "memory": 352180
     },
     "tree-sitter-glimmer": {
-      "version": "0.26.4",
-      "download": 13557,
+      "version": "0.26.6",
+      "download": 13915,
       "wasm": 30952,
       "memory": 18972
     },
     "tree-sitter-glsl": {
-      "version": "0.26.4",
-      "download": 98917,
+      "version": "0.26.6",
+      "download": 99187,
       "wasm": 892585,
       "memory": 778872
     },
     "tree-sitter-go": {
-      "version": "0.26.5",
-      "download": 46115,
+      "version": "0.26.7",
+      "download": 46457,
       "wasm": 219602,
       "memory": 201648
     },
     "tree-sitter-graphql": {
-      "version": "0.26.4",
-      "download": 18695,
+      "version": "0.26.6",
+      "download": 19051,
       "wasm": 64407,
       "memory": 33960
     },
     "tree-sitter-groovy": {
-      "version": "0.26.6",
-      "download": 100970,
+      "version": "0.26.8",
+      "download": 101311,
       "wasm": 878509,
       "memory": 786192
     },
     "tree-sitter-haskell": {
-      "version": "0.26.4",
-      "download": 310172,
+      "version": "0.26.6",
+      "download": 310569,
       "wasm": 3846936,
       "memory": 3799692
     },
     "tree-sitter-hcl": {
-      "version": "0.26.5",
-      "download": 26131,
+      "version": "0.26.7",
+      "download": 26465,
       "wasm": 96492,
       "memory": 82144
     },
     "tree-sitter-heex": {
-      "version": "0.26.4",
-      "download": 11661,
+      "version": "0.26.7",
+      "download": 12679,
       "wasm": 24945,
       "memory": 11712
     },
     "tree-sitter-html": {
-      "version": "0.26.5",
-      "download": 12247,
+      "version": "0.26.8",
+      "download": 12573,
       "wasm": 21433,
       "memory": 9732
     },
     "tree-sitter-htmldjango": {
-      "version": "0.26.1",
-      "download": 17556,
+      "version": "0.26.3",
+      "download": 17894,
       "wasm": 57597,
       "memory": 42336
     },
     "tree-sitter-http": {
-      "version": "0.26.3",
-      "download": 36184,
+      "version": "0.26.5",
+      "download": 36564,
       "wasm": 160895,
       "memory": 39724
     },
     "tree-sitter-hurl": {
-      "version": "0.26.7",
-      "download": 57042,
+      "version": "0.26.9",
+      "download": 57430,
       "wasm": 295748,
       "memory": 112796
     },
     "tree-sitter-iex": {
-      "version": "0.26.3",
-      "download": 6005,
+      "version": "0.26.4",
+      "download": 6251,
       "wasm": 7859,
       "memory": 2044
     },
     "tree-sitter-ini": {
-      "version": "0.26.4",
-      "download": 5632,
+      "version": "0.26.6",
+      "download": 5970,
       "wasm": 5969,
       "memory": 2660
     },
     "tree-sitter-java": {
-      "version": "0.26.4",
-      "download": 59768,
+      "version": "0.26.6",
+      "download": 60115,
       "wasm": 422006,
       "memory": 395300
     },
     "tree-sitter-javadoc": {
-      "version": "0.26.4",
-      "download": 31136,
+      "version": "0.26.5",
+      "download": 31399,
       "wasm": 161958,
       "memory": 37988
     },
     "tree-sitter-javascript": {
-      "version": "0.26.5",
-      "download": 59728,
+      "version": "0.26.8",
+      "download": 60116,
       "wasm": 418217,
       "memory": 381796
     },
     "tree-sitter-jinja": {
-      "version": "0.26.7",
-      "download": 30268,
-      "wasm": 153471,
-      "memory": 74396
+      "version": "0.26.11",
+      "download": 29122,
+      "wasm": 142539,
+      "memory": 66720
     },
     "tree-sitter-jinja_inline": {
-      "version": "0.26.6",
-      "download": 33757,
-      "wasm": 207331,
-      "memory": 90740
+      "version": "0.26.10",
+      "download": 32336,
+      "wasm": 194157,
+      "memory": 80888
     },
     "tree-sitter-jq": {
-      "version": "0.26.3",
-      "download": 22751,
+      "version": "0.26.5",
+      "download": 23043,
       "wasm": 100899,
       "memory": 83708
     },
     "tree-sitter-json": {
-      "version": "0.26.6",
-      "download": 6124,
+      "version": "0.26.8",
+      "download": 6455,
       "wasm": 6880,
       "memory": 3136
     },
     "tree-sitter-json5": {
-      "version": "0.26.4",
-      "download": 10463,
+      "version": "0.26.6",
+      "download": 10823,
       "wasm": 22507,
       "memory": 13536
     },
     "tree-sitter-julia": {
-      "version": "0.26.4",
-      "download": 595195,
-      "wasm": 6370200,
-      "memory": 5922332
+      "version": "0.26.7",
+      "download": 62985,
+      "wasm": 431281,
+      "memory": 361804
     },
     "tree-sitter-just": {
-      "version": "0.26.4",
-      "download": 19075,
+      "version": "0.26.6",
+      "download": 19421,
       "wasm": 47841,
       "memory": 33428
     },
     "tree-sitter-kdl": {
-      "version": "0.26.5",
-      "download": 21020,
+      "version": "0.26.7",
+      "download": 21385,
       "wasm": 74222,
       "memory": 58932
     },
     "tree-sitter-kotlin": {
-      "version": "0.26.6",
-      "download": 335276,
+      "version": "0.26.8",
+      "download": 335482,
       "wasm": 4129886,
       "memory": 3933988
     },
     "tree-sitter-latex": {
-      "version": "0.26.3",
-      "download": 247685,
+      "version": "0.26.6",
+      "download": 247968,
       "wasm": 3720446,
       "memory": 3288940
     },
     "tree-sitter-lean": {
-      "version": "0.26.0",
-      "download": 500740,
-      "wasm": 8237562,
-      "memory": 8120416
+      "version": "0.26.5",
+      "download": 265418,
+      "wasm": 3441813,
+      "memory": 3329312
     },
     "tree-sitter-liquid": {
-      "version": "0.26.4",
-      "download": 34512,
+      "version": "0.26.6",
+      "download": 34821,
       "wasm": 139384,
       "memory": 118948
     },
     "tree-sitter-llvm": {
-      "version": "0.26.5",
-      "download": 139924,
-      "wasm": 1721344,
+      "version": "0.26.8",
+      "download": 137437,
+      "wasm": 1662591,
       "memory": 863832
     },
     "tree-sitter-lua": {
-      "version": "0.26.4",
-      "download": 19771,
+      "version": "0.26.6",
+      "download": 20115,
       "wasm": 55183,
       "memory": 42880
     },
     "tree-sitter-luadoc": {
-      "version": "0.26.4",
-      "download": 31061,
+      "version": "0.26.5",
+      "download": 31302,
       "wasm": 171004,
       "memory": 66264
     },
     "tree-sitter-make": {
-      "version": "0.26.4",
-      "download": 41012,
+      "version": "0.26.5",
+      "download": 41274,
       "wasm": 154221,
       "memory": 116228
     },
+    "tree-sitter-man": {
+      "version": "0.26.1",
+      "download": 7090,
+      "wasm": 8844,
+      "memory": 3200
+    },
     "tree-sitter-markdown": {
-      "version": "0.26.5",
-      "download": 68729,
+      "version": "0.26.6",
+      "download": 68930,
       "wasm": 429955,
       "memory": 235912
     },
     "tree-sitter-markdown_inline": {
-      "version": "0.26.5",
-      "download": 69186,
+      "version": "0.26.6",
+      "download": 69415,
       "wasm": 426811,
       "memory": 210628
     },
     "tree-sitter-matlab": {
-      "version": "0.26.5",
-      "download": 67995,
-      "wasm": 426476,
-      "memory": 401088
+      "version": "0.26.11",
+      "download": 90437,
+      "wasm": 607224,
+      "memory": 579344
     },
     "tree-sitter-mermaid": {
-      "version": "0.26.3",
-      "download": 44877,
+      "version": "0.26.5",
+      "download": 45235,
       "wasm": 249391,
       "memory": 89280
     },
     "tree-sitter-nginx": {
-      "version": "0.26.3",
-      "download": 22859,
+      "version": "0.26.5",
+      "download": 23190,
       "wasm": 119193,
       "memory": 44228
     },
     "tree-sitter-nim": {
-      "version": "0.26.4",
-      "download": 700765,
+      "version": "0.26.5",
+      "download": 701204,
       "wasm": 9224689,
       "memory": 9104340
     },
     "tree-sitter-nix": {
-      "version": "0.26.4",
-      "download": 22490,
+      "version": "0.26.5",
+      "download": 22745,
       "wasm": 83513,
       "memory": 66044
     },
     "tree-sitter-nushell": {
-      "version": "0.26.9",
-      "download": 216138,
-      "wasm": 2220895,
-      "memory": 1771896
+      "version": "0.26.14",
+      "download": 219945,
+      "wasm": 2282733,
+      "memory": 1829624
     },
     "tree-sitter-objc": {
-      "version": "0.26.3",
-      "download": 296198,
+      "version": "0.26.5",
+      "download": 296530,
       "wasm": 5378463,
       "memory": 5168724
     },
     "tree-sitter-ocaml": {
-      "version": "0.26.5",
-      "download": 410798,
+      "version": "0.26.7",
+      "download": 411436,
       "wasm": 4833724,
       "memory": 4713084
     },
     "tree-sitter-ocaml_interface": {
-      "version": "0.26.5",
-      "download": 356846,
+      "version": "0.26.7",
+      "download": 357169,
       "wasm": 4092193,
       "memory": 3974236
     },
     "tree-sitter-pascal": {
-      "version": "0.26.3",
-      "download": 92091,
+      "version": "0.26.5",
+      "download": 92467,
       "wasm": 723055,
       "memory": 692364
     },
     "tree-sitter-perl": {
-      "version": "0.26.7",
-      "download": 301393,
-      "wasm": 4756361,
-      "memory": 4583136
+      "version": "0.26.13",
+      "download": 148502,
+      "wasm": 1659955,
+      "memory": 1563968
     },
     "tree-sitter-php": {
-      "version": "0.26.8",
-      "download": 116728,
-      "wasm": 1088168,
-      "memory": 1032864
+      "version": "0.26.11",
+      "download": 98969,
+      "wasm": 851436,
+      "memory": 807264
     },
     "tree-sitter-powershell": {
-      "version": "0.26.6",
-      "download": 107169,
+      "version": "0.26.8",
+      "download": 107561,
       "wasm": 1082555,
       "memory": 634684
     },
     "tree-sitter-prisma": {
-      "version": "0.26.4",
-      "download": 9085,
+      "version": "0.26.6",
+      "download": 9440,
       "wasm": 16121,
       "memory": 10236
     },
     "tree-sitter-protobuf": {
-      "version": "0.26.6",
-      "download": 20590,
-      "wasm": 98276,
-      "memory": 31464
+      "version": "0.26.9",
+      "download": 20651,
+      "wasm": 96542,
+      "memory": 30136
     },
     "tree-sitter-puppet": {
-      "version": "0.26.3",
-      "download": 25588,
+      "version": "0.26.5",
+      "download": 25956,
       "wasm": 135782,
       "memory": 76432
     },
     "tree-sitter-python": {
-      "version": "0.26.6",
-      "download": 74940,
+      "version": "0.26.8",
+      "download": 75320,
       "wasm": 459851,
       "memory": 435476
     },
     "tree-sitter-qmljs": {
-      "version": "0.26.4",
-      "download": 163774,
+      "version": "0.26.7",
+      "download": 164148,
       "wasm": 1658257,
       "memory": 1618308
     },
     "tree-sitter-r": {
-      "version": "0.26.4",
-      "download": 56717,
+      "version": "0.26.6",
+      "download": 57062,
       "wasm": 492070,
       "memory": 475780
     },
     "tree-sitter-racket": {
-      "version": "0.26.5",
-      "download": 49651,
+      "version": "0.26.7",
+      "download": 50128,
       "wasm": 126054,
       "memory": 30460
     },
     "tree-sitter-regex": {
-      "version": "0.26.4",
-      "download": 9851,
+      "version": "0.26.5",
+      "download": 10093,
       "wasm": 22165,
       "memory": 15448
     },
     "tree-sitter-rst": {
-      "version": "0.26.4",
-      "download": 21986,
+      "version": "0.26.6",
+      "download": 22342,
       "wasm": 62698,
       "memory": 38168
     },
     "tree-sitter-ruby": {
-      "version": "0.26.5",
-      "download": 173493,
+      "version": "0.26.7",
+      "download": 173822,
       "wasm": 2141373,
       "memory": 2043588
     },
     "tree-sitter-rust": {
-      "version": "0.26.6",
-      "download": 126158,
+      "version": "0.26.8",
+      "download": 126422,
       "wasm": 1119132,
       "memory": 1086656
     },
     "tree-sitter-scala": {
-      "version": "0.26.7",
-      "download": 462613,
-      "wasm": 4102373,
-      "memory": 3870948
+      "version": "0.26.13",
+      "download": 536549,
+      "wasm": 4769568,
+      "memory": 4491156
     },
     "tree-sitter-scheme": {
-      "version": "0.26.6",
-      "download": 27383,
+      "version": "0.26.8",
+      "download": 27699,
       "wasm": 113664,
       "memory": 37252
     },
     "tree-sitter-scss": {
-      "version": "0.26.3",
-      "download": 26969,
-      "wasm": 149319,
-      "memory": 56700
+      "version": "0.26.6",
+      "download": 74606,
+      "wasm": 524031,
+      "memory": 261472
     },
     "tree-sitter-slim": {
-      "version": "0.26.1",
-      "download": 36576,
+      "version": "0.26.3",
+      "download": 36934,
       "wasm": 196428,
       "memory": 65664
     },
     "tree-sitter-solidity": {
-      "version": "0.26.4",
-      "download": 53508,
+      "version": "0.26.6",
+      "download": 53908,
       "wasm": 514235,
       "memory": 469728
     },
     "tree-sitter-sql": {
-      "version": "0.26.6",
-      "download": 335019,
-      "wasm": 2475516,
-      "memory": 2407352
+      "version": "0.26.9",
+      "download": 961925,
+      "wasm": 13371732,
+      "memory": 13297304
     },
     "tree-sitter-surface": {
-      "version": "0.26.4",
-      "download": 12843,
+      "version": "0.26.6",
+      "download": 13190,
       "wasm": 28144,
       "memory": 12588
     },
     "tree-sitter-svelte": {
-      "version": "0.26.4",
-      "download": 19572,
+      "version": "0.26.7",
+      "download": 19911,
       "wasm": 49667,
       "memory": 32356
     },
     "tree-sitter-swift": {
-      "version": "0.26.4",
-      "download": 342674,
-      "wasm": 3826605,
-      "memory": 3366528
+      "version": "0.26.9",
+      "download": 549455,
+      "wasm": 8021038,
+      "memory": 7486464
     },
     "tree-sitter-systemverilog": {
-      "version": "0.26.7",
-      "download": 863363,
-      "wasm": 23532141,
-      "memory": 23288628
+      "version": "0.26.10",
+      "download": 851167,
+      "wasm": 23043985,
+      "memory": 22793540
     },
     "tree-sitter-tcl": {
-      "version": "0.26.4",
-      "download": 26950,
-      "wasm": 86035,
-      "memory": 56912
+      "version": "0.26.7",
+      "download": 33393,
+      "wasm": 110005,
+      "memory": 75360
     },
     "tree-sitter-terraform": {
-      "version": "0.26.4",
-      "download": 26455,
+      "version": "0.26.6",
+      "download": 26839,
       "wasm": 96556,
       "memory": 82160
     },
     "tree-sitter-tlaplus": {
-      "version": "0.26.1",
-      "download": 252717,
+      "version": "0.26.3",
+      "download": 253024,
       "wasm": 4927432,
       "memory": 4751268
     },
     "tree-sitter-toml": {
-      "version": "0.26.3",
-      "download": 11652,
+      "version": "0.26.5",
+      "download": 12007,
       "wasm": 26747,
       "memory": 13992
     },
     "tree-sitter-toon": {
-      "version": "0.26.5",
-      "download": 17135,
-      "wasm": 52729,
-      "memory": 19496
+      "version": "0.26.7",
+      "download": 17580,
+      "wasm": 44428,
+      "memory": 32668
     },
     "tree-sitter-tsx": {
-      "version": "0.26.4",
-      "download": 151039,
+      "version": "0.26.7",
+      "download": 151313,
       "wasm": 1450817,
       "memory": 1408648
     },
     "tree-sitter-typescript": {
-      "version": "0.26.4",
-      "download": 147417,
+      "version": "0.26.7",
+      "download": 147830,
       "wasm": 1418386,
       "memory": 1381604
     },
     "tree-sitter-typst": {
-      "version": "0.26.4",
-      "download": 104664,
+      "version": "0.26.6",
+      "download": 104938,
       "wasm": 774153,
       "memory": 747020
     },
     "tree-sitter-vhdl": {
-      "version": "0.26.4",
-      "download": 183030,
+      "version": "0.26.6",
+      "download": 183248,
       "wasm": 1576833,
       "memory": 1390380
     },
     "tree-sitter-vim": {
-      "version": "0.26.4",
-      "download": 168235,
-      "wasm": 1454858,
-      "memory": 552480
+      "version": "0.26.7",
+      "download": 131712,
+      "wasm": 963128,
+      "memory": 546656
     },
     "tree-sitter-vue": {
-      "version": "0.26.3",
-      "download": 15389,
+      "version": "0.26.6",
+      "download": 15717,
       "wasm": 32497,
       "memory": 17100
     },
     "tree-sitter-wat": {
-      "version": "0.26.3",
-      "download": 37548,
+      "version": "0.26.4",
+      "download": 37797,
       "wasm": 207364,
       "memory": 114616
     },
     "tree-sitter-wgsl": {
-      "version": "0.26.3",
-      "download": 21420,
+      "version": "0.26.5",
+      "download": 21767,
       "wasm": 69140,
       "memory": 48296
     },
     "tree-sitter-xml": {
-      "version": "0.26.5",
-      "download": 22037,
+      "version": "0.26.7",
+      "download": 22346,
       "wasm": 52088,
       "memory": 31400
     },
     "tree-sitter-yaml": {
-      "version": "0.26.4",
-      "download": 41007,
+      "version": "0.26.6",
+      "download": 41326,
       "wasm": 197337,
       "memory": 169920
     },
     "tree-sitter-zig": {
-      "version": "0.26.3",
-      "download": 59212,
+      "version": "0.26.5",
+      "download": 59531,
       "wasm": 698400,
       "memory": 676356
     },
     "tree-sitter-zsh": {
-      "version": "0.26.3",
-      "download": 606931,
-      "wasm": 4699607,
-      "memory": 4016592
+      "version": "0.26.8",
+      "download": 703130,
+      "wasm": 6376647,
+      "memory": 5602288
     }
   }
 }
