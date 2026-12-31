@@ -10,37 +10,37 @@ importers:
     dependencies:
       '@lumis-sh/lumis':
         specifier: latest
-        version: 0.10.13
+        version: 0.10.15
       '@lumis-sh/themes':
         specifier: latest
-        version: 0.4.9
+        version: 0.4.10
       '@lumis-sh/wasm-bundle-full':
         specifier: latest
-        version: 0.2.2(@lumis-sh/lumis@0.10.13)
+        version: 0.2.2(@lumis-sh/lumis@0.10.15)
       '@modelcontextprotocol/server':
         specifier: latest
         version: 2.6.0
       '@vercel/analytics':
         specifier: ^2.0.1
-        version: 2.0.1(next@16.5.2(@babel/core@7.29.0(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)
+        version: 2.0.1(next@16.5.3(@babel/core@7.29.0(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)
       cn:
         specifier: ^0.5.2
         version: 0.5.2
       fumadocs-core:
-        specifier: 17.0.1
-        version: 17.0.1(@fumari/oxc-wasm@0.1.0)(@mdx-js/mdx@3.1.1(supports-color@8.1.1))(@modelcontextprotocol/server@2.6.0)(@types/estree-jsx@1.0.5)(@types/hast@3.0.5)(@types/mdast@4.0.4)(@types/react@19.3.4)(algoliasearch@5.49.2)(lucide-react@1.93.0(@types/react@19.3.4)(react@19.3.1))(next@16.5.2(@babel/core@7.29.0(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(shiki@4.6.0)(supports-color@8.1.1)(zod@4.6.7)
+        specifier: 17.0.5
+        version: 17.0.5(@fumari/oxc-wasm@0.1.0)(@mdx-js/mdx@3.1.1(supports-color@8.1.1))(@modelcontextprotocol/server@2.6.0)(@types/estree-jsx@1.0.5)(@types/hast@3.0.5)(@types/mdast@4.0.4)(@types/react@19.3.4)(algoliasearch@5.49.2)(lucide-react@1.96.0(@types/react@19.3.4)(react@19.3.1))(next@16.5.3(@babel/core@7.29.0(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(shiki@4.6.0)(supports-color@8.1.1)(zod@4.6.7)
       fumadocs-mdx:
-        specifier: 16.1.4
-        version: 16.1.4(@types/mdast@4.0.4)(@types/mdx@2.0.14)(@types/react@19.3.4)(fumadocs-core@17.0.1(@fumari/oxc-wasm@0.1.0)(@mdx-js/mdx@3.1.1(supports-color@8.1.1))(@modelcontextprotocol/server@2.6.0)(@types/estree-jsx@1.0.5)(@types/hast@3.0.5)(@types/mdast@4.0.4)(@types/react@19.3.4)(algoliasearch@5.49.2)(lucide-react@1.93.0(@types/react@19.3.4)(react@19.3.1))(next@16.5.2(@babel/core@7.29.0(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(shiki@4.6.0)(supports-color@8.1.1)(zod@4.6.7))(mdast-util-directive@3.1.0(supports-color@8.1.1))(next@16.5.2(@babel/core@7.29.0(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)(supports-color@8.1.1)
+        specifier: 16.1.6
+        version: 16.1.6(@types/mdast@4.0.4)(@types/mdx@2.0.14)(@types/react@19.3.4)(fumadocs-core@17.0.5(@fumari/oxc-wasm@0.1.0)(@mdx-js/mdx@3.1.1(supports-color@8.1.1))(@modelcontextprotocol/server@2.6.0)(@types/estree-jsx@1.0.5)(@types/hast@3.0.5)(@types/mdast@4.0.4)(@types/react@19.3.4)(algoliasearch@5.49.2)(lucide-react@1.96.0(@types/react@19.3.4)(react@19.3.1))(next@16.5.3(@babel/core@7.29.0(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(shiki@4.6.0)(supports-color@8.1.1)(zod@4.6.7))(mdast-util-directive@3.1.0(supports-color@8.1.1))(next@16.5.3(@babel/core@7.29.0(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)(supports-color@8.1.1)
       fumadocs-ui:
-        specifier: 17.0.1
-        version: 17.0.1(@types/mdx@2.0.14)(@types/react@19.3.4)(fumadocs-core@17.0.1(@fumari/oxc-wasm@0.1.0)(@mdx-js/mdx@3.1.1(supports-color@8.1.1))(@modelcontextprotocol/server@2.6.0)(@types/estree-jsx@1.0.5)(@types/hast@3.0.5)(@types/mdast@4.0.4)(@types/react@19.3.4)(algoliasearch@5.49.2)(lucide-react@1.93.0(@types/react@19.3.4)(react@19.3.1))(next@16.5.2(@babel/core@7.29.0(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(shiki@4.6.0)(supports-color@8.1.1)(zod@4.6.7))(next@16.5.2(@babel/core@7.29.0(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(tailwindcss@4.3.5)
+        specifier: 17.0.5
+        version: 17.0.5(@types/mdx@2.0.14)(@types/react@19.3.4)(fumadocs-core@17.0.5(@fumari/oxc-wasm@0.1.0)(@mdx-js/mdx@3.1.1(supports-color@8.1.1))(@modelcontextprotocol/server@2.6.0)(@types/estree-jsx@1.0.5)(@types/hast@3.0.5)(@types/mdast@4.0.4)(@types/react@19.3.4)(algoliasearch@5.49.2)(lucide-react@1.96.0(@types/react@19.3.4)(react@19.3.1))(next@16.5.3(@babel/core@7.29.0(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(shiki@4.6.0)(supports-color@8.1.1)(zod@4.6.7))(next@16.5.3(@babel/core@7.29.0(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(tailwindcss@4.3.5)
       lucide-react:
-        specifier: ^1.93.0
-        version: 1.93.0(@types/react@19.3.4)(react@19.3.1)
+        specifier: ^1.96.0
+        version: 1.96.0(@types/react@19.3.4)(react@19.3.1)
       next:
-        specifier: 16.5.2
-        version: 16.5.2(@babel/core@7.29.0(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        specifier: 16.5.3
+        version: 16.5.3(@babel/core@7.29.0(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       react:
         specifier: ^19.3.1
         version: 19.3.1
@@ -76,8 +76,8 @@ importers:
         specifier: ^4.3.5
         version: 4.3.5
       typescript:
-        specifier: ^7.0.2
-        version: 7.0.2
+        specifier: ^7.1.2
+        version: 7.1.2
 
 packages:
 
@@ -463,64 +463,64 @@ packages:
   '@jridgewell/trace-mapping@0.3.31':
     resolution: {integrity: sha512-zzNR+SdQSDJzc8joaeP8QQoCQr8NuYx2dIIytl1QeBEZHJ9uW6hebsrYgbz8hJwUQao3TWCMtmfV8Nu1twOLAw==}
 
-  '@lumis-sh/lumis-native-darwin-arm64@0.10.13':
-    resolution: {integrity: sha512-PjLyve+m9sCMeHXzYW03Gvk+zZuPt1IRM7gZHiyzhK8ooOsrZNyP9+B3n2ZsB+7zBo6Hd6Lf8KAMBYvfTJi7YQ==}
+  '@lumis-sh/lumis-native-darwin-arm64@0.10.15':
+    resolution: {integrity: sha512-+8ZxoqbnpAh03LGtYJZyGX10EZ908nxLoEqTjavK03zaKds+0Pwj/L0ixY+rhvY3lJj1WBDUHzfoA7bGsA085A==}
     engines: {node: '>=18'}
     cpu: [arm64]
     os: [darwin]
 
-  '@lumis-sh/lumis-native-darwin-x64@0.10.13':
-    resolution: {integrity: sha512-ZUfEEaPH9f8yVQwHRkgJexU6JefPg9camlltOj/0EzH9tzM5P3AU+tDxmD4XD8zJTwI2NJ/w3QfbtPYpKcmrVA==}
+  '@lumis-sh/lumis-native-darwin-x64@0.10.15':
+    resolution: {integrity: sha512-IGRtWp6Qw3bVJpnAc/BumQINvNT8+NVXm6bg5tjCC37Z9wy2gRzDyQd6Swks+ZGp91K11a2x+nCqIF1cLyDjwg==}
     engines: {node: '>=18'}
     cpu: [x64]
     os: [darwin]
 
-  '@lumis-sh/lumis-native-linux-arm64-gnu@0.10.13':
-    resolution: {integrity: sha512-RRH3z89O/ma6XVCgHTIvMNRsUU/7iA86BabJJYzKQgEyL0P/8eKyhwlYhb+3cDi9Bosk6SXJpUOIFXq6Qe8NKw==}
+  '@lumis-sh/lumis-native-linux-arm64-gnu@0.10.15':
+    resolution: {integrity: sha512-NG0q7pVWlhDBgTRZXtcwNVICr1fIEDknQKpCf9uYvBQbW7fBbt3EAQgmCxNA5mxxH7YDfP3fkrILDES8q9dQBA==}
     engines: {node: '>=18'}
     cpu: [arm64]
     os: [linux]
     libc: [glibc]
 
-  '@lumis-sh/lumis-native-linux-arm64-musl@0.10.13':
-    resolution: {integrity: sha512-A57i6KEPA5H5b0+KWwVn6E1xbbhVv9ZWk7ww+6eFBwqsiHlnLbO50XeZUqhCFHBWm667+k9xi3ZxYW/KbntwtA==}
+  '@lumis-sh/lumis-native-linux-arm64-musl@0.10.15':
+    resolution: {integrity: sha512-VV3ALwWaTk1MMCkficg/EMNpcd4JY68A2Lgxeb40o80Zlb8UmCN7z6sy8muMXHe+fmj8cy6Zy7qQQkd1pHHkDw==}
     engines: {node: '>=18'}
     cpu: [arm64]
     os: [linux]
     libc: [musl]
 
-  '@lumis-sh/lumis-native-linux-x64-gnu@0.10.13':
-    resolution: {integrity: sha512-dfWYJizveDkjkRKC+ikJtFfaHLgQpvn7vc9y+JFIFvqUK02rqhuY5BMCL4pHD5cIOusIxR/ShYnPTtjBdLzrZg==}
+  '@lumis-sh/lumis-native-linux-x64-gnu@0.10.15':
+    resolution: {integrity: sha512-VlwlUwMZ4+LEUxyS7la6bCeBPsymYwkdXSRIknwhusdUohgAj20sMNMVFQMYLonVNr3GcPVNLXpUVX7vZoElMA==}
     engines: {node: '>=18'}
     cpu: [x64]
     os: [linux]
     libc: [glibc]
 
-  '@lumis-sh/lumis-native-linux-x64-musl@0.10.13':
-    resolution: {integrity: sha512-ZnG2+KCho9GpO+lnTYdPZy7wRcyP8ztN0WzTkZUTm+LjB5SOK94yjK+veHO7sN0H6MSP20ZFcTxZG7bLCFYLpw==}
+  '@lumis-sh/lumis-native-linux-x64-musl@0.10.15':
+    resolution: {integrity: sha512-2FO6+/xvslWKmKdRizi++/uL0e5XiibKTjoMo5tGFClcgs+t46kQvcXPZY22xyRalQxW6b23ulJVhuU/uZAZcA==}
     engines: {node: '>=18'}
     cpu: [x64]
     os: [linux]
     libc: [musl]
 
-  '@lumis-sh/lumis-native-win32-arm64-msvc@0.10.13':
-    resolution: {integrity: sha512-R3F/o5pfa64Dr9iFLcbETL1/OBjNHbXOr4SXeUGrG2DBwlyFWYb24B0ByUJhdDMm8zX/jI+xWZeNRrC4QwWmfQ==}
+  '@lumis-sh/lumis-native-win32-arm64-msvc@0.10.15':
+    resolution: {integrity: sha512-Alz9bpSi6hWUe54TrgDzMZPO9CTOvPQ9WlHJprWad9FL1sg9KdDvrpKgKbfxDwQst20rh9S7ZSUhcdBOuvrKRw==}
     engines: {node: '>=18'}
     cpu: [arm64]
     os: [win32]
 
-  '@lumis-sh/lumis-native-win32-x64-msvc@0.10.13':
-    resolution: {integrity: sha512-LKMbubbZY4jp5WsLbVCPcMCe8QjFyh3pbNMDh6G00T1KIFE8dtARXobrJ2Q7fJ2On1GNUi0tVKco5GZeu4NaKA==}
+  '@lumis-sh/lumis-native-win32-x64-msvc@0.10.15':
+    resolution: {integrity: sha512-VEJmSmGC006cAF+4uIgP+CdaczgNZg0YthfAtNTlHT3Nl5V7TL0xg8e2IQaOoDif635wja7u5XfQ08czYCtzVw==}
     engines: {node: '>=18'}
     cpu: [x64]
     os: [win32]
 
-  '@lumis-sh/lumis@0.10.13':
-    resolution: {integrity: sha512-BcWaOew1qQUOE5p1skS3M/hSzDe7JZRNir3U9MRYYY7V9Tw7cLZ0ukz1kwpUPL73f+OnDVX5cebPnQ1ki96SUA==}
+  '@lumis-sh/lumis@0.10.15':
+    resolution: {integrity: sha512-0hNcdsCzhdpy5fh580Ht5aH5r1bFeimX/vM32AvY6zltCVb8fQHK9Unz0gBqUF7qZJ7SISP0DbkY2wnuZHhXBg==}
     engines: {node: '>=18'}
 
-  '@lumis-sh/themes@0.4.9':
-    resolution: {integrity: sha512-XfkjC9/UEtcpS1IxjecuUYlTdYn/evsTGRtBtnyWRPk9/Z5c7ODRu/bUq0pfuWnYABFBItOPI2H7KfyfBUp/bA==}
+  '@lumis-sh/themes@0.4.10':
+    resolution: {integrity: sha512-Hy/BxvIzhPZhDex6TojNt7xHlFAFam331wZ1dl3XDDYjCGZCnLNDXvMouEL0JFksTmrQ88wPhjMI66jdtg3hiw==}
 
   '@lumis-sh/wasm-angular@0.26.4':
     resolution: {integrity: sha512-Wam0rW6KDhFcrgvMP7UOTBDkZEVmP9XDkO0ZscSwYMV6aACLeBNPVA60Gi721udqq7dMnCBtc3MVQaPqGhpUXw==}
@@ -1426,8 +1426,8 @@ packages:
     resolution: {integrity: sha512-pNAHpwuJ7EhB70XxG3EQOiRSe7/LMA70OaHzK38xnoUaSl/tVxTlqE2OR3fHDcwJsPyS6wNqLMlT4pvWiG7iFg==}
     engines: {node: '>=20'}
 
-  '@next/env@16.5.2':
-    resolution: {integrity: sha512-Di6JBuWuRgtuQhgECewctcqCKEu3YaPm1zXvLP62ngUPmBYRWYk9zju430k9GHcNmy9PMiWxDfUVvw33ciH42A==}
+  '@next/env@16.5.3':
+    resolution: {integrity: sha512-nbG6LWUHzmaOmclRdHMWDlSUXqnCcYGlnDjSWCWt5YeuKNsRec3GQaBuG6mdK1lDYPnGTm6eurl7qbI4rwadwA==}
 
   '@next/safe-image-optimization-darwin-arm64@0.0.5':
     resolution: {integrity: sha512-eLmNqQUXb15/Rxdax/VJAgumutFqlSs5pcWYFYv/34UXaI9uTaguhBcPCkSlJWzrpmtLhDWR/iF86efmmcglJA==}
@@ -1496,54 +1496,54 @@ packages:
       '@next/safe-image-optimization-wasm32':
         optional: true
 
-  '@next/swc-darwin-arm64@16.5.2':
-    resolution: {integrity: sha512-tDlQYnmmVv6Jh9H05HfH1jzBf/cHSRUtUAgEo0v0XJzoZST/F17xqNBLGKrBvFRgA6t+9twoUNd/kgeSaQeFBg==}
+  '@next/swc-darwin-arm64@16.5.3':
+    resolution: {integrity: sha512-xo53+fVGnnL/jeFeLj0UvT9b1DV7g7MMok5prtyeyfZTITRXwEJCTZbD1i1GMB/imHrhgdRHoPyo7fZKxmIb4w==}
     engines: {node: '>= 10'}
     cpu: [arm64]
     os: [darwin]
 
-  '@next/swc-darwin-x64@16.5.2':
-    resolution: {integrity: sha512-sVVJuo9MQJM/GXIJHzUQqtUFzN/7SdK06X1Yexl60EngA1LMPeu+A8JanqtwbwoFVn3Q9tXTiFzQtMdzhgB9OQ==}
+  '@next/swc-darwin-x64@16.5.3':
+    resolution: {integrity: sha512-UvvF2wy1pJ/wWflVN5JyfGv2LZjJis9DkubPA3sEtEs6VQ6iYYycmCo4E90BluPY18QVm6cBgRShrpMAKpzzkA==}
     engines: {node: '>= 10'}
     cpu: [x64]
     os: [darwin]
 
-  '@next/swc-linux-arm64-gnu@16.5.2':
-    resolution: {integrity: sha512-EiVlglcLpZPTWiZI2ly12mNAgEQYzg4JGFTcW6kgDwfVIOksgwCYcNVBjyf3YOJqYy4CAfOGhCocpJBPn8VYTg==}
+  '@next/swc-linux-arm64-gnu@16.5.3':
+    resolution: {integrity: sha512-WkT2WuWhFtTstXYxzg+v3tHkZb/+9ju4+ymnkUfcVGEFq7/gMFHTkgytLeirT8H9F3sHPvruCqIvrjfDoK2zTg==}
     engines: {node: '>= 10'}
     cpu: [arm64]
     os: [linux]
     libc: [glibc]
 
-  '@next/swc-linux-arm64-musl@16.5.2':
-    resolution: {integrity: sha512-43ewZ5oYhKAoDmuW/oz2rO9a9kmmY+qurNiysLai4v28kJZq+pMT9b7guk3Iac8LSiM91IrHC6L0dmEqcMoHjQ==}
+  '@next/swc-linux-arm64-musl@16.5.3':
+    resolution: {integrity: sha512-SE6N1V+VNpyubI5A0ubBsFs2KLqyUoGLWdR79Wbm5K1xyzOO/37LbYREyQ+8DZtkZajTqDd0trj/9WMV7NNb7g==}
     engines: {node: '>= 10'}
     cpu: [arm64]
     os: [linux]
     libc: [musl]
 
-  '@next/swc-linux-x64-gnu@16.5.2':
-    resolution: {integrity: sha512-vT0YsV7Q6Jlo5f3ChUAaYsAJQXQu5rxvIFktzmu9lxsnYKODGUT2PYW+LQrIn6MuDG6GF5JqeR71PainF0VmSg==}
+  '@next/swc-linux-x64-gnu@16.5.3':
+    resolution: {integrity: sha512-a4NaZ57dpkNJdm82l+tzHht5LzPuM5zlHQ1dQfBAP2WMNSREJc9DGI34QHCHuKb6i5CrrvtG0nyaeTTdZoMLMA==}
     engines: {node: '>= 10'}
     cpu: [x64]
     os: [linux]
     libc: [glibc]
 
-  '@next/swc-linux-x64-musl@16.5.2':
-    resolution: {integrity: sha512-YFJUq27gJmRiuQ92UQU3zsvoQ3iLq5N7jnsqzaQc0W3L7xjI3nosEhtoOD7ln6bTNOy7varNIFNBLjK2rTcCrg==}
+  '@next/swc-linux-x64-musl@16.5.3':
+    resolution: {integrity: sha512-fTRp3ylpYTflgPS0mK5JI0zQVpux2wO8plcuXA/NUb1QsvfGejG4uQREWtiGLwYePQy12UL/QbtUEUXPEbCC1Q==}
     engines: {node: '>= 10'}
     cpu: [x64]
     os: [linux]
     libc: [musl]
 
-  '@next/swc-win32-arm64-msvc@16.5.2':
-    resolution: {integrity: sha512-BJEO7Vx1mmXCEHy65qMDx2/WUoNMyPPmLCcbpHf2XHSplUcS95YgjsbbSgVfE8Xh/ZbF9g1kX8MChFMBEnzI/A==}
+  '@next/swc-win32-arm64-msvc@16.5.3':
+    resolution: {integrity: sha512-zcyCKbHd5ICLWYVSxZlbexmkMsnMk0p+1n7/ZU2YiVOQ1A/hYBuxcJJxNBzb+DyTn09hxSpFiO7psgbBT0dxNg==}
     engines: {node: '>= 10'}
     cpu: [arm64]
     os: [win32]
 
-  '@next/swc-win32-x64-msvc@16.5.2':
-    resolution: {integrity: sha512-2iGciBX7tkc7DxJ4VsqDVt7QcmY4F7fUc7Rtgx8IhPpWEF6ghnxUjQdNqZ1TyHnKdHmrzW3b81LSlijwzPtfmA==}
+  '@next/swc-win32-x64-msvc@16.5.3':
+    resolution: {integrity: sha512-TwnpMTU8jLdN/bPCQpCebVV/8piHpVtp8hbKWoowMWNJnclFgWAgO9kfdqiFTes8E7CofNZSgOL6rgHh8NodUA==}
     engines: {node: '>= 10'}
     cpu: [x64]
     os: [win32]
@@ -1728,122 +1728,128 @@ packages:
   '@types/unist@3.0.3':
     resolution: {integrity: sha512-ko/gIFJRv177XgZsZcBwnqJN5x/Gien8qNOn0D5bQU/zAzVf9Zt3BlcUiLqhV9y4ARk0GbT3tnUiPNgnTXzc/Q==}
 
-  '@typescript/typescript-aix-ppc64@7.0.2':
-    resolution: {integrity: sha512-MTKKkWB7p/0E9xi1d1tHtZ5PiLkGEMIq88pK2CubZjOsLtYTLqhgIgi6zepFa+9GHZ6h05NMCkQxGKiPXMxXtQ==}
+  '@typescript/typescript-aix-ppc64@7.1.2':
+    resolution: {integrity: sha512-YsNgZa+GznqU44qLeZgixR7cwSCJO9WHuI0bf7CtPV8Z1knfzy5kIU/I+P5b4BLtNNLyz6OAbDHLzCFN+jJLpg==}
     engines: {node: '>=16.20.0'}
     cpu: [ppc64]
     os: [aix]
 
-  '@typescript/typescript-darwin-arm64@7.0.2':
-    resolution: {integrity: sha512-gowzar9MwS/aRWp6f3a4KUqzRjAZjOsmGNCM6LcTgXum+dBfgsBVMN+AgvOCCbguXyick6LJhpBszxMebJ8syA==}
+  '@typescript/typescript-android-arm64@7.1.2':
+    resolution: {integrity: sha512-n2PyVOnlJtU4vqVxi2U3DknIcKjuGwGgXBiOjo3UOmF2isK3a14iZGTeNBjUZSGcmaU2t8OBuEXOtq3oPv5Iqw==}
+    engines: {node: '>=16.20.0'}
+    cpu: [arm64]
+    os: [android]
+
+  '@typescript/typescript-darwin-arm64@7.1.2':
+    resolution: {integrity: sha512-ROVgh8dtipoZEPF/9iT0KXjmSYYqEvJkE0lZ04hCOXuJM7aaZk/cqorkjTTxTg5flNNmgTkinIMKLso7xsqQAA==}
     engines: {node: '>=16.20.0'}
     cpu: [arm64]
     os: [darwin]
 
-  '@typescript/typescript-darwin-x64@7.0.2':
-    resolution: {integrity: sha512-SZ9xZInqApNlNGc9s0W1VSsktYSOe9cFqNOIqmN1Gs8SmkjKZYFt017G4VwPxASInODuAdbTW7sXiFUf893RgA==}
+  '@typescript/typescript-darwin-x64@7.1.2':
+    resolution: {integrity: sha512-M6lYqP/RRk/R7qhC1/1w529Ta9j+xPmPC07VVqJffPRDcSeV6gapFu3z6kpjv8pt5D3ukjjonG7OZ+6laa4A9Q==}
     engines: {node: '>=16.20.0'}
     cpu: [x64]
     os: [darwin]
 
-  '@typescript/typescript-freebsd-arm64@7.0.2':
-    resolution: {integrity: sha512-W5NH4y/J0plIIS5b2xvTEkU7JFxyqdMAOgf+Ilhl0vHQXKO5dZoxd+C/jEtq56c4F3wk71RB4BMRQ2XdI+bwYQ==}
+  '@typescript/typescript-freebsd-arm64@7.1.2':
+    resolution: {integrity: sha512-HwXqnoIqGZw5Tqkg6rErOfs2LSsvQDJ1+QwoPVVVlS5UI9mUIc0/h+yAO6guvSn4gg9RqfcvxP2kcIIV4CxGGw==}
     engines: {node: '>=16.20.0'}
     cpu: [arm64]
     os: [freebsd]
 
-  '@typescript/typescript-freebsd-x64@7.0.2':
-    resolution: {integrity: sha512-UMGDx5sTpzNw3WiPebH7l90IWfJggEd+egHt/q6p7/Cm3zqoV7VxkGXt+3DxPIw8CcmvAB0j3sVVfbhX+M4Tpw==}
+  '@typescript/typescript-freebsd-x64@7.1.2':
+    resolution: {integrity: sha512-rrb0b6dPAgqvLCu6/dz7+urwmnikpWlbo7f75GjZTL1yZzM0KTiDH3o+2uKorWW0U2+EoUHnzDxMKKWOFXB/0A==}
     engines: {node: '>=16.20.0'}
     cpu: [x64]
     os: [freebsd]
 
-  '@typescript/typescript-linux-arm64@7.0.2':
-    resolution: {integrity: sha512-Qh4eU4/y3yDjnfjjyPYihMj5/ODIlmt+Bzu17OI+fiSRDW57QmU5SiN63exPRNJPKUzcc1INa1NXdrJ+MqHjUQ==}
+  '@typescript/typescript-linux-arm64@7.1.2':
+    resolution: {integrity: sha512-zq0kYEeJC23DfgGqh8muxOJEAhNxbWpsHpjz1iSex7sO7mX5tGZsLPmIGQO7IkJPQYNLxSQRX4FHpvH094uT1w==}
     engines: {node: '>=16.20.0'}
     cpu: [arm64]
     os: [linux]
 
-  '@typescript/typescript-linux-arm@7.0.2':
-    resolution: {integrity: sha512-gffT3xPz9sR7j/YJExkyPntrI0P2EP9XbOyWzth2/Gs0RstK+90RBcO0ncXoXy/beYll1SXw846Nf2zdnEz0QQ==}
+  '@typescript/typescript-linux-arm@7.1.2':
+    resolution: {integrity: sha512-FyanH4+/SarhqHEKDgTEObfKxoIWAlyMCwU37gAoZY9S3Fz6IOttqXQzL4QWac2hGZglbLw8RWyNiDcU9gGO0Q==}
     engines: {node: '>=16.20.0'}
     cpu: [arm]
     os: [linux]
 
-  '@typescript/typescript-linux-loong64@7.0.2':
-    resolution: {integrity: sha512-uEHck9i8hoAzXPiYRib1O7miOnz23SxIeVl6F4LXox+qov1K35jHcEW6VHKvZI+pyvl7fZEP4MCU5LYvIq1GuQ==}
+  '@typescript/typescript-linux-loong64@7.1.2':
+    resolution: {integrity: sha512-0KSGwfqibTsLMvWZ7Y7jqZNeGYLpi8ckcbW9Ucm9/nuyIrbo305TcQcpDw0Cr+Mq5+LNnCLyYBjAsqtOb9q13w==}
     engines: {node: '>=16.20.0'}
     cpu: [loong64]
     os: [linux]
 
-  '@typescript/typescript-linux-mips64el@7.0.2':
-    resolution: {integrity: sha512-R4KvAMnE43W5Qeqb0Ly56O3mWMWIAgsMyz36DCaycd5nbg/9kzm0liw3JocfRqyJY0KPmzFjbswozXyW0DnIYA==}
+  '@typescript/typescript-linux-mips64el@7.1.2':
+    resolution: {integrity: sha512-XOOBsphHfdsTli6N7YE7NjkEVimdEABnlM1uebgI7nkmPJfJNjWcx9+y90UnKL/vY6w84XriVtClZySTb4VUTQ==}
     engines: {node: '>=16.20.0'}
     cpu: [mips64el]
     os: [linux]
 
-  '@typescript/typescript-linux-ppc64@7.0.2':
-    resolution: {integrity: sha512-DORx5b3sd/4S7eayxm4FQv+A7CrkUIGRaHiwI8oiHTAI1fAPWhF4J0vAlkC8biAlHSVVwxMQ3tjZ2/DVbnQiiA==}
+  '@typescript/typescript-linux-ppc64@7.1.2':
+    resolution: {integrity: sha512-39qp4v0NxL4XMmTpFks6IMSgsDmJnXKXCF7X/QQav3saRdETDIqd2CVN+z3zr/h9xywlwSt3/d+Wf7lmcn3Yow==}
     engines: {node: '>=16.20.0'}
     cpu: [ppc64]
     os: [linux]
 
-  '@typescript/typescript-linux-riscv64@7.0.2':
-    resolution: {integrity: sha512-wf0jqEDOjrPRnKwYRyyJDRo11KMbvMFrU+q4zqKyChODBzvlkbhNQfKvLxQCcwTpdDaXSHZTVuh0JoCrKCUMHQ==}
+  '@typescript/typescript-linux-riscv64@7.1.2':
+    resolution: {integrity: sha512-DLoZiLLG20x0PijSJ6dNzxrrzyTNRSzxg5tJQitP1kUp7noNuaZgVR2LGBnv0/wZQzvTNJZZ1JY5Accsu5GLXQ==}
     engines: {node: '>=16.20.0'}
     cpu: [riscv64]
     os: [linux]
 
-  '@typescript/typescript-linux-s390x@7.0.2':
-    resolution: {integrity: sha512-IkwJc3L7yhytWd/ewjyxNDfOmswCm9GWMJT/ue/dU4aZNbwZeYAetq42VyLmsmSjvoX7z74X6ZaYCtzAr0EuGw==}
+  '@typescript/typescript-linux-s390x@7.1.2':
+    resolution: {integrity: sha512-QM2qw0r6ipAknjGP+MAudLz8A6AWOy+Omy0MI7sFGRfP4XqcHOStZLS4IQa24wyfB6IilEo0jBnEcBpmIcRwyQ==}
     engines: {node: '>=16.20.0'}
     cpu: [s390x]
     os: [linux]
 
-  '@typescript/typescript-linux-x64@7.0.2':
-    resolution: {integrity: sha512-EYdf2cNg7rgCWJnxCdJ+F3V39O8ihb37eHAu1LK8oAFizgTQbPOK7zHHXbPt8rX24COqODXeI3sIf0fCXG7H/A==}
+  '@typescript/typescript-linux-x64@7.1.2':
+    resolution: {integrity: sha512-LSv/JtN5OWFCbptROBUlqgGaYF1f7oF8jDCvrZiGIUQJZZEfCWI6QPVzV3L/o8at0PavPSzrjVhfUPdpJvg0cg==}
     engines: {node: '>=16.20.0'}
     cpu: [x64]
     os: [linux]
 
-  '@typescript/typescript-netbsd-arm64@7.0.2':
-    resolution: {integrity: sha512-+polYF4MF04aPpO5FTkHran9yUQDSXqy5GiSDKpsll5jy3l3+g9QLhpf39T+ePtefhXLOGrLl0QIjkQP6VnelA==}
+  '@typescript/typescript-netbsd-arm64@7.1.2':
+    resolution: {integrity: sha512-SIdelBM3Ez7gnKRKX7E+G3amRZxOfFOXNBG1+ctQ2o1WwXu1xv9vFUJZMNtEphmAA+X/kn1qMICra3Ere6xnBw==}
     engines: {node: '>=16.20.0'}
     cpu: [arm64]
     os: [netbsd]
 
-  '@typescript/typescript-netbsd-x64@7.0.2':
-    resolution: {integrity: sha512-8YIT0EHM/3dq10ZOVF/A7pc/YSMtbcecct4rWtexrnSCHOPcpC2KTLXfTCR6vDpnSiY12heNb1GiN/wu+T/FyA==}
+  '@typescript/typescript-netbsd-x64@7.1.2':
+    resolution: {integrity: sha512-2ARc0RcV2C4ZMk5IGY2F7CwxQG109haDqKhW/ipjcqwcpirBA6Hsco80Fd1BEmEsEZZxRCNRsOTYDmry4hmvjg==}
     engines: {node: '>=16.20.0'}
     cpu: [x64]
     os: [netbsd]
 
-  '@typescript/typescript-openbsd-arm64@7.0.2':
-    resolution: {integrity: sha512-APT8+ClYnuYm1u9+kgGXoMj2VzWzcymwh2gNSQVySHfkRDGOTVkoWLjCmOQSaO+PoqQ57B0flRp9SA+7GnnkzQ==}
+  '@typescript/typescript-openbsd-arm64@7.1.2':
+    resolution: {integrity: sha512-7jGJg4ONS55EDZ1XM9NjAh8KMzs12d8Z5D9fNmXZCENUV9w9DsbTi6+tuJkZz+duv/2qwG4DN/uAjl/Hjld/mw==}
     engines: {node: '>=16.20.0'}
     cpu: [arm64]
     os: [openbsd]
 
-  '@typescript/typescript-openbsd-x64@7.0.2':
-    resolution: {integrity: sha512-yX7s+Q0Dln0Dt9tEzZsAjXXR/+ytBM7AlglaqyeMPxQszJ1JhlJdZ6jLA+IzldHtflX81em7lDao1xXu+aRRkg==}
+  '@typescript/typescript-openbsd-x64@7.1.2':
+    resolution: {integrity: sha512-9eVxgWWbFYKitj1QdWooGuGtkRi9/G0voRkavzDSofnCeKk66fGTRnpl77JoeQvrQURQu2NdbE6W+1giO6Mpnw==}
     engines: {node: '>=16.20.0'}
     cpu: [x64]
     os: [openbsd]
 
-  '@typescript/typescript-sunos-x64@7.0.2':
-    resolution: {integrity: sha512-dLJDGaLZ1D4HPQn62u1n8mBDkJREwMsAkCdkwd4Ieqw+x3TUyTsqY0YiBCtE6H6OzzgGk3iuZ3vFWRS+E8/d1g==}
+  '@typescript/typescript-sunos-x64@7.1.2':
+    resolution: {integrity: sha512-o38jupUDH8Q+JE1i8CKZU4Qo54LTmpwXec0zajQ9L/hxSR/C/9NRYWa1oTM5KOBIAiPKThx5zCWNs0UNEfIeLg==}
     engines: {node: '>=16.20.0'}
     cpu: [x64]
     os: [sunos]
 
-  '@typescript/typescript-win32-arm64@7.0.2':
-    resolution: {integrity: sha512-Gyl1Vy6OsWesLzmq+EP0Fb7b4Nid5232AvcA2SFcdYreldpNtYFFofPjnt62y9hQy7VTaZp65ICJjuAQRaVcIQ==}
+  '@typescript/typescript-win32-arm64@7.1.2':
+    resolution: {integrity: sha512-rX04yghyJ/j+MHeTZ4tF+UEGxJd5ou3vN8/MhEP1HyiGwxDx+di6AWv7jfQppBW5L31d9eIraIgkI64SDwYiFA==}
     engines: {node: '>=16.20.0'}
     cpu: [arm64]
     os: [win32]
 
-  '@typescript/typescript-win32-x64@7.0.2':
-    resolution: {integrity: sha512-0BQ3HkAHHlKLSp1qRvf3SUhGpGsDuhB/jgFw75guyqbxJqEaS0Cw/VFO8i2nHglJUzQCRtMMR/IBAKE3ETMC4g==}
+  '@typescript/typescript-win32-x64@7.1.2':
+    resolution: {integrity: sha512-SNVdGaIOq1Ju3DwgbFp6ZgO3mLjR2Glav8VZkTVcfl3yrVVnU5XXKHLHzSNuuQzh/eB72A/+ekqeJ3vr8ofvgQ==}
     engines: {node: '>=16.20.0'}
     cpu: [x64]
     os: [win32]
@@ -2043,8 +2049,8 @@ packages:
       picomatch:
         optional: true
 
-  fumadocs-core@17.0.1:
-    resolution: {integrity: sha512-BVCF3XtDAaaxGtiiJp9S1lHtESXgmFThYhCoQffsjcaAPPtOrQWdgAXawiMf8tnhdRwmz1EfJfW0NiPwkJ6RWw==}
+  fumadocs-core@17.0.5:
+    resolution: {integrity: sha512-ft53Tu+y9HFqJGELzoQFk7p/BgLOd10seowId8vUONRPnLe7VTXiM8xSzvS7SsbYKThr7XfUS7rU5m47FQVaCA==}
     peerDependencies:
       '@fumari/oxc-wasm': 0.x.x
       '@mdx-js/mdx': '*'
@@ -2114,8 +2120,8 @@ packages:
       zod:
         optional: true
 
-  fumadocs-mdx@16.1.4:
-    resolution: {integrity: sha512-0Wl5EBtvPDqbfa4caaULEDWD7/o9uZw98qfgsbVrpKTrel61bcyV2v9AK1JiGsC8xkXiym8DbB4yXIeuiKSnBA==}
+  fumadocs-mdx@16.1.6:
+    resolution: {integrity: sha512-spEwsHc1M4jszM9mLOJ1qHQv3kdOxOqMSHC8YASXHMZLuQ4xzGBW1XWWqD3XRMEyTsfKHyzieb6HObQkWQo+AA==}
     engines: {node: ^22.15.0 || >=23.5.0}
     peerDependencies:
       '@fumadocs/satteri': 0.x.x
@@ -2154,12 +2160,12 @@ packages:
       vite:
         optional: true
 
-  fumadocs-ui@17.0.1:
-    resolution: {integrity: sha512-TJPx/NA/hcZtp7iIW3GHg74NxNePnnm3I8yA5wvItg84LmcwMy0TdXYwRvYbS14m2qbnqBNOZoQjEggpeuYGCg==}
+  fumadocs-ui@17.0.5:
+    resolution: {integrity: sha512-ZmENdNY9dFCezA358YoMU/oPSiC+h6/ldCMhY69Rdg+CuP0ndkoNKDW5TUpdEn4sHlW3wu0OQkpW7uHYwaKZ+Q==}
     peerDependencies:
       '@types/mdx': '*'
       '@types/react': '*'
-      fumadocs-core: 17.0.1
+      fumadocs-core: 17.0.5
       next: 16.x.x
       react: ^19.2.0
       react-dom: ^19.2.0
@@ -2332,8 +2338,8 @@ packages:
   lru-cache@5.1.1:
     resolution: {integrity: sha512-KpNARQA3Iwv+jTA0utUVVbrh+Jlrr1Fv0e56GGzAFOXN7dk/FviaDW8LHmK52DlcH4WP2n6gI8vN1aesBFgo9w==}
 
-  lucide-react@1.93.0:
-    resolution: {integrity: sha512-/G3G0jHhAYLAvx693YoDupWHSZlheTIF66t25dnhxi8vfd2DrT6DcsuF1toZyst6iQLLGDp15Q6PKDb7tdwoyQ==}
+  lucide-react@1.96.0:
+    resolution: {integrity: sha512-ctA7nWIg+xWPGZZDZbvoQuwelmaE0jFLu4NDujKRCLvIH49gV7K/IC0ed+B45YeKo3Gxkd7cEnbups/9k07hhw==}
     peerDependencies:
       '@types/react': '*'
       react: ^16.5.1 || ^17.0.0 || ^18.0.0 || ^19.0.0
@@ -2530,8 +2536,8 @@ packages:
       react: ^16.8 || ^17 || ^18 || ^19 || ^19.0.0-rc
       react-dom: ^16.8 || ^17 || ^18 || ^19 || ^19.0.0-rc
 
-  next@16.5.2:
-    resolution: {integrity: sha512-FyzA37Qy2PyYXfu8otcZVJc/qnKlzfruypVegdfeSUmA34QQOQHDZ1iYcKLlLMOCDa7i72FE9M3FfhyZblYuYw==}
+  next@16.5.3:
+    resolution: {integrity: sha512-B70cRnJcU6bYtTNOp3dA2kQypTQ1hLvqUvKqK/nsuRDXOj6dMpsC3KLk2AFCE3ZAM22/9ZRRbnOkuonQN4k1tA==}
     engines: {node: '>=20.9.0'}
     hasBin: true
     peerDependencies:
@@ -2767,8 +2773,8 @@ packages:
   tslib@2.8.1:
     resolution: {integrity: sha512-oJFu94HQb+KVduSUQL7wnpmqnfmLsOA/nAh6b6EH0wCEoK0/mPeXU6c3wKDV83MkOuHPRHtSXKKU99IBazS/2w==}
 
-  typescript@7.0.2:
-    resolution: {integrity: sha512-8FYau96o3NKOhbjKi/qNvG/W5jhzxkbdm5sj9AbZ/5T5sWqn3hJgLfGx27sRKZWTvyzCP8dLRBTf5tBTSRVUNA==}
+  typescript@7.1.2:
+    resolution: {integrity: sha512-cdQgy9zeZD9/O33DgeCRmRCC2Krndfwy28I/iE3smiIe94nXIxVHOHTWDa/uVFOXVjsUlc6IWAgtn7cGAVIEog==}
     engines: {node: '>=16.20.0'}
     hasBin: true
 
@@ -3266,609 +3272,609 @@ snapshots:
       '@jridgewell/resolve-uri': 3.1.2
       '@jridgewell/sourcemap-codec': 1.6.0
 
-  '@lumis-sh/lumis-native-darwin-arm64@0.10.13':
+  '@lumis-sh/lumis-native-darwin-arm64@0.10.15':
     optional: true
 
-  '@lumis-sh/lumis-native-darwin-x64@0.10.13':
+  '@lumis-sh/lumis-native-darwin-x64@0.10.15':
     optional: true
 
-  '@lumis-sh/lumis-native-linux-arm64-gnu@0.10.13':
+  '@lumis-sh/lumis-native-linux-arm64-gnu@0.10.15':
     optional: true
 
-  '@lumis-sh/lumis-native-linux-arm64-musl@0.10.13':
+  '@lumis-sh/lumis-native-linux-arm64-musl@0.10.15':
     optional: true
 
-  '@lumis-sh/lumis-native-linux-x64-gnu@0.10.13':
+  '@lumis-sh/lumis-native-linux-x64-gnu@0.10.15':
     optional: true
 
-  '@lumis-sh/lumis-native-linux-x64-musl@0.10.13':
+  '@lumis-sh/lumis-native-linux-x64-musl@0.10.15':
     optional: true
 
-  '@lumis-sh/lumis-native-win32-arm64-msvc@0.10.13':
+  '@lumis-sh/lumis-native-win32-arm64-msvc@0.10.15':
     optional: true
 
-  '@lumis-sh/lumis-native-win32-x64-msvc@0.10.13':
+  '@lumis-sh/lumis-native-win32-x64-msvc@0.10.15':
     optional: true
 
-  '@lumis-sh/lumis@0.10.13':
+  '@lumis-sh/lumis@0.10.15':
     dependencies:
       '@noble/hashes': 2.5.0
       pathe: 2.0.3
       semver: 7.8.6
     optionalDependencies:
-      '@lumis-sh/lumis-native-darwin-arm64': 0.10.13
-      '@lumis-sh/lumis-native-darwin-x64': 0.10.13
-      '@lumis-sh/lumis-native-linux-arm64-gnu': 0.10.13
-      '@lumis-sh/lumis-native-linux-arm64-musl': 0.10.13
-      '@lumis-sh/lumis-native-linux-x64-gnu': 0.10.13
-      '@lumis-sh/lumis-native-linux-x64-musl': 0.10.13
-      '@lumis-sh/lumis-native-win32-arm64-msvc': 0.10.13
-      '@lumis-sh/lumis-native-win32-x64-msvc': 0.10.13
+      '@lumis-sh/lumis-native-darwin-arm64': 0.10.15
+      '@lumis-sh/lumis-native-darwin-x64': 0.10.15
+      '@lumis-sh/lumis-native-linux-arm64-gnu': 0.10.15
+      '@lumis-sh/lumis-native-linux-arm64-musl': 0.10.15
+      '@lumis-sh/lumis-native-linux-x64-gnu': 0.10.15
+      '@lumis-sh/lumis-native-linux-x64-musl': 0.10.15
+      '@lumis-sh/lumis-native-win32-arm64-msvc': 0.10.15
+      '@lumis-sh/lumis-native-win32-x64-msvc': 0.10.15
 
-  '@lumis-sh/themes@0.4.9': {}
+  '@lumis-sh/themes@0.4.10': {}
 
-  '@lumis-sh/wasm-angular@0.26.4(@lumis-sh/lumis@0.10.13)':
+  '@lumis-sh/wasm-angular@0.26.4(@lumis-sh/lumis@0.10.15)':
     optionalDependencies:
-      '@lumis-sh/lumis': 0.10.13
+      '@lumis-sh/lumis': 0.10.15
 
-  '@lumis-sh/wasm-asm@0.26.4(@lumis-sh/lumis@0.10.13)':
+  '@lumis-sh/wasm-asm@0.26.4(@lumis-sh/lumis@0.10.15)':
     optionalDependencies:
-      '@lumis-sh/lumis': 0.10.13
+      '@lumis-sh/lumis': 0.10.15
 
-  '@lumis-sh/wasm-astro@0.26.3(@lumis-sh/lumis@0.10.13)':
+  '@lumis-sh/wasm-astro@0.26.3(@lumis-sh/lumis@0.10.15)':
     optionalDependencies:
-      '@lumis-sh/lumis': 0.10.13
+      '@lumis-sh/lumis': 0.10.15
 
-  '@lumis-sh/wasm-bash@0.26.6(@lumis-sh/lumis@0.10.13)':
+  '@lumis-sh/wasm-bash@0.26.6(@lumis-sh/lumis@0.10.15)':
     optionalDependencies:
-      '@lumis-sh/lumis': 0.10.13
+      '@lumis-sh/lumis': 0.10.15
 
-  '@lumis-sh/wasm-bend@0.26.0(@lumis-sh/lumis@0.10.13)':
+  '@lumis-sh/wasm-bend@0.26.0(@lumis-sh/lumis@0.10.15)':
     optionalDependencies:
-      '@lumis-sh/lumis': 0.10.13
+      '@lumis-sh/lumis': 0.10.15
 
-  '@lumis-sh/wasm-bicep@0.26.2(@lumis-sh/lumis@0.10.13)':
+  '@lumis-sh/wasm-bicep@0.26.2(@lumis-sh/lumis@0.10.15)':
     optionalDependencies:
-      '@lumis-sh/lumis': 0.10.13
+      '@lumis-sh/lumis': 0.10.15
 
-  '@lumis-sh/wasm-bundle-full@0.2.2(@lumis-sh/lumis@0.10.13)':
+  '@lumis-sh/wasm-bundle-full@0.2.2(@lumis-sh/lumis@0.10.15)':
     dependencies:
-      '@lumis-sh/lumis': 0.10.13
-      '@lumis-sh/wasm-angular': 0.26.4(@lumis-sh/lumis@0.10.13)
-      '@lumis-sh/wasm-asm': 0.26.4(@lumis-sh/lumis@0.10.13)
-      '@lumis-sh/wasm-astro': 0.26.3(@lumis-sh/lumis@0.10.13)
-      '@lumis-sh/wasm-bash': 0.26.6(@lumis-sh/lumis@0.10.13)
-      '@lumis-sh/wasm-bend': 0.26.0(@lumis-sh/lumis@0.10.13)
-      '@lumis-sh/wasm-bicep': 0.26.2(@lumis-sh/lumis@0.10.13)
-      '@lumis-sh/wasm-c': 0.26.3(@lumis-sh/lumis@0.10.13)
-      '@lumis-sh/wasm-caddy': 0.26.4(@lumis-sh/lumis@0.10.13)
-      '@lumis-sh/wasm-clojure': 0.26.3(@lumis-sh/lumis@0.10.13)
-      '@lumis-sh/wasm-cmake': 0.26.5(@lumis-sh/lumis@0.10.13)
-      '@lumis-sh/wasm-comment': 0.26.3(@lumis-sh/lumis@0.10.13)
-      '@lumis-sh/wasm-commonlisp': 0.26.4(@lumis-sh/lumis@0.10.13)
-      '@lumis-sh/wasm-cpp': 0.26.2(@lumis-sh/lumis@0.10.13)
-      '@lumis-sh/wasm-csharp': 0.26.3(@lumis-sh/lumis@0.10.13)
-      '@lumis-sh/wasm-css': 0.26.4(@lumis-sh/lumis@0.10.13)
-      '@lumis-sh/wasm-csv': 0.26.3(@lumis-sh/lumis@0.10.13)
-      '@lumis-sh/wasm-dart': 0.26.4(@lumis-sh/lumis@0.10.13)
-      '@lumis-sh/wasm-diff': 0.26.5(@lumis-sh/lumis@0.10.13)
-      '@lumis-sh/wasm-dockerfile': 0.26.3(@lumis-sh/lumis@0.10.13)
-      '@lumis-sh/wasm-dot': 0.26.2(@lumis-sh/lumis@0.10.13)
-      '@lumis-sh/wasm-editorconfig': 0.26.3(@lumis-sh/lumis@0.10.13)
-      '@lumis-sh/wasm-eex': 0.26.3(@lumis-sh/lumis@0.10.13)
-      '@lumis-sh/wasm-elixir': 0.26.5(@lumis-sh/lumis@0.10.13)
-      '@lumis-sh/wasm-elm': 0.26.3(@lumis-sh/lumis@0.10.13)
-      '@lumis-sh/wasm-embedded-template': 0.26.4(@lumis-sh/lumis@0.10.13)
-      '@lumis-sh/wasm-erlang': 0.26.5(@lumis-sh/lumis@0.10.13)
-      '@lumis-sh/wasm-fish': 0.26.2(@lumis-sh/lumis@0.10.13)
-      '@lumis-sh/wasm-gitattributes': 0.26.3(@lumis-sh/lumis@0.10.13)
-      '@lumis-sh/wasm-gitignore': 0.26.2(@lumis-sh/lumis@0.10.13)
-      '@lumis-sh/wasm-gleam': 0.26.6(@lumis-sh/lumis@0.10.13)
-      '@lumis-sh/wasm-glimmer': 0.26.3(@lumis-sh/lumis@0.10.13)
-      '@lumis-sh/wasm-glsl': 0.26.3(@lumis-sh/lumis@0.10.13)
-      '@lumis-sh/wasm-go': 0.26.3(@lumis-sh/lumis@0.10.13)
-      '@lumis-sh/wasm-graphql': 0.26.3(@lumis-sh/lumis@0.10.13)
-      '@lumis-sh/wasm-groovy': 0.26.5(@lumis-sh/lumis@0.10.13)
-      '@lumis-sh/wasm-haskell': 0.26.5(@lumis-sh/lumis@0.10.13)
-      '@lumis-sh/wasm-hcl': 0.26.4(@lumis-sh/lumis@0.10.13)
-      '@lumis-sh/wasm-heex': 0.26.3(@lumis-sh/lumis@0.10.13)
-      '@lumis-sh/wasm-html': 0.26.4(@lumis-sh/lumis@0.10.13)
-      '@lumis-sh/wasm-htmldjango': 0.26.0(@lumis-sh/lumis@0.10.13)
-      '@lumis-sh/wasm-http': 0.26.2(@lumis-sh/lumis@0.10.13)
-      '@lumis-sh/wasm-hurl': 0.26.6(@lumis-sh/lumis@0.10.13)
-      '@lumis-sh/wasm-iex': 0.26.2(@lumis-sh/lumis@0.10.13)
-      '@lumis-sh/wasm-ini': 0.26.3(@lumis-sh/lumis@0.10.13)
-      '@lumis-sh/wasm-java': 0.26.3(@lumis-sh/lumis@0.10.13)
-      '@lumis-sh/wasm-javadoc': 0.26.3(@lumis-sh/lumis@0.10.13)
-      '@lumis-sh/wasm-javascript': 0.26.4(@lumis-sh/lumis@0.10.13)
-      '@lumis-sh/wasm-jinja': 0.26.6(@lumis-sh/lumis@0.10.13)
-      '@lumis-sh/wasm-jinja_inline': 0.26.5(@lumis-sh/lumis@0.10.13)
-      '@lumis-sh/wasm-jq': 0.26.2(@lumis-sh/lumis@0.10.13)
-      '@lumis-sh/wasm-json': 0.26.5(@lumis-sh/lumis@0.10.13)
-      '@lumis-sh/wasm-json5': 0.26.3(@lumis-sh/lumis@0.10.13)
-      '@lumis-sh/wasm-just': 0.26.3(@lumis-sh/lumis@0.10.13)
-      '@lumis-sh/wasm-kdl': 0.26.4(@lumis-sh/lumis@0.10.13)
-      '@lumis-sh/wasm-kotlin': 0.26.5(@lumis-sh/lumis@0.10.13)
-      '@lumis-sh/wasm-latex': 0.26.4(@lumis-sh/lumis@0.10.13)
-      '@lumis-sh/wasm-liquid': 0.26.3(@lumis-sh/lumis@0.10.13)
-      '@lumis-sh/wasm-llvm': 0.26.3(@lumis-sh/lumis@0.10.13)
-      '@lumis-sh/wasm-lua': 0.26.3(@lumis-sh/lumis@0.10.13)
-      '@lumis-sh/wasm-luadoc': 0.26.3(@lumis-sh/lumis@0.10.13)
-      '@lumis-sh/wasm-make': 0.26.3(@lumis-sh/lumis@0.10.13)
-      '@lumis-sh/wasm-man': 0.26.0(@lumis-sh/lumis@0.10.13)
-      '@lumis-sh/wasm-markdown': 0.26.3(@lumis-sh/lumis@0.10.13)
-      '@lumis-sh/wasm-markdown_inline': 0.26.3(@lumis-sh/lumis@0.10.13)
-      '@lumis-sh/wasm-matlab': 0.26.4(@lumis-sh/lumis@0.10.13)
-      '@lumis-sh/wasm-mermaid': 0.26.2(@lumis-sh/lumis@0.10.13)
-      '@lumis-sh/wasm-nginx': 0.26.2(@lumis-sh/lumis@0.10.13)
-      '@lumis-sh/wasm-nix': 0.26.3(@lumis-sh/lumis@0.10.13)
-      '@lumis-sh/wasm-nushell': 0.26.10(@lumis-sh/lumis@0.10.13)
-      '@lumis-sh/wasm-objc': 0.26.4(@lumis-sh/lumis@0.10.13)
-      '@lumis-sh/wasm-ocaml': 0.26.6(@lumis-sh/lumis@0.10.13)
-      '@lumis-sh/wasm-pascal': 0.26.2(@lumis-sh/lumis@0.10.13)
-      '@lumis-sh/wasm-perl': 0.26.9(@lumis-sh/lumis@0.10.13)
-      '@lumis-sh/wasm-php': 0.26.4(@lumis-sh/lumis@0.10.13)
-      '@lumis-sh/wasm-powershell': 0.26.4(@lumis-sh/lumis@0.10.13)
-      '@lumis-sh/wasm-prisma': 0.26.3(@lumis-sh/lumis@0.10.13)
-      '@lumis-sh/wasm-protobuf': 0.26.5(@lumis-sh/lumis@0.10.13)
-      '@lumis-sh/wasm-puppet': 0.26.2(@lumis-sh/lumis@0.10.13)
-      '@lumis-sh/wasm-python': 0.26.5(@lumis-sh/lumis@0.10.13)
-      '@lumis-sh/wasm-qmljs': 0.26.5(@lumis-sh/lumis@0.10.13)
-      '@lumis-sh/wasm-r': 0.26.3(@lumis-sh/lumis@0.10.13)
-      '@lumis-sh/wasm-racket': 0.26.4(@lumis-sh/lumis@0.10.13)
-      '@lumis-sh/wasm-regex': 0.26.3(@lumis-sh/lumis@0.10.13)
-      '@lumis-sh/wasm-rst': 0.26.3(@lumis-sh/lumis@0.10.13)
-      '@lumis-sh/wasm-ruby': 0.26.4(@lumis-sh/lumis@0.10.13)
-      '@lumis-sh/wasm-rust': 0.26.5(@lumis-sh/lumis@0.10.13)
-      '@lumis-sh/wasm-scala': 0.26.4(@lumis-sh/lumis@0.10.13)
-      '@lumis-sh/wasm-scheme': 0.26.4(@lumis-sh/lumis@0.10.13)
-      '@lumis-sh/wasm-scss': 0.26.2(@lumis-sh/lumis@0.10.13)
-      '@lumis-sh/wasm-slim': 0.26.0(@lumis-sh/lumis@0.10.13)
-      '@lumis-sh/wasm-solidity': 0.26.3(@lumis-sh/lumis@0.10.13)
-      '@lumis-sh/wasm-sql': 0.26.4(@lumis-sh/lumis@0.10.13)
-      '@lumis-sh/wasm-surface': 0.26.3(@lumis-sh/lumis@0.10.13)
-      '@lumis-sh/wasm-svelte': 0.26.3(@lumis-sh/lumis@0.10.13)
-      '@lumis-sh/wasm-swift': 0.26.3(@lumis-sh/lumis@0.10.13)
-      '@lumis-sh/wasm-tcl': 0.26.3(@lumis-sh/lumis@0.10.13)
-      '@lumis-sh/wasm-terraform': 0.26.3(@lumis-sh/lumis@0.10.13)
-      '@lumis-sh/wasm-toml': 0.26.2(@lumis-sh/lumis@0.10.13)
-      '@lumis-sh/wasm-toon': 0.26.4(@lumis-sh/lumis@0.10.13)
-      '@lumis-sh/wasm-tsx': 0.26.3(@lumis-sh/lumis@0.10.13)
-      '@lumis-sh/wasm-typescript': 0.26.3(@lumis-sh/lumis@0.10.13)
-      '@lumis-sh/wasm-typst': 0.26.3(@lumis-sh/lumis@0.10.13)
-      '@lumis-sh/wasm-vhdl': 0.26.5(@lumis-sh/lumis@0.10.13)
-      '@lumis-sh/wasm-vim': 0.26.3(@lumis-sh/lumis@0.10.13)
-      '@lumis-sh/wasm-vue': 0.26.2(@lumis-sh/lumis@0.10.13)
-      '@lumis-sh/wasm-wat': 0.26.2(@lumis-sh/lumis@0.10.13)
-      '@lumis-sh/wasm-wgsl': 0.26.2(@lumis-sh/lumis@0.10.13)
-      '@lumis-sh/wasm-xml': 0.26.4(@lumis-sh/lumis@0.10.13)
-      '@lumis-sh/wasm-yaml': 0.26.3(@lumis-sh/lumis@0.10.13)
-      '@lumis-sh/wasm-zig': 0.26.2(@lumis-sh/lumis@0.10.13)
-      '@lumis-sh/wasm-zsh': 0.26.2(@lumis-sh/lumis@0.10.13)
+      '@lumis-sh/lumis': 0.10.15
+      '@lumis-sh/wasm-angular': 0.26.4(@lumis-sh/lumis@0.10.15)
+      '@lumis-sh/wasm-asm': 0.26.4(@lumis-sh/lumis@0.10.15)
+      '@lumis-sh/wasm-astro': 0.26.3(@lumis-sh/lumis@0.10.15)
+      '@lumis-sh/wasm-bash': 0.26.6(@lumis-sh/lumis@0.10.15)
+      '@lumis-sh/wasm-bend': 0.26.0(@lumis-sh/lumis@0.10.15)
+      '@lumis-sh/wasm-bicep': 0.26.2(@lumis-sh/lumis@0.10.15)
+      '@lumis-sh/wasm-c': 0.26.3(@lumis-sh/lumis@0.10.15)
+      '@lumis-sh/wasm-caddy': 0.26.4(@lumis-sh/lumis@0.10.15)
+      '@lumis-sh/wasm-clojure': 0.26.3(@lumis-sh/lumis@0.10.15)
+      '@lumis-sh/wasm-cmake': 0.26.5(@lumis-sh/lumis@0.10.15)
+      '@lumis-sh/wasm-comment': 0.26.3(@lumis-sh/lumis@0.10.15)
+      '@lumis-sh/wasm-commonlisp': 0.26.4(@lumis-sh/lumis@0.10.15)
+      '@lumis-sh/wasm-cpp': 0.26.2(@lumis-sh/lumis@0.10.15)
+      '@lumis-sh/wasm-csharp': 0.26.3(@lumis-sh/lumis@0.10.15)
+      '@lumis-sh/wasm-css': 0.26.4(@lumis-sh/lumis@0.10.15)
+      '@lumis-sh/wasm-csv': 0.26.3(@lumis-sh/lumis@0.10.15)
+      '@lumis-sh/wasm-dart': 0.26.4(@lumis-sh/lumis@0.10.15)
+      '@lumis-sh/wasm-diff': 0.26.5(@lumis-sh/lumis@0.10.15)
+      '@lumis-sh/wasm-dockerfile': 0.26.3(@lumis-sh/lumis@0.10.15)
+      '@lumis-sh/wasm-dot': 0.26.2(@lumis-sh/lumis@0.10.15)
+      '@lumis-sh/wasm-editorconfig': 0.26.3(@lumis-sh/lumis@0.10.15)
+      '@lumis-sh/wasm-eex': 0.26.3(@lumis-sh/lumis@0.10.15)
+      '@lumis-sh/wasm-elixir': 0.26.5(@lumis-sh/lumis@0.10.15)
+      '@lumis-sh/wasm-elm': 0.26.3(@lumis-sh/lumis@0.10.15)
+      '@lumis-sh/wasm-embedded-template': 0.26.4(@lumis-sh/lumis@0.10.15)
+      '@lumis-sh/wasm-erlang': 0.26.5(@lumis-sh/lumis@0.10.15)
+      '@lumis-sh/wasm-fish': 0.26.2(@lumis-sh/lumis@0.10.15)
+      '@lumis-sh/wasm-gitattributes': 0.26.3(@lumis-sh/lumis@0.10.15)
+      '@lumis-sh/wasm-gitignore': 0.26.2(@lumis-sh/lumis@0.10.15)
+      '@lumis-sh/wasm-gleam': 0.26.6(@lumis-sh/lumis@0.10.15)
+      '@lumis-sh/wasm-glimmer': 0.26.3(@lumis-sh/lumis@0.10.15)
+      '@lumis-sh/wasm-glsl': 0.26.3(@lumis-sh/lumis@0.10.15)
+      '@lumis-sh/wasm-go': 0.26.3(@lumis-sh/lumis@0.10.15)
+      '@lumis-sh/wasm-graphql': 0.26.3(@lumis-sh/lumis@0.10.15)
+      '@lumis-sh/wasm-groovy': 0.26.5(@lumis-sh/lumis@0.10.15)
+      '@lumis-sh/wasm-haskell': 0.26.5(@lumis-sh/lumis@0.10.15)
+      '@lumis-sh/wasm-hcl': 0.26.4(@lumis-sh/lumis@0.10.15)
+      '@lumis-sh/wasm-heex': 0.26.3(@lumis-sh/lumis@0.10.15)
+      '@lumis-sh/wasm-html': 0.26.4(@lumis-sh/lumis@0.10.15)
+      '@lumis-sh/wasm-htmldjango': 0.26.0(@lumis-sh/lumis@0.10.15)
+      '@lumis-sh/wasm-http': 0.26.2(@lumis-sh/lumis@0.10.15)
+      '@lumis-sh/wasm-hurl': 0.26.6(@lumis-sh/lumis@0.10.15)
+      '@lumis-sh/wasm-iex': 0.26.2(@lumis-sh/lumis@0.10.15)
+      '@lumis-sh/wasm-ini': 0.26.3(@lumis-sh/lumis@0.10.15)
+      '@lumis-sh/wasm-java': 0.26.3(@lumis-sh/lumis@0.10.15)
+      '@lumis-sh/wasm-javadoc': 0.26.3(@lumis-sh/lumis@0.10.15)
+      '@lumis-sh/wasm-javascript': 0.26.4(@lumis-sh/lumis@0.10.15)
+      '@lumis-sh/wasm-jinja': 0.26.6(@lumis-sh/lumis@0.10.15)
+      '@lumis-sh/wasm-jinja_inline': 0.26.5(@lumis-sh/lumis@0.10.15)
+      '@lumis-sh/wasm-jq': 0.26.2(@lumis-sh/lumis@0.10.15)
+      '@lumis-sh/wasm-json': 0.26.5(@lumis-sh/lumis@0.10.15)
+      '@lumis-sh/wasm-json5': 0.26.3(@lumis-sh/lumis@0.10.15)
+      '@lumis-sh/wasm-just': 0.26.3(@lumis-sh/lumis@0.10.15)
+      '@lumis-sh/wasm-kdl': 0.26.4(@lumis-sh/lumis@0.10.15)
+      '@lumis-sh/wasm-kotlin': 0.26.5(@lumis-sh/lumis@0.10.15)
+      '@lumis-sh/wasm-latex': 0.26.4(@lumis-sh/lumis@0.10.15)
+      '@lumis-sh/wasm-liquid': 0.26.3(@lumis-sh/lumis@0.10.15)
+      '@lumis-sh/wasm-llvm': 0.26.3(@lumis-sh/lumis@0.10.15)
+      '@lumis-sh/wasm-lua': 0.26.3(@lumis-sh/lumis@0.10.15)
+      '@lumis-sh/wasm-luadoc': 0.26.3(@lumis-sh/lumis@0.10.15)
+      '@lumis-sh/wasm-make': 0.26.3(@lumis-sh/lumis@0.10.15)
+      '@lumis-sh/wasm-man': 0.26.0(@lumis-sh/lumis@0.10.15)
+      '@lumis-sh/wasm-markdown': 0.26.3(@lumis-sh/lumis@0.10.15)
+      '@lumis-sh/wasm-markdown_inline': 0.26.3(@lumis-sh/lumis@0.10.15)
+      '@lumis-sh/wasm-matlab': 0.26.4(@lumis-sh/lumis@0.10.15)
+      '@lumis-sh/wasm-mermaid': 0.26.2(@lumis-sh/lumis@0.10.15)
+      '@lumis-sh/wasm-nginx': 0.26.2(@lumis-sh/lumis@0.10.15)
+      '@lumis-sh/wasm-nix': 0.26.3(@lumis-sh/lumis@0.10.15)
+      '@lumis-sh/wasm-nushell': 0.26.10(@lumis-sh/lumis@0.10.15)
+      '@lumis-sh/wasm-objc': 0.26.4(@lumis-sh/lumis@0.10.15)
+      '@lumis-sh/wasm-ocaml': 0.26.6(@lumis-sh/lumis@0.10.15)
+      '@lumis-sh/wasm-pascal': 0.26.2(@lumis-sh/lumis@0.10.15)
+      '@lumis-sh/wasm-perl': 0.26.9(@lumis-sh/lumis@0.10.15)
+      '@lumis-sh/wasm-php': 0.26.4(@lumis-sh/lumis@0.10.15)
+      '@lumis-sh/wasm-powershell': 0.26.4(@lumis-sh/lumis@0.10.15)
+      '@lumis-sh/wasm-prisma': 0.26.3(@lumis-sh/lumis@0.10.15)
+      '@lumis-sh/wasm-protobuf': 0.26.5(@lumis-sh/lumis@0.10.15)
+      '@lumis-sh/wasm-puppet': 0.26.2(@lumis-sh/lumis@0.10.15)
+      '@lumis-sh/wasm-python': 0.26.5(@lumis-sh/lumis@0.10.15)
+      '@lumis-sh/wasm-qmljs': 0.26.5(@lumis-sh/lumis@0.10.15)
+      '@lumis-sh/wasm-r': 0.26.3(@lumis-sh/lumis@0.10.15)
+      '@lumis-sh/wasm-racket': 0.26.4(@lumis-sh/lumis@0.10.15)
+      '@lumis-sh/wasm-regex': 0.26.3(@lumis-sh/lumis@0.10.15)
+      '@lumis-sh/wasm-rst': 0.26.3(@lumis-sh/lumis@0.10.15)
+      '@lumis-sh/wasm-ruby': 0.26.4(@lumis-sh/lumis@0.10.15)
+      '@lumis-sh/wasm-rust': 0.26.5(@lumis-sh/lumis@0.10.15)
+      '@lumis-sh/wasm-scala': 0.26.4(@lumis-sh/lumis@0.10.15)
+      '@lumis-sh/wasm-scheme': 0.26.4(@lumis-sh/lumis@0.10.15)
+      '@lumis-sh/wasm-scss': 0.26.2(@lumis-sh/lumis@0.10.15)
+      '@lumis-sh/wasm-slim': 0.26.0(@lumis-sh/lumis@0.10.15)
+      '@lumis-sh/wasm-solidity': 0.26.3(@lumis-sh/lumis@0.10.15)
+      '@lumis-sh/wasm-sql': 0.26.4(@lumis-sh/lumis@0.10.15)
+      '@lumis-sh/wasm-surface': 0.26.3(@lumis-sh/lumis@0.10.15)
+      '@lumis-sh/wasm-svelte': 0.26.3(@lumis-sh/lumis@0.10.15)
+      '@lumis-sh/wasm-swift': 0.26.3(@lumis-sh/lumis@0.10.15)
+      '@lumis-sh/wasm-tcl': 0.26.3(@lumis-sh/lumis@0.10.15)
+      '@lumis-sh/wasm-terraform': 0.26.3(@lumis-sh/lumis@0.10.15)
+      '@lumis-sh/wasm-toml': 0.26.2(@lumis-sh/lumis@0.10.15)
+      '@lumis-sh/wasm-toon': 0.26.4(@lumis-sh/lumis@0.10.15)
+      '@lumis-sh/wasm-tsx': 0.26.3(@lumis-sh/lumis@0.10.15)
+      '@lumis-sh/wasm-typescript': 0.26.3(@lumis-sh/lumis@0.10.15)
+      '@lumis-sh/wasm-typst': 0.26.3(@lumis-sh/lumis@0.10.15)
+      '@lumis-sh/wasm-vhdl': 0.26.5(@lumis-sh/lumis@0.10.15)
+      '@lumis-sh/wasm-vim': 0.26.3(@lumis-sh/lumis@0.10.15)
+      '@lumis-sh/wasm-vue': 0.26.2(@lumis-sh/lumis@0.10.15)
+      '@lumis-sh/wasm-wat': 0.26.2(@lumis-sh/lumis@0.10.15)
+      '@lumis-sh/wasm-wgsl': 0.26.2(@lumis-sh/lumis@0.10.15)
+      '@lumis-sh/wasm-xml': 0.26.4(@lumis-sh/lumis@0.10.15)
+      '@lumis-sh/wasm-yaml': 0.26.3(@lumis-sh/lumis@0.10.15)
+      '@lumis-sh/wasm-zig': 0.26.2(@lumis-sh/lumis@0.10.15)
+      '@lumis-sh/wasm-zsh': 0.26.2(@lumis-sh/lumis@0.10.15)
 
-  '@lumis-sh/wasm-c@0.26.3(@lumis-sh/lumis@0.10.13)':
+  '@lumis-sh/wasm-c@0.26.3(@lumis-sh/lumis@0.10.15)':
     optionalDependencies:
-      '@lumis-sh/lumis': 0.10.13
+      '@lumis-sh/lumis': 0.10.15
 
-  '@lumis-sh/wasm-caddy@0.26.4(@lumis-sh/lumis@0.10.13)':
+  '@lumis-sh/wasm-caddy@0.26.4(@lumis-sh/lumis@0.10.15)':
     optionalDependencies:
-      '@lumis-sh/lumis': 0.10.13
+      '@lumis-sh/lumis': 0.10.15
 
-  '@lumis-sh/wasm-clojure@0.26.3(@lumis-sh/lumis@0.10.13)':
+  '@lumis-sh/wasm-clojure@0.26.3(@lumis-sh/lumis@0.10.15)':
     optionalDependencies:
-      '@lumis-sh/lumis': 0.10.13
+      '@lumis-sh/lumis': 0.10.15
 
-  '@lumis-sh/wasm-cmake@0.26.5(@lumis-sh/lumis@0.10.13)':
+  '@lumis-sh/wasm-cmake@0.26.5(@lumis-sh/lumis@0.10.15)':
     optionalDependencies:
-      '@lumis-sh/lumis': 0.10.13
+      '@lumis-sh/lumis': 0.10.15
 
-  '@lumis-sh/wasm-comment@0.26.3(@lumis-sh/lumis@0.10.13)':
+  '@lumis-sh/wasm-comment@0.26.3(@lumis-sh/lumis@0.10.15)':
     optionalDependencies:
-      '@lumis-sh/lumis': 0.10.13
+      '@lumis-sh/lumis': 0.10.15
 
-  '@lumis-sh/wasm-commonlisp@0.26.4(@lumis-sh/lumis@0.10.13)':
+  '@lumis-sh/wasm-commonlisp@0.26.4(@lumis-sh/lumis@0.10.15)':
     optionalDependencies:
-      '@lumis-sh/lumis': 0.10.13
+      '@lumis-sh/lumis': 0.10.15
 
-  '@lumis-sh/wasm-cpp@0.26.2(@lumis-sh/lumis@0.10.13)':
+  '@lumis-sh/wasm-cpp@0.26.2(@lumis-sh/lumis@0.10.15)':
     optionalDependencies:
-      '@lumis-sh/lumis': 0.10.13
+      '@lumis-sh/lumis': 0.10.15
 
-  '@lumis-sh/wasm-csharp@0.26.3(@lumis-sh/lumis@0.10.13)':
+  '@lumis-sh/wasm-csharp@0.26.3(@lumis-sh/lumis@0.10.15)':
     optionalDependencies:
-      '@lumis-sh/lumis': 0.10.13
+      '@lumis-sh/lumis': 0.10.15
 
-  '@lumis-sh/wasm-css@0.26.4(@lumis-sh/lumis@0.10.13)':
+  '@lumis-sh/wasm-css@0.26.4(@lumis-sh/lumis@0.10.15)':
     optionalDependencies:
-      '@lumis-sh/lumis': 0.10.13
+      '@lumis-sh/lumis': 0.10.15
 
-  '@lumis-sh/wasm-csv@0.26.3(@lumis-sh/lumis@0.10.13)':
+  '@lumis-sh/wasm-csv@0.26.3(@lumis-sh/lumis@0.10.15)':
     optionalDependencies:
-      '@lumis-sh/lumis': 0.10.13
+      '@lumis-sh/lumis': 0.10.15
 
-  '@lumis-sh/wasm-dart@0.26.4(@lumis-sh/lumis@0.10.13)':
+  '@lumis-sh/wasm-dart@0.26.4(@lumis-sh/lumis@0.10.15)':
     optionalDependencies:
-      '@lumis-sh/lumis': 0.10.13
+      '@lumis-sh/lumis': 0.10.15
 
-  '@lumis-sh/wasm-diff@0.26.5(@lumis-sh/lumis@0.10.13)':
+  '@lumis-sh/wasm-diff@0.26.5(@lumis-sh/lumis@0.10.15)':
     optionalDependencies:
-      '@lumis-sh/lumis': 0.10.13
+      '@lumis-sh/lumis': 0.10.15
 
-  '@lumis-sh/wasm-dockerfile@0.26.3(@lumis-sh/lumis@0.10.13)':
+  '@lumis-sh/wasm-dockerfile@0.26.3(@lumis-sh/lumis@0.10.15)':
     optionalDependencies:
-      '@lumis-sh/lumis': 0.10.13
+      '@lumis-sh/lumis': 0.10.15
 
-  '@lumis-sh/wasm-dot@0.26.2(@lumis-sh/lumis@0.10.13)':
+  '@lumis-sh/wasm-dot@0.26.2(@lumis-sh/lumis@0.10.15)':
     optionalDependencies:
-      '@lumis-sh/lumis': 0.10.13
+      '@lumis-sh/lumis': 0.10.15
 
-  '@lumis-sh/wasm-editorconfig@0.26.3(@lumis-sh/lumis@0.10.13)':
+  '@lumis-sh/wasm-editorconfig@0.26.3(@lumis-sh/lumis@0.10.15)':
     optionalDependencies:
-      '@lumis-sh/lumis': 0.10.13
+      '@lumis-sh/lumis': 0.10.15
 
-  '@lumis-sh/wasm-eex@0.26.3(@lumis-sh/lumis@0.10.13)':
+  '@lumis-sh/wasm-eex@0.26.3(@lumis-sh/lumis@0.10.15)':
     optionalDependencies:
-      '@lumis-sh/lumis': 0.10.13
+      '@lumis-sh/lumis': 0.10.15
 
-  '@lumis-sh/wasm-elixir@0.26.5(@lumis-sh/lumis@0.10.13)':
+  '@lumis-sh/wasm-elixir@0.26.5(@lumis-sh/lumis@0.10.15)':
     optionalDependencies:
-      '@lumis-sh/lumis': 0.10.13
+      '@lumis-sh/lumis': 0.10.15
 
-  '@lumis-sh/wasm-elm@0.26.3(@lumis-sh/lumis@0.10.13)':
+  '@lumis-sh/wasm-elm@0.26.3(@lumis-sh/lumis@0.10.15)':
     optionalDependencies:
-      '@lumis-sh/lumis': 0.10.13
+      '@lumis-sh/lumis': 0.10.15
 
-  '@lumis-sh/wasm-embedded-template@0.26.4(@lumis-sh/lumis@0.10.13)':
+  '@lumis-sh/wasm-embedded-template@0.26.4(@lumis-sh/lumis@0.10.15)':
     optionalDependencies:
-      '@lumis-sh/lumis': 0.10.13
+      '@lumis-sh/lumis': 0.10.15
 
-  '@lumis-sh/wasm-erlang@0.26.5(@lumis-sh/lumis@0.10.13)':
+  '@lumis-sh/wasm-erlang@0.26.5(@lumis-sh/lumis@0.10.15)':
     optionalDependencies:
-      '@lumis-sh/lumis': 0.10.13
+      '@lumis-sh/lumis': 0.10.15
 
-  '@lumis-sh/wasm-fish@0.26.2(@lumis-sh/lumis@0.10.13)':
+  '@lumis-sh/wasm-fish@0.26.2(@lumis-sh/lumis@0.10.15)':
     optionalDependencies:
-      '@lumis-sh/lumis': 0.10.13
+      '@lumis-sh/lumis': 0.10.15
 
-  '@lumis-sh/wasm-gitattributes@0.26.3(@lumis-sh/lumis@0.10.13)':
+  '@lumis-sh/wasm-gitattributes@0.26.3(@lumis-sh/lumis@0.10.15)':
     optionalDependencies:
-      '@lumis-sh/lumis': 0.10.13
+      '@lumis-sh/lumis': 0.10.15
 
-  '@lumis-sh/wasm-gitignore@0.26.2(@lumis-sh/lumis@0.10.13)':
+  '@lumis-sh/wasm-gitignore@0.26.2(@lumis-sh/lumis@0.10.15)':
     optionalDependencies:
-      '@lumis-sh/lumis': 0.10.13
+      '@lumis-sh/lumis': 0.10.15
 
-  '@lumis-sh/wasm-gleam@0.26.6(@lumis-sh/lumis@0.10.13)':
+  '@lumis-sh/wasm-gleam@0.26.6(@lumis-sh/lumis@0.10.15)':
     optionalDependencies:
-      '@lumis-sh/lumis': 0.10.13
+      '@lumis-sh/lumis': 0.10.15
 
-  '@lumis-sh/wasm-glimmer@0.26.3(@lumis-sh/lumis@0.10.13)':
+  '@lumis-sh/wasm-glimmer@0.26.3(@lumis-sh/lumis@0.10.15)':
     optionalDependencies:
-      '@lumis-sh/lumis': 0.10.13
+      '@lumis-sh/lumis': 0.10.15
 
-  '@lumis-sh/wasm-glsl@0.26.3(@lumis-sh/lumis@0.10.13)':
+  '@lumis-sh/wasm-glsl@0.26.3(@lumis-sh/lumis@0.10.15)':
     optionalDependencies:
-      '@lumis-sh/lumis': 0.10.13
+      '@lumis-sh/lumis': 0.10.15
 
-  '@lumis-sh/wasm-go@0.26.3(@lumis-sh/lumis@0.10.13)':
+  '@lumis-sh/wasm-go@0.26.3(@lumis-sh/lumis@0.10.15)':
     optionalDependencies:
-      '@lumis-sh/lumis': 0.10.13
+      '@lumis-sh/lumis': 0.10.15
 
-  '@lumis-sh/wasm-graphql@0.26.3(@lumis-sh/lumis@0.10.13)':
+  '@lumis-sh/wasm-graphql@0.26.3(@lumis-sh/lumis@0.10.15)':
     optionalDependencies:
-      '@lumis-sh/lumis': 0.10.13
+      '@lumis-sh/lumis': 0.10.15
 
-  '@lumis-sh/wasm-groovy@0.26.5(@lumis-sh/lumis@0.10.13)':
+  '@lumis-sh/wasm-groovy@0.26.5(@lumis-sh/lumis@0.10.15)':
     optionalDependencies:
-      '@lumis-sh/lumis': 0.10.13
+      '@lumis-sh/lumis': 0.10.15
 
-  '@lumis-sh/wasm-haskell@0.26.5(@lumis-sh/lumis@0.10.13)':
+  '@lumis-sh/wasm-haskell@0.26.5(@lumis-sh/lumis@0.10.15)':
     optionalDependencies:
-      '@lumis-sh/lumis': 0.10.13
+      '@lumis-sh/lumis': 0.10.15
 
-  '@lumis-sh/wasm-hcl@0.26.4(@lumis-sh/lumis@0.10.13)':
+  '@lumis-sh/wasm-hcl@0.26.4(@lumis-sh/lumis@0.10.15)':
     optionalDependencies:
-      '@lumis-sh/lumis': 0.10.13
+      '@lumis-sh/lumis': 0.10.15
 
-  '@lumis-sh/wasm-heex@0.26.3(@lumis-sh/lumis@0.10.13)':
+  '@lumis-sh/wasm-heex@0.26.3(@lumis-sh/lumis@0.10.15)':
     optionalDependencies:
-      '@lumis-sh/lumis': 0.10.13
+      '@lumis-sh/lumis': 0.10.15
 
-  '@lumis-sh/wasm-html@0.26.4(@lumis-sh/lumis@0.10.13)':
+  '@lumis-sh/wasm-html@0.26.4(@lumis-sh/lumis@0.10.15)':
     optionalDependencies:
-      '@lumis-sh/lumis': 0.10.13
+      '@lumis-sh/lumis': 0.10.15
 
-  '@lumis-sh/wasm-htmldjango@0.26.0(@lumis-sh/lumis@0.10.13)':
+  '@lumis-sh/wasm-htmldjango@0.26.0(@lumis-sh/lumis@0.10.15)':
     optionalDependencies:
-      '@lumis-sh/lumis': 0.10.13
+      '@lumis-sh/lumis': 0.10.15
 
-  '@lumis-sh/wasm-http@0.26.2(@lumis-sh/lumis@0.10.13)':
+  '@lumis-sh/wasm-http@0.26.2(@lumis-sh/lumis@0.10.15)':
     optionalDependencies:
-      '@lumis-sh/lumis': 0.10.13
+      '@lumis-sh/lumis': 0.10.15
 
-  '@lumis-sh/wasm-hurl@0.26.6(@lumis-sh/lumis@0.10.13)':
+  '@lumis-sh/wasm-hurl@0.26.6(@lumis-sh/lumis@0.10.15)':
     optionalDependencies:
-      '@lumis-sh/lumis': 0.10.13
+      '@lumis-sh/lumis': 0.10.15
 
-  '@lumis-sh/wasm-iex@0.26.2(@lumis-sh/lumis@0.10.13)':
+  '@lumis-sh/wasm-iex@0.26.2(@lumis-sh/lumis@0.10.15)':
     optionalDependencies:
-      '@lumis-sh/lumis': 0.10.13
+      '@lumis-sh/lumis': 0.10.15
 
-  '@lumis-sh/wasm-ini@0.26.3(@lumis-sh/lumis@0.10.13)':
+  '@lumis-sh/wasm-ini@0.26.3(@lumis-sh/lumis@0.10.15)':
     optionalDependencies:
-      '@lumis-sh/lumis': 0.10.13
+      '@lumis-sh/lumis': 0.10.15
 
-  '@lumis-sh/wasm-java@0.26.3(@lumis-sh/lumis@0.10.13)':
+  '@lumis-sh/wasm-java@0.26.3(@lumis-sh/lumis@0.10.15)':
     optionalDependencies:
-      '@lumis-sh/lumis': 0.10.13
+      '@lumis-sh/lumis': 0.10.15
 
-  '@lumis-sh/wasm-javadoc@0.26.3(@lumis-sh/lumis@0.10.13)':
+  '@lumis-sh/wasm-javadoc@0.26.3(@lumis-sh/lumis@0.10.15)':
     optionalDependencies:
-      '@lumis-sh/lumis': 0.10.13
+      '@lumis-sh/lumis': 0.10.15
 
-  '@lumis-sh/wasm-javascript@0.26.4(@lumis-sh/lumis@0.10.13)':
+  '@lumis-sh/wasm-javascript@0.26.4(@lumis-sh/lumis@0.10.15)':
     optionalDependencies:
-      '@lumis-sh/lumis': 0.10.13
+      '@lumis-sh/lumis': 0.10.15
 
-  '@lumis-sh/wasm-jinja@0.26.6(@lumis-sh/lumis@0.10.13)':
+  '@lumis-sh/wasm-jinja@0.26.6(@lumis-sh/lumis@0.10.15)':
     dependencies:
-      '@lumis-sh/wasm-jinja_inline': 0.26.5(@lumis-sh/lumis@0.10.13)
+      '@lumis-sh/wasm-jinja_inline': 0.26.5(@lumis-sh/lumis@0.10.15)
     optionalDependencies:
-      '@lumis-sh/lumis': 0.10.13
+      '@lumis-sh/lumis': 0.10.15
 
-  '@lumis-sh/wasm-jinja_inline@0.26.5(@lumis-sh/lumis@0.10.13)':
+  '@lumis-sh/wasm-jinja_inline@0.26.5(@lumis-sh/lumis@0.10.15)':
     optionalDependencies:
-      '@lumis-sh/lumis': 0.10.13
+      '@lumis-sh/lumis': 0.10.15
 
-  '@lumis-sh/wasm-jq@0.26.2(@lumis-sh/lumis@0.10.13)':
+  '@lumis-sh/wasm-jq@0.26.2(@lumis-sh/lumis@0.10.15)':
     optionalDependencies:
-      '@lumis-sh/lumis': 0.10.13
+      '@lumis-sh/lumis': 0.10.15
 
-  '@lumis-sh/wasm-json5@0.26.3(@lumis-sh/lumis@0.10.13)':
+  '@lumis-sh/wasm-json5@0.26.3(@lumis-sh/lumis@0.10.15)':
     optionalDependencies:
-      '@lumis-sh/lumis': 0.10.13
+      '@lumis-sh/lumis': 0.10.15
 
-  '@lumis-sh/wasm-json@0.26.5(@lumis-sh/lumis@0.10.13)':
+  '@lumis-sh/wasm-json@0.26.5(@lumis-sh/lumis@0.10.15)':
     optionalDependencies:
-      '@lumis-sh/lumis': 0.10.13
+      '@lumis-sh/lumis': 0.10.15
 
-  '@lumis-sh/wasm-just@0.26.3(@lumis-sh/lumis@0.10.13)':
+  '@lumis-sh/wasm-just@0.26.3(@lumis-sh/lumis@0.10.15)':
     optionalDependencies:
-      '@lumis-sh/lumis': 0.10.13
+      '@lumis-sh/lumis': 0.10.15
 
-  '@lumis-sh/wasm-kdl@0.26.4(@lumis-sh/lumis@0.10.13)':
+  '@lumis-sh/wasm-kdl@0.26.4(@lumis-sh/lumis@0.10.15)':
     optionalDependencies:
-      '@lumis-sh/lumis': 0.10.13
+      '@lumis-sh/lumis': 0.10.15
 
-  '@lumis-sh/wasm-kotlin@0.26.5(@lumis-sh/lumis@0.10.13)':
+  '@lumis-sh/wasm-kotlin@0.26.5(@lumis-sh/lumis@0.10.15)':
     optionalDependencies:
-      '@lumis-sh/lumis': 0.10.13
+      '@lumis-sh/lumis': 0.10.15
 
-  '@lumis-sh/wasm-latex@0.26.4(@lumis-sh/lumis@0.10.13)':
+  '@lumis-sh/wasm-latex@0.26.4(@lumis-sh/lumis@0.10.15)':
     optionalDependencies:
-      '@lumis-sh/lumis': 0.10.13
+      '@lumis-sh/lumis': 0.10.15
 
-  '@lumis-sh/wasm-liquid@0.26.3(@lumis-sh/lumis@0.10.13)':
+  '@lumis-sh/wasm-liquid@0.26.3(@lumis-sh/lumis@0.10.15)':
     optionalDependencies:
-      '@lumis-sh/lumis': 0.10.13
+      '@lumis-sh/lumis': 0.10.15
 
-  '@lumis-sh/wasm-llvm@0.26.3(@lumis-sh/lumis@0.10.13)':
+  '@lumis-sh/wasm-llvm@0.26.3(@lumis-sh/lumis@0.10.15)':
     optionalDependencies:
-      '@lumis-sh/lumis': 0.10.13
+      '@lumis-sh/lumis': 0.10.15
 
-  '@lumis-sh/wasm-lua@0.26.3(@lumis-sh/lumis@0.10.13)':
+  '@lumis-sh/wasm-lua@0.26.3(@lumis-sh/lumis@0.10.15)':
     optionalDependencies:
-      '@lumis-sh/lumis': 0.10.13
+      '@lumis-sh/lumis': 0.10.15
 
-  '@lumis-sh/wasm-luadoc@0.26.3(@lumis-sh/lumis@0.10.13)':
+  '@lumis-sh/wasm-luadoc@0.26.3(@lumis-sh/lumis@0.10.15)':
     optionalDependencies:
-      '@lumis-sh/lumis': 0.10.13
+      '@lumis-sh/lumis': 0.10.15
 
-  '@lumis-sh/wasm-make@0.26.3(@lumis-sh/lumis@0.10.13)':
+  '@lumis-sh/wasm-make@0.26.3(@lumis-sh/lumis@0.10.15)':
     optionalDependencies:
-      '@lumis-sh/lumis': 0.10.13
+      '@lumis-sh/lumis': 0.10.15
 
-  '@lumis-sh/wasm-man@0.26.0(@lumis-sh/lumis@0.10.13)':
+  '@lumis-sh/wasm-man@0.26.0(@lumis-sh/lumis@0.10.15)':
     optionalDependencies:
-      '@lumis-sh/lumis': 0.10.13
+      '@lumis-sh/lumis': 0.10.15
 
-  '@lumis-sh/wasm-markdown@0.26.3(@lumis-sh/lumis@0.10.13)':
+  '@lumis-sh/wasm-markdown@0.26.3(@lumis-sh/lumis@0.10.15)':
     dependencies:
-      '@lumis-sh/wasm-markdown_inline': 0.26.3(@lumis-sh/lumis@0.10.13)
+      '@lumis-sh/wasm-markdown_inline': 0.26.3(@lumis-sh/lumis@0.10.15)
     optionalDependencies:
-      '@lumis-sh/lumis': 0.10.13
+      '@lumis-sh/lumis': 0.10.15
 
-  '@lumis-sh/wasm-markdown_inline@0.26.3(@lumis-sh/lumis@0.10.13)':
+  '@lumis-sh/wasm-markdown_inline@0.26.3(@lumis-sh/lumis@0.10.15)':
     optionalDependencies:
-      '@lumis-sh/lumis': 0.10.13
+      '@lumis-sh/lumis': 0.10.15
 
-  '@lumis-sh/wasm-matlab@0.26.4(@lumis-sh/lumis@0.10.13)':
+  '@lumis-sh/wasm-matlab@0.26.4(@lumis-sh/lumis@0.10.15)':
     optionalDependencies:
-      '@lumis-sh/lumis': 0.10.13
+      '@lumis-sh/lumis': 0.10.15
 
-  '@lumis-sh/wasm-mermaid@0.26.2(@lumis-sh/lumis@0.10.13)':
+  '@lumis-sh/wasm-mermaid@0.26.2(@lumis-sh/lumis@0.10.15)':
     optionalDependencies:
-      '@lumis-sh/lumis': 0.10.13
+      '@lumis-sh/lumis': 0.10.15
 
-  '@lumis-sh/wasm-nginx@0.26.2(@lumis-sh/lumis@0.10.13)':
+  '@lumis-sh/wasm-nginx@0.26.2(@lumis-sh/lumis@0.10.15)':
     optionalDependencies:
-      '@lumis-sh/lumis': 0.10.13
+      '@lumis-sh/lumis': 0.10.15
 
-  '@lumis-sh/wasm-nix@0.26.3(@lumis-sh/lumis@0.10.13)':
+  '@lumis-sh/wasm-nix@0.26.3(@lumis-sh/lumis@0.10.15)':
     optionalDependencies:
-      '@lumis-sh/lumis': 0.10.13
+      '@lumis-sh/lumis': 0.10.15
 
-  '@lumis-sh/wasm-nushell@0.26.10(@lumis-sh/lumis@0.10.13)':
+  '@lumis-sh/wasm-nushell@0.26.10(@lumis-sh/lumis@0.10.15)':
     optionalDependencies:
-      '@lumis-sh/lumis': 0.10.13
+      '@lumis-sh/lumis': 0.10.15
 
-  '@lumis-sh/wasm-objc@0.26.4(@lumis-sh/lumis@0.10.13)':
+  '@lumis-sh/wasm-objc@0.26.4(@lumis-sh/lumis@0.10.15)':
     optionalDependencies:
-      '@lumis-sh/lumis': 0.10.13
+      '@lumis-sh/lumis': 0.10.15
 
-  '@lumis-sh/wasm-ocaml@0.26.6(@lumis-sh/lumis@0.10.13)':
+  '@lumis-sh/wasm-ocaml@0.26.6(@lumis-sh/lumis@0.10.15)':
     optionalDependencies:
-      '@lumis-sh/lumis': 0.10.13
+      '@lumis-sh/lumis': 0.10.15
 
-  '@lumis-sh/wasm-pascal@0.26.2(@lumis-sh/lumis@0.10.13)':
+  '@lumis-sh/wasm-pascal@0.26.2(@lumis-sh/lumis@0.10.15)':
     optionalDependencies:
-      '@lumis-sh/lumis': 0.10.13
+      '@lumis-sh/lumis': 0.10.15
 
-  '@lumis-sh/wasm-perl@0.26.9(@lumis-sh/lumis@0.10.13)':
+  '@lumis-sh/wasm-perl@0.26.9(@lumis-sh/lumis@0.10.15)':
     optionalDependencies:
-      '@lumis-sh/lumis': 0.10.13
+      '@lumis-sh/lumis': 0.10.15
 
-  '@lumis-sh/wasm-php@0.26.4(@lumis-sh/lumis@0.10.13)':
+  '@lumis-sh/wasm-php@0.26.4(@lumis-sh/lumis@0.10.15)':
     optionalDependencies:
-      '@lumis-sh/lumis': 0.10.13
+      '@lumis-sh/lumis': 0.10.15
 
-  '@lumis-sh/wasm-powershell@0.26.4(@lumis-sh/lumis@0.10.13)':
+  '@lumis-sh/wasm-powershell@0.26.4(@lumis-sh/lumis@0.10.15)':
     optionalDependencies:
-      '@lumis-sh/lumis': 0.10.13
+      '@lumis-sh/lumis': 0.10.15
 
-  '@lumis-sh/wasm-prisma@0.26.3(@lumis-sh/lumis@0.10.13)':
+  '@lumis-sh/wasm-prisma@0.26.3(@lumis-sh/lumis@0.10.15)':
     optionalDependencies:
-      '@lumis-sh/lumis': 0.10.13
+      '@lumis-sh/lumis': 0.10.15
 
-  '@lumis-sh/wasm-protobuf@0.26.5(@lumis-sh/lumis@0.10.13)':
+  '@lumis-sh/wasm-protobuf@0.26.5(@lumis-sh/lumis@0.10.15)':
     optionalDependencies:
-      '@lumis-sh/lumis': 0.10.13
+      '@lumis-sh/lumis': 0.10.15
 
-  '@lumis-sh/wasm-puppet@0.26.2(@lumis-sh/lumis@0.10.13)':
+  '@lumis-sh/wasm-puppet@0.26.2(@lumis-sh/lumis@0.10.15)':
     optionalDependencies:
-      '@lumis-sh/lumis': 0.10.13
+      '@lumis-sh/lumis': 0.10.15
 
-  '@lumis-sh/wasm-python@0.26.5(@lumis-sh/lumis@0.10.13)':
+  '@lumis-sh/wasm-python@0.26.5(@lumis-sh/lumis@0.10.15)':
     optionalDependencies:
-      '@lumis-sh/lumis': 0.10.13
+      '@lumis-sh/lumis': 0.10.15
 
-  '@lumis-sh/wasm-qmljs@0.26.5(@lumis-sh/lumis@0.10.13)':
+  '@lumis-sh/wasm-qmljs@0.26.5(@lumis-sh/lumis@0.10.15)':
     optionalDependencies:
-      '@lumis-sh/lumis': 0.10.13
+      '@lumis-sh/lumis': 0.10.15
 
-  '@lumis-sh/wasm-r@0.26.3(@lumis-sh/lumis@0.10.13)':
+  '@lumis-sh/wasm-r@0.26.3(@lumis-sh/lumis@0.10.15)':
     optionalDependencies:
-      '@lumis-sh/lumis': 0.10.13
+      '@lumis-sh/lumis': 0.10.15
 
-  '@lumis-sh/wasm-racket@0.26.4(@lumis-sh/lumis@0.10.13)':
+  '@lumis-sh/wasm-racket@0.26.4(@lumis-sh/lumis@0.10.15)':
     optionalDependencies:
-      '@lumis-sh/lumis': 0.10.13
+      '@lumis-sh/lumis': 0.10.15
 
-  '@lumis-sh/wasm-regex@0.26.3(@lumis-sh/lumis@0.10.13)':
+  '@lumis-sh/wasm-regex@0.26.3(@lumis-sh/lumis@0.10.15)':
     optionalDependencies:
-      '@lumis-sh/lumis': 0.10.13
+      '@lumis-sh/lumis': 0.10.15
 
-  '@lumis-sh/wasm-rst@0.26.3(@lumis-sh/lumis@0.10.13)':
+  '@lumis-sh/wasm-rst@0.26.3(@lumis-sh/lumis@0.10.15)':
     optionalDependencies:
-      '@lumis-sh/lumis': 0.10.13
+      '@lumis-sh/lumis': 0.10.15
 
-  '@lumis-sh/wasm-ruby@0.26.4(@lumis-sh/lumis@0.10.13)':
+  '@lumis-sh/wasm-ruby@0.26.4(@lumis-sh/lumis@0.10.15)':
     optionalDependencies:
-      '@lumis-sh/lumis': 0.10.13
+      '@lumis-sh/lumis': 0.10.15
 
-  '@lumis-sh/wasm-rust@0.26.5(@lumis-sh/lumis@0.10.13)':
+  '@lumis-sh/wasm-rust@0.26.5(@lumis-sh/lumis@0.10.15)':
     optionalDependencies:
-      '@lumis-sh/lumis': 0.10.13
+      '@lumis-sh/lumis': 0.10.15
 
-  '@lumis-sh/wasm-scala@0.26.4(@lumis-sh/lumis@0.10.13)':
+  '@lumis-sh/wasm-scala@0.26.4(@lumis-sh/lumis@0.10.15)':
     optionalDependencies:
-      '@lumis-sh/lumis': 0.10.13
+      '@lumis-sh/lumis': 0.10.15
 
-  '@lumis-sh/wasm-scheme@0.26.4(@lumis-sh/lumis@0.10.13)':
+  '@lumis-sh/wasm-scheme@0.26.4(@lumis-sh/lumis@0.10.15)':
     optionalDependencies:
-      '@lumis-sh/lumis': 0.10.13
+      '@lumis-sh/lumis': 0.10.15
 
-  '@lumis-sh/wasm-scss@0.26.2(@lumis-sh/lumis@0.10.13)':
+  '@lumis-sh/wasm-scss@0.26.2(@lumis-sh/lumis@0.10.15)':
     optionalDependencies:
-      '@lumis-sh/lumis': 0.10.13
+      '@lumis-sh/lumis': 0.10.15
 
-  '@lumis-sh/wasm-slim@0.26.0(@lumis-sh/lumis@0.10.13)':
+  '@lumis-sh/wasm-slim@0.26.0(@lumis-sh/lumis@0.10.15)':
     optionalDependencies:
-      '@lumis-sh/lumis': 0.10.13
+      '@lumis-sh/lumis': 0.10.15
 
-  '@lumis-sh/wasm-solidity@0.26.3(@lumis-sh/lumis@0.10.13)':
+  '@lumis-sh/wasm-solidity@0.26.3(@lumis-sh/lumis@0.10.15)':
     optionalDependencies:
-      '@lumis-sh/lumis': 0.10.13
+      '@lumis-sh/lumis': 0.10.15
 
-  '@lumis-sh/wasm-sql@0.26.4(@lumis-sh/lumis@0.10.13)':
+  '@lumis-sh/wasm-sql@0.26.4(@lumis-sh/lumis@0.10.15)':
     optionalDependencies:
-      '@lumis-sh/lumis': 0.10.13
+      '@lumis-sh/lumis': 0.10.15
 
-  '@lumis-sh/wasm-surface@0.26.3(@lumis-sh/lumis@0.10.13)':
+  '@lumis-sh/wasm-surface@0.26.3(@lumis-sh/lumis@0.10.15)':
     optionalDependencies:
-      '@lumis-sh/lumis': 0.10.13
+      '@lumis-sh/lumis': 0.10.15
 
-  '@lumis-sh/wasm-svelte@0.26.3(@lumis-sh/lumis@0.10.13)':
+  '@lumis-sh/wasm-svelte@0.26.3(@lumis-sh/lumis@0.10.15)':
     optionalDependencies:
-      '@lumis-sh/lumis': 0.10.13
+      '@lumis-sh/lumis': 0.10.15
 
-  '@lumis-sh/wasm-swift@0.26.3(@lumis-sh/lumis@0.10.13)':
+  '@lumis-sh/wasm-swift@0.26.3(@lumis-sh/lumis@0.10.15)':
     optionalDependencies:
-      '@lumis-sh/lumis': 0.10.13
+      '@lumis-sh/lumis': 0.10.15
 
-  '@lumis-sh/wasm-tcl@0.26.3(@lumis-sh/lumis@0.10.13)':
+  '@lumis-sh/wasm-tcl@0.26.3(@lumis-sh/lumis@0.10.15)':
     optionalDependencies:
-      '@lumis-sh/lumis': 0.10.13
+      '@lumis-sh/lumis': 0.10.15
 
-  '@lumis-sh/wasm-terraform@0.26.3(@lumis-sh/lumis@0.10.13)':
+  '@lumis-sh/wasm-terraform@0.26.3(@lumis-sh/lumis@0.10.15)':
     optionalDependencies:
-      '@lumis-sh/lumis': 0.10.13
+      '@lumis-sh/lumis': 0.10.15
 
-  '@lumis-sh/wasm-toml@0.26.2(@lumis-sh/lumis@0.10.13)':
+  '@lumis-sh/wasm-toml@0.26.2(@lumis-sh/lumis@0.10.15)':
     optionalDependencies:
-      '@lumis-sh/lumis': 0.10.13
+      '@lumis-sh/lumis': 0.10.15
 
-  '@lumis-sh/wasm-toon@0.26.4(@lumis-sh/lumis@0.10.13)':
+  '@lumis-sh/wasm-toon@0.26.4(@lumis-sh/lumis@0.10.15)':
     optionalDependencies:
-      '@lumis-sh/lumis': 0.10.13
+      '@lumis-sh/lumis': 0.10.15
 
-  '@lumis-sh/wasm-tsx@0.26.3(@lumis-sh/lumis@0.10.13)':
+  '@lumis-sh/wasm-tsx@0.26.3(@lumis-sh/lumis@0.10.15)':
     optionalDependencies:
-      '@lumis-sh/lumis': 0.10.13
+      '@lumis-sh/lumis': 0.10.15
 
-  '@lumis-sh/wasm-typescript@0.26.3(@lumis-sh/lumis@0.10.13)':
+  '@lumis-sh/wasm-typescript@0.26.3(@lumis-sh/lumis@0.10.15)':
     optionalDependencies:
-      '@lumis-sh/lumis': 0.10.13
+      '@lumis-sh/lumis': 0.10.15
 
-  '@lumis-sh/wasm-typst@0.26.3(@lumis-sh/lumis@0.10.13)':
+  '@lumis-sh/wasm-typst@0.26.3(@lumis-sh/lumis@0.10.15)':
     optionalDependencies:
-      '@lumis-sh/lumis': 0.10.13
+      '@lumis-sh/lumis': 0.10.15
 
-  '@lumis-sh/wasm-vhdl@0.26.5(@lumis-sh/lumis@0.10.13)':
+  '@lumis-sh/wasm-vhdl@0.26.5(@lumis-sh/lumis@0.10.15)':
     optionalDependencies:
-      '@lumis-sh/lumis': 0.10.13
+      '@lumis-sh/lumis': 0.10.15
 
-  '@lumis-sh/wasm-vim@0.26.3(@lumis-sh/lumis@0.10.13)':
+  '@lumis-sh/wasm-vim@0.26.3(@lumis-sh/lumis@0.10.15)':
     optionalDependencies:
-      '@lumis-sh/lumis': 0.10.13
+      '@lumis-sh/lumis': 0.10.15
 
-  '@lumis-sh/wasm-vue@0.26.2(@lumis-sh/lumis@0.10.13)':
+  '@lumis-sh/wasm-vue@0.26.2(@lumis-sh/lumis@0.10.15)':
     optionalDependencies:
-      '@lumis-sh/lumis': 0.10.13
+      '@lumis-sh/lumis': 0.10.15
 
-  '@lumis-sh/wasm-wat@0.26.2(@lumis-sh/lumis@0.10.13)':
+  '@lumis-sh/wasm-wat@0.26.2(@lumis-sh/lumis@0.10.15)':
     optionalDependencies:
-      '@lumis-sh/lumis': 0.10.13
+      '@lumis-sh/lumis': 0.10.15
 
-  '@lumis-sh/wasm-wgsl@0.26.2(@lumis-sh/lumis@0.10.13)':
+  '@lumis-sh/wasm-wgsl@0.26.2(@lumis-sh/lumis@0.10.15)':
     optionalDependencies:
-      '@lumis-sh/lumis': 0.10.13
+      '@lumis-sh/lumis': 0.10.15
 
-  '@lumis-sh/wasm-xml@0.26.4(@lumis-sh/lumis@0.10.13)':
+  '@lumis-sh/wasm-xml@0.26.4(@lumis-sh/lumis@0.10.15)':
     optionalDependencies:
-      '@lumis-sh/lumis': 0.10.13
+      '@lumis-sh/lumis': 0.10.15
 
-  '@lumis-sh/wasm-yaml@0.26.3(@lumis-sh/lumis@0.10.13)':
+  '@lumis-sh/wasm-yaml@0.26.3(@lumis-sh/lumis@0.10.15)':
     optionalDependencies:
-      '@lumis-sh/lumis': 0.10.13
+      '@lumis-sh/lumis': 0.10.15
 
-  '@lumis-sh/wasm-zig@0.26.2(@lumis-sh/lumis@0.10.13)':
+  '@lumis-sh/wasm-zig@0.26.2(@lumis-sh/lumis@0.10.15)':
     optionalDependencies:
-      '@lumis-sh/lumis': 0.10.13
+      '@lumis-sh/lumis': 0.10.15
 
-  '@lumis-sh/wasm-zsh@0.26.2(@lumis-sh/lumis@0.10.13)':
+  '@lumis-sh/wasm-zsh@0.26.2(@lumis-sh/lumis@0.10.15)':
     optionalDependencies:
-      '@lumis-sh/lumis': 0.10.13
+      '@lumis-sh/lumis': 0.10.15
 
   '@mdx-js/mdx@3.1.1(supports-color@8.1.1)':
     dependencies:
@@ -3910,7 +3916,7 @@ snapshots:
       '@opentelemetry/api': 1.9.1
       zod: 4.6.7
 
-  '@next/env@16.5.2': {}
+  '@next/env@16.5.3': {}
 
   '@next/safe-image-optimization-darwin-arm64@0.0.5':
     optional: true
@@ -3959,28 +3965,28 @@ snapshots:
       '@next/safe-image-optimization-win32-arm64-msvc': 0.0.5
       '@next/safe-image-optimization-win32-x64-msvc': 0.0.5
 
-  '@next/swc-darwin-arm64@16.5.2':
+  '@next/swc-darwin-arm64@16.5.3':
     optional: true
 
-  '@next/swc-darwin-x64@16.5.2':
+  '@next/swc-darwin-x64@16.5.3':
     optional: true
 
-  '@next/swc-linux-arm64-gnu@16.5.2':
+  '@next/swc-linux-arm64-gnu@16.5.3':
     optional: true
 
-  '@next/swc-linux-arm64-musl@16.5.2':
+  '@next/swc-linux-arm64-musl@16.5.3':
     optional: true
 
-  '@next/swc-linux-x64-gnu@16.5.2':
+  '@next/swc-linux-x64-gnu@16.5.3':
     optional: true
 
-  '@next/swc-linux-x64-musl@16.5.2':
+  '@next/swc-linux-x64-musl@16.5.3':
     optional: true
 
-  '@next/swc-win32-arm64-msvc@16.5.2':
+  '@next/swc-win32-arm64-msvc@16.5.3':
     optional: true
 
-  '@next/swc-win32-x64-msvc@16.5.2':
+  '@next/swc-win32-x64-msvc@16.5.3':
     optional: true
 
   '@noble/hashes@2.5.0': {}
@@ -4150,71 +4156,74 @@ snapshots:
 
   '@types/unist@3.0.3': {}
 
-  '@typescript/typescript-aix-ppc64@7.0.2':
+  '@typescript/typescript-aix-ppc64@7.1.2':
     optional: true
 
-  '@typescript/typescript-darwin-arm64@7.0.2':
+  '@typescript/typescript-android-arm64@7.1.2':
     optional: true
 
-  '@typescript/typescript-darwin-x64@7.0.2':
+  '@typescript/typescript-darwin-arm64@7.1.2':
     optional: true
 
-  '@typescript/typescript-freebsd-arm64@7.0.2':
+  '@typescript/typescript-darwin-x64@7.1.2':
     optional: true
 
-  '@typescript/typescript-freebsd-x64@7.0.2':
+  '@typescript/typescript-freebsd-arm64@7.1.2':
     optional: true
 
-  '@typescript/typescript-linux-arm64@7.0.2':
+  '@typescript/typescript-freebsd-x64@7.1.2':
     optional: true
 
-  '@typescript/typescript-linux-arm@7.0.2':
+  '@typescript/typescript-linux-arm64@7.1.2':
     optional: true
 
-  '@typescript/typescript-linux-loong64@7.0.2':
+  '@typescript/typescript-linux-arm@7.1.2':
     optional: true
 
-  '@typescript/typescript-linux-mips64el@7.0.2':
+  '@typescript/typescript-linux-loong64@7.1.2':
     optional: true
 
-  '@typescript/typescript-linux-ppc64@7.0.2':
+  '@typescript/typescript-linux-mips64el@7.1.2':
     optional: true
 
-  '@typescript/typescript-linux-riscv64@7.0.2':
+  '@typescript/typescript-linux-ppc64@7.1.2':
     optional: true
 
-  '@typescript/typescript-linux-s390x@7.0.2':
+  '@typescript/typescript-linux-riscv64@7.1.2':
     optional: true
 
-  '@typescript/typescript-linux-x64@7.0.2':
+  '@typescript/typescript-linux-s390x@7.1.2':
     optional: true
 
-  '@typescript/typescript-netbsd-arm64@7.0.2':
+  '@typescript/typescript-linux-x64@7.1.2':
     optional: true
 
-  '@typescript/typescript-netbsd-x64@7.0.2':
+  '@typescript/typescript-netbsd-arm64@7.1.2':
     optional: true
 
-  '@typescript/typescript-openbsd-arm64@7.0.2':
+  '@typescript/typescript-netbsd-x64@7.1.2':
     optional: true
 
-  '@typescript/typescript-openbsd-x64@7.0.2':
+  '@typescript/typescript-openbsd-arm64@7.1.2':
     optional: true
 
-  '@typescript/typescript-sunos-x64@7.0.2':
+  '@typescript/typescript-openbsd-x64@7.1.2':
     optional: true
 
-  '@typescript/typescript-win32-arm64@7.0.2':
+  '@typescript/typescript-sunos-x64@7.1.2':
     optional: true
 
-  '@typescript/typescript-win32-x64@7.0.2':
+  '@typescript/typescript-win32-arm64@7.1.2':
+    optional: true
+
+  '@typescript/typescript-win32-x64@7.1.2':
     optional: true
 
   '@ungap/structured-clone@1.3.0': {}
 
-  '@vercel/analytics@2.0.1(next@16.5.2(@babel/core@7.29.0(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)':
+  '@vercel/analytics@2.0.1(next@16.5.3(@babel/core@7.29.0(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)':
     optionalDependencies:
-      next: 16.5.2(@babel/core@7.29.0(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      next: 16.5.3(@babel/core@7.29.0(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       react: 19.3.1
 
   acorn-jsx@5.3.2(acorn@8.19.0):
@@ -4379,7 +4388,7 @@ snapshots:
     optionalDependencies:
       picomatch: 4.0.7
 
-  fumadocs-core@17.0.1(@fumari/oxc-wasm@0.1.0)(@mdx-js/mdx@3.1.1(supports-color@8.1.1))(@modelcontextprotocol/server@2.6.0)(@types/estree-jsx@1.0.5)(@types/hast@3.0.5)(@types/mdast@4.0.4)(@types/react@19.3.4)(algoliasearch@5.49.2)(lucide-react@1.93.0(@types/react@19.3.4)(react@19.3.1))(next@16.5.2(@babel/core@7.29.0(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(shiki@4.6.0)(supports-color@8.1.1)(zod@4.6.7):
+  fumadocs-core@17.0.5(@fumari/oxc-wasm@0.1.0)(@mdx-js/mdx@3.1.1(supports-color@8.1.1))(@modelcontextprotocol/server@2.6.0)(@types/estree-jsx@1.0.5)(@types/hast@3.0.5)(@types/mdast@4.0.4)(@types/react@19.3.4)(algoliasearch@5.49.2)(lucide-react@1.96.0(@types/react@19.3.4)(react@19.3.1))(next@16.5.3(@babel/core@7.29.0(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(shiki@4.6.0)(supports-color@8.1.1)(zod@4.6.7):
     dependencies:
       '@fumari/image-size': 0.1.1
       '@pierre/highlights': 0.7.0
@@ -4412,8 +4421,8 @@ snapshots:
       '@types/mdast': 4.0.4
       '@types/react': 19.3.4
       algoliasearch: 5.49.2
-      lucide-react: 1.93.0(@types/react@19.3.4)(react@19.3.1)
-      next: 16.5.2(@babel/core@7.29.0(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      lucide-react: 1.96.0(@types/react@19.3.4)(react@19.3.1)
+      next: 16.5.3(@babel/core@7.29.0(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
       shiki: 4.6.0
@@ -4421,7 +4430,7 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  fumadocs-mdx@16.1.4(@types/mdast@4.0.4)(@types/mdx@2.0.14)(@types/react@19.3.4)(fumadocs-core@17.0.1(@fumari/oxc-wasm@0.1.0)(@mdx-js/mdx@3.1.1(supports-color@8.1.1))(@modelcontextprotocol/server@2.6.0)(@types/estree-jsx@1.0.5)(@types/hast@3.0.5)(@types/mdast@4.0.4)(@types/react@19.3.4)(algoliasearch@5.49.2)(lucide-react@1.93.0(@types/react@19.3.4)(react@19.3.1))(next@16.5.2(@babel/core@7.29.0(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(shiki@4.6.0)(supports-color@8.1.1)(zod@4.6.7))(mdast-util-directive@3.1.0(supports-color@8.1.1))(next@16.5.2(@babel/core@7.29.0(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)(supports-color@8.1.1):
+  fumadocs-mdx@16.1.6(@types/mdast@4.0.4)(@types/mdx@2.0.14)(@types/react@19.3.4)(fumadocs-core@17.0.5(@fumari/oxc-wasm@0.1.0)(@mdx-js/mdx@3.1.1(supports-color@8.1.1))(@modelcontextprotocol/server@2.6.0)(@types/estree-jsx@1.0.5)(@types/hast@3.0.5)(@types/mdast@4.0.4)(@types/react@19.3.4)(algoliasearch@5.49.2)(lucide-react@1.96.0(@types/react@19.3.4)(react@19.3.1))(next@16.5.3(@babel/core@7.29.0(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(shiki@4.6.0)(supports-color@8.1.1)(zod@4.6.7))(mdast-util-directive@3.1.0(supports-color@8.1.1))(next@16.5.3(@babel/core@7.29.0(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)(supports-color@8.1.1):
     dependencies:
       '@fumari/oxc-wasm': 0.1.0
       '@mdx-js/mdx': 3.1.1(supports-color@8.1.1)
@@ -4429,7 +4438,7 @@ snapshots:
       estree-util-build-jsx: 3.0.1
       estree-util-to-js: 2.0.0
       estree-util-value-to-estree: 3.5.0
-      fumadocs-core: 17.0.1(@fumari/oxc-wasm@0.1.0)(@mdx-js/mdx@3.1.1(supports-color@8.1.1))(@modelcontextprotocol/server@2.6.0)(@types/estree-jsx@1.0.5)(@types/hast@3.0.5)(@types/mdast@4.0.4)(@types/react@19.3.4)(algoliasearch@5.49.2)(lucide-react@1.93.0(@types/react@19.3.4)(react@19.3.1))(next@16.5.2(@babel/core@7.29.0(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(shiki@4.6.0)(supports-color@8.1.1)(zod@4.6.7)
+      fumadocs-core: 17.0.5(@fumari/oxc-wasm@0.1.0)(@mdx-js/mdx@3.1.1(supports-color@8.1.1))(@modelcontextprotocol/server@2.6.0)(@types/estree-jsx@1.0.5)(@types/hast@3.0.5)(@types/mdast@4.0.4)(@types/react@19.3.4)(algoliasearch@5.49.2)(lucide-react@1.96.0(@types/react@19.3.4)(react@19.3.1))(next@16.5.3(@babel/core@7.29.0(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(shiki@4.6.0)(supports-color@8.1.1)(zod@4.6.7)
       magic-string: 1.4.5
       picomatch: 4.0.7
       tinyexec: 1.5.1
@@ -4443,20 +4452,20 @@ snapshots:
       '@types/mdx': 2.0.14
       '@types/react': 19.3.4
       mdast-util-directive: 3.1.0(supports-color@8.1.1)
-      next: 16.5.2(@babel/core@7.29.0(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      next: 16.5.3(@babel/core@7.29.0(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       react: 19.3.1
     transitivePeerDependencies:
       - '@oxc-project/types'
       - supports-color
 
-  fumadocs-ui@17.0.1(@types/mdx@2.0.14)(@types/react@19.3.4)(fumadocs-core@17.0.1(@fumari/oxc-wasm@0.1.0)(@mdx-js/mdx@3.1.1(supports-color@8.1.1))(@modelcontextprotocol/server@2.6.0)(@types/estree-jsx@1.0.5)(@types/hast@3.0.5)(@types/mdast@4.0.4)(@types/react@19.3.4)(algoliasearch@5.49.2)(lucide-react@1.93.0(@types/react@19.3.4)(react@19.3.1))(next@16.5.2(@babel/core@7.29.0(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(shiki@4.6.0)(supports-color@8.1.1)(zod@4.6.7))(next@16.5.2(@babel/core@7.29.0(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(tailwindcss@4.3.5):
+  fumadocs-ui@17.0.5(@types/mdx@2.0.14)(@types/react@19.3.4)(fumadocs-core@17.0.5(@fumari/oxc-wasm@0.1.0)(@mdx-js/mdx@3.1.1(supports-color@8.1.1))(@modelcontextprotocol/server@2.6.0)(@types/estree-jsx@1.0.5)(@types/hast@3.0.5)(@types/mdast@4.0.4)(@types/react@19.3.4)(algoliasearch@5.49.2)(lucide-react@1.96.0(@types/react@19.3.4)(react@19.3.1))(next@16.5.3(@babel/core@7.29.0(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(shiki@4.6.0)(supports-color@8.1.1)(zod@4.6.7))(next@16.5.3(@babel/core@7.29.0(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(tailwindcss@4.3.5):
     dependencies:
       '@base-ui/react': 1.10.0(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@fuma-translate/react': 1.0.2(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@fumadocs/tailwind': 0.1.5(tailwindcss@4.3.5)
       class-variance-authority: 0.7.1
       cn: 0.5.2
-      fumadocs-core: 17.0.1(@fumari/oxc-wasm@0.1.0)(@mdx-js/mdx@3.1.1(supports-color@8.1.1))(@modelcontextprotocol/server@2.6.0)(@types/estree-jsx@1.0.5)(@types/hast@3.0.5)(@types/mdast@4.0.4)(@types/react@19.3.4)(algoliasearch@5.49.2)(lucide-react@1.93.0(@types/react@19.3.4)(react@19.3.1))(next@16.5.2(@babel/core@7.29.0(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(shiki@4.6.0)(supports-color@8.1.1)(zod@4.6.7)
+      fumadocs-core: 17.0.5(@fumari/oxc-wasm@0.1.0)(@mdx-js/mdx@3.1.1(supports-color@8.1.1))(@modelcontextprotocol/server@2.6.0)(@types/estree-jsx@1.0.5)(@types/hast@3.0.5)(@types/mdast@4.0.4)(@types/react@19.3.4)(algoliasearch@5.49.2)(lucide-react@1.96.0(@types/react@19.3.4)(react@19.3.1))(next@16.5.3(@babel/core@7.29.0(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(shiki@4.6.0)(supports-color@8.1.1)(zod@4.6.7)
       next-themes: 0.4.6(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
@@ -4465,7 +4474,7 @@ snapshots:
     optionalDependencies:
       '@types/mdx': 2.0.14
       '@types/react': 19.3.4
-      next: 16.5.2(@babel/core@7.29.0(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      next: 16.5.3(@babel/core@7.29.0(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
     transitivePeerDependencies:
       - '@date-fns/tz'
       - date-fns
@@ -4646,7 +4655,7 @@ snapshots:
       yallist: 3.1.1
     optional: true
 
-  lucide-react@1.93.0(@types/react@19.3.4)(react@19.3.1):
+  lucide-react@1.96.0(@types/react@19.3.4)(react@19.3.1):
     dependencies:
       react: 19.3.1
     optionalDependencies:
@@ -5147,9 +5156,9 @@ snapshots:
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
 
-  next@16.5.2(@babel/core@7.29.0(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(react-dom@19.3.1(react@19.3.1))(react@19.3.1):
+  next@16.5.3(@babel/core@7.29.0(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(react-dom@19.3.1(react@19.3.1))(react@19.3.1):
     dependencies:
-      '@next/env': 16.5.2
+      '@next/env': 16.5.3
       '@next/safe-image-optimization': 0.0.5
       '@swc/helpers': 0.5.24
       baseline-browser-mapping: 2.10.10
@@ -5159,14 +5168,14 @@ snapshots:
       react-dom: 19.3.1(react@19.3.1)
       styled-jsx: 5.1.6(@babel/core@7.29.0(supports-color@8.1.1))(react@19.3.1)
     optionalDependencies:
-      '@next/swc-darwin-arm64': 16.5.2
-      '@next/swc-darwin-x64': 16.5.2
-      '@next/swc-linux-arm64-gnu': 16.5.2
-      '@next/swc-linux-arm64-musl': 16.5.2
-      '@next/swc-linux-x64-gnu': 16.5.2
-      '@next/swc-linux-x64-musl': 16.5.2
-      '@next/swc-win32-arm64-msvc': 16.5.2
-      '@next/swc-win32-x64-msvc': 16.5.2
+      '@next/swc-darwin-arm64': 16.5.3
+      '@next/swc-darwin-x64': 16.5.3
+      '@next/swc-linux-arm64-gnu': 16.5.3
+      '@next/swc-linux-arm64-musl': 16.5.3
+      '@next/swc-linux-x64-gnu': 16.5.3
+      '@next/swc-linux-x64-musl': 16.5.3
+      '@next/swc-win32-arm64-msvc': 16.5.3
+      '@next/swc-win32-x64-msvc': 16.5.3
       '@opentelemetry/api': 1.9.1
       sharp: 0.35.6(@types/node@26.6.12)
     transitivePeerDependencies:
@@ -5463,28 +5472,29 @@ snapshots:
 
   tslib@2.8.1: {}
 
-  typescript@7.0.2:
+  typescript@7.1.2:
     optionalDependencies:
-      '@typescript/typescript-aix-ppc64': 7.0.2
-      '@typescript/typescript-darwin-arm64': 7.0.2
-      '@typescript/typescript-darwin-x64': 7.0.2
-      '@typescript/typescript-freebsd-arm64': 7.0.2
-      '@typescript/typescript-freebsd-x64': 7.0.2
-      '@typescript/typescript-linux-arm': 7.0.2
-      '@typescript/typescript-linux-arm64': 7.0.2
-      '@typescript/typescript-linux-loong64': 7.0.2
-      '@typescript/typescript-linux-mips64el': 7.0.2
-      '@typescript/typescript-linux-ppc64': 7.0.2
-      '@typescript/typescript-linux-riscv64': 7.0.2
-      '@typescript/typescript-linux-s390x': 7.0.2
-      '@typescript/typescript-linux-x64': 7.0.2
-      '@typescript/typescript-netbsd-arm64': 7.0.2
-      '@typescript/typescript-netbsd-x64': 7.0.2
-      '@typescript/typescript-openbsd-arm64': 7.0.2
-      '@typescript/typescript-openbsd-x64': 7.0.2
-      '@typescript/typescript-sunos-x64': 7.0.2
-      '@typescript/typescript-win32-arm64': 7.0.2
-      '@typescript/typescript-win32-x64': 7.0.2
+      '@typescript/typescript-aix-ppc64': 7.1.2
+      '@typescript/typescript-android-arm64': 7.1.2
+      '@typescript/typescript-darwin-arm64': 7.1.2
+      '@typescript/typescript-darwin-x64': 7.1.2
+      '@typescript/typescript-freebsd-arm64': 7.1.2
+      '@typescript/typescript-freebsd-x64': 7.1.2
+      '@typescript/typescript-linux-arm': 7.1.2
+      '@typescript/typescript-linux-arm64': 7.1.2
+      '@typescript/typescript-linux-loong64': 7.1.2
+      '@typescript/typescript-linux-mips64el': 7.1.2
+      '@typescript/typescript-linux-ppc64': 7.1.2
+      '@typescript/typescript-linux-riscv64': 7.1.2
+      '@typescript/typescript-linux-s390x': 7.1.2
+      '@typescript/typescript-linux-x64': 7.1.2
+      '@typescript/typescript-netbsd-arm64': 7.1.2
+      '@typescript/typescript-netbsd-x64': 7.1.2
+      '@typescript/typescript-openbsd-arm64': 7.1.2
+      '@typescript/typescript-openbsd-x64': 7.1.2
+      '@typescript/typescript-sunos-x64': 7.1.2
+      '@typescript/typescript-win32-arm64': 7.1.2
+      '@typescript/typescript-win32-x64': 7.1.2
 
   undici-types@8.9.0: {}
 
