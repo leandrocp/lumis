@@ -1,7 +1,7 @@
 /**
  * A parser over 8 MB, loaded on the main thread. Chrome refuses a synchronous
  * compile that large there, so Lumis has to read the parser's grammar without
- * one, as fsharp, nim and systemverilog need.
+ * one, as fsharp and systemverilog need.
  */
 import { lowestCompatibleLanguagePackageVersion } from "../../src/core/languages.ts";
 import { htmlLinked } from "../../src/formatters.ts";
