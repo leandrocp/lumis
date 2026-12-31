@@ -94,6 +94,11 @@ the next release pull request picks the bundle up.
 - `npm-lumis` and `npm-cli` publish their `@lumis-sh/lumis-native-*` / `@lumis-sh/cli-*`
   platform packages first, at the same version. `release-prepare` bumps them together
   and `mise run lint` fails on drift. `npm-cli` need not match `cargo-lumis-cli`.
+  The main package publishes once npm serves all eight tarballs, which took about
+  9 minutes for `npm-cli` 0.6.20. If they are not up after 30 minutes, the
+  `publish` job fails and the main package stays on its previous version. Re-run
+  the failed job within a day, while its tarballs are kept; it skips the platform
+  packages npm already lists.
 - `npm-lumis` also updates the comparison manifest's version label. This changes
   metadata only; highlighting changes must regenerate the comparison before release.
 - `hex-lumis` goes last — see [Elixir package](#elixir-package).
