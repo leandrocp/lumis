@@ -49,7 +49,7 @@
     {
       "id": "shiki",
       "label": "Shiki",
-      "version": "shiki 4.6.1",
+      "version": "shiki 4.8.2",
       "theme": "Shiki's bundled catppuccin themes"
     },
     {
@@ -67,7 +67,7 @@
     {
       "id": "sugar-high",
       "label": "Sugar High",
-      "version": "sugar-high 2.8.0",
+      "version": "sugar-high 2.8.1",
       "theme": "@catppuccin/highlightjs 1.0.1 colours, mapped onto its token classes by this repository"
     },
     {
@@ -195,8 +195,8 @@
           "frappe": "6f3898a5a539b92e24d7e12533e1fe151f4e83af1b8c9f92a9a6b0874c1c3339"
         },
         "shiki": {
-          "latte": "a8309db90135660dc5eafd90c7f36596c8072d78f73bb44dfb049f43004c1c33",
-          "frappe": "176a30cfa7a2c7e8eff7b38f7ccdaec41607887ed4a0a8c84576ca213486e014"
+          "latte": "a416cf313a8e58c921f57710c4d4aa65d12d48aca00096754cc9b45f75b4243d",
+          "frappe": "3fa2685c921b318178bf736973ee1f4374cc933413bc45298512c3f67757c65c"
         },
         "speed-highlight": {
           "latte": "615fd313397f4c0636a44a7a99f92a45cb52e6ca891fc142264e66c8efa533e5",
@@ -241,7 +241,7 @@
         "highlight-js": 709,
         "pierre-highlights": 1976,
         "prism": 1928,
-        "shiki": 3668,
+        "shiki": 2791,
         "starry-night": 2519,
         "sugar-high": 2865,
         "syntect": 3242,
@@ -265,8 +265,8 @@
           "frappe": "4d69e4e1cf54362267f778fbfd52a3ba94c541da1d45bcd29aab25564516836f"
         },
         "shiki": {
-          "latte": "ac27ea9676bf0544791a2ce485cb44c8e381f1568ffdb4c66c4b483d056b11de",
-          "frappe": "56b610051370d8f9cd99df89a9f2c9ec8820fc8181d8bef4c2fbf8ddd3eca8ed"
+          "latte": "4bd19bffee9fddf1bce8e762b9e5c2ca7a9a1266ea766b9110cd5695dd028627",
+          "frappe": "5a0a1fca80c31ba2a120f518430ec8e3705d2e8c3a2b8afafc823fed4f9f9d4b"
         },
         "starry-night": {
           "latte": "4deed61580352ae209ca30294f85ceb597e819b865d2dabd665add9f4de357cc",
@@ -399,8 +399,8 @@
           "frappe": "acdf05d761c9011da9b2b0b6dca027d5c0024858e2330fedc6b410ad123de02d"
         },
         "shiki": {
-          "latte": "752de8e47abf9aed03736f216f0dc4e948a70e043cf74f0ab90cc2f0608b5743",
-          "frappe": "55f6bbdbae659c1e756e0d11918f1b37fc30daa8fe271e09078425d153074e09"
+          "latte": "ba067233bcefc45f2b8ece1fb469f4d2e9718d3aa0127a621ccd39a624fd2f5c",
+          "frappe": "2365c0805e80db2832c92f481382c7ed4719ff74b098443eeb42477fd54db49b"
         },
         "speed-highlight": {
           "latte": "ac1f1634378e82d3e4ae8e424576c996efb6875825973434a23709d79312579d",
