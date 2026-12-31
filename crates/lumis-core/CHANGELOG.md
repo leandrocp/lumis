@@ -1,3 +1,9 @@
+## [6.8.1](https://github.com/leandrocp/lumis/compare/cargo-lumis-core/v6.8.0...cargo-lumis-core/v6.8.1) (2026-12-31)
+
+### Bug Fixes
+
+- **formatters:** Write the light color before each light-dark() color in [\#2354](https://github.com/leandrocp/lumis/pull/2354)
+
 ## [6.8.0](https://github.com/leandrocp/lumis/compare/cargo-lumis-core/v6.7.0...cargo-lumis-core/v6.8.0) (2026-12-30)
 
 ### Features

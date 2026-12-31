@@ -948,7 +948,7 @@ dependencies = [
 
 [[package]]
 name = "lumis-core"
-version = "6.8.0"
+version = "6.8.1"
 dependencies = [
  "derive_builder",
  "glob",
