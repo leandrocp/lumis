@@ -1,3 +1,10 @@
+## [0.7.1](https://github.com/leandrocp/lumis/compare/cargo-lumis-wasm-runtime/v0.7.0...cargo-lumis-wasm-runtime/v0.7.1) (2026-12-31)
+
+### Bug Fixes
+
+- **cli:** Warn when --force cannot update a language's queries in [\#2349](https://github.com/leandrocp/lumis/pull/2349)
+- Download parsers larger than 10 MB in [\#2362](https://github.com/leandrocp/lumis/pull/2362)
+
 ## [0.7.0](https://github.com/leandrocp/lumis/compare/cargo-lumis-wasm-runtime/v0.6.10...cargo-lumis-wasm-runtime/v0.7.0) (2026-12-30)
 
 ### Bug Fixes
