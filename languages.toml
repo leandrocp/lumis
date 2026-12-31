@@ -456,6 +456,7 @@ emacs = ["julia"]
 git = "https://github.com/fwcd/tree-sitter-kotlin.git"
 rev = "e1a2d5ad1f61f5740677183cd4125bb071cd2f30"
 version = "0.3.8"
+compact_tables = true
 globs = ["*.kt", "*.ktm", "*.kts"]
 
 [parsers.latex]
