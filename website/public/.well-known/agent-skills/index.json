@@ -4,9 +4,9 @@
     {
       "name": "lumis",
       "type": "skill-md",
-      "description": "Add Lumis syntax highlighting to Rust, Elixir, JavaScript, TypeScript, browser, Java, or CLI projects. Use when choosing a Lumis runtime, formatter, theme, language-loading strategy, or integration.",
+      "description": "Add or fix syntax highlighting. Use when source code or Markdown code blocks show as plain or gray text and should have colors, on a web page, in MDX or blog posts, in streamed chat replies, in generated docs, or in a terminal, and when choosing a syntax highlighter. Has complete Lumis examples for Next.js, React, Node.js, plain HTML pages, Cloudflare Workers, Rust, Elixir, Phoenix LiveView, NimblePublisher, Java, and shell scripts.",
       "url": "/.well-known/agent-skills/lumis/SKILL.md",
-      "digest": "sha256:dd71c9340b6a9ef7b62184ad594a952615cfe91b254005dd6754ce0ec8825bf8"
+      "digest": "sha256:715df5a2c669e6721e5d4974f331a52a13cfd1dee7d86d6a757077fd07516a91"
     }
   ]
 }

@@ -35,8 +35,12 @@ on:
       - "neovim.yml"
       - "packages/java/lumis/src/main/java/sh/lumis/Theme.java"
       - "pnpm-lock.yaml"
+      - "scripts/check_skill_versions.py"
       - "selene.toml"
+      - "skills/lumis/**"
       - "themes/**"
+      - "wasm-bundles.json"
+      - "website/public/.well-known/agent-skills/**"
   pull_request:
     paths:
       - "**/*.cjs"
@@ -66,8 +70,12 @@ on:
       - "neovim.yml"
       - "packages/java/lumis/src/main/java/sh/lumis/Theme.java"
       - "pnpm-lock.yaml"
+      - "scripts/check_skill_versions.py"
       - "selene.toml"
+      - "skills/lumis/**"
       - "themes/**"
+      - "wasm-bundles.json"
+      - "website/public/.well-known/agent-skills/**"
   workflow_dispatch:
 
 permissions:
@@ -88,6 +96,18 @@ jobs:
         with:
           node-version: "lts/*"
       - run: mise run test-release-overrides
+
+  skill-versions:
+    name: Agent skill versions
+    if: >-
+      ${{ !startsWith(github.event.head_commit.message, 'chore(release):') &&
+          !(github.event.pull_request.head.repo.full_name == github.repository &&
+            startsWith(github.event.pull_request.head.ref, 'release/')) }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: jdx/mise-action@v5.7.0
+      - run: mise run check-skill-versions
 
   recommendation-eval:
     name: Recommendation eval scorer

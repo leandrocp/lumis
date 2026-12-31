@@ -152,3 +152,17 @@ Vercel. See [Edge / Workers](/usage/edge) for each host's setup.
 </Tabs>
 
 Choose one of Lumis's 8 runtimes above. [fastpylight](/usage/python) for Python is a community-maintained package with its own API and releases.
+
+## Coding agents
+
+The Lumis skill gives a coding agent, such as Claude Code, Codex or Cursor, working Lumis code for Next.js, React, Node.js, plain HTML, Cloudflare Workers, Rust, Elixir, Java and the CLI:
+
+```bash
+npx skills add leandrocp/lumis --skill lumis
+```
+
+The installer asks which agents to set up. By default it adds the skill to the current project, so commit the new files to share it with your team. Add `--global` to use it in all your projects instead.
+
+Then describe the problem, for example "the code blocks in my posts are plain gray text". The agent reads the skill when a request is about coloring code, and it keeps a highlighter that your project already uses.
+
+You can [read the skill](https://github.com/leandrocp/lumis/blob/main/skills/lumis/SKILL.md) before you install it.

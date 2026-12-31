@@ -283,6 +283,22 @@ Nothing built here resolves these requirements, so
 [#1118](https://github.com/leandrocp/lumis/issues/1118) shipped: `lumis` 0.12.1 called
 `lumis-core` 2.2.0 API while requiring `"2"`.
 
+## Versions in the agent skill
+
+`skills/lumis/SKILL.md` spells package versions out. `release-prepare` runs
+`mise run check-skill-versions --fix` after it sets a package's version, so the
+release pull request carries the new version whenever the old one would stop
+installing current releases:
+
+- Ranges such as `^0.10.15` keep working across patches, so a patch release
+  leaves the skill alone. A new series, such as 0.11, rewrites them.
+- Maven has no range here, so every `maven-lumis` release rewrites its version.
+
+A new series can break the skill's example for that package, and nothing tests
+those examples. Run the example before merging a release pull request that
+changes the skill. The skill is live from the merge, a few minutes before the
+registry has the new version.
+
 ## Publishing to npm
 
 The four JavaScript integrations declare Lumis as a required peer. Packing

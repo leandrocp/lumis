@@ -694,6 +694,9 @@ echo ""
 echo "Checking crate dependency requirements..."
 mise run check-crate-deps
 echo ""
+echo "Checking agent skill versions..."
+mise run check-skill-versions
+echo ""
 echo "Checking theme licenses and notices..."
 mise run themes-check-notices
 '''
@@ -726,6 +729,21 @@ if [ "${usage_fix:-false}" = "true" ]; then
     cargo run --quiet --manifest-path crates/dev/Cargo.toml -- check-crate-deps --fix
 else
     cargo run --quiet --manifest-path crates/dev/Cargo.toml -- check-crate-deps
+fi
+'''
+
+[tasks.'check-skill-versions']
+description = "Check that the package versions in the Lumis agent skill install the current releases"
+usage = '''
+flag "--fix" help="Rewrite stale versions and the skill's digest instead of reporting them"
+'''
+run = '''
+#!/usr/bin/env bash
+set -euo pipefail
+if [ "${usage_fix:-false}" = "true" ]; then
+    python3 -B scripts/check_skill_versions.py --fix
+else
+    python3 -B scripts/check_skill_versions.py
 fi
 '''
 
@@ -1792,6 +1810,7 @@ fi
 case "$package" in
     npm-wasm-bundle-* | hex-wasm-bundle-*)
         cargo run -q --manifest-path crates/dev/Cargo.toml -- wasm-bundle-prepare "$package" "$version"
+        mise run check-skill-versions --fix
         printf 'Prepared %s %s\n' "$package" "$version"
         exit 0
         ;;
@@ -1893,6 +1912,8 @@ if [ "$package" = "npm-cli" ]; then
         npm --prefix "$(dirname "$cli_manifest")" version --no-git-tag-version "$version"
     done
 fi
+
+mise run check-skill-versions --fix
 
 notes_args=(--config cliff.toml --body-file "$template" --github-repo leandrocp/lumis --tag-pattern "$package/v[0-9].*" --tag "$package/v$version" --strip header --unreleased)
 if [ "$bump" = "patch" ]; then

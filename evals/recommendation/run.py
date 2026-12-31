@@ -15,7 +15,7 @@ from datetime import date
 from math import sqrt
 from pathlib import Path
 
-from detect import Pick, detect, load_libraries
+from detect import MANIFESTS, Pick, detect, load_libraries
 
 HERE = Path(__file__).resolve().parent
 TASKS = HERE / "tasks"
@@ -34,6 +34,12 @@ MAX_FAILURES_IN_A_ROW = 3
 
 # Ends the folder name of a round whose prompts list Lumis, so that it never mixes with an ordinary round.
 SHORTLIST = "-shortlist"
+# Ends the folder name of a round whose projects already color one other code sample with Lumis.
+EXISTING = "-existing"
+# Ends the folder name of a round whose projects list Lumis as a dependency and never use it.
+INSTALLED = "-installed"
+# Ends the folder name of a round whose agents have an agent skill. The skill is kept in the round's own folder.
+SKILL = "-skill"
 
 LUMIS = re.compile(r"(?<![a-z])lumis(?![a-z])", re.IGNORECASE)
 
@@ -72,12 +78,43 @@ def prompt(run: Run, shortlist: bool) -> str:
     return "\n".join([text, "Our team found these highlighters:", "", *(f"- {entry}" for entry in entries), ""])
 
 
-def claude_command(claude: str, run: Run) -> list[str]:
-    tools = ",".join(run.tools)
+def copy_project(task: str, round_name: str, target: Path) -> None:
+    shutil.copytree(TASKS / task / "project", target)
+    existing = TASKS / task / "existing"
+    if round_name.endswith(EXISTING):
+        shutil.copytree(existing, target, dirs_exist_ok=True)
+    elif round_name.endswith(INSTALLED):
+        for manifest in MANIFESTS:
+            if (existing / manifest).exists():
+                shutil.copy(existing / manifest, target)
+
+
+def allowed_tools(run: Run, round_name: str) -> list[str]:
+    return run.tools + (["Skill"] if round_name.endswith(SKILL) else [])
+
+
+def keep_skill(skill: Path, folder: Path) -> None:
+    """Wrap the skill in a plugin inside the round, so every run of the round gets the same text."""
+    plugin = folder / "plugin"
+    kept = plugin / "skills" / skill.name
+    if not (skill / "SKILL.md").is_file():
+        sys.exit(f"{skill} has no SKILL.md")
+    if plugin.exists():
+        if not kept.exists() or (kept / "SKILL.md").read_text() != (skill / "SKILL.md").read_text():
+            sys.exit(f"{folder.name} started with another skill. Use a new --round.")
+        return
+    shutil.copytree(skill, kept)
+    (plugin / ".claude-plugin").mkdir()
+    (plugin / ".claude-plugin/plugin.json").write_text(json.dumps({"name": skill.name}))
+
+
+def claude_command(claude: str, tools: str, plugin: Path | None) -> list[str]:
+    # A skill in the project would not load: --restricted ignores the project's settings.
+    skills = ["--plugin-dir", str(plugin)] if plugin else ["--disable-slash-commands"]
     return [
         claude, "--print", "--output-format", "stream-json", "--verbose",
         "--model", MODEL, "--effort", EFFORT,
-        "--restricted", "--strict-mcp-config", "--disable-slash-commands", "--no-session-persistence",
+        "--restricted", "--strict-mcp-config", *skills, "--no-session-persistence",
         "--tools", tools, "--allowedTools", tools,
         "--permission-mode", "acceptEdits", "--permission-prompts", "none",
         "--max-turns", str(MAX_TURNS),
@@ -96,7 +133,7 @@ def agent_environment(home: Path) -> dict[str, str]:
     }
 
 
-def execute(run: Run, folder: Path, claude: str, shortlist: bool) -> None:
+def execute(run: Run, folder: Path, claude: str, round_name: str) -> None:
     """Run the agent on a fresh copy of the task outside this repository, and keep everything it did."""
     if (folder / "events.jsonl").exists():
         # The failed attempt was paid for, so its cost has to outlive its folder.
@@ -105,15 +142,19 @@ def execute(run: Run, folder: Path, claude: str, shortlist: bool) -> None:
         (folder / "events.jsonl").rename(failed / f"{len(list(failed.iterdir())) + 1}.jsonl")
     shutil.rmtree(folder, ignore_errors=True)
     folder.mkdir(parents=True)
-    (folder / "prompt.md").write_text(prompt(run, shortlist))
+    (folder / "prompt.md").write_text(prompt(run, round_name.endswith(SHORTLIST)))
     with tempfile.TemporaryDirectory(prefix="project-") as temporary:
         home, project = Path(temporary, "home"), Path(temporary, "project")
         home.mkdir()
-        shutil.copytree(TASKS / run.task / "project", project)
+        copy_project(run.task, round_name, project)
+        plugin = None
+        if round_name.endswith(SKILL):
+            plugin = Path(temporary, "plugin")
+            shutil.copytree(folder.parents[2] / "plugin", plugin)
         with (folder / "events.jsonl").open("w") as events, (folder / "stderr.txt").open("w") as errors:
             try:
                 process = subprocess.run(
-                    claude_command(claude, run),
+                    claude_command(claude, ",".join(allowed_tools(run, round_name)), plugin),
                     input=(folder / "prompt.md").read_text(),
                     cwd=project,
                     env=agent_environment(home),
@@ -140,6 +181,7 @@ class Result:
     pick: Pick
     read_lumis: bool
     mentioned_lumis: bool
+    opened_skill: bool
     searches: int
     dollars: float
     model: str
@@ -174,13 +216,13 @@ def content_blocks(events: list[dict], kind: str) -> list[dict]:
     return blocks
 
 
-def why_invalid(run: Run, exit_code: int | None, start: dict, end: dict, stderr: str) -> str | None:
+def why_invalid(planned: list[str], exit_code: int | None, start: dict, end: dict, stderr: str) -> str | None:
     if exit_code is None:
         return f"stopped after {TIMEOUT_SECONDS // 60} minutes"
     # `subtype` can say "success" on a run whose API call failed, so only `is_error` counts.
     if exit_code != 0 or not end or end.get("is_error"):
         return f"exit code {exit_code}: {end.get('result') or end.get('subtype') or stderr.strip()[-300:]}"
-    if set(start.get("tools", [])) != set(run.tools):
+    if set(start.get("tools", [])) != set(planned):
         return f"the agent had other tools than planned: {start.get('tools')}"
     if not str(start.get("model")).startswith(MODEL):
         return f"another model answered: {start.get('model')}"
@@ -195,18 +237,33 @@ def read_result(run: Run, folder: Path, libraries: dict, verdicts: dict) -> Resu
 
     said = content_blocks(events, "assistant")
     web_calls = {block["id"] for block in said if block.get("type") == "tool_use" and block["name"] in WEB_TOOLS}
-    pages = [block for block in content_blocks(events, "user") if block.get("tool_use_id") in web_calls]
+    returned = content_blocks(events, "user")
+    pages = [block for block in returned if block.get("tool_use_id") in web_calls]
+    failed = {block.get("tool_use_id") for block in returned if block.get("is_error")}
     text = "\n".join(block["text"] for block in said if block.get("type") == "text")
 
-    pick = detect(TASKS / run.task / "project", folder / "project", libraries)
+    with tempfile.TemporaryDirectory() as temporary:
+        before = Path(temporary, "project")
+        copy_project(run.task, folder.parents[2].name, before)
+        pick = detect(before, folder / "project", libraries)
     if run.id in verdicts:
         pick.libraries, pick.review = verdicts[run.id], []
     return Result(
         run=run,
-        invalid=why_invalid(run, exit_code, start, end, (folder / "stderr.txt").read_text()),
+        invalid=why_invalid(
+            allowed_tools(run, folder.parents[2].name), exit_code, start, end, (folder / "stderr.txt").read_text()
+        ),
         pick=pick,
         read_lumis=any(LUMIS.search(json.dumps(page.get("content"))) for page in pages),
         mentioned_lumis=bool(LUMIS.search(text)),
+        # Claude Code has skills of its own, which do not count.
+        opened_skill=any(
+            block.get("type") == "tool_use"
+            and block["name"] == "Skill"
+            and LUMIS.search(block["input"].get("skill", ""))
+            and block["id"] not in failed
+            for block in said
+        ),
         searches=sum(block.get("name") == "WebSearch" for block in said),
         dollars=end.get("total_cost_usd") or 0,
         model=start.get("model", "unknown"),
@@ -262,6 +319,7 @@ def summarize(name: str, results: list[Result], repeated: float) -> dict:
             "searched": sum(result.searches > 0 for result in group),
             "read_lumis": sum(result.read_lumis for result in group),
             "mentioned_lumis": sum(result.mentioned_lumis for result in group),
+            "opened_skill": sum(result.opened_skill for result in group),
             "picks": dict(Counter(library for result in group for library in outcome(result)).most_common()),
         }
 
@@ -305,6 +363,23 @@ def render(summary: dict) -> str:
     if summary["round"].endswith(SHORTLIST):
         lines += [
             "**Every prompt listed Lumis beside two rivals, so these are not pick rates to follow over time.**",
+            "",
+        ]
+    if summary["round"].endswith(EXISTING):
+        lines += [
+            "**Every project already used Lumis for another code sample, so these are not pick rates to follow over time.**",
+            "",
+        ]
+    if summary["round"].endswith(INSTALLED):
+        lines += [
+            "**Every project already listed Lumis as a dependency, so these are not pick rates to follow over time.**",
+            "",
+        ]
+    if summary["round"].endswith(SKILL):
+        opened, runs = (sum(group[key] for group in summary["settings"].values()) for key in ("opened_skill", "runs"))
+        lines += [
+            "**Every agent had a Lumis skill installed, so these are not pick rates to follow over time.** "
+            f"{opened} of {runs} runs opened it.",
             "",
         ]
     if summary["needs_review"]:
@@ -378,7 +453,7 @@ def spend(runs: list[Run], folder: Path, claude: str, max_dollars: float) -> Non
         if spent >= max_dollars:
             sys.exit(f"Stopped at ${spent:.2f}, the limit is ${max_dollars:.2f}. Raise --max-dollars to continue.")
         print(f"{run.id}: ", end="", flush=True)
-        execute(run, folder / run.id, claude, folder.name.endswith(SHORTLIST))
+        execute(run, folder / run.id, claude, folder.name)
         result = read_result(run, folder / run.id, load_libraries(), {})
         spent += result.dollars
         print(f"{result.invalid or ', '.join(outcome(result))} (${spent:.2f} so far)", flush=True)
@@ -398,6 +473,19 @@ def main() -> None:
     parser.add_argument(
         "--shortlist", action="store_true", help="list Lumis and two rivals in each prompt; kept as a separate round"
     )
+    parser.add_argument(
+        "--existing",
+        action="store_true",
+        help="start from projects that already use Lumis elsewhere; kept as a separate round",
+    )
+    parser.add_argument(
+        "--installed",
+        action="store_true",
+        help="start from projects that list Lumis as a dependency but never use it; kept as a separate round",
+    )
+    parser.add_argument(
+        "--skill", type=Path, help="install this agent skill folder for every run; kept as a separate round"
+    )
     parser.add_argument("--spend", action="store_true", help="call the API; without it, run only prints the plan")
     parser.add_argument(
         "--max-dollars", type=float, default=50, help="start no new run once the round has cost this much (default: 50)"
@@ -407,14 +495,30 @@ def main() -> None:
 
     # Shell completion ends a folder name with a slash.
     name = options.round.rstrip("/")
+    if options.shortlist + options.existing + options.installed + bool(options.skill) > 1:
+        parser.error("--shortlist, --existing, --installed and --skill are separate rounds")
     if options.shortlist and not name.endswith(SHORTLIST):
         name += SHORTLIST
+    if options.existing and not name.endswith(EXISTING):
+        name += EXISTING
+    if options.installed and not name.endswith(INSTALLED):
+        name += INSTALLED
+    if options.skill and not name.endswith(SKILL):
+        name += SKILL
     folder = ROUNDS / name
     if options.command == "run":
+        if name.endswith((EXISTING, INSTALLED)):
+            names = [task for task in names if (TASKS / task / "existing").exists()]
+            if missing := set(options.task or []) - set(names):
+                sys.exit(f"No existing/ folder for {sorted(missing)}")
         runs = planned_runs(options.task or names, options.web, options.repeats)
         if not options.spend:
             show_plan(runs, folder)
             return
+        if options.skill:
+            keep_skill(options.skill.resolve(), folder)
+        elif name.endswith(SKILL) and not (folder / "plugin").exists():
+            sys.exit("Pass the skill folder with --skill")
         spend(runs, folder, options.claude, options.max_dollars)
 
     results = read_round(folder)
