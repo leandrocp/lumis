@@ -219,6 +219,11 @@ pub struct HttpFetcher;
 #[cfg(feature = "wasm")]
 const FETCH_TIMEOUT: Duration = Duration::from_secs(30);
 
+/// The most one response may hold once it is decompressed. The largest parser in
+/// `parser-sizes.json` is under 24 MB, and `ureq` stops at 10 MB by default.
+#[cfg(feature = "wasm")]
+const FETCH_LIMIT: u64 = 64 * 1024 * 1024;
+
 #[cfg(feature = "wasm")]
 impl Fetcher for HttpFetcher {
     fn get(&self, url: &str) -> Result<Vec<u8>, String> {
@@ -233,7 +238,9 @@ impl Fetcher for HttpFetcher {
             .get(url)
             .call()
             .map_err(|error| error.to_string())?
-            .into_body()
+            .body_mut()
+            .with_config()
+            .limit(FETCH_LIMIT)
             .read_to_vec()
             .map_err(|error| error.to_string())
     }
@@ -1080,6 +1087,39 @@ mod tests {
                 },
             )]),
         }
+    }
+
+    #[cfg(feature = "wasm")]
+    #[test]
+    fn downloads_a_parser_larger_than_the_http_clients_default_limit() {
+        use std::io::{BufRead, BufReader, Write};
+
+        // SystemVerilog, the largest published parser, is 23 MB.
+        let parser = vec![7; 24 * 1024 * 1024];
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let url = format!("http://{}/parser.wasm", listener.local_addr().unwrap());
+
+        std::thread::scope(|scope| {
+            scope.spawn(|| {
+                let (mut stream, _) = listener.accept().unwrap();
+                let request = BufReader::new(stream.try_clone().unwrap());
+                for line in request.lines() {
+                    if line.unwrap().is_empty() {
+                        break;
+                    }
+                }
+                let head = format!(
+                    "HTTP/1.1 200 OK\r\nContent-Length: {}\r\n\r\n",
+                    parser.len()
+                );
+                stream.write_all(head.as_bytes()).unwrap();
+                // A client that refuses the body hangs up before reading all of it.
+                let _ = stream.write_all(&parser);
+            });
+
+            let downloaded = HttpFetcher.get(&url).unwrap();
+            assert!(downloaded == parser, "got {} bytes", downloaded.len());
+        });
     }
 
     struct Canned(Vec<u8>);
