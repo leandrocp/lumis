@@ -105,11 +105,12 @@
 //! lumis::write_highlight(&mut output, "fn main() {}", formatter).unwrap();
 //! ```
 //!
-//! This generates HTML using the native `light-dark()` CSS function:
+//! This generates HTML using the native `light-dark()` CSS function, after the light
+//! color on its own for browsers that do not support it:
 //!
 //! ```html
-//! <span style="color: light-dark(#d73a49, #ff7b72); font-weight: bold;">keyword</span>
-//! <span style="color: light-dark(#6a737d, #8b949e); --lumis-dark-font-style:normal; --lumis-light-font-style:italic;">comment</span>
+//! <span style="color: #d73a49; color: light-dark(#d73a49, #ff7b72); font-weight: bold;">keyword</span>
+//! <span style="color: #6a737d; color: light-dark(#6a737d, #8b949e); --lumis-dark-font-style:normal; --lumis-light-font-style:italic;">comment</span>
 //! ```
 //!
 //! Lumis leaves `color-scheme` unset so it inherits from the page. Set
@@ -159,8 +160,9 @@
 //! neither theme styled, the variable was never set, the declaration drops out, and
 //! whatever your page says is what renders.
 //!
-//! **Note**: Requires themes named exactly "light" and "dark". Only works in browsers
-//! supporting the CSS `light-dark()` function (Chrome 123+, Safari 17.5+, Firefox 120+).
+//! **Note**: Requires themes named exactly "light" and "dark". Browsers without the CSS
+//! `light-dark()` function (before Chrome 123, Safari 17.5 and Firefox 120) always show
+//! the light colors.
 //!
 //! See [html_multi_themes_light_dark.rs](https://github.com/leandrocp/lumis/blob/main/crates/lumis/examples/html_multi_themes_light_dark.rs),
 //! [html_multi_themes_manual.rs](https://github.com/leandrocp/lumis/blob/main/crates/lumis/examples/html_multi_themes_manual.rs),

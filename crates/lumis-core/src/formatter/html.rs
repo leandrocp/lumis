@@ -249,6 +249,13 @@ fn light_dark_properties<'a>(
     ]
 }
 
+/// A `light-dark()` declaration after a plain one holding the light color, which
+/// a browser without the function keeps when it drops the second. The light color
+/// is also what `light-dark()` gives on a page that sets no `color-scheme`.
+pub(crate) fn light_dark(property: &str, light: &str, dark: &str) -> String {
+    format!("{property}: {light}; {property}: light-dark({light}, {dark});")
+}
+
 /// [CSS Color 5][spec] defines `light-dark()` over colors, so only `color` and
 /// `background-color` can use it; browsers drop `font-weight: light-dark(...)`
 /// and its siblings as invalid.
@@ -271,12 +278,10 @@ fn push_light_dark_inline_styles(
     dark_style: &Style,
 ) {
     if let (Some(light_fg), Some(dark_fg)) = (&light_style.fg, &dark_style.fg) {
-        inline_styles.push(format!("color: light-dark({light_fg}, {dark_fg});"));
+        inline_styles.push(light_dark("color", light_fg, dark_fg));
     }
     if let (Some(light_bg), Some(dark_bg)) = (&light_style.bg, &dark_style.bg) {
-        inline_styles.push(format!(
-            "background-color: light-dark({light_bg}, {dark_bg});"
-        ));
+        inline_styles.push(light_dark("background-color", light_bg, dark_bg));
     }
 
     let properties = light_dark_properties(light_style, dark_style);
@@ -1078,10 +1083,8 @@ fn multi_themes_pre_style(
                 let dark_fg = dark.fg().unwrap_or("#ffffff");
                 let dark_bg = dark.bg().unwrap_or("#000000");
 
-                styles.push(format!("color: light-dark({light_fg}, {dark_fg});"));
-                styles.push(format!(
-                    "background-color: light-dark({light_bg}, {dark_bg});"
-                ));
+                styles.push(light_dark("color", light_fg, dark_fg));
+                styles.push(light_dark("background-color", light_bg, dark_bg));
             }
         }
         Some(default_name) => {
@@ -2413,7 +2416,7 @@ mod tests {
     fn light_dark_writes_a_shared_non_color_property_as_a_plain_declaration() {
         assert_str_eq!(
             light_dark_style("keyword"),
-            "color: light-dark(#d73a49, #ff7b72); font-weight: bold;"
+            "color: #d73a49; color: light-dark(#d73a49, #ff7b72); font-weight: bold;"
         );
     }
 
@@ -2421,7 +2424,7 @@ mod tests {
     fn light_dark_drops_a_non_color_property_both_themes_leave_at_its_initial_value() {
         assert_str_eq!(
             light_dark_style("normal"),
-            "color: light-dark(#111111, #eeeeee); background-color: light-dark(#ffffff, #000000);"
+            "color: #111111; color: light-dark(#111111, #eeeeee); background-color: #ffffff; background-color: light-dark(#ffffff, #000000);"
         );
     }
 
@@ -2432,12 +2435,12 @@ mod tests {
     fn light_dark_leaves_a_disputed_non_color_property_to_variables_alone() {
         assert_str_eq!(
             light_dark_style("comment"),
-            "color: light-dark(#6a737d, #8b949e); \
+            "color: #6a737d; color: light-dark(#6a737d, #8b949e); \
              --lumis-dark-font-style:normal; --lumis-light-font-style:italic;"
         );
         assert_str_eq!(
             light_dark_style("string"),
-            "color: light-dark(#032f62, #a5d6ff); \
+            "color: #032f62; color: light-dark(#032f62, #a5d6ff); \
              --lumis-dark-text-decoration:line-through; --lumis-light-text-decoration:underline;"
         );
     }
@@ -2535,7 +2538,7 @@ mod tests {
         );
         assert_eq!(
             attr_value(&html, "style"),
-            "color: light-dark(#4c4f69, #cdd6f4); background-color: light-dark(#eff1f5, #1e1e2e);"
+            "color: #4c4f69; color: light-dark(#4c4f69, #cdd6f4); background-color: #eff1f5; background-color: light-dark(#eff1f5, #1e1e2e);"
         );
     }
 }

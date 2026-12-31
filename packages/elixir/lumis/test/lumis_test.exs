@@ -771,7 +771,7 @@ defmodule Lumis.LumisTest do
     test "with light-dark() function" do
       assert_contains(
         "test",
-        ~s|style="color: light-dark(#1f2328, #e6edf3); background-color: light-dark(#ffffff, #0d1117)|,
+        ~s|style="color: #1f2328; color: light-dark(#1f2328, #e6edf3); background-color: #ffffff; background-color: light-dark(#ffffff, #0d1117)|,
         formatter:
           {:html_multi_themes,
            language: "elixir",

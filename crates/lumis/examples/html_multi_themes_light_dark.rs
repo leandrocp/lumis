@@ -7,7 +7,8 @@
 //! Set `default_theme("light-dark()")` to generate inline styles that use
 //! `light-dark(light_color, dark_color)` for each token.
 //!
-//! Note: Requires browser support for `light-dark()` (Chrome 123+, Firefox 120+).
+//! Note: Browsers without `light-dark()` (before Chrome 123, Safari 17.5 and
+//! Firefox 120) always show the light colors.
 
 use lumis::{languages::Language, themes, HtmlMultiThemesBuilder};
 use std::collections::HashMap;

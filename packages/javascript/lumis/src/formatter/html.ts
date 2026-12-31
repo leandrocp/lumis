@@ -16,6 +16,7 @@ import { LineSelection, composeLineDecorations, decorationScope } from "../decor
 import { HIGHLIGHT_NAMES } from "../highlights.js";
 import { sanitizeThemeName } from "../themes.js";
 import { mergeAttrs, mergeClasses } from "../core/attr-merge.js";
+import { lightDark } from "../core/light-dark.js";
 
 // Rust exposes this from `lumis::formatters::html`, so the helper modules line up.
 export { sanitizeThemeName } from "../themes.js";
@@ -867,10 +868,10 @@ function appendLightDarkStyles(
   italic?: boolean,
 ): void {
   if (lightStyle.fg && darkStyle.fg) {
-    inlineStyles.push(`color: light-dark(${lightStyle.fg}, ${darkStyle.fg});`);
+    inlineStyles.push(lightDark("color", lightStyle.fg, darkStyle.fg));
   }
   if (lightStyle.bg && darkStyle.bg) {
-    inlineStyles.push(`background-color: light-dark(${lightStyle.bg}, ${darkStyle.bg});`);
+    inlineStyles.push(lightDark("background-color", lightStyle.bg, darkStyle.bg));
   }
 
   const properties = lightDarkProperties(lightStyle, darkStyle, italic);
@@ -1061,10 +1062,7 @@ function lightDarkPreStyles(themes: Record<string, Theme>): string[] {
   const darkFg = darkNormal?.fg ?? "#ffffff";
   const darkBg = darkNormal?.bg ?? "#000000";
 
-  return [
-    `color: light-dark(${lightFg}, ${darkFg});`,
-    `background-color: light-dark(${lightBg}, ${darkBg});`,
-  ];
+  return [lightDark("color", lightFg, darkFg), lightDark("background-color", lightBg, darkBg)];
 }
 
 function multiThemesPreStyle(options: {

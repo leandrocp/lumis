@@ -136,7 +136,7 @@ page already loaded from that language's own package. What it cannot do is
 resolve a package or download a parser it has never seen, so a language nothing
 on the page has loaded still has to be loaded before the document mentioning
 it. Chromium also refuses a synchronous compile over 8 MiB on the main thread,
-so the few parsers above that (F#, Nim, SystemVerilog; see `parser-sizes.json`)
+so the few parsers above that (F# and SystemVerilog; see `parser-sizes.json`)
 always load asynchronously. Node uses the native addon precisely so it does not
 inherit any of this. Do not "fix" the browser by making the other runtimes match
 it.
