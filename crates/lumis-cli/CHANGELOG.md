@@ -1,3 +1,10 @@
+## [0.8.16](https://github.com/leandrocp/lumis/compare/cargo-lumis-cli/v0.8.15...cargo-lumis-cli/v0.8.16) (2026-12-31)
+
+### Bug Fixes
+
+- **cli:** Warn when --force cannot update a language's queries in [\#2349](https://github.com/leandrocp/lumis/pull/2349)
+- Download parsers larger than 10 MB in [\#2362](https://github.com/leandrocp/lumis/pull/2362)
+
 ## [0.8.15](https://github.com/leandrocp/lumis/compare/cargo-lumis-cli/v0.8.14...cargo-lumis-cli/v0.8.15) (2026-12-30)
 
 ### Bug Fixes
