@@ -18,10 +18,16 @@ Not merged is not released.
 
 For an already-published package, add exactly one of `release:patch`,
 `release:minor`, or `release:major` to its release pull request to override the
-automatic bump. Adding or removing a selection regenerates the release PR from
-`main`. The label stays on the PR, so later Cargo releases and other pushes to
-`main` do not reset the selection. Remove it to return to automatic bumping.
+automatic bump. The label stays on the PR, so later Cargo releases and other pushes
+to `main` do not reset the selection. Remove it to return to automatic bumping.
 Conflicting selections fail preparation.
+
+After adding or removing a label, run `release-prepare.yml` by hand, then check the
+version in the release PR's title before you merge it. The label alone starts
+nothing: GitHub [blocks `pull_request_target` on public repositories by
+default](https://gh.io/securely-using-pull_request_target#default-policy-for-pull_request_target),
+so that run ends in `startup_failure`. Without a manual run, the label takes effect
+on the next push to `main`.
 
 A patch selection declares that this package has no breaking API change. Its
 release notes omit breaking markers inherited from shared implementation commits;
@@ -31,6 +37,7 @@ version without removing breaking markers.
 
 ```sh
 gh pr edit 123 --add-label release:patch
+gh workflow run release-prepare.yml --ref main
 ```
 
 Bundles and the queries package keep their registry-based patch versioning and
