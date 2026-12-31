@@ -190,6 +190,7 @@ git = "https://github.com/tree-sitter/tree-sitter-c-sharp.git"
 rev = "5d0a9d993d8b6d0c531979d3d27158c17a033679"
 crate = "tree-sitter-c-sharp"
 version = "0.25.1"
+compact_tables = true
 aliases = ["c#"]
 query_name = "c_sharp"
 variant = "CSharp"
