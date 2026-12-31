@@ -1126,7 +1126,7 @@ describe("htmlMultiThemes", () => {
     const html = renderLightDarkHighlightedLine("#2f334d", "#44475a");
 
     expect(html).toContain(
-      'style="display: inline-block; width: 100%; min-height: 1lh; vertical-align: top; background-color: light-dark(#2f334d, #44475a);"',
+      'style="display: inline-block; width: 100%; min-height: 1lh; vertical-align: top; background-color: #2f334d; background-color: light-dark(#2f334d, #44475a);"',
     );
   });
 

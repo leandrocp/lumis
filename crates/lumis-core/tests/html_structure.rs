@@ -176,7 +176,7 @@ fn inline_structure_writes_only_the_spans() {
     );
     assert_eq!(
         render(&html_multi_themes(false)),
-        "<span style=\"color: light-dark(#0a3069, #a5d6ff);\">&quot;a</span>\n<span style=\"color: light-dark(#0a3069, #a5d6ff);\">b&quot;</span>"
+        "<span style=\"color: #0a3069; color: light-dark(#0a3069, #a5d6ff);\">&quot;a</span>\n<span style=\"color: #0a3069; color: light-dark(#0a3069, #a5d6ff);\">b&quot;</span>"
     );
 }
 

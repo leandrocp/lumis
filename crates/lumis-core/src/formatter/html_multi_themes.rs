@@ -319,8 +319,10 @@ impl HtmlMultiThemes {
         let light_bg = light.bg.as_ref()?;
         let dark_bg = dark.bg.as_ref()?;
 
-        Some(format!(
-            "background-color: light-dark({light_bg}, {dark_bg});"
+        Some(crate::formatter::html::light_dark(
+            "background-color",
+            light_bg,
+            dark_bg,
         ))
     }
 
@@ -526,7 +528,7 @@ mod tests {
         );
         assert_eq!(
             attr_value(pre_tag, "style"),
-            "color: light-dark(#4c4f69, #cdd6f4); background-color: light-dark(#eff1f5, #1e1e2e);"
+            "color: #4c4f69; color: light-dark(#4c4f69, #cdd6f4); background-color: #eff1f5; background-color: light-dark(#eff1f5, #1e1e2e);"
         );
     }
 
@@ -591,7 +593,7 @@ mod tests {
             render_highlighted_line(DefaultTheme::LightDark, Some("#e9ebf1"), Some("#2a2b3c"));
         assert_eq!(
             attr_value(&line_tag, "style"),
-            "display: inline-block; width: 100%; min-height: 1lh; vertical-align: top; background-color: light-dark(#e9ebf1, #2a2b3c);"
+            "display: inline-block; width: 100%; min-height: 1lh; vertical-align: top; background-color: #e9ebf1; background-color: light-dark(#e9ebf1, #2a2b3c);"
         );
     }
 
