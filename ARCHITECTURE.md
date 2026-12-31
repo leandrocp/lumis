@@ -505,7 +505,7 @@ That leaves one real limit: a language nothing on the page has loaded still has
 to be loaded before the document mentioning it. And Chromium refuses a
 synchronous compile or instantiation over 8 MiB on the main thread (Firefox and
 WebKit do not, but there is no way to ask), so a parser above that size, such as
-F#, Nim or SystemVerilog, always takes `Language.load`. Node runs the native
+F# or SystemVerilog, always takes `Language.load`. Node runs the native
 addon specifically so it inherits none of this, and falls back to
 `web-tree-sitter` only where no addon is built.
 

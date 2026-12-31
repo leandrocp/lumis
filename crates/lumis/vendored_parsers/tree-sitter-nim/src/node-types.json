@@ -1948,8 +1948,12 @@
     "fields": {},
     "children": {
       "multiple": false,
-      "required": false,
+      "required": true,
       "types": [
+        {
+          "type": "char_content",
+          "named": true
+        },
         {
           "type": "escape_sequence",
           "named": true
@@ -4633,6 +4637,11 @@
         ]
       }
     }
+  },
+  {
+    "type": "escape_sequence",
+    "named": true,
+    "fields": {}
   },
   {
     "type": "except_branch",
@@ -9355,6 +9364,7 @@
   {
     "type": "source_file",
     "named": true,
+    "root": true,
     "fields": {},
     "children": {
       "multiple": true,
@@ -11970,6 +11980,10 @@
     "named": false
   },
   {
+    "type": "\"\"",
+    "named": false
+  },
+  {
     "type": "\"\"\"",
     "named": false
   },
@@ -12102,6 +12116,10 @@
     "named": false
   },
   {
+    "type": "char_content",
+    "named": true
+  },
+  {
     "type": "comment_content",
     "named": true
   },
@@ -12156,10 +12174,6 @@
   {
     "type": "enum",
     "named": false
-  },
-  {
-    "type": "escape_sequence",
-    "named": true
   },
   {
     "type": "except",
