@@ -37,6 +37,14 @@ From crates.io:
 cargo install lumis-cli
 ```
 
+## Coding agents
+
+The [Lumis skill](https://docs.lumis.sh/installation#coding-agents) gives your coding agent working Lumis code to copy when you ask for syntax highlighting. Its installer needs Node.js:
+
+```sh
+npx skills add leandrocp/lumis --skill lumis
+```
+
 ## Commands
 
 ```text

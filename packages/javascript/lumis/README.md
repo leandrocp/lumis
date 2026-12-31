@@ -25,6 +25,14 @@ npm install @lumis-sh/wasm-javascript
 Each language is its own package. Install the ones you highlight, or a bundle
 such as `@lumis-sh/wasm-bundle-web`.
 
+## Coding agents
+
+The [Lumis skill](https://docs.lumis.sh/installation#coding-agents) gives your coding agent working Lumis code to copy when you ask for syntax highlighting:
+
+```sh
+npx skills add leandrocp/lumis --skill lumis
+```
+
 ## Usage
 
 ```typescript
