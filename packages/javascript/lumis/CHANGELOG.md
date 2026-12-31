@@ -1,3 +1,15 @@
+## [0.10.16](https://github.com/leandrocp/lumis/compare/npm-lumis/v0.10.15...npm-lumis/v0.10.16) (2026-12-31)
+
+### Features
+
+- Update lang nim in [\#2358](https://github.com/leandrocp/lumis/pull/2358)
+
+### Bug Fixes
+
+- **cli:** Warn when --force cannot update a language's queries in [\#2349](https://github.com/leandrocp/lumis/pull/2349)
+- **formatters:** Write the light color before each light-dark() color in [\#2354](https://github.com/leandrocp/lumis/pull/2354)
+- Download parsers larger than 10 MB in [\#2362](https://github.com/leandrocp/lumis/pull/2362)
+
 ## [0.10.15](https://github.com/leandrocp/lumis/compare/npm-lumis/v0.10.14...npm-lumis/v0.10.15) (2026-12-30)
 
 ### Bug Fixes

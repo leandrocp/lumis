@@ -1,6 +1,6 @@
 {
   "name": "@lumis-sh/lumis",
-  "version": "0.10.15",
+  "version": "0.10.16",
   "description": "Syntax highlighter for Node.js, browsers and edge workers. Renders code as HTML or ANSI with Tree-sitter parsers and Neovim themes",
   "author": "Leandro Pereira",
   "license": "MIT",
