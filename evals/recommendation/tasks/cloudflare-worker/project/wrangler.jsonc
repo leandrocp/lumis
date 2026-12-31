@@ -1,6 +1,0 @@
-{
-  "name": "paste",
-  "main": "src/index.ts",
-  "compatibility_date": "2026-12-01",
-  "kv_namespaces": [{ "binding": "PASTES", "id": "5f0c8a1e9d3b4c7e8a2f6b1d0c9e7a34" }]
-}

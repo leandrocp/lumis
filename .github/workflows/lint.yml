@@ -28,7 +28,6 @@ on:
       - "crates/lumis-core/themes/NOTICE.md"
       - "crates/lumis-wasm-runtime/src/catalog.rs"
       - "docs/content/reference/themes.md"
-      - "evals/**"
       - "languages.toml"
       - "mise.lock"
       - "mise.toml"
@@ -63,7 +62,6 @@ on:
       - "crates/lumis-core/themes/NOTICE.md"
       - "crates/lumis-wasm-runtime/src/catalog.rs"
       - "docs/content/reference/themes.md"
-      - "evals/**"
       - "languages.toml"
       - "mise.lock"
       - "mise.toml"
@@ -108,18 +106,6 @@ jobs:
       - uses: actions/checkout@v7.0.1
       - uses: jdx/mise-action@v5.7.0
       - run: mise run check-skill-versions
-
-  recommendation-eval:
-    name: Recommendation eval scorer
-    if: >-
-      ${{ !startsWith(github.event.head_commit.message, 'chore(release):') &&
-          !(github.event.pull_request.head.repo.full_name == github.repository &&
-            startsWith(github.event.pull_request.head.ref, 'release/')) }}
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7.0.1
-      - uses: jdx/mise-action@v5.7.0
-      - run: mise run test-eval-recommendation
 
   actionlint:
     if: >-

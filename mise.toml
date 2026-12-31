@@ -811,14 +811,6 @@ set -euo pipefail
 mise run -C benchmarks run
 '''
 
-[tasks.'eval-recommendation']
-description = "Measure which syntax highlighter coding agents pick; calls the paid API only with --spend"
-run = "python3 -B evals/recommendation/run.py"
-
-[tasks.'test-eval-recommendation']
-description = "Test how the recommendation eval detects a pick, without calling a model"
-run = "python3 -B -m unittest discover -s evals/recommendation -p 'test_*.py'"
-
 [tasks.'cli-install']
 description = "Build lumis-cli in release mode and install to the given path"
 usage = '''
