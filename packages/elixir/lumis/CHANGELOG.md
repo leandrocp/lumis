@@ -1,3 +1,9 @@
+## [0.10.16](https://github.com/leandrocp/lumis/compare/hex-lumis/v0.10.15...hex-lumis/v0.10.16) (2026-12-31)
+
+### Bug Fixes
+
+- **formatters:** Write the light color before each light-dark() color in [\#2354](https://github.com/leandrocp/lumis/pull/2354)
+
 ## [0.10.15](https://github.com/leandrocp/lumis/compare/hex-lumis/v0.10.14...hex-lumis/v0.10.15) (2026-12-30)
 
 ### Features
