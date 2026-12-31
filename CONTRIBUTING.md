@@ -637,6 +637,7 @@ version = "0.25.1"                # required -- crate version (if crate) and WAS
 location = "bash"                 # optional -- subdirectory in multi-grammar repos
 generate = true                   # optional -- run `tree-sitter generate` before build
 split_lexer = true                # optional -- compile the lexer as many Wasm functions (default: false)
+compact_tables = true             # optional -- store more parse states as lists of entries (default: false)
 aliases = ["sh", "zsh"]           # optional -- alternative names (extra from_str matches)
 wasm_name = "tree-sitter-bash"    # optional -- override WASM filename (default: tree-sitter-{name})
 query_name = "bash"               # optional -- override query directory name (default: parser name)
@@ -664,6 +665,15 @@ those versions runs out of memory on a large enough one
 `mise run wasm-build` then rewrites `ts_lex` in `src/parser.c` as one function
 per 256 states before compiling, and fails if `ts_lex` does not have the shape
 it expects. Parse results do not change.
+
+Set `compact_tables = true` when parse tables take most of a large parser's
+memory. Tree-sitter stores a state with more than 64 entries as a full row of
+`ts_parse_table`, one cell per symbol, and has no option for that limit.
+`mise run wasm-build` then moves the states with 65 to 128 entries into
+`ts_small_parse_table`, which lists only the symbols a state has, and fails if
+the tables do not have the shape it expects. Parse results do not change, but
+parsing is slower, because those lists are searched instead of indexed. Measure
+both before setting it.
 
 `git` + `rev` and `crate` are not alternatives:
 
@@ -1170,8 +1180,8 @@ package was staged with, so the plan does not compare it with the checkout's
 alone. It takes the newest release on each registry, computes the hash this
 checkout gives the parser with that release's own queries, and treats the
 release as current when the two are equal. The grammar revision, the languages
-and their aliases, `requires`, `generate` and `split_lexer` come from
-`languages.toml` in that computation, so any of them moving is still a new
+and their aliases, `requires`, `generate`, `split_lexer` and `compact_tables`
+come from `languages.toml` in that computation, so any of them moving is still a new
 version. Hex's release is downloaded for the plan already; npm's tarball is read only when its hash is
 neither the checkout's nor the one Hex's release settled. A query change is
 published by [the queries package](RELEASE.md#queries-package), and a parser
