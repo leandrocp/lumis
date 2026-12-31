@@ -33,9 +33,9 @@ path = "src/main.rs"
 doc = false
 
 [dependencies]
-lumis-core = { path = "../lumis-core", version = "6.8.0", features = ["all-languages"] }
+lumis-core = { path = "../lumis-core", version = "6.8.1", features = ["all-languages"] }
 lumis-build = { path = "../lumis-build", version = "1.3.0", features = ["license"] }
-lumis-wasm-runtime = { path = "../lumis-wasm-runtime", version = "0.7.0" }
+lumis-wasm-runtime = { path = "../lumis-wasm-runtime", version = "0.7.1" }
 tree-sitter = { version = "^0.27.2", features = ["wasm"] }
 clap = { version = "4", features = ["derive", "env"] }
 anyhow = "1"

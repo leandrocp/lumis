@@ -1745,7 +1745,7 @@ dependencies = [
 
 [[package]]
 name = "lumis"
-version = "0.19.11"
+version = "0.19.12"
 dependencies = [
  "ansi-to-tui",
  "cc",
@@ -1881,7 +1881,7 @@ dependencies = [
 
 [[package]]
 name = "lumis-core"
-version = "6.8.0"
+version = "6.8.1"
 dependencies = [
  "derive_builder",
  "glob",
@@ -1923,7 +1923,7 @@ dependencies = [
 
 [[package]]
 name = "lumis-wasm-runtime"
-version = "0.7.0"
+version = "0.7.1"
 dependencies = [
  "etcetera",
  "lumis-core",

@@ -1,3 +1,13 @@
+## [0.19.12](https://github.com/leandrocp/lumis/compare/cargo-lumis/v0.19.11...cargo-lumis/v0.19.12) (2026-12-31)
+
+### Features
+
+- Update lang nim in [\#2358](https://github.com/leandrocp/lumis/pull/2358)
+
+### Bug Fixes
+
+- **formatters:** Write the light color before each light-dark() color in [\#2354](https://github.com/leandrocp/lumis/pull/2354)
+
 ## [0.19.11](https://github.com/leandrocp/lumis/compare/cargo-lumis/v0.19.10...cargo-lumis/v0.19.11) (2026-12-30)
 
 ### Features
