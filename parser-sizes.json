@@ -469,10 +469,10 @@
       "memory": 44228
     },
     "tree-sitter-nim": {
-      "version": "0.26.5",
-      "download": 701204,
-      "wasm": 9224689,
-      "memory": 9104340
+      "version": "0.26.6",
+      "download": 454830,
+      "wasm": 5848025,
+      "memory": 5729348
     },
     "tree-sitter-nix": {
       "version": "0.26.5",
@@ -625,10 +625,10 @@
       "memory": 469728
     },
     "tree-sitter-sql": {
-      "version": "0.26.9",
-      "download": 961925,
-      "wasm": 13371732,
-      "memory": 13297304
+      "version": "0.26.10",
+      "download": 613951,
+      "wasm": 4452450,
+      "memory": 4378408
     },
     "tree-sitter-surface": {
       "version": "0.26.6",
