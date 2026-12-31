@@ -58,6 +58,10 @@ class ReleaseOverridesTest(unittest.TestCase):
         tasks["release-packages"] = {
             "run": "printf 'npm-example|package\ncargo-example|crate\nmaven-example|java\n'"
         }
+        tasks["check-skill-versions"] = {
+            "run": "mise run release-version maven-example > skill-version",
+            "usage": 'flag "--fix"',
+        }
         self.template = self.root / "notes.tera"
         self.template.write_text(
             "{{ version }}\n{% for commit in commits %}"
@@ -206,6 +210,8 @@ class ReleaseOverridesTest(unittest.TestCase):
         expected = POM.replace("<version>1.2.3</version>", "<version>1.2.4</version>", 1)
         self.assertEqual((self.root / "java/pom.xml").read_text(), expected)
         self.assertIn("maven-example/v1.2.4", (self.root / "java/CHANGELOG.md").read_text())
+        # The skill is updated from the new version, not the one before it.
+        self.assertEqual((self.root / "skill-version").read_text().strip(), "1.2.4")
 
     def test_first_release_notes_cover_only_the_package_directory(self):
         config = self.root / "mise.toml"

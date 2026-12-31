@@ -81,7 +81,13 @@ npx skills use leandrocp/lumis@lumis-add-theme --agent claude-code
 
 Without `--agent`, `skills use` prints the skill as a prompt to pipe into an agent, as in `npx skills use leandrocp/lumis@lumis-add-theme | claude`.
 
-`npx skills add leandrocp/lumis --list` lists them. A skill is named `lumis-<verb>`, except the usage skill, which is `lumis`. `skills/lumis/SKILL.md` is the only copy of the usage skill: the website build emits it at its `.well-known` path, and `pnpm run check:discovery` in `website/` fails when `public/.well-known/agent-skills/index.json` carries a stale digest or description for it. Keep the contributor skills in step with the sections below when a workflow changes.
+`npx skills add leandrocp/lumis --list` lists them. A skill is named `lumis-<verb>`, except the usage skill, which is `lumis`. `skills/lumis/SKILL.md` is the only copy of the usage skill: the website build emits it at its `.well-known` path, and `pnpm run check:discovery` in `website/` fails when `public/.well-known/agent-skills/index.json` carries a stale digest or description for it. After an edit, run `mise run check-skill-versions --fix` to update the digest, and copy a changed description by hand.
+
+The usage skill has complete examples with package versions, because an agent without a shell copies them into a dependency file. Run every example you change. `mise run check-skill-versions` fails when a version no longer installs the current release; [release preparation updates them](RELEASE.md#versions-in-the-agent-skill).
+
+`mise run eval-recommendation run --skill skills/lumis` measures whether agents open the skill and finish with Lumis; it calls a paid API. See [the eval](evals/recommendation/README.md#does-an-agent-skill-bring-agents-to-lumis).
+
+Keep the contributor skills in step with the sections below when a workflow changes.
 
 ## Testing
 

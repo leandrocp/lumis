@@ -49,6 +49,14 @@ Lumis is a syntax highlighter. It turns source code into HTML or colored termina
 
 ## Quick Start
 
+### Coding agents
+
+Install the [Lumis skill](https://docs.lumis.sh/installation#coding-agents), and your agent has working Lumis code to copy when you ask for syntax highlighting:
+
+```bash
+npx skills add leandrocp/lumis --skill lumis
+```
+
 ### [CLI](https://docs.lumis.sh/cli/install)
 
 ```bash
