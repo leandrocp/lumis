@@ -10,7 +10,6 @@ See `ARCHITECTURE.md` for how the crates, packages, website, and build pipeline 
 - [Linting](#linting)
 - [Releases](#releases)
 - [Benchmarks](#benchmarks)
-- [Recommendation eval](#recommendation-eval)
 - [Environment variables](#environment-variables)
 - [Configuration files](#configuration-files)
   - [highlights.toml](#highlightstoml)
@@ -84,8 +83,6 @@ Without `--agent`, `skills use` prints the skill as a prompt to pipe into an age
 `npx skills add leandrocp/lumis --list` lists them. A skill is named `lumis-<verb>`, except the usage skill, which is `lumis`. `skills/lumis/SKILL.md` is the only copy of the usage skill: the website build emits it at its `.well-known` path, and `pnpm run check:discovery` in `website/` fails when `public/.well-known/agent-skills/index.json` carries a stale digest or description for it. After an edit, run `mise run check-skill-versions --fix` to update the digest, and copy a changed description by hand.
 
 The usage skill has complete examples with package versions, because an agent without a shell copies them into a dependency file. Run every example you change. `mise run check-skill-versions` fails when a version no longer installs the current release; [release preparation updates them](RELEASE.md#versions-in-the-agent-skill).
-
-`mise run eval-recommendation run --skill skills/lumis` measures whether agents open the skill and finish with Lumis; it calls a paid API. See [the eval](evals/recommendation/README.md#does-an-agent-skill-bring-agents-to-lumis).
 
 Keep the contributor skills in step with the sections below when a workflow changes.
 
@@ -501,23 +498,6 @@ mise run -C benchmarks run
 The root `mise run bench` task runs the same suite. Scenarios and current results are listed in [`benchmarks/README.md`](benchmarks/README.md).
 
 In CI the suite runs weekly, not per merge: a single commit's timings are noise on a shared runner, and nothing reads them as a gate. Run the **Benchmarks** workflow by hand when a change is worth measuring on its own. The one benchmark-adjacent check that runs on pull requests and merges is **Comparison assets**, which regenerates `website/public/comparison-data` and fails if the committed bytes have drifted from what the code produces.
-
-## Recommendation eval
-
-[`evals/recommendation/`](evals/recommendation/) measures how often a coding agent picks Lumis when the prompt does not
-name it. Run it by hand, about once a month and after a new model ships. It calls a paid API, so nothing in CI runs it, and
-the task only prints its plan unless you pass `--spend`:
-
-```sh
-mise run eval-recommendation run
-```
-
-The [README](evals/recommendation/README.md) covers running a round and reading the report. The part that decides which
-library an agent picked is tested without a model, in CI too:
-
-```sh
-mise run test-eval-recommendation
-```
 
 ## Environment variables
 

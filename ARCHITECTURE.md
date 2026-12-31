@@ -170,14 +170,6 @@ Fixture generation, optimized artifact builds, timed execution, memory sampling,
 
 CI uses `jdx/mise-action` with the same benchmark config. Every pull request runs one observational, non-gating stable suite covering Rust, JavaScript, CLI, Elixir, package size, and memory. It appends available benchmark tables to the GitHub Actions job summary and retains raw report artifacts for seven days.
 
-## Recommendation eval
-
-`evals/recommendation/` runs Claude Code on 12 small projects and counts which syntax highlighter it adds. It is not
-published, and it shares no code with the runtimes: it is Python with no dependencies, because the standard library
-parses every manifest it reads except `mix.exs`. `run.py` calls the agent and writes raw events and the edited project to
-`target/evals/recommendation/`. `detect.py` works out the pick from those files, so a round can be scored again after
-`libraries.toml` changes without paying for new runs.
-
 ## Dynamic language packages
 
 `languages.toml` is the repository source of truth. Generated runtime catalogs
