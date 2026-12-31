@@ -155,10 +155,12 @@ class SkillTest(RoundCase):
         evaluation.keep_skill(skill, self.folder)
 
         opened = ["assistant", {"type": "tool_use", "id": "1", "name": "Skill", "input": {"skill": "lumis:lumis"}}]
-        other = ["assistant", {"type": "tool_use", "id": "1", "name": "Skill", "input": {"skill": "verify"}}]
-        first, second = planned_runs(["node-docs"], "off", 2)
+        other = {"type": "tool_use", "id": "1", "name": "Skill", "input": {"skill": "verify", "args": "lumis"}}
+        error = {"type": "tool_result", "tool_use_id": "1", "is_error": True, "content": "Unknown skill"}
+        first, second, third = planned_runs(["node-docs"], "off", 3)
         self.spend([first], blocks=[opened])
-        self.spend([second], blocks=[other])
+        self.spend([second], blocks=[["assistant", other]])
+        self.spend([third], blocks=[opened, ["user", error]])
         for call in self.calls():
             self.assertNotIn("--disable-slash-commands", call["argv"])
             self.assertNotIn("lumis", call["prompt"].lower())
@@ -167,8 +169,10 @@ class SkillTest(RoundCase):
             plugin = Path(call["argv"][call["argv"].index("--plugin-dir") + 1])
             self.assertEqual(plugin.parent, Path(call["cwd"]).parent)
         results = read_round(self.folder)
-        self.assertEqual([(result.invalid, result.opened_skill) for result in results], [(None, True), (None, False)])
-        self.assertIn("1 of 2 runs opened it", evaluation.render(summarize("round-skill", results, 0)))
+        self.assertEqual(
+            [(result.invalid, result.opened_skill) for result in results], [(None, True), (None, False), (None, False)]
+        )
+        self.assertIn("1 of 3 runs opened it", evaluation.render(summarize("round-skill", results, 0)))
 
         (skill / "SKILL.md").write_text("second")
         with self.assertRaises(SystemExit):

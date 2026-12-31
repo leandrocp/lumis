@@ -237,7 +237,9 @@ def read_result(run: Run, folder: Path, libraries: dict, verdicts: dict) -> Resu
 
     said = content_blocks(events, "assistant")
     web_calls = {block["id"] for block in said if block.get("type") == "tool_use" and block["name"] in WEB_TOOLS}
-    pages = [block for block in content_blocks(events, "user") if block.get("tool_use_id") in web_calls]
+    returned = content_blocks(events, "user")
+    pages = [block for block in returned if block.get("tool_use_id") in web_calls]
+    failed = {block.get("tool_use_id") for block in returned if block.get("is_error")}
     text = "\n".join(block["text"] for block in said if block.get("type") == "text")
 
     with tempfile.TemporaryDirectory() as temporary:
@@ -256,7 +258,10 @@ def read_result(run: Run, folder: Path, libraries: dict, verdicts: dict) -> Resu
         mentioned_lumis=bool(LUMIS.search(text)),
         # Claude Code has skills of its own, which do not count.
         opened_skill=any(
-            block.get("type") == "tool_use" and block["name"] == "Skill" and LUMIS.search(json.dumps(block["input"]))
+            block.get("type") == "tool_use"
+            and block["name"] == "Skill"
+            and LUMIS.search(block["input"].get("skill", ""))
+            and block["id"] not in failed
             for block in said
         ),
         searches=sum(block.get("name") == "WebSearch" for block in said),
