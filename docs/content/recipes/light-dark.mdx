@@ -40,6 +40,14 @@ For a manual toggle, set `color-scheme: light` or `color-scheme: dark` on the pa
 
 A page-wide rule is optional. To follow the OS preference for one code block, use the [block attributes below](#opt-a-block-into-os-switching). A local `color-scheme: light dark` makes that block follow the OS even when its parent selects only light or dark, so omit it when the block should follow the page's toggle.
 
+Each `light-dark()` color follows the same property set to the light color:
+
+```css
+color: #1f2328; color: light-dark(#1f2328, #e6edf3);
+```
+
+Browsers without `light-dark()` (before Chrome 123, Safari 17.5 and Firefox 120) ignore the second declaration and show the light theme, whatever the `color-scheme`. To give those browsers a dark theme too, use one of the other two approaches.
+
 This switches `color` and `background-color` on every runtime that supports HTML Multi-Themes output. The Java package does not support this formatter, and the CLI generates HTML for a browser to render.
 
 `light-dark()` is a [color function](https://drafts.csswg.org/css-color-5/#light-dark), so those two properties are all it covers. `font-weight`, `font-style` and `text-decoration` are handled by whether your two themes agree:
@@ -178,7 +186,7 @@ Setting the scheme does not add the theme's text or background color to your ele
 
 ## 2. `@media (prefers-color-scheme)` with CSS variables
 
-Use this when you need more control than `light-dark()` provides, or when targeting browsers that don't support it yet. The inline styles render the light theme by default, and a media query overrides with dark theme variables.
+Use this when you need more control than `light-dark()` provides, or when browsers that don't support it yet have to show the dark theme too. The inline styles render the light theme by default, and a media query overrides with dark theme variables.
 
 Required CSS for the rendered HTML output:
 

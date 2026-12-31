@@ -297,7 +297,7 @@ Lumis.highlight!(code,
 - The `default_theme` option controls inline color rendering:
   - `nil` (default): Only CSS variables, no inline colors
   - A theme identifier (e.g., `"light"`): Renders inline colors for that theme plus CSS variables for all themes
-  - `"light-dark()"`: Uses CSS light-dark() function for automatic theme switching
+  - `"light-dark()"`: Uses CSS light-dark() function for automatic theme switching. The light color is written before each `light-dark()` color, so browsers without the function show the light theme
 - `light-dark()` is a color function, so it switches `color` and `background-color` only. For `font-weight`, `font-style` and `text-decoration`, a value both themes share is an ordinary declaration, and a value they disagree on is `--lumis-light-*` and `--lumis-dark-*` variables with nothing inline. Switching a disputed one needs the rules below; leaving it out of the style attribute is what keeps them from needing `!important`
 
 **CSS Integration Examples:**

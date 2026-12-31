@@ -1,4 +1,5 @@
 import { mergeAttrs } from "../core/attr-merge.js";
+import { lightDark } from "../core/light-dark.js";
 import type {
   BudgetExhausted,
   HighlightEvent,
@@ -58,7 +59,7 @@ function lightDarkHighlightStyle(formatter: HtmlMultiThemesFormatter): string | 
     return undefined;
   }
 
-  return `background-color: light-dark(${light.bg}, ${dark.bg});`;
+  return lightDark("background-color", light.bg, dark.bg);
 }
 
 function lineNumberAttrs(formatter: HtmlMultiThemesFormatter, highlighted: boolean): HtmlAttrs {

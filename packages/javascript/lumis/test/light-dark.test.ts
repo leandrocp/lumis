@@ -108,13 +108,13 @@ describe("light-dark() spans", () => {
   // to override the declaration, so no rule has to be `!important`.
   it("writes a shared non-color property as a plain declaration", () => {
     expect(lightDarkStyle("keyword", true)).toBe(
-      "color: light-dark(#d73a49, #ff7b72); font-weight: bold;",
+      "color: #d73a49; color: light-dark(#d73a49, #ff7b72); font-weight: bold;",
     );
   });
 
   it("drops a non-color property both themes leave at its initial value", () => {
     expect(lightDarkStyle("normal", true)).toBe(
-      "color: light-dark(#111111, #eeeeee); background-color: light-dark(#ffffff, #000000);",
+      "color: #111111; color: light-dark(#111111, #eeeeee); background-color: #ffffff; background-color: light-dark(#ffffff, #000000);",
     );
   });
 
@@ -123,16 +123,18 @@ describe("light-dark() spans", () => {
   // need `!important` to get past it.
   it("leaves a disputed non-color property to variables alone", () => {
     expect(lightDarkStyle("comment", true)).toBe(
-      "color: light-dark(#6a737d, #8b949e); " +
+      "color: #6a737d; color: light-dark(#6a737d, #8b949e); " +
         "--lumis-dark-font-style:normal; --lumis-light-font-style:italic;",
     );
     expect(lightDarkStyle("string", true)).toBe(
-      "color: light-dark(#032f62, #a5d6ff); " +
+      "color: #032f62; color: light-dark(#032f62, #a5d6ff); " +
         "--lumis-dark-text-decoration:line-through; --lumis-light-text-decoration:underline;",
     );
   });
 
   it("leaves font-style alone when italics are off", () => {
-    expect(lightDarkStyle("comment", false)).toBe("color: light-dark(#6a737d, #8b949e);");
+    expect(lightDarkStyle("comment", false)).toBe(
+      "color: #6a737d; color: light-dark(#6a737d, #8b949e);",
+    );
   });
 });
