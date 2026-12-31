@@ -864,8 +864,14 @@ fn download_languages(
         .map(|name| resolve_language_id(name).to_string())
         .collect();
 
+    let results = reg.cache_parsers_detailed(&names, force);
+    let stale_queries: std::collections::BTreeSet<String> = results
+        .iter()
+        .flatten()
+        .flat_map(|outcome| outcome.stale_queries.iter().cloned())
+        .collect();
     let mut errors = Vec::new();
-    for (name, result) in names.iter().zip(reg.cache_parsers_detailed(&names, force)) {
+    for (name, result) in names.iter().zip(results) {
         match result {
             Ok(outcome) if verbose => {
                 eprintln!("--> {name}");
@@ -884,6 +890,12 @@ fn download_languages(
                 errors.push((name, error));
             }
         }
+    }
+    if !stale_queries.is_empty() {
+        eprintln!(
+            "warning: could not update the queries for {}; run the command again to retry",
+            Vec::from_iter(stale_queries).join(", ")
+        );
     }
 
     if !errors.is_empty() {
