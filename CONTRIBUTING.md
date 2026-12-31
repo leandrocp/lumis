@@ -671,9 +671,15 @@ memory. Tree-sitter stores a state with more than 64 entries as a full row of
 `ts_parse_table`, one cell per symbol, and has no option for that limit.
 `mise run wasm-build` then moves the states with 65 to 128 entries into
 `ts_small_parse_table`, which lists only the symbols a state has, and fails if
-the tables do not have the shape it expects. Parse results do not change, but
-parsing is slower, because those lists are searched instead of indexed. Measure
-both before setting it.
+the tables do not have the shape it expects.
+
+Parsing is slower, because those lists are searched instead of indexed. Every
+lookup gives the same answer, but Tree-sitter visits the symbols of a moved
+state in another order during error recovery and query analysis. That can change
+the tree of a file with syntax errors when a state reduces one symbol in two
+ways. SQL has no such state. Before setting it for another parser, measure
+memory and speed, and compare syntax trees on real files, including files with
+syntax errors.
 
 `git` + `rev` and `crate` are not alternatives:
 

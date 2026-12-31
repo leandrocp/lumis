@@ -6,8 +6,10 @@
 //! generator has no option for that limit. A grammar with many states just above
 //! it, such as SQL, spends most of its memory on those zeros.
 //!
-//! Both formats answer the same lookups, so parse results do not change. The
-//! small one is searched instead of indexed, which is slower.
+//! Both formats answer the same lookups. The small one is searched instead of
+//! indexed, which is slower, and it lists a state's symbols in another order.
+//! Tree-sitter reads that order in error recovery and query analysis, where it
+//! can matter in a state that reduces one symbol in two ways. SQL has none.
 
 use anyhow::{ensure, Context, Result};
 use std::collections::HashMap;
@@ -121,7 +123,7 @@ fn large_state_count<'a>(root: Node<'a>, source: &str) -> Result<Node<'a>> {
 
 /// The initializer list of the top-level array called `name`.
 fn table<'a>(root: Node<'a>, source: &str, name: &str) -> Result<Node<'a>> {
-    children(root)
+    let list = children(root)
         .into_iter()
         .filter(|node| node.kind() == "declaration")
         .filter_map(|node| node.child_by_field_name("declarator"))
@@ -136,7 +138,9 @@ fn table<'a>(root: Node<'a>, source: &str, name: &str) -> Result<Node<'a>> {
         })
         .and_then(|init| init.child_by_field_name("value"))
         .filter(|value| value.kind() == "initializer_list")
-        .with_context(|| format!("no {name}"))
+        .with_context(|| format!("no {name}"))?;
+    ensure!(!list.has_error(), "{name} has a syntax error");
+    Ok(list)
 }
 
 /// The symbol and value of every entry in a row of the dense table.
@@ -213,6 +217,7 @@ fn children(node: Node<'_>) -> Vec<Node<'_>> {
 #[cfg(test)]
 mod tests {
     use super::compact;
+    use crate::{rewrite_parser, ParserInfo};
     use std::fs;
     use std::path::Path;
     use std::process::Command;
@@ -345,6 +350,22 @@ enum { sym_file = 7 };
     }
 
     #[test]
+    fn only_a_parser_that_asks_for_it_is_compacted() {
+        let path = std::env::temp_dir().join(format!("lumis-rewrite-{}.c", std::process::id()));
+        for (compact_tables, dense_states) in [(false, 6), (true, 2)] {
+            fs::write(&path, PARSER).unwrap();
+            let info = ParserInfo {
+                compact_tables,
+                ..ParserInfo::default()
+            };
+            rewrite_parser(&path, &info).unwrap();
+            let rewritten = fs::read_to_string(&path).unwrap();
+            assert!(rewritten.contains(&format!("LARGE_STATE_COUNT {dense_states}\n")));
+        }
+        fs::remove_file(&path).unwrap();
+    }
+
+    #[test]
     fn a_parser_with_another_shape_is_an_error() {
         for (from, to, reason) in [
             ("LARGE_STATE_COUNT 6", "STATES 6", "no LARGE_STATE_COUNT"),
@@ -356,6 +377,11 @@ enum { sym_file = 7 };
             ("ts_parse_table[", "other[", "no ts_parse_table"),
             ("ts_small_parse_table[", "other[", "no ts_small_parse_table"),
             ("[STATE(3)] =", "[STATE(4)] =", "expected state 3"),
+            (
+                "ACTIONS(21), 2,",
+                "ACTIONS(21), 2 @,",
+                "ts_small_parse_table has a syntax error",
+            ),
             (
                 "    [2] = ACTIONS(5),\n    [3] = ACTIONS(5),\n",
                 "",
