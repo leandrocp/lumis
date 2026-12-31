@@ -742,6 +742,7 @@ git = "https://github.com/alex-pinkus/tree-sitter-swift.git"
 rev = "f6f054343c4fcac573bf9a10af980ca62a9e393c"
 crate = "tree-sitter-swift"
 version = "0.7.6"
+compact_tables = true
 globs = ["*.swift"]
 emacs = ["swift"]
 shebang = ["swift"]
