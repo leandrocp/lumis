@@ -144,6 +144,8 @@ pub struct CacheLanguageOutcome {
     pub path: PathBuf,
     pub download_url: Option<String>,
     pub elapsed: Duration,
+    /// Languages whose queries a forced refresh could not replace.
+    pub stale_queries: Vec<String>,
 }
 
 impl StoreError {
@@ -559,7 +561,7 @@ impl LanguageStore {
         let location =
             crate::catalog::find(name).ok_or_else(|| StoreError::UnknownLanguage(name.into()))?;
 
-        let (path, download_url) = if force {
+        let (path, download_url, stale_queries) = if force {
             let (package, bytes) = self
                 .resolve_package(location.package_name)
                 .map_err(|error| self.unavailable(location.package_name, error))?;
@@ -567,9 +569,9 @@ impl LanguageStore {
             let download_url = Self::parser_url(&package)?;
             self.refresh_parser(&package)?;
             write_atomic(&self.package_path(location.package_name)?, &bytes)?;
-            self.fetch_queries(&package);
+            let stale_queries = self.fetch_queries(&package);
             self.remember(location.package_name, package);
-            (path, Some(download_url))
+            (path, Some(download_url), stale_queries)
         } else {
             let package = self.package(location.package_name)?;
             let path = self.parser_path(&package)?;
@@ -583,13 +585,14 @@ impl LanguageStore {
             // `package` read the manifest from this cache or wrote the fetched
             // one into it. Rewriting it from the parsed copy would drop the
             // fields that older runtimes sharing the cache still require.
-            (path, download_url)
+            (path, download_url, Vec::new())
         };
 
         Ok(CacheLanguageOutcome {
             path,
             download_url,
             elapsed: started.elapsed(),
+            stale_queries,
         })
     }
 
@@ -774,15 +777,18 @@ impl LanguageStore {
     /// own queries stay in use. Which of a downloaded file's entries applies,
     /// if any, is decided when the language loads, against the parser's
     /// grammar revision.
-    fn fetch_queries(&self, package: &LanguagePackage) {
-        self.fetch_queries_within(package, QUERIES_FETCH_BUDGET);
+    ///
+    /// Returns the languages that went without a new file.
+    fn fetch_queries(&self, package: &LanguagePackage) -> Vec<String> {
+        self.fetch_queries_within(package, QUERIES_FETCH_BUDGET)
     }
 
     /// [`Self::fetch_queries`], starting no request once `budget` has passed.
     /// A language that went without keeps the file the cache had.
-    fn fetch_queries_within(&self, package: &LanguagePackage, budget: Duration) {
+    fn fetch_queries_within(&self, package: &LanguagePackage, budget: Duration) -> Vec<String> {
         let selector = crate::catalog::LANGUAGE_PACKAGE_VERSION_RANGE;
         let deadline = Instant::now() + budget;
+        let mut stale = Vec::new();
         let ids = package
             .languages
             .keys()
@@ -794,22 +800,25 @@ impl LanguageStore {
                     .then(|| self.fetcher.get(&format!("{base}/{path}")).ok())
                     .flatten()
             });
-            let Some(bytes) = served else {
-                continue;
+            let describes_language = |bytes: &Vec<u8>| {
+                std::str::from_utf8(bytes)
+                    .ok()
+                    .and_then(|json| LanguageQueries::from_json(json).ok())
+                    .is_some_and(|queries| &queries.language == id)
             };
-            let describes_language = std::str::from_utf8(&bytes)
-                .ok()
-                .and_then(|json| LanguageQueries::from_json(json).ok())
-                .is_some_and(|queries| &queries.language == id);
-            if describes_language {
-                let path = self
-                    .config
-                    .cache_dir
-                    .join("queries")
-                    .join(format!("{id}.json"));
-                let _ = write_atomic(&path, &bytes);
+            let path = self
+                .config
+                .cache_dir
+                .join("queries")
+                .join(format!("{id}.json"));
+            let stored = served
+                .filter(describes_language)
+                .is_some_and(|bytes| write_atomic(&path, &bytes).is_ok());
+            if !stored {
+                stale.push(id.clone());
             }
         }
+        stale
     }
 
     /// The newest package in the supported range, as the CDN serves it.
@@ -2390,18 +2399,30 @@ mod tests {
             "a parser already on disk asks the network for nothing"
         );
 
-        store.cache_language("json", true).unwrap();
+        let refresh = || {
+            store
+                .cache_languages_detailed(&["json".into()], true, 1)
+                .remove(0)
+                .unwrap()
+                .stale_queries
+        };
+        assert_eq!(refresh(), Vec::<String>::new());
         assert_eq!(
             store.queries(&revised("new"), "json").unwrap().highlights,
             "(string) @string.special"
         );
 
-        *slot.lock().unwrap() = None;
-        store.cache_language("json", true).unwrap();
-        assert_eq!(
-            store.queries(&revised("new"), "json").unwrap().highlights,
-            "(string) @string.special"
-        );
+        let mut mislabeled = queries("new");
+        mislabeled.language = "css".into();
+        let unusable = serde_json::to_vec(&mislabeled).unwrap();
+        for served in [None, Some(unusable)] {
+            *slot.lock().unwrap() = served;
+            assert_eq!(refresh(), ["json"], "the failure is reported");
+            assert_eq!(
+                store.queries(&revised("new"), "json").unwrap().highlights,
+                "(string) @string.special"
+            );
+        }
     }
 
     fn tempdir() -> tempfile::TempDir {

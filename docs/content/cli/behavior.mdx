@@ -129,7 +129,9 @@ itself.
   pays for a download and the Wasmtime compile that follows it
 - `lumis languages download ... --force` resolves the package range again and
   replaces valid cached parsers and their queries. It is how a store
-  that already holds a parser gets a query update
+  that already holds a parser gets a query update. When a query download fails,
+  the command keeps the queries it had, prints a warning that names the
+  languages, and still exits with 0
 
 ```bash
 lumis languages download rust javascript elixir
