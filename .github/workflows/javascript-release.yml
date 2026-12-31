@@ -455,7 +455,7 @@ jobs:
             name="$(jq -r .name <<< "$manifest")"
             version="$(jq -r .version <<< "$manifest")"
             urls+=("$registry/$name/-/${name#*/}-$version.tgz")
-            if curl -fsS "$registry/$name?$RANDOM$RANDOM" |
+            if curl -fsS --max-time 60 "$registry/$name?$RANDOM$RANDOM" |
               jq -e --arg version "$version" '.versions[$version]' > /dev/null; then
               echo "npm already lists $name@$version"
               continue
@@ -463,7 +463,7 @@ jobs:
             npm publish "$tarball" --access public --provenance
           done
           for url in "${urls[@]}"; do
-            until curl -fsS -o /dev/null "$url?$RANDOM$RANDOM"; do
+            until curl -fsS --max-time 60 -o /dev/null "$url?$RANDOM$RANDOM"; do
               if [ "$SECONDS" -ge 1800 ]; then
                 echo "::error::npm does not serve $url after 30 minutes. Re-run this job."
                 exit 1
