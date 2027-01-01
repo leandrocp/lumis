@@ -57,9 +57,15 @@ interface NativeBudget {
   timeLimit?: number;
 }
 
+export interface NativeLineRange {
+  start: number;
+  end: number;
+}
+
 interface NativeFormatterBase {
   rainbowBrackets?: boolean;
   wordDiff?: boolean;
+  lines?: NativeLineRange[];
   budget?: NativeBudget;
 }
 
@@ -110,6 +116,7 @@ interface NativeRuntimeInstance {
     language: string,
     rainbowBrackets?: boolean,
     wordDiff?: boolean,
+    lines?: NativeLineRange[],
     budget?: NativeBudget,
     packageResolver?: (packageName: string) => string | undefined,
     wasmResolver?: (language: string, wasmJson: string) => string | undefined,

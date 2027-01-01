@@ -214,10 +214,26 @@ impl NativeBudget {
     }
 }
 
+/// One-based and inclusive. A JavaScript number, so an open end can be `Infinity`.
+#[napi(object)]
+pub struct NativeLineRange {
+    pub start: f64,
+    pub end: f64,
+}
+
+#[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+fn line_ranges(lines: &[NativeLineRange]) -> Vec<RangeInclusive<usize>> {
+    lines
+        .iter()
+        .map(|lines| lines.start as usize..=lines.end as usize)
+        .collect()
+}
+
 #[napi(object)]
 pub struct NativeFormatter {
     pub rainbow_brackets: Option<bool>,
     pub word_diff: Option<bool>,
+    pub lines: Option<Vec<NativeLineRange>>,
     pub budget: Option<NativeBudget>,
     pub kind: String,
     pub options: serde_json::Value,
@@ -770,6 +786,7 @@ fn render_formatter(
             word_diff: formatter.word_diff.unwrap_or(false),
             match_limit: formatter.budget.unwrap_or_default().match_limit(),
             time_limit_ms: formatter.budget.unwrap_or_default().time_limit_ms(),
+            lines: formatter.lines.as_deref().map(line_ranges),
             ..HighlightOptions::default()
         },
         &internal_ids,
@@ -1466,6 +1483,7 @@ impl NativeRuntime {
         language: String,
         rainbow_brackets: Option<bool>,
         word_diff: Option<bool>,
+        lines: Option<Vec<NativeLineRange>>,
         budget: Option<NativeBudget>,
         package_resolver: Option<PackageResolverFunction<'_>>,
         wasm_resolver: Option<WasmResolverFunction<'_>>,
@@ -1482,6 +1500,7 @@ impl NativeRuntime {
                     word_diff: word_diff.unwrap_or(false),
                     match_limit: budget.unwrap_or_default().match_limit(),
                     time_limit_ms: budget.unwrap_or_default().time_limit_ms(),
+                    lines: lines.as_deref().map(line_ranges),
                     ..HighlightOptions::default()
                 },
                 |injected| {
@@ -1562,6 +1581,7 @@ impl NativeRuntime {
                     word_diff: formatter.word_diff.unwrap_or(false),
                     match_limit: formatter.budget.unwrap_or_default().match_limit(),
                     time_limit_ms: formatter.budget.unwrap_or_default().time_limit_ms(),
+                    lines: formatter.lines.as_deref().map(line_ranges),
                     ..HighlightOptions::default()
                 },
                 |injected| {

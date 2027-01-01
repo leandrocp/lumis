@@ -630,6 +630,24 @@ export interface HighlightOptions<T = unknown> {
    */
   wordDiff?: boolean;
   /**
+   * Highlight only these lines, and leave the rest of the source plain:
+   *
+   * ```ts
+   * { lines: [[120, 160]] }
+   * ```
+   *
+   * Line numbers start at 1 and each range includes both ends. Ranges may
+   * overlap and come in any order, and lines the source does not have are
+   * ignored. The output still holds the whole source, and these lines come out
+   * as they do without this option. An empty list highlights nothing.
+   *
+   * The whole source is still parsed, so a line inside a multi-line string is
+   * highlighted as a string. A language injected outside these lines is not
+   * loaded or parsed. Rainbow brackets and changed words are marked in these
+   * lines only. Annotations are placed wherever they are.
+   */
+  lines?: readonly LineSpec[];
+  /**
    * Bound the work this render may do, in query matches and in wall clock:
    *
    * ```ts

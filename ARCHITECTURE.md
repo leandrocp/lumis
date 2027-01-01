@@ -632,6 +632,9 @@ An injected language is loaded and parsed only when its content reaches into the
 lines. One joined by `injection.combined` is parsed whole, because its pieces are
 one document.
 
+`web-tree-sitter` gives the same output by another route: it queries every layer
+whole and drops the scopes outside the lines as it builds the events.
+
 All of this is decided by the queries, and no language is named in code. A new
 language gets it from the `locals.scm` and `injections.scm` it already has.
 

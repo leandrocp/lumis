@@ -7,11 +7,11 @@ import { LANGUAGE_PACKAGE_VERSION_RANGE } from "../generated/package-version-ran
 import type {
   NativeBinding,
   NativeFormatter,
+  NativeLineRange,
   NativeHtmlAttrs,
   NativeRuntimeInstance,
 } from "../native-binding.js";
 import type {
-  Budget,
   BudgetExhausted,
   Definition,
   Formatter,
@@ -30,6 +30,7 @@ import type {
 } from "../types.js";
 import { getBuiltinFormatter } from "./builtin-formatter.js";
 import { isInlineStructure } from "../formatter/html-structure.js";
+import { lineSpans } from "../decorations.js";
 import { assertBudget, warnUnresolvedInjection } from "../events.js";
 import { OutlineError } from "../outline.js";
 import { decodeNativeEvents } from "./native-event-codec.js";
@@ -60,6 +61,10 @@ interface PendingInstalledLoad {
   readonly id: string;
   resolve(): void;
   reject(reason: Error): void;
+}
+
+function nativeLines(lines: HighlightOptions["lines"]): NativeLineRange[] | undefined {
+  return lines && lineSpans(lines).map(([start, end]) => ({ start, end }));
 }
 
 /** `null` from the addon means the language loaded; a string is why it did not. */
@@ -597,7 +602,7 @@ export function createNativeLanguagesModule(
     highlightEvents(
       source: string,
       language: LoadedLanguage,
-      options: { rainbowBrackets?: boolean; wordDiff?: boolean; budget?: Budget } = {},
+      options: Omit<HighlightOptions, "annotations"> = {},
       report?: { budget?: BudgetExhausted },
     ): LumisHighlightEvent[] {
       rejectReentrantHighlight();
@@ -611,6 +616,7 @@ export function createNativeLanguagesModule(
         this.addonIdFor(language),
         options.rainbowBrackets ?? false,
         options.wordDiff ?? false,
+        nativeLines(options.lines),
         options.budget,
         hasResolvers ? this.packageResolverCallback : undefined,
         hasResolvers ? this.wasmResolverCallback : undefined,
@@ -695,6 +701,7 @@ export function createNativeLanguagesModule(
 
       const rainbowBrackets = highlightOptions.rainbowBrackets;
       const wordDiff = highlightOptions.wordDiff;
+      const lines = nativeLines(highlightOptions.lines);
       const budget = highlightOptions.budget;
       assertBudget(budget);
 
@@ -703,18 +710,21 @@ export function createNativeLanguagesModule(
           return {
             ...nativeHtmlInlineFormatter(builtin.formatter, rainbowBrackets),
             wordDiff,
+            lines,
             budget,
           };
         case "html-linked":
           return {
             ...nativeHtmlLinkedFormatter(builtin.formatter, rainbowBrackets),
             wordDiff,
+            lines,
             budget,
           };
         case "bbcode-scoped":
           return {
             rainbowBrackets,
             wordDiff,
+            lines,
             budget,
             kind: builtin.kind,
             options: { highlightLines: builtin.formatter.highlightLines },
@@ -723,6 +733,7 @@ export function createNativeLanguagesModule(
           return {
             rainbowBrackets,
             wordDiff,
+            lines,
             budget,
             kind: builtin.kind,
             options: {
