@@ -246,9 +246,9 @@ let innermost = definitions
     .rposition(|definition| definition.lines.contains(&3));
 ```
 
-JavaScript, TypeScript and TSX have an outline query so far. Any other language
-returns `OutlineError::NoQuery`, so an empty list means the file has no named
-definitions. Variables declared by destructuring are left out.
+JavaScript, Python, TSX and TypeScript have an outline query so far. Any other
+language returns `OutlineError::NoQuery`, so an empty list means the file has
+no named definitions. Variables declared by destructuring are left out.
 
 When `has_error` is true, the definition contains a syntax error and its range
 may be wrong. Skip its name if a wrong one is worse than none.

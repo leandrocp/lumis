@@ -1,5 +1,6 @@
 #![cfg(all(
     feature = "lang-javascript",
+    feature = "lang-python",
     feature = "lang-tsx",
     feature = "lang-typescript"
 ))]
