@@ -203,6 +203,61 @@ describe("renderDiff", () => {
   });
 });
 
+/** The rows of one side of a split view that have a line number or a hunk header. */
+function sideTexts(rows: readonly Element[]): string[] {
+  return rows
+    .filter((row) => !row.matches(".lumis-diffs-empty, .lumis-diffs-note"))
+    .map((row) => texts(row, ".lumis-diffs-number, .lumis-diffs-sign, .lumis-diffs-code"))
+    .map(([number, sign, code]) => `${number}|${sign}${code?.trimEnd()}`);
+}
+
+/** What one side of a split view shows of the rows of a patch. */
+function patchSide(rows: readonly string[], side: 0 | 1): string[] {
+  return rows.flatMap((row) => {
+    const parts = row.split("|");
+    const code = parts.slice(2).join("|");
+    if (code.startsWith(" @@")) return [side === 0 ? `|${code}` : "| "];
+    return parts[side] === "" ? [] : [`${parts[side]}|${code}`];
+  });
+}
+
+describe("split view", () => {
+  it("puts the two sides of git's patch beside each other", async () => {
+    const expected = patchRows(commitPatch);
+    const page = await render(commitDiffs(), { diffStyle: "split" });
+    const side = (selector: string): string[] =>
+      sideTexts([...page.querySelectorAll(`.lumis-diffs-scroll:${selector} .lumis-diffs-row`)]);
+
+    expect(side("first-child")).toEqual(patchSide(expected, 0));
+    expect(side("last-child")).toEqual(patchSide(expected, 1));
+    for (const split of page.querySelectorAll(".lumis-diffs-split")) {
+      const [left, right] = [...split.children].map((column) => texts(column, ".lumis-diffs-row"));
+      expect(left).toHaveLength(right?.length ?? 0);
+    }
+  });
+
+  it("fills the shorter side of a change with empty rows", async () => {
+    const page = await render(diff("a\nb\nc\nkeep\n", "x\nkeep\nnew", "a.unknown"), {
+      diffStyle: "split",
+      overflow: "wrap",
+    });
+
+    expect(
+      [...page.querySelectorAll(".lumis-diffs-split")].map((pair) =>
+        [...pair.children].map((row) => row.textContent.trimEnd()).join(" / "),
+      ),
+    ).toEqual([
+      " @@ -1,4 +1,3 @@ / ",
+      "1-a / 1+x",
+      "2-b / ",
+      "3-c / ",
+      "4 keep / 2 keep",
+      " / 3+new",
+      " /  No newline at end of file",
+    ]);
+  });
+});
+
 /** The marked words of each changed row, with the row's sign in front. */
 async function words(before: string, after: string, name?: string): Promise<string[]> {
   const page = await render(diff(before, after, name));

@@ -81,3 +81,13 @@ pnpm --filter @lumis-sh/diffs run proof 07
 ```
 
 ![Three diffs with the changed words on a stronger background](./07-changed-words.png)
+
+## 08: split view
+
+`diffStyle: "split"` draws the old file on the left and the new one on the right, first with long lines cut off by each side's own scroll bar, then with them wrapped.
+
+```bash
+pnpm --filter @lumis-sh/diffs run proof 08
+```
+
+![Two diffs in split view, one scrolling and one wrapping](./08-split-view.png)
