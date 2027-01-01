@@ -1,0 +1,259 @@
+; This file is auto-generated. Do not edit.
+; inherits: ecma
+; `@definition.<kind>` covers a whole definition and `@name` is its name, as in
+; Tree-sitter's tags.scm. Two patterns may capture one `@name`: the wider
+; definition is kept, and the earlier pattern of two that cover the same source.
+; `@ignore` on a name leaves it out.
+
+[
+  (function_declaration
+    name: (_) @name)
+  (generator_function_declaration
+    name: (_) @name)
+  (function_expression
+    name: (_) @name)
+  (generator_function
+    name: (_) @name)
+] @definition.function
+
+; A function or class without a name of its own takes the one it is assigned to.
+(variable_declarator
+  name: (identifier) @name
+  value: [
+    (arrow_function)
+    (function_expression
+      !name)
+    (generator_function
+      !name)
+    (parenthesized_expression
+      [
+        (arrow_function)
+        (function_expression
+          !name)
+        (generator_function
+          !name)
+      ])
+  ]) @definition.function
+
+(assignment_expression
+  left: [
+    (identifier) @name
+    (member_expression
+      property: (_) @name)
+  ]
+  right: [
+    (arrow_function)
+    (function_expression
+      !name)
+    (generator_function
+      !name)
+    (parenthesized_expression
+      [
+        (arrow_function)
+        (function_expression
+          !name)
+        (generator_function
+          !name)
+      ])
+  ]) @definition.function
+
+[
+  (variable_declarator
+    name: (identifier) @name
+    value: (class
+      !name))
+  (assignment_expression
+    left: [
+      (identifier) @name
+      (member_expression
+        property: (_) @name)
+    ]
+    right: (class
+      !name))
+  (pair
+    key: (_) @name
+    value: (class
+      !name))
+] @definition.class
+
+; An assignment to a property takes the property's name. `module.exports` names
+; the module's export and not a member, so it keeps its full text.
+(assignment_expression
+  left: (member_expression
+    object: (identifier) @_object
+    property: (_) @ignore) @name
+  right: [
+    (arrow_function)
+    (function_expression
+      !name)
+    (generator_function
+      !name)
+    (parenthesized_expression
+      [
+        (arrow_function)
+        (function_expression
+          !name)
+        (generator_function
+          !name)
+      ])
+  ]
+  (#eq? @_object "module")
+  (#eq? @ignore "exports")) @definition.function
+
+(assignment_expression
+  left: (member_expression
+    object: (identifier) @_object
+    property: (_) @ignore) @name
+  right: (class
+    !name)
+  (#eq? @_object "module")
+  (#eq? @ignore "exports")) @definition.class
+
+(method_definition
+  name: (_) @name) @definition.method
+
+(pair
+  key: (_) @name
+  value: [
+    (arrow_function)
+    (function_expression
+      !name)
+    (generator_function
+      !name)
+    (parenthesized_expression
+      [
+        (arrow_function)
+        (function_expression
+          !name)
+        (generator_function
+          !name)
+      ])
+  ]) @definition.method
+
+[
+  (class_declaration
+    name: (_) @name)
+  (class
+    name: (_) @name)
+] @definition.class
+
+; The decorators of an exported class belong to the export statement.
+(export_statement
+  (decorator)
+  declaration: (class_declaration
+    name: (_) @name)) @definition.class
+
+; Variables outside every function and block. One that holds a named function or
+; class is left to that name.
+(program
+  (_
+    (variable_declarator
+      name: (identifier) @name) @definition.variable))
+
+(export_statement
+  declaration: (_
+    (variable_declarator
+      name: (identifier) @name) @definition.variable))
+
+(variable_declarator
+  name: (identifier) @ignore
+  value: [
+    (function_expression
+      name: (_))
+    (generator_function
+      name: (_))
+    (class
+      name: (_))
+  ])
+
+(function_signature
+  name: (_) @name) @definition.function
+
+[
+  (method_signature
+    name: (_) @name)
+  (abstract_method_signature
+    name: (_) @name)
+] @definition.method
+
+(public_field_definition
+  name: (_) @name
+  value: [
+    (arrow_function)
+    (function_expression
+      !name)
+    (generator_function
+      !name)
+    (parenthesized_expression
+      [
+        (arrow_function)
+        (function_expression
+          !name)
+        (generator_function
+          !name)
+      ])
+  ]) @definition.method
+
+(public_field_definition
+  name: (_) @name
+  value: (class
+    !name)) @definition.class
+
+(abstract_class_declaration
+  name: (_) @name) @definition.class
+
+; A method's decorators are its siblings, and so are the comments among them.
+(class_body
+  (decorator) @definition.method
+  .
+  [
+    (decorator) @definition.method
+    (comment)
+  ]*
+  .
+  (method_definition
+    name: (_) @name) @definition.method)
+
+(export_statement
+  (decorator)
+  declaration: (abstract_class_declaration
+    name: (_) @name)) @definition.class
+
+(interface_declaration
+  name: (_) @name) @definition.interface
+
+(enum_declaration
+  name: (_) @name) @definition.enum
+
+(type_alias_declaration
+  name: (_) @name) @definition.type
+
+[
+  (internal_module
+    name: (_) @name)
+  (module
+    name: (_) @name)
+] @definition.module
+
+; Variables in a namespace and after `declare`.
+[
+  (internal_module
+    body: (statement_block
+      (_
+        (variable_declarator
+          name: (identifier) @name) @definition.variable)))
+  (module
+    body: (statement_block
+      (_
+        (variable_declarator
+          name: (identifier) @name) @definition.variable)))
+  (ambient_declaration
+    (statement_block
+      (_
+        (variable_declarator
+          name: (identifier) @name) @definition.variable)))
+  (ambient_declaration
+    (_
+      (variable_declarator
+        name: (identifier) @name) @definition.variable))
+]

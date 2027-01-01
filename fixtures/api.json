@@ -15,8 +15,8 @@
     "runtime splits a capability across several functions.",
     "",
     "The reverse check scans the surface a caller reaches first:",
-    "- Rust: module-level pub fn in crates/lumis/src/lib.rs and highlight.rs.",
-    "  #[doc(hidden)] is not public.",
+    "- Rust: module-level pub fn in crates/lumis/src/lib.rs, highlight.rs and",
+    "  outline.rs. #[doc(hidden)] is not public.",
     "- JavaScript: the value exports of the Node and browser roots plus their",
     "  language modules and the theme module. Types are erased.",
     "- Elixir: the Lumis module exported functions. @doc false is not public;",
@@ -117,6 +117,10 @@
           "highlight_iter_with_options"
         ]
       }
+    },
+    {
+      "name": "outline",
+      "$comment": "The named functions, methods, classes, types and top-level variables a source defines, each with its kind, byte range, line range and the definition around it. A language without an outline query is an error that says so, never an empty list. Shared cases: outline.json."
     },
     {
       "name": "guess",
@@ -238,7 +242,11 @@
       "closes it."
     ],
     "elixir": {
-      "highlight_iter": "Not implemented. Rust has `highlight_iter/4` and JavaScript has `highlightIter`; Elixir has no flat per-token walk, only the nested stream from `highlight_events/3`. It is implementable on top of that, so this waiver is a gap and not a boundary, and dropping it is the point."
+      "highlight_iter": "Not implemented. Rust has `highlight_iter/4` and JavaScript has `highlightIter`; Elixir has no flat per-token walk, only the nested stream from `highlight_events/3`. It is implementable on top of that, so this waiver is a gap and not a boundary, and dropping it is the point.",
+      "outline": "Not implemented. Rust has `outline`; the NIF has to load the outline query with the parser first, which no package ships yet."
+    },
+    "javascript": {
+      "outline": "Not implemented. Rust has `outline`; the addon and the browser runtime have to load the outline query with the parser first, which no package ships yet."
     },
     "java": {
       "available_languages": "Not public. `Lumis` lists the module's languages, but only to the package's own tests. Tracked in #2174.",
@@ -249,6 +257,7 @@
       "highlight_iter": "Not implemented. Java returns formatter output only. Tracked in #2180.",
       "closest_theme": "Not implemented. Java's `Theme` is an enum of built-in theme names, with no colors to compare. Tracked in #2182.",
       "map_theme_styles": "Not implemented. Java's `Theme` is an enum of built-in theme names, with no styles to map. Tracked in #2182.",
+      "outline": "Not implemented. The WebAssembly module links the Rust function and every outline query, so this needs an export and the Java types.",
       "parse_code_fence_meta": "Not implemented. #2183 decides whether Java adds it or keeps this waiver for a reason."
     }
   },

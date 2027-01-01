@@ -29,6 +29,7 @@ include = [
     "/queries/processed/**/highlights.scm",
     "/queries/processed/**/injections.scm",
     "/queries/processed/**/locals.scm",
+    "/queries/processed/**/outline.scm",
     "/css/*.css",
     "/css/NOTICE.md",
     "/css/licenses/**",
