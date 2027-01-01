@@ -1,0 +1,30 @@
+/** Renders the proof pictures: all of them, or the ones whose names start with an argument. */
+import { chromium } from "@playwright/test";
+import { check } from "./01-check.js";
+
+const STEPS: Readonly<Record<string, () => string | Promise<string>>> = {
+  "01-check": check,
+};
+
+const wanted = process.argv.slice(2);
+const names = Object.keys(STEPS).filter(
+  (name) => wanted.length === 0 || wanted.some((prefix) => name.startsWith(prefix)),
+);
+if (names.length === 0) throw new Error(`No proof step starts with ${wanted.join(" or ")}`);
+
+const browser = await chromium.launch();
+try {
+  const page = await browser.newPage({
+    viewport: { width: 1200, height: 600 },
+    deviceScaleFactor: 2,
+  });
+  for (const name of names) {
+    const html = await STEPS[name]?.();
+    if (html == null) continue;
+    await page.setContent(html);
+    await page.screenshot({ path: `proof/${name}.png`, fullPage: true });
+    console.log(`proof/${name}.png`);
+  }
+} finally {
+  await browser.close();
+}

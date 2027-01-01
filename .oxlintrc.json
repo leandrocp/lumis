@@ -595,6 +595,16 @@
       "rules": {
         "vitest/require-to-throw-message": "off"
       }
+    },
+    {
+      // A new package with no migration backlog. Absence is an omitted field or a
+      // union variant, tested with `== null`, so the word `undefined` is not needed.
+      "files": ["**/packages/javascript/diffs/**"],
+      "rules": {
+        "no-undefined": "error",
+        "typescript/no-non-null-assertion": "error",
+        "typescript/strict-boolean-expressions": "error"
+      }
     }
   ]
 }

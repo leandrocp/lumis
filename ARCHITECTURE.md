@@ -75,6 +75,10 @@ module-local registry; a second copy cannot recognize the application's
 formatters when rehype or markdown-it adds code-block attributes. Vite uses
 rehype for that step.
 
+`@lumis-sh/diffs` takes the same peer dependency. It is private and unreleased:
+it has no row in `mise run release-packages` and no CI job, so
+`pnpm --filter @lumis-sh/diffs run check` is its only gate.
+
 The runnable examples remain standalone npm projects, outside the pnpm
 workspace. They declare their parser packages explicitly. `test-examples`
 uses npm to install isolated copies against packed workspace libraries and the
