@@ -1,4 +1,5 @@
 #![cfg(all(
+    feature = "lang-go",
     feature = "lang-javascript",
     feature = "lang-python",
     feature = "lang-tsx",
