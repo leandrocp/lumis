@@ -281,3 +281,13 @@ pnpm --filter @lumis-sh/diffs run proof 25
 ```
 
 ![A mouse copies a paragraph with a diff from two pages into two boxes](./25-copy-switch.gif)
+
+## 26: a comment form in React
+
+`FileDiff` starts on HTML that a server rendered. A click on line 4 opens a form, and the keyboard types into it. "Load comments" then replaces every object of the list twice, and the text and its count stay. The table lists every package in the client script of this example, which is `react-app.tsx`. Lumis and its parsers are not in it.
+
+```bash
+pnpm --filter @lumis-sh/diffs run proof 26
+```
+
+![A mouse opens a comment form under a line, and the typed text stays while other comments appear](./26-react.gif)

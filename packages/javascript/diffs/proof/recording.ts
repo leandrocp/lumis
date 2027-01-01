@@ -43,6 +43,8 @@ export interface Scene {
   css?: string;
   /** What the page does with `LumisDiffs.attach`. */
   script: string;
+  /** Whether `script` brings all that it needs, so that the page has no `LumisDiffs`. */
+  hasOwnBundle?: boolean;
   height: number;
   /** Lets the page show HTML with `style` attributes that somebody pastes. */
   allowsPastedStyles?: boolean;
@@ -51,15 +53,17 @@ export interface Scene {
 const WIDTH = 900;
 
 /** A page that allows its own style and scripts and nothing else. */
-function scenePage({ title, note, body, css = "", script, allowsPastedStyles }: Scene): string {
+function scenePage(scene: Scene): string {
+  const { title, note, body, css = "", script, hasOwnBundle, allowsPastedStyles } = scene;
   const pasted = allowsPastedStyles === true ? "; style-src-attr 'unsafe-inline'" : "";
   const policy = `default-src 'none'; style-src 'nonce-n1'; script-src 'nonce-n1'${pasted}`;
-  return proofPage(title, `${note} ${scriptSize()}`, `<style>${DIFF_CSS}${css}</style>${body}`)
+  const [library, size] = hasOwnBundle === true ? ["", ""] : [SCRIPT, scriptSize()];
+  return proofPage(title, `${note} ${size}`, `<style>${DIFF_CSS}${css}</style>${body}`)
     .replace("<head>", `<head><meta http-equiv="Content-Security-Policy" content="${policy}">`)
     .replaceAll("<style>", '<style nonce="n1">')
     .replace(
       "</body>",
-      () => `<script nonce="n1">${SCRIPT}</script><script nonce="n1">${script}</script></body>`,
+      () => `<script nonce="n1">${library}</script><script nonce="n1">${script}</script></body>`,
     );
 }
 

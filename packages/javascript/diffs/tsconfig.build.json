@@ -4,5 +4,5 @@
     "types": [],
     "rootDir": "src"
   },
-  "include": ["src/**/*.ts"]
+  "include": ["src"]
 }

@@ -53,6 +53,7 @@ export function commentRows<T>(
           if (row != null) show(annotation, row);
         }
       }
+      sortRows(annotations.flatMap((annotation) => elements.get(annotation) ?? []));
       for (const [row, place] of places) {
         if (place.childElementCount > 0) continue;
         closePlace(place);
@@ -60,6 +61,16 @@ export function commentRows<T>(
       }
     },
   };
+}
+
+/** Puts the comments of each row in this order. One that does not move keeps the focus. */
+function sortRows(elements: readonly HTMLElement[]): void {
+  for (const [place, own] of Map.groupBy(elements, ({ parentElement }) => parentElement)) {
+    for (const [index, element] of own.entries()) {
+      const current = place?.children[index] ?? null;
+      if (current !== element) place?.insertBefore(element, current);
+    }
+  }
 }
 
 function byFile<T>(

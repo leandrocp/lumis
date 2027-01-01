@@ -206,6 +206,9 @@ describe("comment rows", () => {
     diff.setLineAnnotations([second, first]);
     expect(page.querySelectorAll(".ldf-comments > p")).toHaveLength(2);
     expect(page.querySelector(".ldf-comments > p")).toBe(element);
+    diff.setLineAnnotations([on("additions", 2, "above"), first, on("additions", 2, "below")]);
+    expect(element?.parentElement?.textContent).toBe("[above][additions 2][below]");
+    expect(page.querySelector(".ldf-comments > p + p")).toBe(element);
     diff.setLineAnnotations([second]);
     expect(element?.isConnected).toBe(false);
   });

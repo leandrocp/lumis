@@ -71,8 +71,11 @@ export function lineSelection(
       next.map(({ range }) => range),
     );
   };
-  const set: LineSelection["set"] = (lines) =>
-    show(rangesOf(lines).flatMap((range) => find(root, range)));
+  const set: LineSelection["set"] = (lines) => {
+    const next = rangesOf(lines).flatMap((range) => find(root, range));
+    // The same lines again keep the end that Shift extends from.
+    if (!hasSameRows(next, selected)) show(next);
+  };
 
   set(selectedLines);
   signal.addEventListener("abort", () => show([]));
@@ -102,6 +105,18 @@ export function lineSelection(
 
 function isSelected(cell: Element): boolean {
   return cell.closest(`.${SELECTED_CLASS}`) != null;
+}
+
+function hasSameRows(next: readonly Selected[], selected: readonly Selected[]): boolean {
+  return (
+    next.length === selected.length &&
+    next.every(({ rows }, index) => {
+      const others = selected[index]?.rows;
+      return (
+        rows.length === others?.length && rows[0] === others[0] && rows.at(-1) === others.at(-1)
+      );
+    })
+  );
 }
 
 function rangesOf(lines: SelectionOptions["selectedLines"] = null): readonly SelectedLineRange[] {

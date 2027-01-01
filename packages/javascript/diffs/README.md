@@ -181,6 +181,33 @@ Chromium then needs the memory that [Large diffs](#large-diffs) names, so keep t
 
 A selection that runs over a comment holds the text of the comment too, and a split view puts the old lines in front of the new ones.
 
+## React
+
+`FileDiff` from `@lumis-sh/diffs/react` shows HTML that `renderDiff` or `renderFile` made on a server, and runs `attach` on it. The client bundle holds no highlighter. It needs `react` and `react-dom` 18 or later:
+
+```tsx
+"use client";
+
+import { FileDiff } from "@lumis-sh/diffs/react";
+
+export function Review({ html, comments, onComment }: ReviewProps) {
+  return (
+    <FileDiff
+      prerenderedHTML={html}
+      lineAnnotations={comments}
+      renderAnnotation={({ metadata }) => <Thread key={metadata.id} thread={metadata} />}
+      options={{ onLineClick: onComment, enableLineSelection: true }}
+    />
+  );
+}
+```
+
+`options` takes the functions and switches of `attach`. `renderAnnotation` returns any React node. Give it a `key`, and the comment keeps its state, such as typed text, when the list has new objects or the HTML changes to another view. Without a `key`, its line and its place among the comments of that line decide.
+
+With `selectedLines`, the selection is what you pass, and `onLineSelected` tells you what the reader wants. Without it, the component keeps the selection itself.
+
+The server's HTML has the diff but no comments. They come when React starts in the browser. `prerenderedHTML` goes into the page as it is, so pass only what this package made.
+
 ## Slow files
 
 Lumis stops highlighting a file after 5 seconds. That file is then drawn without colors, its header says so, and its element has `data-lumis-diffs-colors="none"`. The other files keep their colors. Change the limit with Lumis's `budget` option, in milliseconds:

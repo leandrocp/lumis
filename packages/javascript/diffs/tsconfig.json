@@ -4,6 +4,7 @@
     "lib": ["esnext", "dom"],
     "module": "preserve",
     "moduleDetection": "force",
+    "jsx": "react-jsx",
     "types": ["node"],
     "declaration": true,
     "declarationMap": true,
@@ -19,6 +20,6 @@
     "isolatedModules": true,
     "verbatimModuleSyntax": true
   },
-  "include": ["src/**/*.ts", "test/**/*.ts", "proof/**/*.ts"],
+  "include": ["src", "test", "proof"],
   "exclude": ["node_modules", "dist"]
 }

@@ -33,7 +33,7 @@ export interface AttachOptions<T> extends DiffEventOptions, SelectionOptions, Co
 /** Changes what {@link attach} added. */
 export interface AttachedDiff<T> {
   /**
-   * Replaces the annotations. An object that was in the list before keeps its
+   * Replaces the annotations. Those of one line keep the order of the list. An object that was in the list before keeps its
    * element, with any text a reader typed into it.
    */
   setLineAnnotations: (annotations: readonly DiffLineAnnotation<T>[]) => void;
