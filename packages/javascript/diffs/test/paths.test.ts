@@ -289,10 +289,30 @@ describe("a fold with a path", () => {
       "-1",
       "1",
       "2",
-      ["Store.load 5 lines", "3", "-5", "+4", "+5", "6"],
+      ["Store.load 3 → 4 lines", "3", "-5", "+4", "+5", "6"],
       "7",
       "8",
     ]);
+  });
+
+  it("counts the lines of each version, the same in both views", async () => {
+    const short = "function f() { a(); }\n";
+    const long = "function f() {\n  a();\n  b();\n}\n";
+    const cases = [
+      [short, long, "f 1 → 4 lines"],
+      [long, short, "f 4 → 1 line"],
+      [long, long.replace("a", "c"), "f 4 lines"],
+      [short, short.replace("a", "c"), "f 1 line"],
+      [long, "", "f 4 lines"],
+    ] as const;
+    for (const [before, after, text] of cases) {
+      for (const diffStyle of ["unified", "split"] as const) {
+        const file = diff(`${before}d();\n`, `${after}d();\n`);
+        const page = await render(file, { diffStyle, folds: [{ path: ["f"], label: "f" }] });
+        const labels = [...page.querySelectorAll(".ldf-summary")].map((row) => row.textContent);
+        expect(labels, diffStyle).toEqual([text]);
+      }
+    }
   });
 
   it("is one for each version when something else is between them", async () => {
@@ -324,7 +344,7 @@ describe("a fold with a path", () => {
     expect(file.hunks).toHaveLength(2);
     for (const expandUnchanged of [false, true]) {
       const [fold, ...rest] = await folded(file, [["f"]], { expandUnchanged });
-      expect(fold).toContain(expandUnchanged ? "f 18 lines" : "f 12 lines");
+      expect(fold).toContain(expandUnchanged ? "f 16 lines" : "f 10 lines");
       expect(rest).toEqual(["17"]);
     }
   });

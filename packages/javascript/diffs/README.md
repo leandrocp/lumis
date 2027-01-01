@@ -168,7 +168,7 @@ const html = await renderDiff(file, {
 });
 ```
 
-It closes both versions of the definition in one row, or in one row each when other code is between them, as after a move.
+It closes both versions of the definition in one row, or in one row each when other code is between them, as after a move. The number counts the lines that the diff shows of each version: `18 → 10 lines` when the old one has 18 and the new one 10, and one number when both have the same.
 
 Folds of one side cannot overlap. In split view, the rows above, inside and below a fold scroll sideways on their own.
 

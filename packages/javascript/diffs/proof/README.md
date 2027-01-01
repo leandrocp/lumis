@@ -580,7 +580,7 @@ pnpm --filter @lumis-sh/diffs run proof 49
 
 ## 50: folds find a definition by its path
 
-The closed row of `runTests` holds the removed and the added lines of the function.
+The closed row of `runTests` holds the removed and the added lines of the function. Both views say that the old version has 18 lines and the new one 10.
 
 ```bash
 pnpm --filter @lumis-sh/diffs run proof 50

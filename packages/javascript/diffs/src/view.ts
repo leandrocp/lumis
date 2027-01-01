@@ -130,18 +130,29 @@ function foldLines(items: readonly Item[], fold: PlacedFold): Item[] {
       : item;
   if (first === -1) return items.map((item, index) => outside(item, index));
   const lineCount = counts.slice(first, last + 1).reduce((sum, count) => sum + count, 0);
-  const lines = lineCount === 1 ? "1 line" : `${lineCount} lines`;
+  const inside = items.slice(first, last + 1);
   return [
     ...items.slice(0, first).map((item, index) => outside(item, index)),
     {
       type: "fold",
-      summary: `<span class="ldf-label">${escape(fold.label)}</span> ${lines}`,
+      summary: `<span class="ldf-label">${escape(fold.label)}</span> ${linesText(inside, fold.ranges)}`,
       lineCount,
       isGap: false,
-      items: items.slice(first, last + 1),
+      items: inside,
     },
     ...items.slice(last + 1).map((item, index) => outside(item, last + 1 + index)),
   ];
+}
+
+/**
+ * How many lines of each version a fold has, the old one first. A row can hold a
+ * line of both, so the number of rows is neither.
+ */
+function linesText(items: readonly Item[], ranges: readonly LineRange[]): string {
+  const counts = ranges
+    .map((range) => items.reduce((sum, item) => sum + linesInFold(item, [range]), 0))
+    .filter((count) => count > 0);
+  return `${[...new Set(counts)].join(" → ")} ${counts.at(-1) === 1 ? "line" : "lines"}`;
 }
 
 /** The lines an item has to have in a fold to go into it as a whole. */
