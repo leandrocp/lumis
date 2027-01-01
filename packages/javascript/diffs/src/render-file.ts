@@ -25,5 +25,6 @@ export async function renderFile(
   const columns = options.disableLineNumbers === true ? [] : (["additionNumber"] as const);
   const header = options.disableFileHeader === true ? "" : renderHeader(file.name);
   const body = rows.length === 0 ? "" : scrollable(rows.map((row) => renderRow(row, columns)));
-  return renderRoot(renderFrame({ lastNumber: rows.length, html: `${header}${body}` }), options);
+  const frame = { header, rowCount: rows.length, lastNumber: rows.length, body };
+  return renderRoot(renderFrame(frame), options);
 }

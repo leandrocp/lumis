@@ -21,7 +21,7 @@ function codeLines(files: readonly FileDiffMetadata[]): number {
 }
 
 /** Selects and copies a whole page. Returns nothing when that crashes the tab. */
-async function copy(
+export async function copy(
   browser: Browser,
   body: string,
 ): Promise<{ lines: number; megabytes: number } | null> {

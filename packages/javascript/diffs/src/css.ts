@@ -1,6 +1,7 @@
 import type { Theme } from "@lumis-sh/lumis";
 import { getThemeStyle, textDecoration } from "@lumis-sh/lumis/formatters/html";
 import { tokenClass } from "./highlight.js";
+import { ROW_COUNT_PARTS } from "./html.js";
 
 /** A theme for each color scheme. Use one theme twice for a diff that never changes. */
 export interface DiffThemes {
@@ -28,6 +29,9 @@ const MAX_DIGITS = 8;
  * Rows and tokens get a short list instead of `all`. When a reader copies,
  * Chromium writes the matched rules into a `style` on every copied element, and
  * `all` stands for hundreds of properties, so 11,000 rows crashed the tab.
+ *
+ * The browser skips layout and paint for a file off screen and gives it the
+ * height of its rows, which `rowCountRules` adds up.
  */
 const LAYOUT = `[class^="lumis-diffs"] {
   display: revert;
@@ -51,6 +55,8 @@ const LAYOUT = `[class^="lumis-diffs"] {
 .lumis-diffs-file {
   border: 1px solid var(--lumis-diffs-border);
   background-color: var(--lumis-diffs-bg);
+  content-visibility: auto;
+  contain-intrinsic-block-size: auto calc(1lh * (${ROW_COUNT_PARTS.map((part) => `var(--lumis-diffs-rows-${part}, 0)`).join(" + ")}));
 }
 .lumis-diffs-file + .lumis-diffs-file { margin-top: 16px; }
 .lumis-diffs-header {
@@ -108,13 +114,21 @@ const LAYOUT = `[class^="lumis-diffs"] {
  * ```
  */
 export function buildDiffCss(themes: DiffThemes): string {
-  return [LAYOUT, digitRules(), variableRules(themes), tokenRules(themes)].join("");
+  return [LAYOUT, digitRules(), rowCountRules(), variableRules(themes), tokenRules(themes)].join(
+    "",
+  );
 }
 
 function digitRules(): string {
   return Array.from(
     { length: MAX_DIGITS },
     (_, index) => `.lumis-diffs-digits-${index + 1} { --lumis-diffs-digits: ${index + 1}; }\n`,
+  ).join("");
+}
+
+function rowCountRules(): string {
+  return ROW_COUNT_PARTS.map(
+    (part) => `.lumis-diffs-rows-${part} { --lumis-diffs-rows-${part}: ${part}; }\n`,
   ).join("");
 }
 

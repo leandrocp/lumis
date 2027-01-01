@@ -1,5 +1,6 @@
 /** Renders the proof pictures: all of them, or the ones whose names start with an argument. */
 import { chromium } from "@playwright/test";
+import type { Page } from "@playwright/test";
 import { check } from "./01-check.js";
 import { parsedPatches } from "./02-parse-patch.js";
 import { diffedFiles } from "./03-diff-files.js";
@@ -11,6 +12,7 @@ import { splitView } from "./08-split-view.js";
 import { renderedFile } from "./09-render-file.js";
 import { patchOnly } from "./10-patch-only.js";
 import { copied } from "./11-copy.js";
+import { largeDiffs } from "./12-large-diffs.js";
 
 const STEPS: Readonly<Record<string, () => string | Promise<string>>> = {
   "01-check": check,
@@ -31,10 +33,20 @@ const STEPS: Readonly<Record<string, () => string | Promise<string>>> = {
   "09-render-file": renderedFile,
   "10-patch-only": patchOnly,
   "11-copy": copied,
+  "12-large-diffs": largeDiffs,
 };
 
 /** The branch keeps every version of every picture, so each one stays small. */
 const MAX_KB = 300;
+
+/** Makes the window as high as the page and waits until the browser has drawn it. */
+async function fitWindow(page: Page): Promise<void> {
+  const height = await page.evaluate<number>("document.documentElement.scrollHeight");
+  await page.setViewportSize({ width: 1200, height });
+  await page.evaluate(
+    "new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))",
+  );
+}
 
 const wanted = process.argv.slice(2);
 const names = Object.keys(STEPS).filter(
@@ -58,6 +70,10 @@ try {
     });
     await page.setContent(html);
     if (errors.length > 0) throw new Error(`${name}: ${errors.join("\n")}`);
+    // The browser does not draw a file outside the window, and a full-page picture leaves it
+    // blank. Once the files are drawn, their real heights replace the estimates.
+    await fitWindow(page);
+    await fitWindow(page);
     const picture = await page.screenshot({ path: `proof/${name}.png`, fullPage: true });
     await page.close();
     const size = Math.ceil(picture.length / 1000);

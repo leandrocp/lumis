@@ -1,0 +1,46 @@
+[
+  {
+    "command": "git diff v5.7.3 v5.8.3 -- src/",
+    "lines": 11704,
+    "files": 64,
+    "megabytes": 7.1,
+    "auto": {
+      "firstPaint": 72,
+      "finished": 221,
+      "height": 232590,
+      "isFound": true,
+      "selected": 10953,
+      "copied": 10953
+    },
+    "visible": {
+      "firstPaint": 240,
+      "finished": 1488,
+      "height": 232980,
+      "isFound": true,
+      "selected": 10953,
+      "copied": 10953
+    }
+  },
+  {
+    "command": "git diff v5.4.5 v5.8.3 -- src/compiler src/services",
+    "lines": 70614,
+    "files": 248,
+    "megabytes": 41.3,
+    "auto": {
+      "firstPaint": 164,
+      "finished": 961,
+      "height": 1406455,
+      "isFound": true,
+      "selected": 66826,
+      "copied": null
+    },
+    "visible": {
+      "firstPaint": 212,
+      "finished": 7524,
+      "height": 1407355,
+      "isFound": true,
+      "selected": 66826,
+      "copied": null
+    }
+  }
+]

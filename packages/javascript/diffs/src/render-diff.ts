@@ -129,12 +129,22 @@ function renderFileDiff(
 ): string {
   const header = options.disableFileHeader === true ? "" : renderDiffHeader(file);
   const blocks = file.hunks.flatMap((hunk) => hunkBlocks(hunk, lines));
-  const body = blocks.length === 0 ? "" : renderBlocks(blocks, options);
   return renderFrame({
+    header,
+    rowCount: blocks.reduce((count, block) => count + blockHeight(block, options), 0),
     lastNumber: lastNumber(file),
     isFromPatch: lacksLines(file),
-    html: `${header}${body}`,
+    body: blocks.length === 0 ? "" : renderBlocks(blocks, options),
   });
+}
+
+/** Rows a block takes from top to bottom. */
+function blockHeight(block: Block, { diffStyle }: RenderDiffOptions): number {
+  if (block.type === "shared") return block.rows.length;
+  const { removed, added } = block;
+  return diffStyle === "split"
+    ? Math.max(removed.length, added.length)
+    : removed.length + added.length;
 }
 
 function renderBlocks(blocks: readonly Block[], options: RenderDiffOptions): string {

@@ -4,6 +4,9 @@ import { buildDiffCss, diffFiles, parsePatch, renderDiff } from "../src/index.js
 import type { FileDiffLoadedFiles, FileDiffMetadata, RenderDiffOptions } from "../src/index.js";
 import { commitFile, commitPatch, gitCases } from "./fixture.js";
 
+const light = { name: "l", appearance: "light", highlights: {} } as const;
+const dark = { name: "d", appearance: "dark", highlights: {} } as const;
+
 async function render(
   input: FileDiffMetadata | readonly FileDiffMetadata[],
   options?: RenderDiffOptions,
@@ -184,6 +187,24 @@ describe("renderDiff", () => {
     expect(upTo99.querySelectorAll(".lumis-diffs-digits-2")).toHaveLength(1);
     const upTo100 = await render(diff(`${lines}a\n`, `${lines}a\nb\n`));
     expect(upTo100.querySelectorAll(".lumis-diffs-digits-3")).toHaveLength(1);
+  });
+
+  it("says how many rows a file off screen has, in classes that the CSS knows", async () => {
+    // Ten rows: a hunk header, one removed line, two added ones and six unchanged ones.
+    const before = "1\n2\n3\n4\n5\n6\n7\n8\n9\n";
+    const file = diff(before, before.replace("5", "a\nb"));
+    const css = buildDiffCss({ light, dark });
+    const estimate = async (options?: RenderDiffOptions): Promise<number> => {
+      const section = (await render(file, options)).querySelector("section");
+      const classes = [...(section?.classList ?? [])].filter((name) => /-rows-/u.test(name));
+      for (const name of classes) expect(css).toContain(`.${name} {`);
+      return classes.reduce((sum, name) => sum + Number(name.split("-").at(-1)), 0);
+    };
+
+    expect(await estimate({ disableFileHeader: true })).toBe(10);
+    expect(await estimate({ disableFileHeader: true, diffStyle: "split" })).toBe(9);
+    // The bar with the file name is as high as two rows.
+    expect(await estimate()).toBe(12);
   });
 
   it("writes the line a patch gives after the ranges of a hunk", async () => {
@@ -429,9 +450,6 @@ describe("changed words", () => {
 });
 
 describe("buildDiffCss", () => {
-  const light = { name: "l", appearance: "light", highlights: {} } as const;
-  const dark = { name: "d", appearance: "dark", highlights: {} } as const;
-
   it("switches a token's color, and keeps the light one for older browsers", () => {
     const css = buildDiffCss({
       light: { ...light, highlights: { keyword: { fg: "#111111" }, comment: { fg: "#222222" } } },

@@ -49,6 +49,10 @@ const html = await renderDiff(parsePatch(patch), {
 
 Without `loadDiffFiles`, each hunk is highlighted on its own. Some lines then get other colors, and the file's element has `data-lumis-diffs-colors="patch"`.
 
+## Large diffs
+
+Each file is a `<section>` with `content-visibility: auto`, so the browser lays out and draws only the files near the screen. Find, select all and copy still cover the whole diff. Chromium crashes when a reader copies a diff of about 70,000 lines at once, with or without this property.
+
 ## Develop
 
 Build Lumis once, because this package imports its `dist`:

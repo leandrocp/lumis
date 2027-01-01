@@ -121,3 +121,19 @@ pnpm --filter @lumis-sh/diffs run proof 11
 ```
 
 ![Table of two copies, one complete and one that crashed the tab](./11-copy.png)
+
+## 12: files off screen are not drawn until they are needed
+
+Two diffs of microsoft/TypeScript, with `content-visibility: auto` as the package sets it and with `visible` for comparison. Each file says how many rows it has, and the page height before scrolling shows how close that comes to the real height.
+
+```bash
+pnpm --filter @lumis-sh/diffs run proof 12
+```
+
+The picture shows the numbers in `12-large-diffs.json`. Measure them again with a clone of microsoft/TypeScript that has the tags v5.4.5, v5.7.3 and v5.8.3:
+
+```bash
+pnpm --filter @lumis-sh/diffs exec tsx proof/measure-large-diffs.ts /path/to/TypeScript
+```
+
+![Two tables of times, search, selection, copying and page height with and without the property](./12-large-diffs.png)
