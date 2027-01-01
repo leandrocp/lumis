@@ -46,9 +46,10 @@ thread_local! {
 /// ```
 ///
 /// A function or class without a name of its own takes the one it is assigned
-/// to, as in `const load = () => {}`. One that is only passed along, such as a
-/// callback, has no name and is left out, and so is code in an injected
-/// language.
+/// to, as in `const load = () => {}`. Assigned to a property, it takes the
+/// property's name, except that `module.exports = function () {}` is named
+/// `module.exports`. One that is only passed along, such as a callback, has no
+/// name and is left out, and so is code in an injected language.
 ///
 /// Variables are listed when they are declared outside every function and
 /// block. A destructuring declaration is left out, because no one name covers
