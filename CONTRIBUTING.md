@@ -857,6 +857,8 @@ Bracket matching and rainbow brackets both read these queries. A query captures 
 - Leave out fields and enum members. Their lines belong to the type around them. Java has two exceptions, both a `constant`: a constant of an interface, and an enum constant with a body, because it encloses methods.
 - When two patterns capture the same `@name`, the wider definition is kept, and the earlier pattern of two that cover the same source.
 - `@ignore` on a name leaves it out, whatever else captures it, as in Tree-sitter's tags.
+- `@container` captures the name of the type a definition belongs to when the source does not put the definition inside that type, as with a Go receiver. Capture it in the same pattern as `@name`.
+- `@doc` captures, in a pattern of its own, every node that can describe the definition below it: comments, and the attributes Elixir puts before a function. The engine keeps those directly above a definition. Leave out a decorator, an annotation or an attribute that is already part of the definition.
 - `; inherits: {name}` on a line of its own brings in another language's query. JavaScript, TypeScript and TSX share `queries/outline/ecma/`, which is not a language itself.
 - Leave out a function that has no name. A wrong name is worse than none.
 

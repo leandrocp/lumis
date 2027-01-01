@@ -1,4 +1,11 @@
-import type { Language, Query as TreeSitterQuery, QueryMatch } from "web-tree-sitter";
+import type {
+  Language,
+  Node,
+  Query as TreeSitterQuery,
+  QueryMatch,
+  Tree,
+  TreeCursor,
+} from "web-tree-sitter";
 import { buildUtf8OffsetMap, deadlineIn, parseWithin, type BudgetState } from "./events.js";
 import {
   DEFAULT_MATCH_LIMIT,
@@ -92,6 +99,14 @@ interface FoundDefinition extends Definition {
   pattern: number;
 }
 
+const captured = (match: QueryMatch, wanted: string): Node | undefined =>
+  match.captures.find(({ name }) => name === wanted)?.node;
+
+function containerOf(match: QueryMatch): Pick<Definition, "container"> {
+  const container = captured(match, "container");
+  return container ? { container: container.text } : {};
+}
+
 /** The definition `match` found, when it captured a whole one and its name. */
 function definitionOf(
   match: QueryMatch,
@@ -112,6 +127,7 @@ function definitionOf(
     kind,
     range: { start: utf8Offsets[first.startIndex]!, end: utf8Offsets[last.node.endIndex]! },
     lines: [first.startPosition.row + 1, last.node.endPosition.row + 1],
+    ...containerOf(match),
     hasError: parts.some(({ node }) => node.hasError),
     pattern: match.patternIndex,
   };
@@ -137,18 +153,119 @@ function nest(found: FoundDefinition[]): Definition[] {
   });
 }
 
-/** One definition for each name the matches captured, in no particular order. */
+/**
+ * The row a node ends on. A Rust doc comment contains its line ending, which
+ * does not put it on the next row.
+ */
+function lastRow({ startPosition, endPosition }: Node | TreeCursor): number {
+  const endsARow = endPosition.column === 0 && endPosition.row > startPosition.row;
+  return endsARow ? endPosition.row - 1 : endPosition.row;
+}
+
+/** A node with docs on the lines directly above it. Indexes are UTF-16, rows zero-based. */
+interface DocumentedNode {
+  startIndex: number;
+  endIndex: number;
+  row: number;
+  firstDocRow: number;
+}
+
+interface DocRun {
+  depth: number;
+  firstRow: number;
+  lastRow: number;
+}
+
+/** `run`, when `cursor` is at its next sibling and on the next row. */
+function directlyAbove(run: DocRun | undefined, cursor: TreeCursor): DocRun | undefined {
+  if (!run || run.lastRow + 1 !== cursor.startPosition.row) return undefined;
+  return run.depth === cursor.currentDepth ? run : undefined;
+}
+
+/**
+ * Move to the next node, and into this one only when `doc` is in it. Returns
+ * the row that the code before the next node ends on, or nothing at the end.
+ */
+function advance(cursor: TreeCursor, doc: Node | undefined, rowBefore: number): number | undefined {
+  if (doc && doc.startIndex < cursor.endIndex && cursor.gotoFirstChild()) return rowBefore;
+  const row = lastRow(cursor);
+  while (!cursor.gotoNextSibling()) {
+    if (!cursor.gotoParent()) return undefined;
+  }
+  return row;
+}
+
+/** The first of `docs`, at `next` or later, that is not before `index`. A doc can contain others. */
+function firstFrom(docs: readonly Node[], next: number, index: number): number {
+  let at = next;
+  while ((docs[at]?.startIndex ?? index) < index) at += 1;
+  return at;
+}
+
+/** The port of `documented_nodes` in `crates/lumis-wasm-runtime/src/outline.rs`. */
+function documentedNodes(cursor: TreeCursor, docs: readonly Node[]): DocumentedNode[] {
+  const documented: DocumentedNode[] = [];
+  let next = 0;
+  let run: DocRun | undefined;
+  let rowBefore: number | undefined = -1;
+
+  while (rowBefore !== undefined && (next < docs.length || run)) {
+    const { row } = cursor.startPosition;
+    const above = directlyAbove(run, cursor);
+    run = undefined;
+    if (cursor.nodeId === docs[next]?.id) {
+      next = firstFrom(docs, next + 1, cursor.endIndex);
+      if (rowBefore < row) {
+        const firstRow = above ? above.firstRow : row;
+        run = { depth: cursor.currentDepth, firstRow, lastRow: lastRow(cursor) };
+      }
+    } else if (above) {
+      const { startIndex, endIndex } = cursor;
+      documented.push({ startIndex, endIndex, row, firstDocRow: above.firstRow });
+    }
+    rowBefore = advance(cursor, docs[next], rowBefore);
+  }
+  return documented;
+}
+
+/**
+ * Give each definition the docs directly above it. Of several definitions that
+ * start on one line, the first takes them.
+ */
+function document(
+  definitions: readonly Definition[],
+  documented: readonly DocumentedNode[],
+  utf8Offsets: readonly number[],
+): void {
+  const byLine = new Map(documented.map((found) => [found.row + 1, found]));
+  for (const definition of definitions) {
+    const [line] = definition.lines;
+    const { start } = definition.range;
+    const found = byLine.get(line);
+    if (!found) continue;
+    if (utf8Offsets[found.startIndex]! <= start && start < utf8Offsets[found.endIndex]!) {
+      definition.docLines = [found.firstDocRow + 1, line - 1];
+      byLine.delete(line);
+    }
+  }
+}
+
+/** One definition for each name that `matches`, the query's over `tree`, captured, in source order. */
 function collect(
+  tree: Tree,
   matches: readonly QueryMatch[],
   kinds: ReadonlyMap<string, DefinitionKind>,
   source: string,
-): FoundDefinition[] {
+): Definition[] {
   const utf8Offsets = buildUtf8OffsetMap(source);
+  const docs: Node[] = [];
   const byName = new Map<number, FoundDefinition>();
   const ignored = new Set<number>();
   for (const match of matches) {
-    const ignore = match.captures.find(({ name }) => name === "ignore");
-    if (ignore) ignored.add(utf8Offsets[ignore.node.startIndex]!);
+    const ignore = captured(match, "ignore");
+    if (ignore) ignored.add(utf8Offsets[ignore.startIndex]!);
+    const doc = captured(match, "doc");
+    if (doc) docs.push(doc);
 
     const found = definitionOf(match, kinds, source, utf8Offsets);
     if (!found) continue;
@@ -157,7 +274,15 @@ function collect(
     if (!kept || outranks(found, kept)) byName.set(nameStart, found);
   }
   for (const nameStart of ignored) byName.delete(nameStart);
-  return [...byName.values()];
+  const definitions = nest([...byName.values()]);
+  docs.sort((a, b) => a.startIndex - b.startIndex);
+  const cursor = tree.walk();
+  try {
+    document(definitions, documentedNodes(cursor, docs), utf8Offsets);
+  } finally {
+    cursor.delete();
+  }
+  return definitions;
 }
 
 /**
@@ -186,7 +311,7 @@ export function outlineWithin(
 
   try {
     const limits = { matchLimit: DEFAULT_MATCH_LIMIT, progressCallback };
-    const definitions = nest(collect(query.matches(tree.rootNode, limits), kinds, source));
+    const definitions = collect(tree, query.matches(tree.rootNode, limits), kinds, source);
     if (deadline.passed()) throw new OutlineError("time-limit", id);
     if (query.didExceedMatchLimit()) throw new OutlineError("match-limit", id);
     return definitions;

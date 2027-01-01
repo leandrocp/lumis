@@ -38,3 +38,9 @@
 
 (module_declaration
   name: (_) @name) @definition.module
+
+; What stands on the lines above a definition and is about it.
+[
+  (line_comment)
+  (block_comment)
+] @doc

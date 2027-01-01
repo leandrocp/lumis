@@ -110,3 +110,39 @@
         "on_load" "opaque" "optional_callbacks" "shortdoc" "spec" "tag" "type" "typedoc" "typep"
         "undefined_impl_description" "vsn")) @definition.constant)
   (#any-of? @_keyword "defmodule" "defprotocol" "defimpl"))
+
+; What ExUnit compiles to a function, and the group it is in. A name that
+; `#{}` completes has no value until the module compiles, and one with an escape
+; is several nodes, which one capture cannot hold.
+(call
+  target: (identifier) @_keyword
+  (arguments
+    .
+    (string
+      quoted_start: "\""
+      .
+      (quoted_content) @name
+      .))
+  (do_block)
+  (#eq? @_keyword "describe")) @definition.module
+
+(call
+  target: (identifier) @_keyword
+  (arguments
+    .
+    (string
+      quoted_start: "\""
+      .
+      (quoted_content) @name
+      .))
+  (do_block)
+  (#eq? @_keyword "test")) @definition.function
+
+; What stands on the lines above a definition and is about it.
+(comment) @doc
+
+(unary_operator
+  operator: "@"
+  operand: (call
+    target: (identifier) @_keyword)
+  (#any-of? @_keyword "deprecated" "doc" "impl" "spec" "tag" "typedoc")) @doc
