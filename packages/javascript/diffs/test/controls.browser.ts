@@ -11,6 +11,9 @@ import { AFTER, ATTACKS, BEFORE, CONTROLS } from "./trojan-source.js";
 const HEBREW = "שלום עולם";
 const ARABIC = "ملف جديد";
 
+/** Pixels. */
+const LINE_HEIGHT = 20;
+
 /** Stands where a control character was. It is a neutral character of its own, as an image is. */
 const NEUTRAL = "\uFFFC";
 
@@ -33,10 +36,10 @@ async function showLines(
   });
 }
 
-/** The characters that an element shows, from left to right. Its marks count as no character. */
+/** The characters that an element shows, line by line from left to right, without its marks. */
 function drawnText(element: Element): string {
   const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
-  const characters: { text: string; left: number }[] = [];
+  const characters: { text: string; left: number; top: number }[] = [];
   while (walker.nextNode() != null) {
     const node = walker.currentNode;
     const code = node.textContent ?? "";
@@ -48,11 +51,14 @@ function drawnText(element: Element): string {
       range.setEnd(node, index + 1);
       // WebKit adds an empty box at the other end of the text where the direction changes.
       const [box] = [...range.getClientRects()].toSorted((a, b) => b.width - a.width);
-      characters.push({ text, left: box?.left ?? Number.NaN });
+      if (box == null) throw new Error(`The browser does not draw ${text}`);
+      characters.push({ text, left: box.left, top: box.top });
     }
   }
   return characters
-    .toSorted((a, b) => a.left - b.left)
+    .toSorted((a, b) =>
+      Math.abs(a.top - b.top) > LINE_HEIGHT / 2 ? a.top - b.top : a.left - b.left,
+    )
     .map(({ text }) => text)
     .join("");
 }
@@ -137,7 +143,9 @@ it("names each character in a mark that fits into its line", async () => {
     expect(getComputedStyle(mark, "::before").content).toMatch(/U\+20(?:2[A-E]|6[6-9])|attr/u);
   }
   const rows = [...page.querySelectorAll(".ldf-row")];
-  expect([...new Set(rows.map((row) => row.getBoundingClientRect().height))]).toEqual([20]);
+  expect([...new Set(rows.map((row) => row.getBoundingClientRect().height))]).toEqual([
+    LINE_HEIGHT,
+  ]);
 });
 
 it("counts a character in tokens and in the columns of annotations", async () => {
