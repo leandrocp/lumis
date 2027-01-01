@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import { attach } from "../src/attach.js";
 import type { AttachedDiff, DiffLineAnnotation, SelectedLineRange } from "../src/attach.js";
 import { diffFiles, parsePatch, renderDiff } from "../src/index.js";
-import type { FileDiffMetadata, RenderDiffOptions } from "../src/index.js";
+import type { DiffCodeAnnotation, FileDiffMetadata, RenderDiffOptions } from "../src/index.js";
 import { scopeOf, tokenClass } from "../src/token-class.js";
 
 /** `b;` and `c;` become `X;`, and `d2;` is new. */
@@ -591,5 +591,87 @@ describe("line selection", () => {
     expect(page.innerHTML).toBe(html.replaceAll(/^<div>|<\/div>$/gu, ""));
     clickNumber(page, "X;");
     expect(selectedCode(page)).toEqual([]);
+  });
+});
+
+// jsdom has no popovers.
+Object.assign(HTMLElement.prototype, { showPopover: () => {} });
+
+/** The message on the page. */
+function shownMessage(): string | null {
+  return document.querySelector(".ldf-message")?.textContent ?? null;
+}
+
+function rangeWith(
+  message: string,
+  [startLine, startColumn]: [number, number],
+  [endLine, endColumn]: [number, number],
+): DiffCodeAnnotation {
+  return {
+    side: "additions",
+    start: { line: startLine, column: startColumn },
+    end: { line: endLine, column: endColumn },
+    message,
+  };
+}
+
+describe("messages of ranges", () => {
+  const annotations = [rangeWith("outer", [1, 9], [2, 5]), rangeWith("<inner>", [1, 10], [1, 11])];
+
+  async function annotated(): Promise<{ page: HTMLElement; ranges: HTMLElement[] }> {
+    const page = await render(
+      diffFiles(
+        { name: "a.ts", contents: "" },
+        { name: "a.ts", contents: 'send("one two", b);\nlet c = 1;\n' },
+      ),
+      { annotations },
+    );
+    document.body.replaceChildren(page);
+    return { page, ranges: [...page.querySelectorAll<HTMLElement>(".ldf-range")] };
+  }
+
+  it("show while the mouse is on the range or the message", async () => {
+    const { page, ranges } = await annotated();
+    attach(page, {});
+    const [outer, inner, secondLine] = ranges;
+    if (outer == null || inner == null || secondLine == null) throw new Error("No ranges");
+
+    pointerTo(outer.firstElementChild ?? outer);
+    expect(shownMessage()).toBe("outer");
+    pointerTo(inner);
+    expect(shownMessage()).toBe("<inner>\nouter");
+    pointerTo(page.querySelector(".ldf-message") ?? page);
+    expect(shownMessage()).toBe("<inner>\nouter");
+    pointerTo(rowOf(page, "let c = 1;"));
+    expect(shownMessage()).toBeNull();
+    pointerTo(secondLine);
+    expect(shownMessage()).toBe("outer");
+    page.dispatchEvent(new MouseEvent("pointerleave"));
+    expect(shownMessage()).toBeNull();
+  });
+
+  it("show with the focus, which stops once for each range, until Escape", async () => {
+    const { page, ranges } = await annotated();
+    const html = page.innerHTML;
+    const diff = attach(page, {});
+    expect(ranges.map(({ tabIndex }) => tabIndex)).toEqual([0, 0, -1]);
+
+    ranges[0]?.focus();
+    expect(shownMessage()).toBe("outer");
+    expect(ranges[0]?.getAttribute("aria-describedby")).toBe(
+      page.querySelector(".ldf-message")?.id,
+    );
+    if (ranges[1] != null) pointerTo(ranges[1]);
+    pointerTo(rowOf(page, "let c = 1;"));
+    expect(shownMessage()).toBe("outer");
+    press("Escape");
+    expect(shownMessage()).toBeNull();
+    ranges[1]?.focus();
+    expect(shownMessage()).toBe("<inner>\nouter");
+    ranges[1]?.blur();
+    expect(shownMessage()).toBeNull();
+
+    diff.cleanUp();
+    expect(page.innerHTML).toBe(html);
   });
 });

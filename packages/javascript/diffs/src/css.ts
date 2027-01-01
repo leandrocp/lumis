@@ -102,6 +102,22 @@ const LAYOUT = `.lumis-diffs, [class^="ldf-"] {
 }
 .ldf-line > .ldf-code { padding-inline-start: 12px; }
 .ldf-range { text-decoration: underline 2px var(--lumis-diffs-muted); text-underline-offset: 3px; }
+.ldf-range[tabindex]:focus-visible { outline: 2px solid var(--lumis-diffs-fg); }
+.ldf-message {
+  inset: auto;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: min(60ch, 100vw - 16px);
+  margin: 0;
+  padding: 6px 10px;
+  border: 1px solid var(--lumis-diffs-border);
+  border-radius: 6px;
+  background-color: var(--lumis-diffs-bg);
+  box-shadow: 0 4px 12px rgb(0 0 0 / 20%);
+  color: var(--lumis-diffs-fg);
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
 .ldf-range:empty::before { content: " "; }
 .ldf-added { background-color: var(--lumis-diffs-added-bg); }
 .ldf-removed { background-color: var(--lumis-diffs-removed-bg); }

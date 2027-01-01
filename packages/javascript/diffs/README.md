@@ -145,6 +145,28 @@ On the keyboard, Tab goes to one line number of the diff and arrow keys go from 
 
 With `disableLineNumbers` there is no number to click, so only `selectedLines` and `setSelectedLines` select.
 
+## Messages on ranges
+
+Give an annotation a `message`, and `attach` shows it while the mouse or the focus is on its range. It needs no option there:
+
+```ts
+const html = await renderDiff(file, {
+  annotations: [
+    {
+      side: "additions",
+      start: { line: 12, column: 4 },
+      end: { line: 12, column: 9 },
+      message: "Cannot find name 'retry'.",
+    },
+  ],
+});
+
+// On the page:
+attach(element, {});
+```
+
+The message is plain text. Tab stops once at each range, a click keeps the message until the next one, and Escape hides it. A range inside another one shows both messages. Without `attach`, the message is only in the HTML, as `data-lumis-diffs-message`.
+
 ## Slow files
 
 Lumis stops highlighting a file after 5 seconds. That file is then drawn without colors, its header says so, and its element has `data-lumis-diffs-colors="none"`. The other files keep their colors. Change the limit with Lumis's `budget` option, in milliseconds:

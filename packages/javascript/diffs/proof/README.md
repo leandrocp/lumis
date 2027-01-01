@@ -245,3 +245,13 @@ pnpm --filter @lumis-sh/diffs run proof 22
 ```
 
 ![A mouse and then a keyboard select lines of a diff](./22-selection.gif)
+
+## 23: messages on ranges
+
+The mouse goes to a range, to a second one inside it and onto the message itself. Then the Tab key stops at each of the three ranges, and Escape hides the last message.
+
+```bash
+pnpm --filter @lumis-sh/diffs run proof 23
+```
+
+![A mouse and then the Tab key show messages under ranges of a diff](./23-messages.gif)

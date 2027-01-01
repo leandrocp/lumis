@@ -1,0 +1,117 @@
+import { closest } from "./rendered-rows.js";
+
+const RANGE = "[data-lumis-diffs-message]";
+
+/** Space between a message and the edge of the window. */
+const MARGIN = 8;
+
+let messageCount = 0;
+
+/** Shows the message of a range while the mouse or the focus is on it. */
+export function rangeMessages(root: HTMLElement, signal: AbortSignal): void {
+  const ranges = [...root.querySelectorAll<HTMLElement>(RANGE)];
+  if (ranges.length === 0) return;
+  const box = messageBox();
+  let shown: HTMLElement | null = null;
+
+  const hide = (): void => {
+    shown?.removeAttribute("aria-describedby");
+    shown = null;
+    box.remove();
+  };
+  const show = (range: HTMLElement | null): void => {
+    if (range === shown) return;
+    hide();
+    if (range == null) return;
+    shown = range;
+    box.textContent = messagesOf(range).join("\n");
+    // The colors of the theme are variables of this element.
+    closest(range, ".lumis-diffs")?.append(box);
+    box.showPopover();
+    range.setAttribute("aria-describedby", box.id);
+    place(box, range);
+  };
+  /** Without the mouse, a range that has the focus shows its message. */
+  const showFocused = (): void => {
+    const range = closest(document.activeElement, RANGE);
+    show(range != null && root.contains(range) ? range : null);
+  };
+
+  addStops(ranges);
+  root.addEventListener(
+    "pointerover",
+    ({ target }) => {
+      // The mouse can go to the message, so a reader can mark its text.
+      if (closest(target, `#${box.id}`) != null) return;
+      const range = closest(target, RANGE);
+      if (range == null) showFocused();
+      else show(range);
+    },
+    { signal },
+  );
+  root.addEventListener("pointerleave", showFocused, { signal });
+  root.addEventListener("focusin", showFocused, { signal });
+  root.addEventListener("focusout", () => show(null), { signal });
+  document.addEventListener(
+    "keydown",
+    ({ key }) => {
+      if (key === "Escape") hide();
+    },
+    { signal },
+  );
+  document.addEventListener(
+    "scroll",
+    () => {
+      if (shown != null) place(box, shown);
+    },
+    { capture: true, passive: true, signal },
+  );
+  signal.addEventListener("abort", () => {
+    hide();
+    for (const range of ranges) {
+      range.removeAttribute("tabindex");
+      range.removeAttribute("role");
+    }
+  });
+}
+
+function messageBox(): HTMLElement {
+  const box = document.createElement("div");
+  messageCount += 1;
+  box.id = `lumis-diffs-message-${messageCount}`;
+  box.className = "ldf-message";
+  box.popover = "manual";
+  box.role = "tooltip";
+  return box;
+}
+
+/** A range inside other ones shows their messages too, its own first. */
+function messagesOf(range: HTMLElement): string[] {
+  const outer = closest(range.parentElement, RANGE);
+  const message = range.dataset["lumisDiffsMessage"] ?? "";
+  return outer == null ? [message] : [message, ...messagesOf(outer)];
+}
+
+/** A range has a part on each of its lines, and the Tab key stops at the first one. */
+function addStops(ranges: readonly HTMLElement[]): void {
+  for (const parts of Map.groupBy(ranges, (range) => range.closest(".ldf-file")).values()) {
+    const ids = new Set<string>();
+    for (const part of parts) {
+      const id = part.dataset["lumisDiffsRange"] ?? "";
+      part.tabIndex = ids.has(id) ? -1 : 0;
+      // Screen readers can skip the description of an element without a role.
+      part.role = "mark";
+      ids.add(id);
+    }
+  }
+}
+
+/** Puts a message under its range, or above it when the window ends below. */
+function place(box: HTMLElement, range: HTMLElement): void {
+  const [line = range.getBoundingClientRect()] = range.getClientRects();
+  const { width, height } = box.getBoundingClientRect();
+  const left = Math.min(line.left, document.documentElement.clientWidth - width - MARGIN);
+  const isAbove = line.bottom + height > innerHeight && line.top >= height;
+  box.style.left = `${Math.max(left, MARGIN)}px`;
+  box.style.top = `${isAbove ? line.top - height : line.bottom}px`;
+}

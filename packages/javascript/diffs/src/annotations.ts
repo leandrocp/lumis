@@ -24,6 +24,8 @@ export interface CodeAnnotation {
   class?: string;
   /** Values for `data-` attributes, by name without `data-`. */
   data?: Readonly<Record<string, string>>;
+  /** Text that `attach` shows while the mouse or the focus is on the range. */
+  message?: string;
 }
 
 /** Characters of one side of a diff to put in a `<span>`. */
@@ -58,15 +60,19 @@ export function itemsOf<T extends { name?: string }>(
   return items.filter(({ name }) => name == null || name === file.name);
 }
 
-/** Marks for the lines that an annotation covers. `indexOf` gives null for an unknown line. */
+/**
+ * Marks for the lines that an annotation covers. `id` tells it from the others
+ * of its file, and `indexOf` gives null for an unknown line.
+ */
 export function annotationMarks(
   annotation: CodeAnnotation,
+  id: number,
   lines: readonly string[],
   indexOf: (line: number) => number | null = (line) => line - 1,
 ): Annotation<Mark>[] {
   const { start, end } = annotation;
   checkPositions(annotation);
-  const data: Mark = { type: "range", attributes: attributesOf(annotation) };
+  const data: Mark = { type: "range", attributes: attributesOf(annotation, id) };
   const marks: Annotation<Mark>[] = [];
   // A range that ends in front of a line has no character of it.
   const last = end.column === 0 && end.line > start.line ? end.line - 1 : end.line;
@@ -119,7 +125,7 @@ function checkPositions({ start, end }: CodeAnnotation): void {
   }
 }
 
-function attributesOf({ class: classes, data = {} }: CodeAnnotation): string {
+function attributesOf({ class: classes, data = {}, message }: CodeAnnotation, id: number): string {
   const names = classes == null ? "ldf-range" : `ldf-range ${escape(classes)}`;
   const values = Object.entries(data).map(([name, value]) => {
     if (!/^[a-z][a-z0-9-]*$/u.test(name)) {
@@ -127,7 +133,11 @@ function attributesOf({ class: classes, data = {} }: CodeAnnotation): string {
     }
     return ` data-${name}="${escape(value)}"`;
   });
-  return `class="${names}"${values.join("")}`;
+  const text =
+    message == null
+      ? ""
+      : ` data-lumis-diffs-range="${id}" data-lumis-diffs-message="${escape(message)}"`;
+  return `class="${names}"${values.join("")}${text}`;
 }
 
 /** The UTF-8 bytes in front of a UTF-16 column. */
@@ -150,10 +160,12 @@ export function diffMarks(
 ): SideMarks {
   const marks: SideMarks = { deletions: [], additions: [] };
   const moved = isUnified ? unchangedLines(file) : new Map<number, number>();
-  for (const annotation of annotations) {
+  for (const [id, annotation] of annotations.entries()) {
     const { side } = annotation;
     const lines = side === "deletions" ? file.deletionLines : file.additionLines;
-    for (const mark of annotationMarks(annotation, lines, (line) => lineIndex(file, side, line))) {
+    for (const mark of annotationMarks(annotation, id, lines, (line) =>
+      lineIndex(file, side, line),
+    )) {
       const line = mark.range.type === "position" ? mark.range.start.line : -1;
       const to = side === "deletions" ? moved.get(line) : null;
       if (to == null) marks[side].push(mark);

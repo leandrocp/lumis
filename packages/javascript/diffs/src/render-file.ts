@@ -59,7 +59,7 @@ async function highlightFile(
 ): Promise<{ lines: string[]; colors: Colors }> {
   if (file.contents === "") return { lines: [], colors: "file" };
   const source = splitLines(file.contents);
-  const marks = annotations.flatMap((annotation) => annotationMarks(annotation, source));
+  const marks = annotations.flatMap((annotation, id) => annotationMarks(annotation, id, source));
   const { lines, isTimedOut } = await highlightLines(file, budget, marks);
   return { lines, colors: isTimedOut ? "none" : "file" };
 }
