@@ -92,7 +92,7 @@ const html = `<!doctype html>
 <p>Lumis commit 605f3b65d in ${files.length} files, rendered on a server.</p>
 <ul>
 <li>Click a line to write a comment.</li>
-<li>Click a line number to select the line. Shift extends the selection, and Ctrl or ⌘ adds a range. Arrow keys and Enter do the same from a number.</li>
+<li>Click a line number to select the line. Shift extends the selection, and Ctrl or ⌘ adds a range. Alt, or Option on a Mac, selects the whole function around it. Arrow keys and Enter do the same from a number.</li>
 <li>Point at an underlined range to read its message. There are two in the first file and one in light-dark.ts.</li>
 <li>Click a row such as “unchanged” to open it.</li>
 </ul>
