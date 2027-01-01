@@ -2,6 +2,7 @@
   name: (_) @name) @definition.function
 
 ; A method is not inside its receiver's type, which can be in another file.
+; gofmt keeps the parentheses of `*(T)` and removes all others.
 (method_declaration
   receiver: (parameter_list
     (parameter_declaration
@@ -14,6 +15,8 @@
             (type_identifier) @container
             (generic_type
               type: (type_identifier) @container)
+            (parenthesized_type
+              (type_identifier) @container)
           ])
       ]))
   name: (_) @name) @definition.method

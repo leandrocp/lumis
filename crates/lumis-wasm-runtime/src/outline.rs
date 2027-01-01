@@ -359,8 +359,8 @@ struct Documented {
 
 /// The nodes that follow a run of `docs` among their siblings, in source order.
 ///
-/// Every doc of a run starts its line, unlike a comment behind code, and no line
-/// is between two of them or below the last one. `docs` is in source order. Only
+/// A run starts its line, unlike a comment behind code, and no line is between
+/// two of its docs or below the last one. `docs` is in source order. Only
 /// the nodes around a doc are visited, each one once, because asking a node for
 /// its sibling takes longer the more siblings it has.
 fn documented_nodes(root: Node<'_>, docs: &[Node<'_>]) -> Vec<Documented> {
@@ -374,17 +374,20 @@ fn documented_nodes(root: Node<'_>, docs: &[Node<'_>]) -> Vec<Documented> {
     while docs.peek().is_some() || run.is_some() {
         let node = cursor.node();
         let row = node.start_position().row;
-        let directly_below = run.take().filter(|run| run.end() + 1 == row);
+        let above = run.take().filter(|run| row <= run.end() + 1);
 
         if docs.next_if(|doc| doc.id() == node.id()).is_some() {
-            let first = directly_below.map_or(row, |run| *run.start());
-            run = (row_before < Some(row)).then(|| first..=last_row(node));
+            run = above
+                .map(|run| *run.start())
+                .or((row_before < Some(row)).then_some(row))
+                .map(|first| first..=last_row(node));
             while docs
                 .next_if(|inside| inside.start_byte() < node.end_byte())
                 .is_some()
             {}
         } else {
-            documented.extend(directly_below.map(|run| Documented {
+            let above = above.filter(|run| *run.start() < row);
+            documented.extend(above.map(|run| Documented {
                 range: node.byte_range(),
                 line: row + 1,
                 first_doc_line: run.start() + 1,

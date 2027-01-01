@@ -925,7 +925,7 @@
     {
       "name": "comments above definitions",
       "language": "typescript",
-      "source": "// one\n// two\nfunction lines() {}\n/**\n * block\n */\nexport function block() {}\n// a blank line below\n\nfunction apart() {}\nlet before = 1; // behind code\nfunction after() {}\n// above the decorator\n@Injectable()\nexport class Store {\n  // first in the body\n  load() {}\n  /* in front */ size() {}\n}\n// for the first on the line\nlet first = 1, second = 2;\n/* ends in front\n */ function shared() {}\n// about the call\nrun(); function sameLine() {}\n",
+      "source": "// one\n// two\nfunction lines() {}\n/**\n * block\n */\nexport function block() {}\n// a blank line below\n\nfunction apart() {}\nlet before = 1; // behind code\nfunction after() {}\n// above the decorator\n@Injectable()\nexport class Store {\n  // first in the body\n  load() {}\n  /* in front */ size() {}\n}\n// for the first on the line\nlet first = 1, second = 2;\n/* ends in front\n */ function shared() {}\n// about the call\nrun(); function sameLine() {}\n/* two */ /* on one line */\nfunction two() {}\n",
       "definitions": [
         {"name": "lines", "name_range": [23, 28], "kind": "function", "range": [14, 33], "lines": [3, 3], "parent": null, "has_error": false, "doc_lines": [1, 2]},
         {"name": "block", "name_range": [67, 72], "kind": "function", "range": [58, 77], "lines": [7, 7], "parent": null, "has_error": false, "doc_lines": [4, 6]},
@@ -937,8 +937,9 @@
         {"name": "size", "name_range": [282, 286], "kind": "method", "range": [282, 291], "lines": [18, 18], "parent": 5, "has_error": false},
         {"name": "first", "name_range": [327, 332], "kind": "variable", "range": [327, 336], "lines": [21, 21], "parent": null, "has_error": false, "doc_lines": [20, 20]},
         {"name": "second", "name_range": [338, 344], "kind": "variable", "range": [338, 348], "lines": [21, 21], "parent": null, "has_error": false},
-        {"name": "shared", "name_range": [380, 386], "kind": "function", "range": [371, 391], "lines": [23, 23], "parent": null, "has_error": false},
-        {"name": "sameLine", "name_range": [426, 434], "kind": "function", "range": [417, 439], "lines": [25, 25], "parent": null, "has_error": false}
+        {"name": "shared", "name_range": [380, 386], "kind": "function", "range": [371, 391], "lines": [23, 23], "parent": null, "has_error": false, "doc_lines": [22, 22]},
+        {"name": "sameLine", "name_range": [426, 434], "kind": "function", "range": [417, 439], "lines": [25, 25], "parent": null, "has_error": false},
+        {"name": "two", "name_range": [477, 480], "kind": "function", "range": [468, 485], "lines": [27, 27], "parent": null, "has_error": false, "doc_lines": [26, 26]}
       ],
       "paths": [
         [],
@@ -965,7 +966,9 @@
         [],
         ["shared"],
         [],
-        ["sameLine"]
+        ["sameLine"],
+        [],
+        ["two"]
       ]
     },
     {
@@ -1014,7 +1017,7 @@
     {
       "name": "receivers and comments",
       "language": "go",
-      "source": "package sort\n\n// one\n// two\nfunc (a ByAge) Len() int { return 0 }\n/* block\n */\nfunc (a *ByAge) Less() {}\n// a blank line below\n\nfunc (l List[T]) Head() {}\nfunc (l *List[T]) Push() {} // behind code\nfunc (*ByAge) unnamed() {}\nfunc ((*ByAge)) parenthesized() {}\nfunc free() {}\ntype (\n\t// in a group\n\tByAge []int\n)\n//go:noinline\nfunc directive() {}\n",
+      "source": "package sort\n\n// one\n// two\nfunc (a ByAge) Len() int { return 0 }\n/* block\n */\nfunc (a *ByAge) Less() {}\n// a blank line below\n\nfunc (l List[T]) Head() {}\nfunc (l *List[T]) Push() {} // behind code\nfunc (*ByAge) unnamed() {}\nfunc ((*ByAge)) parenthesized() {}\nfunc (a *(ByAge)) inner() {}\nfunc free() {}\ntype (\n\t// in a group\n\tByAge []int\n)\n//go:noinline\nfunc directive() {}\n",
       "definitions": [
         {"name": "Len", "name_range": [43, 46], "kind": "method", "range": [28, 65], "lines": [5, 5], "parent": null, "has_error": false, "container": "ByAge", "doc_lines": [3, 4]},
         {"name": "Less", "name_range": [95, 99], "kind": "method", "range": [79, 104], "lines": [8, 8], "parent": null, "has_error": false, "container": "ByAge", "doc_lines": [6, 7]},
@@ -1022,9 +1025,10 @@
         {"name": "Push", "name_range": [173, 177], "kind": "method", "range": [155, 182], "lines": [12, 12], "parent": null, "has_error": false, "container": "List"},
         {"name": "unnamed", "name_range": [212, 219], "kind": "method", "range": [198, 224], "lines": [13, 13], "parent": null, "has_error": false, "container": "ByAge"},
         {"name": "parenthesized", "name_range": [241, 254], "kind": "method", "range": [225, 259], "lines": [14, 14], "parent": null, "has_error": false},
-        {"name": "free", "name_range": [265, 269], "kind": "function", "range": [260, 274], "lines": [15, 15], "parent": null, "has_error": false},
-        {"name": "ByAge", "name_range": [298, 303], "kind": "type", "range": [298, 309], "lines": [18, 18], "parent": null, "has_error": false, "doc_lines": [17, 17]},
-        {"name": "directive", "name_range": [331, 340], "kind": "function", "range": [326, 345], "lines": [21, 21], "parent": null, "has_error": false, "doc_lines": [20, 20]}
+        {"name": "inner", "name_range": [278, 283], "kind": "method", "range": [260, 288], "lines": [15, 15], "parent": null, "has_error": false, "container": "ByAge"},
+        {"name": "free", "name_range": [294, 298], "kind": "function", "range": [289, 303], "lines": [16, 16], "parent": null, "has_error": false},
+        {"name": "ByAge", "name_range": [327, 332], "kind": "type", "range": [327, 338], "lines": [19, 19], "parent": null, "has_error": false, "doc_lines": [18, 18]},
+        {"name": "directive", "name_range": [360, 369], "kind": "function", "range": [355, 374], "lines": [22, 22], "parent": null, "has_error": false, "doc_lines": [21, 21]}
       ],
       "paths": [
         [],
@@ -1041,6 +1045,7 @@
         ["Push"],
         ["unnamed"],
         ["parenthesized"],
+        ["inner"],
         ["free"],
         [],
         [],
@@ -1096,15 +1101,16 @@
     {
       "name": "comments above definitions",
       "language": "java",
-      "source": "// one\n// two\nclass Lines {\n    /**\n     * block\n     */\n    void block() {}\n    // a blank line below\n\n    void apart() {}\n    void before() {} // behind code\n    void after() {}\n    /** above the annotation */\n    @Override\n    public String toString() {}\n    /* in front */ void shared() {}\n}\n",
+      "source": "// one\n// two\nclass Lines {\n    /**\n     * block\n     */\n    void block() {}\n    // a blank line below\n\n    void apart() {}\n    void before() {} // behind code\n    void after() {}\n    /** above the annotation */\n    @Override\n    public String toString() {}\n    /* in front */ void shared() {}\n    /** above both */\n    /* in front */ void both() {}\n}\n",
       "definitions": [
-        {"name": "Lines", "name_range": [20, 25], "kind": "class", "range": [14, 295], "lines": [3, 17], "parent": null, "has_error": false, "doc_lines": [1, 2]},
+        {"name": "Lines", "name_range": [20, 25], "kind": "class", "range": [14, 351], "lines": [3, 19], "parent": null, "has_error": false, "doc_lines": [1, 2]},
         {"name": "block", "name_range": [66, 71], "kind": "method", "range": [61, 76], "lines": [7, 7], "parent": 0, "has_error": false, "doc_lines": [4, 6]},
         {"name": "apart", "name_range": [113, 118], "kind": "method", "range": [108, 123], "lines": [10, 10], "parent": 0, "has_error": false},
         {"name": "before", "name_range": [133, 139], "kind": "method", "range": [128, 144], "lines": [11, 11], "parent": 0, "has_error": false},
         {"name": "after", "name_range": [169, 174], "kind": "method", "range": [164, 179], "lines": [12, 12], "parent": 0, "has_error": false},
         {"name": "toString", "name_range": [244, 252], "kind": "method", "range": [216, 257], "lines": [14, 15], "parent": 0, "has_error": false, "doc_lines": [13, 13]},
-        {"name": "shared", "name_range": [282, 288], "kind": "method", "range": [277, 293], "lines": [16, 16], "parent": 0, "has_error": false}
+        {"name": "shared", "name_range": [282, 288], "kind": "method", "range": [277, 293], "lines": [16, 16], "parent": 0, "has_error": false},
+        {"name": "both", "name_range": [340, 344], "kind": "method", "range": [335, 349], "lines": [18, 18], "parent": 0, "has_error": false, "doc_lines": [17, 17]}
       ],
       "paths": [
         [],
@@ -1123,6 +1129,8 @@
         ["Lines", "toString"],
         ["Lines", "toString"],
         ["Lines", "shared"],
+        ["Lines"],
+        ["Lines", "both"],
         ["Lines"]
       ]
     },

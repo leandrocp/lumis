@@ -176,10 +176,25 @@ interface DocRun {
   lastRow: number;
 }
 
-/** `run`, when `cursor` is at its next sibling and on the next row. */
+/** `run`, when `cursor` is at its next sibling with no line between the two. */
 function directlyAbove(run: DocRun | undefined, cursor: TreeCursor): DocRun | undefined {
-  if (!run || run.lastRow + 1 !== cursor.startPosition.row) return undefined;
+  if (!run || cursor.startPosition.row > run.lastRow + 1) return undefined;
   return run.depth === cursor.currentDepth ? run : undefined;
+}
+
+/** The run that ends with the doc at `cursor`: `above` continued, or a new one when the doc starts its line. */
+function runTo(
+  cursor: TreeCursor,
+  above: DocRun | undefined,
+  rowBefore: number,
+): DocRun | undefined {
+  const { row } = cursor.startPosition;
+  if (!above && rowBefore >= row) return undefined;
+  return {
+    depth: cursor.currentDepth,
+    firstRow: above?.firstRow ?? row,
+    lastRow: lastRow(cursor),
+  };
 }
 
 /**
@@ -215,11 +230,8 @@ function documentedNodes(cursor: TreeCursor, docs: readonly Node[]): DocumentedN
     run = undefined;
     if (cursor.nodeId === docs[next]?.id) {
       next = firstFrom(docs, next + 1, cursor.endIndex);
-      if (rowBefore < row) {
-        const firstRow = above ? above.firstRow : row;
-        run = { depth: cursor.currentDepth, firstRow, lastRow: lastRow(cursor) };
-      }
-    } else if (above) {
+      run = runTo(cursor, above, rowBefore);
+    } else if (above && above.firstRow < row) {
       const { startIndex, endIndex } = cursor;
       documented.push({ startIndex, endIndex, row, firstDocRow: above.firstRow });
     }
