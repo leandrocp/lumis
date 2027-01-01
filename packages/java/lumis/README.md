@@ -22,6 +22,14 @@ implementation 'sh.lumis:lumis:0.2.1'
 
 Every language and theme ships in that one jar, so there are no parser packages to add.
 
+## Coding agents
+
+The [Lumis skill](https://docs.lumis.sh/installation#coding-agents) gives your coding agent working Lumis code to copy when you ask for syntax highlighting:
+
+```bash
+npx skills add leandrocp/lumis --skill lumis
+```
+
 ## Usage
 
 ```java

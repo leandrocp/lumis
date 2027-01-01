@@ -41,6 +41,14 @@ cargo add lumis --no-default-features --features lang-rust,lang-bundle-web
 Feature names are `lang-<name>` and `lang-bundle-<common|web|web-extra|system|backend|full>`;
 the full list is in [Cargo.toml](https://github.com/leandrocp/lumis/blob/main/crates/lumis/Cargo.toml).
 
+## Coding agents
+
+The [Lumis skill](https://docs.lumis.sh/installation#coding-agents) gives your coding agent working Lumis code to copy when you ask for syntax highlighting:
+
+```sh
+npx skills add leandrocp/lumis --skill lumis
+```
+
 ## Usage
 
 ```rust

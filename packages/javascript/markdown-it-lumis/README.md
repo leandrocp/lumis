@@ -10,6 +10,14 @@ npm install @lumis-sh/markdown-it-lumis @lumis-sh/lumis @lumis-sh/themes \
   @lumis-sh/wasm-bundle-web
 ```
 
+## Coding agents
+
+The [Lumis skill](https://docs.lumis.sh/installation#coding-agents) helps your coding agent set up Lumis when you ask for syntax highlighting. It has examples for Next.js, React and Node.js, and links to the guides for other setups, such as markdown-it:
+
+```sh
+npx skills add leandrocp/lumis --skill lumis
+```
+
 ## Quick start
 
 ```typescript
