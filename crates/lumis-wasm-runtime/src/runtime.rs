@@ -1047,7 +1047,7 @@ impl Runtime {
         })
     }
 
-    /// List the named definitions in `source`, as `lumis::outline::outline` does.
+    /// List the named definitions in `source`, as `lumis::outline` does.
     ///
     /// The language's outline query compiles on the first call. One its parser
     /// rejects counts as none, as a brackets query does.

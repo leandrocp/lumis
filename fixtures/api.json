@@ -244,7 +244,7 @@
     ],
     "elixir": {
       "highlight_iter": "Not implemented. Rust has `highlight_iter/4` and JavaScript has `highlightIter`; Elixir has no flat per-token walk, only the nested stream from `highlight_events/3`. It is implementable on top of that, so this waiver is a gap and not a boundary, and dropping it is the point.",
-      "outline": "Not implemented. Rust has `outline::outline`; the NIF has to load the outline query with the parser first, which no package ships yet."
+      "outline": "Not implemented. Rust has `outline`; the NIF has to load the outline query with the parser first, which no package ships yet."
     },
     "java": {
       "available_languages": "Not public. `Lumis` lists the module's languages, but only to the package's own tests. Tracked in #2174.",

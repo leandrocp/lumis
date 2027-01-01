@@ -6,8 +6,8 @@
 //! `fixtures/outline.json` holds the outline of each source; every runtime that
 //! offers `outline` reads the same cases.
 
-use lumis::languages::Language;
-use lumis::outline::{outline, Definition, OutlineError};
+use lumis::outline::{Definition, OutlineError};
+use lumis::{languages::Language, outline};
 use serde::Deserialize;
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};

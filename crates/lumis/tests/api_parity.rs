@@ -26,9 +26,10 @@ use lumis::highlight::{
     highlight_events, highlight_events_with_options, highlight_iter, highlight_iter_with_options,
 };
 use lumis::languages::Language;
-use lumis::outline::{outline, OutlineError};
+use lumis::outline::OutlineError;
 use lumis::{
-    highlight, highlight_with_options, languages, themes, HighlightOptions, HtmlInlineBuilder,
+    highlight, highlight_with_options, languages, outline, themes, HighlightOptions,
+    HtmlInlineBuilder,
 };
 use serde::Deserialize;
 use std::collections::{BTreeMap, BTreeSet};
