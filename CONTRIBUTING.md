@@ -836,7 +836,7 @@ Omit `{name}` to upgrade all queries at once.
 
 `mise run langs-update {name}` is the end-to-end command for a coordinated parser update. It fetches parsers first, syncs crate-backed Rust parser dependencies and Rust bundle features, then fetches and preprocesses queries, and regenerates `LANGUAGES.md` and the docs language catalog.
 
-Raw query sources live in `queries/upstream/`. First-class local bracket queries live in `queries/brackets/`. Preprocessed tracked outputs live in `queries/processed/` and should be committed whenever upstream queries, bracket queries, replacements, or append patches change.
+Raw query sources live in `queries/upstream/`. First-class local bracket and outline queries live in `queries/brackets/` and `queries/outline/`. Preprocessed tracked outputs live in `queries/processed/` and should be committed whenever upstream queries, local queries, replacements, or append patches change.
 
 #### Bracket queries
 
@@ -846,6 +846,17 @@ Upstream grammars and nvim-treesitter rarely ship a `brackets.scm`, so Lumis kee
 - `queries/brackets/{name}/brackets.scm`: a language-specific query for when the default doesn't fit the grammar
 
 Bracket matching and rainbow brackets both read these queries. A query captures `@open`/`@close` pairs; a pattern tagged with `(#set! rainbow.exclude)` still matches but is skipped during rainbow coloring, so string and template delimiters stay uncolored.
+
+#### Outline queries
+
+`queries/outline/{name}/outline.scm` lists a language's named definitions for `outline`. There is no default: a language without a file reports that it has no outline query.
+
+- `@definition.<kind>` captures the whole definition and `@name` its name, as in Tree-sitter's `tags.scm`. Captured on several siblings, such as a method and its decorators, it covers all of them.
+- `<kind>` is one of the names `DefinitionKind` in `crates/lumis-wasm-runtime/src/outline.rs` lists. Any other fails to compile.
+- When two patterns capture the same `@name`, the wider definition is kept.
+- Leave out a function that has no name. A wrong name is worse than none.
+
+Add cases to `fixtures/outline.json` for every language with a query. `crates/lumis/tests/outline.rs` fails for a query without one. Take the expected definitions from the language's own compiler or from reading the source, not from what `outline` returns.
 
 #### Query replacements and append patches
 

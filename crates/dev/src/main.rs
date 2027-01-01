@@ -1830,6 +1830,7 @@ fn query_names() -> Result<Vec<String>> {
     for dir in [
         "queries/upstream",
         "queries/brackets",
+        "queries/outline",
         "queries/override",
         "queries/append",
     ] {
@@ -2860,8 +2861,8 @@ fn resolve_and_preprocess(
         return parts.join("\n");
     }
 
-    let raw = if query_type == "brackets" {
-        fs::read_to_string(format!("queries/brackets/{lang}/brackets.scm")).unwrap_or_default()
+    let raw = if matches!(query_type, "brackets" | "outline") {
+        read_query_raw(&format!("queries/{query_type}"), lang, query_type)
     } else {
         read_query_raw(src_dir, lang, query_type)
     };
@@ -2938,7 +2939,7 @@ fn preprocess_queries(name: &str) -> Result<()> {
 
         fs::create_dir_all(format!("{dest}/{lang}"))?;
         let mut wrote = false;
-        for query_type in &["highlights", "injections", "locals", "brackets"] {
+        for query_type in &["highlights", "injections", "locals", "brackets", "outline"] {
             let mut seen = HashSet::new();
             let content =
                 resolve_and_preprocess(src, override_dir, append_dir, &lang, query_type, &mut seen);

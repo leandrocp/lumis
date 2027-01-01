@@ -7,15 +7,15 @@
 //!   capability added to the manifest that Rust lacks fails to **compile**.
 //! - `manifest_matches_the_entry_points_exercised_here` reads the manifest and
 //!   requires it to name exactly the functions exercised above.
-//! - `every_public_entry_point_is_accounted_for` parses `lib.rs` and
-//!   `highlight.rs` and fails on a module-level `pub fn` that is in neither the
-//!   canonical set nor `runtime_only`. This is the one that catches drift: an
-//!   entry point added to Rust and nowhere else has to be classified before it
-//!   can ship.
+//! - `every_public_entry_point_is_accounted_for` parses `lib.rs`, `highlight.rs`
+//!   and `outline.rs` and fails on a module-level `pub fn` that is in neither
+//!   the canonical set nor `runtime_only`. This is the one that catches drift:
+//!   an entry point added to Rust and nowhere else has to be classified before
+//!   it can ship.
 //! - `every_runtime_only_entry_point_still_exists` fails on a `runtime_only`
 //!   name Rust no longer exports, so the list cannot outlive its reasons.
 //!
-//! A capability whose home is outside those two files carries a `spelling` with
+//! A capability whose home is outside those three files carries a `spelling` with
 //! `::` in it and is proven by the call alone, because the scan cannot see it.
 //!
 //! Gated on `lang-rust` because every capability here takes a `Language`, and the
@@ -26,6 +26,7 @@ use lumis::highlight::{
     highlight_events, highlight_events_with_options, highlight_iter, highlight_iter_with_options,
 };
 use lumis::languages::Language;
+use lumis::outline::{outline, OutlineError};
 use lumis::{
     highlight, highlight_with_options, languages, themes, HighlightOptions, HtmlInlineBuilder,
 };
@@ -160,6 +161,11 @@ fn exercised_entry_points() -> BTreeSet<&'static str> {
     exercise_language_entry_points();
     exercise_theme_entry_points();
 
+    assert_eq!(
+        outline("", Language::PlainText),
+        Err(OutlineError::NoQuery("plaintext".to_string()))
+    );
+
     let meta = lumis::code_fence::parse_meta("highlight_lines=1,3-4 title=x");
     assert_eq!(meta.highlight_lines, Some(vec![1..=1, 3..=4]));
     assert_eq!(meta.unrecognized[0].name, "title");
@@ -178,6 +184,7 @@ fn exercised_entry_points() -> BTreeSet<&'static str> {
         "highlight_events_with_options",
         "highlight_iter",
         "highlight_iter_with_options",
+        "outline",
         "languages::Language::guess",
         "languages::available_languages",
         "themes::available_themes",
@@ -231,6 +238,7 @@ fn public_entry_points() -> BTreeMap<String, bool> {
     let sources = [
         manifest_dir.join("src/lib.rs"),
         manifest_dir.join("src/highlight.rs"),
+        manifest_dir.join("src/outline.rs"),
     ];
 
     let mut entry_points = BTreeMap::new();
@@ -311,7 +319,7 @@ fn required_names(manifest: &Manifest) -> BTreeSet<&str> {
 }
 
 /// The required names the scan can see: a spelling naming a home outside
-/// `lib.rs` and `highlight.rs` is proven by the call instead.
+/// the scanned files is proven by the call instead.
 fn required_in_scope(manifest: &Manifest) -> BTreeSet<&str> {
     required_names(manifest)
         .into_iter()

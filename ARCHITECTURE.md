@@ -345,6 +345,35 @@ store parser (verified) -> exact-version CDN parser
          +-> persistent Wasmtime compiled cache
 ```
 
+### Outline queries
+
+`queries/outline/<language>/outline.scm` says which syntax nodes are named
+definitions, for `outline`. Lumis writes these queries itself. The grammars'
+`tags.scm`, nvim-treesitter's `locals.scm` and aerial.nvim's `aerial.scm` each
+miss definitions or the class around them, so none of them is fetched. The
+captures are those of `tags.scm`, `@definition.<kind>` and `@name`.
+
+They are built as bracket queries are: `dev preprocess-queries` writes
+`queries/processed/<language>/outline.scm`, and `crates/lumis/build.rs` compiles
+it in. Two things differ. There is no default query, because a guessed outline
+names the wrong function, and a language without a file makes `outline` fail
+with `OutlineError::NoQuery`. The compiled query is also shared by every thread,
+because compiling it takes longer than outlining most files.
+
+`lumis_wasm_runtime::outline` runs the query over a tree and owns the result
+types, so every runtime that loads parsers at run time can call it. Today only
+the Rust crate does. Java links that crate and needs only an export. Parser
+packages and the queries package do not carry outline queries yet. When the
+first of the other runtimes reads one, it becomes an optional `outline` field
+beside `brackets` in `PackagedLanguage` and `QueriesEntry`:
+
+- An installed project gets it by updating Lumis and the queries package, with
+  no new parser, because an entry applies to any parser of its grammar revision.
+- Released runtimes ignore the field, so `QUERIES_FORMAT` stays as it is.
+- `definitionHash` covers the field only when it is present, so no published
+  parser package becomes stale.
+- An entry without the field means no outline query, never an empty outline.
+
 ### One rule, three declarations
 
 Every runtime has a set of languages it can use, and renders anything outside it

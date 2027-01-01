@@ -37,7 +37,7 @@ import { Language as TSLanguage, Parser, Query } from "web-tree-sitter";
 // `brackets` is a language's own query. The default one, which a language
 // without its own ships, names tokens some grammars lack and is allowed to
 // fail there, so it is not compiled here.
-const QUERY_KINDS = ["highlights", "injections", "locals", "brackets"] as const;
+const QUERY_KINDS = ["highlights", "injections", "locals", "brackets", "outline"] as const;
 
 /**
  * Languages whose own brackets query the grammar rejects: each copies the

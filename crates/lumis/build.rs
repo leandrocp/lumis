@@ -15,6 +15,9 @@
 //      pub const RUST_INJECTIONS: &str = "...";
 //      pub const RUST_LOCALS: &str = "...";
 //
+//    Outline queries are one `OUTLINE_QUERIES` slice, holding only the
+//    languages that have one.
+//
 //    Also converts `#lua-match?` predicates to `#match?` with Lua-to-Rust
 //    regex conversion (this step only applies to the native Rust crate,
 //    not the CLI which uses web-tree-sitter).
@@ -393,6 +396,20 @@ fn build_query_feature_map(toml: &LanguagesToml) -> BTreeMap<String, Vec<String>
     map
 }
 
+/// The outline query of every language in `paths` that has the file.
+fn outline_queries(paths: &[(String, PathBuf)]) -> TokenStream {
+    let queries = paths
+        .iter()
+        .filter(|(_, path)| path.exists())
+        .map(|(language, path)| {
+            let query = read_query_file(path);
+            quote! { (#language, #query) }
+        });
+    quote! {
+        pub(crate) const OUTLINE_QUERIES: &[(&str, &str)] = &[#(#queries),*];
+    }
+}
+
 fn queries(toml: &LanguagesToml) {
     let out_dir = PathBuf::from(env::var("OUT_DIR").unwrap());
     let dest_path = out_dir.join("queries_constants.rs");
@@ -411,6 +428,7 @@ fn queries(toml: &LanguagesToml) {
 
     let query_feature_map = build_query_feature_map(toml);
     let mut bracket_query_arms = Vec::new();
+    let mut outline_paths = Vec::new();
 
     for entry in entries {
         let entry = entry.unwrap();
@@ -461,6 +479,8 @@ fn queries(toml: &LanguagesToml) {
         let brackets_const = format_ident!("{}_BRACKETS", lang_upper);
         bracket_query_arms.push(quote! { #language => #brackets_const, });
 
+        outline_paths.push((language.to_string(), path.join("outline.scm")));
+
         generated_code.extend(quote! {});
     }
 
@@ -473,6 +493,7 @@ fn queries(toml: &LanguagesToml) {
             }
         }
     });
+    generated_code.extend(outline_queries(&outline_paths));
 
     let mut output_file = File::create(&dest_path).unwrap();
 

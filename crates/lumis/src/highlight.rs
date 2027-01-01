@@ -1046,7 +1046,7 @@ fn query_diff_word_ranges(source: &str, interrupt: Interrupt<'_>) -> Vec<DiffWor
 }
 
 /// Parse with the render's interrupt, leaving the parser reusable either way.
-fn parse_interruptible(
+pub(crate) fn parse_interruptible(
     parser: &mut Parser,
     language: &tree_sitter::Language,
     source: &str,

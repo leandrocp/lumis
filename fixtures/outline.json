@@ -1,0 +1,225 @@
+{
+  "$comment": [
+    "What `outline` returns for a source in each language that has an outline query.",
+    "A language with a query in queries/outline/ needs a case here.",
+    "",
+    "range is UTF-8 bytes, end exclusive, and starts at the definition's first",
+    "decorator or its own first word, not at an `export` or `declare` before it.",
+    "lines is one-based and inclusive. parent is an index into definitions, or null. paths holds one entry per line: the names of",
+    "the last definition whose lines contain it and of that definition's parents,",
+    "outermost first.",
+    "",
+    "no_query names languages that must be reported as having no outline query,",
+    "not as having an empty outline."
+  ],
+  "no_query": ["plaintext", "json"],
+  "cases": [
+    {
+      "name": "functions",
+      "language": "typescript",
+      "source": "function plain() {\n  return 1;\n}\nfunction overloaded(a: string): void;\nfunction overloaded(a: unknown) {}\nasync function* generator() {}\nexport const arrow = () => {\n  const inner = function () {\n    return 1;\n  };\n  return inner;\n};\nconst alias = function own() {};\nlet later;\nlater = () => {};\nexports.assigned = function () {\n  return 1;\n};\n",
+      "definitions": [
+        {"name": "plain", "kind": "function", "range": [0, 32], "lines": [1, 3], "parent": null, "has_error": false},
+        {"name": "overloaded", "kind": "function", "range": [33, 70], "lines": [4, 4], "parent": null, "has_error": false},
+        {"name": "overloaded", "kind": "function", "range": [71, 105], "lines": [5, 5], "parent": null, "has_error": false},
+        {"name": "generator", "kind": "function", "range": [106, 136], "lines": [6, 6], "parent": null, "has_error": false},
+        {"name": "arrow", "kind": "function", "range": [150, 232], "lines": [7, 12], "parent": null, "has_error": false},
+        {"name": "inner", "kind": "function", "range": [174, 213], "lines": [8, 10], "parent": 4, "has_error": false},
+        {"name": "own", "kind": "function", "range": [248, 265], "lines": [13, 13], "parent": null, "has_error": false},
+        {"name": "later", "kind": "function", "range": [278, 294], "lines": [15, 15], "parent": null, "has_error": false},
+        {"name": "assigned", "kind": "function", "range": [296, 342], "lines": [16, 18], "parent": null, "has_error": false}
+      ],
+      "paths": [
+        ["plain"],
+        ["plain"],
+        ["plain"],
+        ["overloaded"],
+        ["overloaded"],
+        ["generator"],
+        ["arrow"],
+        ["arrow", "inner"],
+        ["arrow", "inner"],
+        ["arrow", "inner"],
+        ["arrow"],
+        ["arrow"],
+        ["own"],
+        [],
+        ["later"],
+        ["assigned"],
+        ["assigned"],
+        ["assigned"]
+      ]
+    },
+    {
+      "name": "classes",
+      "language": "typescript",
+      "source": "@Injectable()\nexport class Store<T> {\n  size = 0;\n  constructor(private readonly items: T[]) {}\n  plain() {}\n  @Get()\n  @Header(\"a\", \"b\")\n  load() {\n    return this.items;\n  }\n  get first() {\n    return this.items[0];\n  }\n  #secret() {}\n  onClick = () => {\n    this.load();\n  };\n  [Symbol.iterator]() {}\n  \"quoted-name\"() {}\n}\nabstract class Shape {\n  abstract area(): number;\n}\nconst Assigned = class {\n  run() {}\n};\nexport default class {\n  orphan() {}\n}\n",
+      "definitions": [
+        {"name": "Store", "kind": "class", "range": [0, 326], "lines": [1, 20], "parent": null, "has_error": false},
+        {"name": "constructor", "kind": "method", "range": [52, 95], "lines": [4, 4], "parent": 0, "has_error": false},
+        {"name": "plain", "kind": "method", "range": [98, 108], "lines": [5, 5], "parent": 0, "has_error": false},
+        {"name": "load", "kind": "method", "range": [111, 175], "lines": [6, 10], "parent": 0, "has_error": false},
+        {"name": "first", "kind": "method", "range": [178, 221], "lines": [11, 13], "parent": 0, "has_error": false},
+        {"name": "#secret", "kind": "method", "range": [224, 236], "lines": [14, 14], "parent": 0, "has_error": false},
+        {"name": "onClick", "kind": "method", "range": [239, 277], "lines": [15, 17], "parent": 0, "has_error": false},
+        {"name": "[Symbol.iterator]", "kind": "method", "range": [281, 303], "lines": [18, 18], "parent": 0, "has_error": false},
+        {"name": "\"quoted-name\"", "kind": "method", "range": [306, 324], "lines": [19, 19], "parent": 0, "has_error": false},
+        {"name": "Shape", "kind": "class", "range": [327, 378], "lines": [21, 23], "parent": null, "has_error": false},
+        {"name": "area", "kind": "method", "range": [352, 375], "lines": [22, 22], "parent": 9, "has_error": false},
+        {"name": "Assigned", "kind": "class", "range": [385, 416], "lines": [24, 26], "parent": null, "has_error": false},
+        {"name": "run", "kind": "method", "range": [406, 414], "lines": [25, 25], "parent": 11, "has_error": false},
+        {"name": "orphan", "kind": "method", "range": [443, 454], "lines": [28, 28], "parent": null, "has_error": false}
+      ],
+      "paths": [
+        ["Store"],
+        ["Store"],
+        ["Store"],
+        ["Store", "constructor"],
+        ["Store", "plain"],
+        ["Store", "load"],
+        ["Store", "load"],
+        ["Store", "load"],
+        ["Store", "load"],
+        ["Store", "load"],
+        ["Store", "first"],
+        ["Store", "first"],
+        ["Store", "first"],
+        ["Store", "#secret"],
+        ["Store", "onClick"],
+        ["Store", "onClick"],
+        ["Store", "onClick"],
+        ["Store", "[Symbol.iterator]"],
+        ["Store", "\"quoted-name\""],
+        ["Store"],
+        ["Shape"],
+        ["Shape", "area"],
+        ["Shape"],
+        ["Assigned"],
+        ["Assigned", "run"],
+        ["Assigned"],
+        [],
+        ["orphan"],
+        []
+      ]
+    },
+    {
+      "name": "types",
+      "language": "typescript",
+      "source": "interface Reader {\n  size: number;\n  read(): string;\n}\nenum Color {\n  Red,\n}\ntype Options = {\n  deep: boolean;\n};\nnamespace Util.Deep {\n  export function helper() {}\n}\ndeclare module \"pkg\" {\n  function external(): void;\n}\n",
+      "definitions": [
+        {"name": "Reader", "kind": "interface", "range": [0, 54], "lines": [1, 4], "parent": null, "has_error": false},
+        {"name": "read", "kind": "method", "range": [37, 51], "lines": [3, 3], "parent": 0, "has_error": false},
+        {"name": "Color", "kind": "enum", "range": [55, 76], "lines": [5, 7], "parent": null, "has_error": false},
+        {"name": "Options", "kind": "type", "range": [77, 113], "lines": [8, 10], "parent": null, "has_error": false},
+        {"name": "Util.Deep", "kind": "module", "range": [114, 167], "lines": [11, 13], "parent": null, "has_error": false},
+        {"name": "helper", "kind": "function", "range": [145, 165], "lines": [12, 12], "parent": 4, "has_error": false},
+        {"name": "\"pkg\"", "kind": "module", "range": [176, 221], "lines": [14, 16], "parent": null, "has_error": false},
+        {"name": "external", "kind": "function", "range": [193, 219], "lines": [15, 15], "parent": 6, "has_error": false}
+      ],
+      "paths": [
+        ["Reader"],
+        ["Reader"],
+        ["Reader", "read"],
+        ["Reader"],
+        ["Color"],
+        ["Color"],
+        ["Color"],
+        ["Options"],
+        ["Options"],
+        ["Options"],
+        ["Util.Deep"],
+        ["Util.Deep", "helper"],
+        ["Util.Deep"],
+        ["\"pkg\""],
+        ["\"pkg\"", "external"],
+        ["\"pkg\""]
+      ]
+    },
+    {
+      "name": "unnamed functions and plain values are left out",
+      "language": "typescript",
+      "source": "import { a } from \"a\";\nconst limits = [\n  1,\n];\nconst handlers = {\n  click() {},\n  hover: () => {\n    return 1;\n  },\n};\nfunction outer() {\n  items.forEach((item) => {\n    console.log(item);\n  });\n}\n",
+      "definitions": [
+        {"name": "click", "kind": "method", "range": [69, 79], "lines": [6, 6], "parent": null, "has_error": false},
+        {"name": "hover", "kind": "method", "range": [83, 115], "lines": [7, 9], "parent": null, "has_error": false},
+        {"name": "outer", "kind": "function", "range": [120, 197], "lines": [11, 15], "parent": null, "has_error": false}
+      ],
+      "paths": [
+        [],
+        [],
+        [],
+        [],
+        [],
+        ["click"],
+        ["hover"],
+        ["hover"],
+        ["hover"],
+        [],
+        ["outer"],
+        ["outer"],
+        ["outer"],
+        ["outer"],
+        ["outer"]
+      ]
+    },
+    {
+      "name": "ranges are bytes",
+      "language": "typescript",
+      "source": "// café ☕\nfunction naïve() {\n  return \"é\";\n}\nfunction after() {}\n",
+      "definitions": [
+        {"name": "naïve", "kind": "function", "range": [13, 49], "lines": [2, 4], "parent": null, "has_error": false},
+        {"name": "after", "kind": "function", "range": [50, 69], "lines": [5, 5], "parent": null, "has_error": false}
+      ],
+      "paths": [
+        [],
+        ["naïve"],
+        ["naïve"],
+        ["naïve"],
+        ["after"]
+      ]
+    },
+    {
+      "name": "a line shared by two definitions belongs to the later one",
+      "language": "typescript",
+      "source": "function first() {\n} function second() {\n}\n",
+      "definitions": [
+        {"name": "first", "kind": "function", "range": [0, 20], "lines": [1, 2], "parent": null, "has_error": false},
+        {"name": "second", "kind": "function", "range": [21, 42], "lines": [2, 3], "parent": null, "has_error": false}
+      ],
+      "paths": [
+        ["first"],
+        ["second"],
+        ["second"]
+      ]
+    },
+    {
+      "name": "nothing defined",
+      "language": "typescript",
+      "source": "",
+      "definitions": [],
+      "paths": []
+    },
+    {
+      "name": "a syntax error marks the definitions around it",
+      "language": "typescript",
+      "source": "class Store {\n  load() {\n    return 1;\n  }\n}\nfunction broken() {\n  return (;\n}\nfunction fine() {}\n",
+      "definitions": [
+        {"name": "Store", "kind": "class", "range": [0, 44], "lines": [1, 5], "parent": null, "has_error": false},
+        {"name": "load", "kind": "method", "range": [16, 42], "lines": [2, 4], "parent": 0, "has_error": false},
+        {"name": "broken", "kind": "function", "range": [45, 78], "lines": [6, 8], "parent": null, "has_error": true},
+        {"name": "fine", "kind": "function", "range": [79, 97], "lines": [9, 9], "parent": null, "has_error": false}
+      ],
+      "paths": [
+        ["Store"],
+        ["Store", "load"],
+        ["Store", "load"],
+        ["Store", "load"],
+        ["Store"],
+        ["broken"],
+        ["broken"],
+        ["broken"],
+        ["fine"]
+      ]
+    }
+  ]
+}

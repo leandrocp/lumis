@@ -117,6 +117,7 @@ pub mod formatters;
 pub use formatters as formatter;
 pub mod highlight;
 pub mod languages;
+pub mod outline;
 pub mod themes;
 
 /// The Tree-sitter highlighter that runs the configurations returned by

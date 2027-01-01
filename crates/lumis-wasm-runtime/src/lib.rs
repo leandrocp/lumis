@@ -223,6 +223,7 @@ pub mod brackets;
 pub mod catalog;
 pub mod diff_words;
 pub mod inspect;
+pub mod outline;
 pub mod package;
 pub mod store;
 pub mod tree_sitter_highlight;

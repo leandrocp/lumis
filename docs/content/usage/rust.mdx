@@ -8,6 +8,7 @@ keywords:
   - Highlighter
   - LanguageConfig
   - tree_sitter_highlight
+  - outline
   - cargo features
 ---
 
@@ -201,6 +202,52 @@ text configuration.
 
 These events don't include themes, rainbow brackets or annotations. Use
 `highlight_events()` or `highlight_iter()` when you want those.
+
+## [Outline a file](https://docs.rs/lumis/latest/lumis/outline/fn.outline.html)
+
+`outline()` lists the named functions, methods, classes and types in a source
+file, each with its kind, byte range and line range. Use it to say which
+function a line is in, or which definitions a change touches.
+
+```rust
+use lumis::{languages::Language, outline::outline};
+
+let source = "class Store {
+  load() {
+    return 1;
+  }
+}
+";
+
+for definition in
+    outline(source, Language::TypeScript).unwrap()
+{
+    println!(
+        "{} {} {:?} in {:?}",
+        definition.kind.as_str(),
+        definition.name,
+        definition.lines,
+        definition.parent
+    );
+}
+// class Store 1..=5 in None
+// method load 2..=4 in Some(0)
+```
+
+Definitions come in source order, each after the one around it, and `parent` is
+the index of that one. The innermost definition at a line is the last one whose
+`lines` contain it:
+
+```rust
+let innermost = definitions
+    .iter()
+    .rposition(|definition| definition.lines.contains(&3));
+```
+
+Only TypeScript has an outline query so far. Any other language returns
+`OutlineError::NoQuery`, so an empty list means the file has no named definitions.
+When `has_error` is true, the definition contains a syntax error and its range
+may be wrong. Skip its name if a wrong one is worse than none.
 
 ## [CSS generation from themes](https://docs.rs/lumis/latest/lumis/themes/struct.CssBuilder.html)
 
