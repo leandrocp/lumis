@@ -480,7 +480,7 @@ pnpm --filter @lumis-sh/diffs run proof 40
 
 ## 41: characters that reorder code have a name
 
-Each of the nine bidirectional control characters is a mark with its name, and the text around it has the order of the source. Hebrew and Arabic are still drawn from right to left, with such a character in them too.
+Each bidirectional control character is a mark with its name, and the text around it has the order of the source. Hebrew and Arabic are still drawn from right to left, with such a character in them too.
 
 ```bash
 pnpm --filter @lumis-sh/diffs run proof 41
@@ -503,3 +503,13 @@ pnpm --filter @lumis-sh/diffs run proof 42
 `@pierre/diffs` 1.7.3, this package before step 41, and this package now draw the same two versions of one file. The first two show the lines in an order that the code does not have. `run proof` does not make this picture, because the package does not depend on that library: version 1.7.3 was installed from npm in a folder outside the repository, `preloadDiffHTML` from `@pierre/diffs/ssr` rendered `BEFORE` and `AFTER` of `test/trojan-source.ts` with the themes `github-light` and `github-dark`, and a Playwright script put its HTML and both versions of ours into one page in Chromium, each in a shadow root.
 
 ![Two diffs in which a comment reads as a check for isAdmin, above one that names the control characters in it](./43-trojan-source.png)
+
+## 44: a subtraction keeps its order
+
+U+200F and U+061C are for Hebrew and Arabic text. In front of a number in code, each of them makes the browser draw `10 - 3` as `3 - 10`. With a mark, the line and the file name have the order of the source, and the Hebrew and Arabic words still read from right to left.
+
+```bash
+pnpm --filter @lumis-sh/diffs run proof 44
+```
+
+![The same lines as plain text, where two of them read as 3 - 10, and in a diff with marks, where they read as 10 - 3](./44-direction-marks.png)

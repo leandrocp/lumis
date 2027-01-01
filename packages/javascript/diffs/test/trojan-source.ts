@@ -6,6 +6,8 @@ import type { FileContents } from "../src/index.js";
 
 /** The characters that change the order of the text behind them, in the order of Unicode. */
 export const CONTROLS: readonly string[] = [
+  "\u061C",
+  "\u200F",
   "\u202A",
   "\u202B",
   "\u202C",

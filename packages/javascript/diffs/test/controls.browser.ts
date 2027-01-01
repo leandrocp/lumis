@@ -71,6 +71,10 @@ function addedCode(page: Element): Element[] {
   return [...page.querySelectorAll(".ldf-added > .ldf-code")];
 }
 
+function lettersOf(text: string): string[] {
+  return text.match(/\p{Script=Hebrew}|\p{Script=Arabic}/gu) ?? [];
+}
+
 /** Right-to-left words with something behind, in front of and between them. */
 function linesWith(characters: readonly string[]): string[] {
   return characters.flatMap((character) =>
@@ -96,6 +100,7 @@ describe.each(CASES)("the $view view in a page with dir=$direction", ({ options,
     const lines = [
       ...ATTACKS,
       ...CONTROLS.map((control) => `f("ab${control}cd", 12); // (x)`),
+      ...CONTROLS.map((control) => `x = ${control}10 - 3;`),
       [...CONTROLS, ...CONTROLS].join("x(1);"),
     ];
     const code = addedCode(await showLines(lines, options));
@@ -117,13 +122,25 @@ describe.each(CASES)("the $view view in a page with dir=$direction", ({ options,
   });
 });
 
+it.each([HEBREW, ARABIC])("keeps the letters of %s in reading order", async (words) => {
+  const lines = CONTROLS.flatMap((control) => [
+    `// ${words}${control} ${words}`,
+    `f("${words.replace(" ", `${control} `)}", 1);`,
+    `f("${control}${words}${control}!");`,
+  ]);
+  const code = addedCode(await showLines(lines));
+  expect(code.map((line) => lettersOf(drawnText(line)).toReversed())).toEqual(
+    lines.map((line) => lettersOf(withoutControls(line))),
+  );
+});
+
 it("draws file names and the code behind @@ in the order of the source", async () => {
-  const names = ["src/\u202Ecod.exe.ts", "\u2067a/(1).ts"] as const;
+  const names = ["src/\u202Ecod.exe.ts", "\u2067a/\u200F2026_01(1).ts"] as const;
   const file = diffFiles(
     { name: names[0], contents: "a;\n" },
     { name: names[1], contents: "b;\n" },
   );
-  const [context = ""] = ATTACKS;
+  const context = `${ATTACKS[0] ?? ""} \u061C10 - 3`;
   const hunks = file.hunks.map((hunk) => Object.assign({}, hunk, { hunkContext: context }));
   const page = await show({ ...file, hunks });
 
@@ -137,10 +154,12 @@ it("draws file names and the code behind @@ in the order of the source", async (
 it("names each character in a mark that fits into its line", async () => {
   const page = await showLines(CONTROLS.map((control) => `x${control}y`));
   const marks = [...page.querySelectorAll(".ldf-control")];
-  expect(marks).toHaveLength(9);
+  expect(marks).toHaveLength(CONTROLS.length);
   for (const mark of marks) {
     expect(mark.getBoundingClientRect().width).toBeGreaterThan(30);
-    expect(getComputedStyle(mark, "::before").content).toMatch(/U\+20(?:2[A-E]|6[6-9])|attr/u);
+    expect(getComputedStyle(mark, "::before").content).toMatch(
+      /U\+(?:061C|20(?:0F|2[A-E]|6[6-9]))|attr/u,
+    );
   }
   const rows = [...page.querySelectorAll(".ldf-row")];
   expect([...new Set(rows.map((row) => row.getBoundingClientRect().height))]).toEqual([

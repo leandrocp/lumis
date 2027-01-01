@@ -4,7 +4,19 @@ import { describe, expect, it } from "vitest";
 import { diffFiles, parsePatch, renderDiff, renderFile } from "../src/index.js";
 import { AFTER, BEFORE, CONTROLS } from "./trojan-source.js";
 
-const LABELS = ["202A", "202B", "202C", "202D", "202E", "2066", "2067", "2068", "2069"];
+const LABELS = [
+  "061C",
+  "200F",
+  "202A",
+  "202B",
+  "202C",
+  "202D",
+  "202E",
+  "2066",
+  "2067",
+  "2068",
+  "2069",
+];
 
 /** Each marked character with its name. */
 function marks(page: Element): [string | null, string | null][] {
@@ -57,7 +69,7 @@ describe("a character that changes the order of text", () => {
   });
 
   it("is the only thing that gets a mark", async () => {
-    const plain = "a\u200E\u200F\u061C\u2029\u2065\u206A שלום;\n";
+    const plain = "a\u200E\u200B\u2029\u2065\u206A שלום;\n";
     expect(marks(parse(await renderFile({ name: "a.ts", contents: plain })))).toEqual([]);
     const page = parse(await renderDiff(diffFiles(BEFORE, AFTER)));
     expect(marks(page)).toHaveLength(10);

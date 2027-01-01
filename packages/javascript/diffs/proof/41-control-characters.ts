@@ -41,7 +41,7 @@ export async function controlCharacters(): Promise<string> {
      ${await renderDiff({ ...change, hunks }, { diffStyle: "split" })}
      <h2>Hebrew and Arabic, without and with such a character</h2>
      ${await renderDiff(added("words.ts", WORDS), { disableFileHeader: true })}
-     <h2>All nine</h2>
+     <h2>All of them</h2>
      ${await renderDiff(added("all.ts", [`f("${CONTROLS.join(" ")}", 12);`]), { disableFileHeader: true })}`,
   );
 }

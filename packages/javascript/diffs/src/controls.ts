@@ -4,7 +4,7 @@ import { escape } from "@lumis-sh/lumis/formatters/html";
  * The characters that set the order of the text behind them. Code that has them can look like
  * other code: https://trojansource.codes
  */
-const CONTROL = /[\u202A-\u202E\u2066-\u2069]/gu;
+const CONTROL = /[\u061C\u200F\u202A-\u202E\u2066-\u2069]/gu;
 
 /** One of these characters in the code of a file, by its offsets in UTF-8 bytes. */
 export interface Control {
@@ -40,6 +40,6 @@ export function textHtml(text: string): string {
 
 /** The CSS shows the label. */
 function attributesOf(control: string): string {
-  const code = (control.codePointAt(0) ?? 0).toString(16).toUpperCase();
+  const code = (control.codePointAt(0) ?? 0).toString(16).toUpperCase().padStart(4, "0");
   return `class="ldf-control" role="img" aria-label="U+${code}"`;
 }

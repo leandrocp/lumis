@@ -224,7 +224,7 @@ Both show the HTML themselves, so they need only `attach`. [DiffReview.vue](./ex
 
 ## Characters that reorder code
 
-Nine Unicode characters, U+202A to U+202E and U+2066 to U+2069, change the order in which a browser draws the text behind them. With them, a comment can look like a condition that runs, which is known as [Trojan Source](https://trojansource.codes). In code, in file names and behind `@@`, each one is drawn as a mark with its name, such as `U+202E`, and the text around it keeps its order. Hebrew and Arabic are still drawn from right to left.
+A mark goes on each invisible character that changes the order of the text drawn after it: U+061C, U+200F, U+202A to U+202E and U+2066 to U+2069. With them, a comment can look like a condition that runs, which is known as [Trojan Source](https://trojansource.codes), and `10 - 3` can look like `3 - 10`. In code, in file names and behind `@@`, the mark is the name of the character, such as `U+202E`, and the text around it keeps its order. Hebrew and Arabic are still drawn from right to left.
 
 A file that has one says "bidirectional control characters" in its header, and its element has `data-lumis-diffs-controls="bidi"`, for a page that wants to warn in its own way. This covers lines that the diff does not show when the whole file is known, and only the lines of the patch without `loadDiffFiles`.
 
