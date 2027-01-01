@@ -32,10 +32,13 @@
     "typecheck": "tsc --noEmit",
     "fmt:check": "oxfmt -c ../../../.oxfmtrc.json --check .",
     "lint": "oxlint -c ../../../.oxlintrc.json --type-aware --deny-warnings --report-unused-disable-directives .",
-    "test": "vitest run --passWithNoTests",
+    "test": "vitest run",
     "check": "pnpm run typecheck && pnpm run fmt:check && pnpm run lint && pnpm run test",
     "proof": "tsx proof/run.ts",
     "prepack": "pnpm run build"
+  },
+  "dependencies": {
+    "diff": "^10.0.1"
   },
   "devDependencies": {
     "@lumis-sh/lumis": "workspace:^",

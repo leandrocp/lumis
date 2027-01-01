@@ -33,8 +33,7 @@ function lintProbe(): string {
 
 export function check(): string {
   const gates = GATES.map((name) => {
-    const { status, stdout } = pnpm("run", "--silent", name);
-    if (stdout.includes("No test files found")) return [name, "has no tests to run yet"];
+    const { status } = pnpm("run", "--silent", name);
     return [name, status === 0 ? "passes" : `fails with exit code ${status}`];
   });
 

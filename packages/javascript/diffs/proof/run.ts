@@ -1,9 +1,11 @@
 /** Renders the proof pictures: all of them, or the ones whose names start with an argument. */
 import { chromium } from "@playwright/test";
 import { check } from "./01-check.js";
+import { parsedPatches } from "./02-parse-patch.js";
 
 const STEPS: Readonly<Record<string, () => string | Promise<string>>> = {
   "01-check": check,
+  "02-parse-patch": parsedPatches,
 };
 
 const wanted = process.argv.slice(2);
@@ -15,7 +17,7 @@ if (names.length === 0) throw new Error(`No proof step starts with ${wanted.join
 const browser = await chromium.launch();
 try {
   const page = await browser.newPage({
-    viewport: { width: 1200, height: 600 },
+    viewport: { width: 1480, height: 600 },
     deviceScaleFactor: 2,
   });
   for (const name of names) {

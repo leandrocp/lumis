@@ -10,6 +10,7 @@ const STYLE = `
   table { border-collapse: collapse; width: 100%; }
   th, td { padding: 4px 10px; border: 1px solid #d0d7de; text-align: left; vertical-align: top; }
   th { background: #f6f8fa; }
+  .beside { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 24px; align-items: start; }
 `;
 
 /** A proof page around `body`, which is trusted HTML. */

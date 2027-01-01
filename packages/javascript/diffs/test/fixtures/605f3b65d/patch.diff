@@ -1,0 +1,413 @@
+diff --git a/crates/lumis-core/src/formatter/html.rs b/crates/lumis-core/src/formatter/html.rs
+index fbf9bd7af..77f38044c 100644
+--- a/crates/lumis-core/src/formatter/html.rs
++++ b/crates/lumis-core/src/formatter/html.rs
+@@ -249,6 +249,13 @@ fn light_dark_properties<'a>(
+     ]
+ }
+ 
++/// A `light-dark()` declaration after a plain one holding the light color, which
++/// a browser without the function keeps when it drops the second. The light color
++/// is also what `light-dark()` gives on a page that sets no `color-scheme`.
++pub(crate) fn light_dark(property: &str, light: &str, dark: &str) -> String {
++    format!("{property}: {light}; {property}: light-dark({light}, {dark});")
++}
++
+ /// [CSS Color 5][spec] defines `light-dark()` over colors, so only `color` and
+ /// `background-color` can use it; browsers drop `font-weight: light-dark(...)`
+ /// and its siblings as invalid.
+@@ -271,12 +278,10 @@ fn push_light_dark_inline_styles(
+     dark_style: &Style,
+ ) {
+     if let (Some(light_fg), Some(dark_fg)) = (&light_style.fg, &dark_style.fg) {
+-        inline_styles.push(format!("color: light-dark({light_fg}, {dark_fg});"));
++        inline_styles.push(light_dark("color", light_fg, dark_fg));
+     }
+     if let (Some(light_bg), Some(dark_bg)) = (&light_style.bg, &dark_style.bg) {
+-        inline_styles.push(format!(
+-            "background-color: light-dark({light_bg}, {dark_bg});"
+-        ));
++        inline_styles.push(light_dark("background-color", light_bg, dark_bg));
+     }
+ 
+     let properties = light_dark_properties(light_style, dark_style);
+@@ -1078,10 +1083,8 @@ fn multi_themes_pre_style(
+                 let dark_fg = dark.fg().unwrap_or("#ffffff");
+                 let dark_bg = dark.bg().unwrap_or("#000000");
+ 
+-                styles.push(format!("color: light-dark({light_fg}, {dark_fg});"));
+-                styles.push(format!(
+-                    "background-color: light-dark({light_bg}, {dark_bg});"
+-                ));
++                styles.push(light_dark("color", light_fg, dark_fg));
++                styles.push(light_dark("background-color", light_bg, dark_bg));
+             }
+         }
+         Some(default_name) => {
+@@ -2413,7 +2416,7 @@ mod tests {
+     fn light_dark_writes_a_shared_non_color_property_as_a_plain_declaration() {
+         assert_str_eq!(
+             light_dark_style("keyword"),
+-            "color: light-dark(#d73a49, #ff7b72); font-weight: bold;"
++            "color: #d73a49; color: light-dark(#d73a49, #ff7b72); font-weight: bold;"
+         );
+     }
+ 
+@@ -2421,7 +2424,7 @@ mod tests {
+     fn light_dark_drops_a_non_color_property_both_themes_leave_at_its_initial_value() {
+         assert_str_eq!(
+             light_dark_style("normal"),
+-            "color: light-dark(#111111, #eeeeee); background-color: light-dark(#ffffff, #000000);"
++            "color: #111111; color: light-dark(#111111, #eeeeee); background-color: #ffffff; background-color: light-dark(#ffffff, #000000);"
+         );
+     }
+ 
+@@ -2432,12 +2435,12 @@ mod tests {
+     fn light_dark_leaves_a_disputed_non_color_property_to_variables_alone() {
+         assert_str_eq!(
+             light_dark_style("comment"),
+-            "color: light-dark(#6a737d, #8b949e); \
++            "color: #6a737d; color: light-dark(#6a737d, #8b949e); \
+              --lumis-dark-font-style:normal; --lumis-light-font-style:italic;"
+         );
+         assert_str_eq!(
+             light_dark_style("string"),
+-            "color: light-dark(#032f62, #a5d6ff); \
++            "color: #032f62; color: light-dark(#032f62, #a5d6ff); \
+              --lumis-dark-text-decoration:line-through; --lumis-light-text-decoration:underline;"
+         );
+     }
+@@ -2535,7 +2538,7 @@ mod tests {
+         );
+         assert_eq!(
+             attr_value(&html, "style"),
+-            "color: light-dark(#4c4f69, #cdd6f4); background-color: light-dark(#eff1f5, #1e1e2e);"
++            "color: #4c4f69; color: light-dark(#4c4f69, #cdd6f4); background-color: #eff1f5; background-color: light-dark(#eff1f5, #1e1e2e);"
+         );
+     }
+ }
+diff --git a/crates/lumis-core/src/formatter/html_multi_themes.rs b/crates/lumis-core/src/formatter/html_multi_themes.rs
+index 254d07317..96c786fc1 100644
+--- a/crates/lumis-core/src/formatter/html_multi_themes.rs
++++ b/crates/lumis-core/src/formatter/html_multi_themes.rs
+@@ -319,8 +319,10 @@ impl HtmlMultiThemes {
+         let light_bg = light.bg.as_ref()?;
+         let dark_bg = dark.bg.as_ref()?;
+ 
+-        Some(format!(
+-            "background-color: light-dark({light_bg}, {dark_bg});"
++        Some(crate::formatter::html::light_dark(
++            "background-color",
++            light_bg,
++            dark_bg,
+         ))
+     }
+ 
+@@ -526,7 +528,7 @@ mod tests {
+         );
+         assert_eq!(
+             attr_value(pre_tag, "style"),
+-            "color: light-dark(#4c4f69, #cdd6f4); background-color: light-dark(#eff1f5, #1e1e2e);"
++            "color: #4c4f69; color: light-dark(#4c4f69, #cdd6f4); background-color: #eff1f5; background-color: light-dark(#eff1f5, #1e1e2e);"
+         );
+     }
+ 
+@@ -591,7 +593,7 @@ mod tests {
+             render_highlighted_line(DefaultTheme::LightDark, Some("#e9ebf1"), Some("#2a2b3c"));
+         assert_eq!(
+             attr_value(&line_tag, "style"),
+-            "display: inline-block; width: 100%; min-height: 1lh; vertical-align: top; background-color: light-dark(#e9ebf1, #2a2b3c);"
++            "display: inline-block; width: 100%; min-height: 1lh; vertical-align: top; background-color: #e9ebf1; background-color: light-dark(#e9ebf1, #2a2b3c);"
+         );
+     }
+ 
+diff --git a/crates/lumis-core/tests/html_structure.rs b/crates/lumis-core/tests/html_structure.rs
+index 9d53f063a..e965b746b 100644
+--- a/crates/lumis-core/tests/html_structure.rs
++++ b/crates/lumis-core/tests/html_structure.rs
+@@ -176,7 +176,7 @@ fn inline_structure_writes_only_the_spans() {
+     );
+     assert_eq!(
+         render(&html_multi_themes(false)),
+-        "<span style=\"color: light-dark(#0a3069, #a5d6ff);\">&quot;a</span>\n<span style=\"color: light-dark(#0a3069, #a5d6ff);\">b&quot;</span>"
++        "<span style=\"color: #0a3069; color: light-dark(#0a3069, #a5d6ff);\">&quot;a</span>\n<span style=\"color: #0a3069; color: light-dark(#0a3069, #a5d6ff);\">b&quot;</span>"
+     );
+ }
+ 
+diff --git a/crates/lumis/examples/html_multi_themes_light_dark.rs b/crates/lumis/examples/html_multi_themes_light_dark.rs
+index 77a111323..7397bbdaa 100644
+--- a/crates/lumis/examples/html_multi_themes_light_dark.rs
++++ b/crates/lumis/examples/html_multi_themes_light_dark.rs
+@@ -7,7 +7,8 @@
+ //! Set `default_theme("light-dark()")` to generate inline styles that use
+ //! `light-dark(light_color, dark_color)` for each token.
+ //!
+-//! Note: Requires browser support for `light-dark()` (Chrome 123+, Firefox 120+).
++//! Note: Browsers without `light-dark()` (before Chrome 123, Safari 17.5 and
++//! Firefox 120) always show the light colors.
+ 
+ use lumis::{languages::Language, themes, HtmlMultiThemesBuilder};
+ use std::collections::HashMap;
+diff --git a/crates/lumis/src/formatter/html_multi_themes.rs b/crates/lumis/src/formatter/html_multi_themes.rs
+index c7fd24023..3fce67d33 100644
+--- a/crates/lumis/src/formatter/html_multi_themes.rs
++++ b/crates/lumis/src/formatter/html_multi_themes.rs
+@@ -105,11 +105,12 @@
+ //! lumis::write_highlight(&mut output, "fn main() {}", formatter).unwrap();
+ //! ```
+ //!
+-//! This generates HTML using the native `light-dark()` CSS function:
++//! This generates HTML using the native `light-dark()` CSS function, after the light
++//! color on its own for browsers that do not support it:
+ //!
+ //! ```html
+-//! <span style="color: light-dark(#d73a49, #ff7b72); font-weight: bold;">keyword</span>
+-//! <span style="color: light-dark(#6a737d, #8b949e); --lumis-dark-font-style:normal; --lumis-light-font-style:italic;">comment</span>
++//! <span style="color: #d73a49; color: light-dark(#d73a49, #ff7b72); font-weight: bold;">keyword</span>
++//! <span style="color: #6a737d; color: light-dark(#6a737d, #8b949e); --lumis-dark-font-style:normal; --lumis-light-font-style:italic;">comment</span>
+ //! ```
+ //!
+ //! Lumis leaves `color-scheme` unset so it inherits from the page. Set
+@@ -159,8 +160,9 @@
+ //! neither theme styled, the variable was never set, the declaration drops out, and
+ //! whatever your page says is what renders.
+ //!
+-//! **Note**: Requires themes named exactly "light" and "dark". Only works in browsers
+-//! supporting the CSS `light-dark()` function (Chrome 123+, Safari 17.5+, Firefox 120+).
++//! **Note**: Requires themes named exactly "light" and "dark". Browsers without the CSS
++//! `light-dark()` function (before Chrome 123, Safari 17.5 and Firefox 120) always show
++//! the light colors.
+ //!
+ //! See [html_multi_themes_light_dark.rs](https://github.com/leandrocp/lumis/blob/main/crates/lumis/examples/html_multi_themes_light_dark.rs),
+ //! [html_multi_themes_manual.rs](https://github.com/leandrocp/lumis/blob/main/crates/lumis/examples/html_multi_themes_manual.rs),
+diff --git a/docs/content/formatters/html-multi-themes.mdx b/docs/content/formatters/html-multi-themes.mdx
+index f054c14ff..0c724a880 100644
+--- a/docs/content/formatters/html-multi-themes.mdx
++++ b/docs/content/formatters/html-multi-themes.mdx
+@@ -196,7 +196,7 @@ Controls what color values appear inline (not just as CSS variables):
+ | --- | --- |
+ | omitted / `null` | CSS variables only, no inline colors |
+ | `"light"` | Inline colors from the `light` theme, CSS variables for all themes |
+-| `"light-dark()"` | Uses CSS `light-dark()` to select colors from the element's `color-scheme` |
++| `"light-dark()"` | Uses CSS `light-dark()` to select colors from the element's `color-scheme`. Browsers without the function show the `light` theme |
+ 
+ Lumis leaves `color-scheme` unset so the output follows the page's theme. Use `light dark` on the page to follow the OS, or `light` / `dark` to select one scheme. To opt just a block into OS switching, set `preAttrs: {style: 'color-scheme: light dark;'}`; this overrides an inherited light-only or dark-only choice. See [Light/Dark Mode](/recipes/light-dark) for all runtimes and inline code.
+ 
+diff --git a/docs/content/recipes/light-dark.mdx b/docs/content/recipes/light-dark.mdx
+index b04916aaf..ef275c285 100644
+--- a/docs/content/recipes/light-dark.mdx
++++ b/docs/content/recipes/light-dark.mdx
+@@ -40,6 +40,14 @@ For a manual toggle, set `color-scheme: light` or `color-scheme: dark` on the pa
+ 
+ A page-wide rule is optional. To follow the OS preference for one code block, use the [block attributes below](#opt-a-block-into-os-switching). A local `color-scheme: light dark` makes that block follow the OS even when its parent selects only light or dark, so omit it when the block should follow the page's toggle.
+ 
++Each `light-dark()` color follows the same property set to the light color:
++
++```css
++color: #1f2328; color: light-dark(#1f2328, #e6edf3);
++```
++
++Browsers without `light-dark()` (before Chrome 123, Safari 17.5 and Firefox 120) ignore the second declaration and show the light theme, whatever the `color-scheme`. To give those browsers a dark theme too, use one of the other two approaches.
++
+ This switches `color` and `background-color` on every runtime that supports HTML Multi-Themes output. The Java package does not support this formatter, and the CLI generates HTML for a browser to render.
+ 
+ `light-dark()` is a [color function](https://drafts.csswg.org/css-color-5/#light-dark), so those two properties are all it covers. `font-weight`, `font-style` and `text-decoration` are handled by whether your two themes agree:
+@@ -178,7 +186,7 @@ Setting the scheme does not add the theme's text or background color to your ele
+ 
+ ## 2. `@media (prefers-color-scheme)` with CSS variables
+ 
+-Use this when you need more control than `light-dark()` provides, or when targeting browsers that don't support it yet. The inline styles render the light theme by default, and a media query overrides with dark theme variables.
++Use this when you need more control than `light-dark()` provides, or when browsers that don't support it yet have to show the dark theme too. The inline styles render the light theme by default, and a media query overrides with dark theme variables.
+ 
+ Required CSS for the rendered HTML output:
+ 
+diff --git a/fixtures/conformance/diff-word-diff-light-dark/html-multi-themes.html b/fixtures/conformance/diff-word-diff-light-dark/html-multi-themes.html
+index 1a7baa349..bf0f7ac7e 100644
+--- a/fixtures/conformance/diff-word-diff-light-dark/html-multi-themes.html
++++ b/fixtures/conformance/diff-word-diff-light-dark/html-multi-themes.html
+@@ -1,5 +1,5 @@
+ <span>@@ -1,3 +1,3 @@</span>
+  fn main() {
+-<span style="color: light-dark(#82071e, #ff7b72); background-color: light-dark(#ffebe9, #3c1618);"><span>-</span>    let total = price + tax;</span>
+-<span style="color: light-dark(#116329, #7ee787); background-color: light-dark(#dafbe1, #12261e);"><span>+</span>    let total = price + tax<span style="background-color: light-dark(#a9e1b0, #0b4716);"> + shipping</span>;</span>
++<span style="color: #82071e; color: light-dark(#82071e, #ff7b72); background-color: #ffebe9; background-color: light-dark(#ffebe9, #3c1618);"><span>-</span>    let total = price + tax;</span>
++<span style="color: #116329; color: light-dark(#116329, #7ee787); background-color: #dafbe1; background-color: light-dark(#dafbe1, #12261e);"><span>+</span>    let total = price + tax<span style="background-color: #a9e1b0; background-color: light-dark(#a9e1b0, #0b4716);"> + shipping</span>;</span>
+  }
+\ No newline at end of file
+diff --git a/fixtures/conformance/javascript-inline-structure/html-multi-themes.html b/fixtures/conformance/javascript-inline-structure/html-multi-themes.html
+index 48f790adf..c648b00ae 100644
+--- a/fixtures/conformance/javascript-inline-structure/html-multi-themes.html
++++ b/fixtures/conformance/javascript-inline-structure/html-multi-themes.html
+@@ -1,6 +1,6 @@
+-<span>const</span> <span>greet</span> <span>=</span> <span style="color: light-dark(#222222, #dddddd); font-weight: bold;"><span style="color: light-dark(#e06c75, #e06c75);">(</span></span><span>name</span><span style="color: light-dark(#222222, #dddddd); font-weight: bold;"><span style="color: light-dark(#e06c75, #e06c75);">)</span></span> <span style="color: light-dark(#444444, #bbbbbb);">=&gt;</span> <span style="color: light-dark(#222222, #dddddd); font-weight: bold;"><span style="color: light-dark(#e06c75, #e06c75);">{</span></span>
++<span>const</span> <span>greet</span> <span>=</span> <span style="color: #222222; color: light-dark(#222222, #dddddd); font-weight: bold;"><span style="color: #e06c75; color: light-dark(#e06c75, #e06c75);">(</span></span><span>name</span><span style="color: #222222; color: light-dark(#222222, #dddddd); font-weight: bold;"><span style="color: #e06c75; color: light-dark(#e06c75, #e06c75);">)</span></span> <span style="color: #444444; color: light-dark(#444444, #bbbbbb);">=&gt;</span> <span style="color: #222222; color: light-dark(#222222, #dddddd); font-weight: bold;"><span style="color: #e06c75; color: light-dark(#e06c75, #e06c75);">{</span></span>
+   <span>return</span> <span>`Hello, <span>${</span><span>name</span><span>}</span> &amp; &lt;friends&gt;,</span>
+-<span>welcome`</span><span style="color: light-dark(#444444, #bbbbbb);">;</span>
+-<span style="color: light-dark(#222222, #dddddd); font-weight: bold;"><span style="color: light-dark(#e06c75, #e06c75);">}</span></span><span style="color: light-dark(#444444, #bbbbbb);">;</span>
++<span>welcome`</span><span style="color: #444444; color: light-dark(#444444, #bbbbbb);">;</span>
++<span style="color: #222222; color: light-dark(#222222, #dddddd); font-weight: bold;"><span style="color: #e06c75; color: light-dark(#e06c75, #e06c75);">}</span></span><span style="color: #444444; color: light-dark(#444444, #bbbbbb);">;</span>
+ 
+-<span>const</span> <span>nested</span> <span>=</span> <span style="color: light-dark(#222222, #dddddd); font-weight: bold;"><span style="color: light-dark(#e06c75, #e06c75);">[</span><span style="color: light-dark(#e5c07b, #e5c07b);">[</span></span><span style="color: light-dark(#555555, #aaaaaa); font-style: italic;">1</span><span style="color: light-dark(#444444, #bbbbbb);">,</span> <span style="color: light-dark(#555555, #aaaaaa); font-style: italic;">2</span><span style="color: light-dark(#222222, #dddddd); font-weight: bold;"><span style="color: light-dark(#e5c07b, #e5c07b);">]</span></span><span style="color: light-dark(#444444, #bbbbbb);">,</span> <span style="color: light-dark(#222222, #dddddd); font-weight: bold;"><span style="color: light-dark(#e5c07b, #e5c07b);">{</span></span> <span>a</span><span style="color: light-dark(#444444, #bbbbbb);">:</span> <span style="color: light-dark(#222222, #dddddd); font-weight: bold;"><span style="color: light-dark(#61afef, #61afef);">(</span></span><span style="color: light-dark(#555555, #aaaaaa); font-style: italic;">3</span><span style="color: light-dark(#222222, #dddddd); font-weight: bold;"><span style="color: light-dark(#61afef, #61afef);">)</span></span> <span style="color: light-dark(#222222, #dddddd); font-weight: bold;"><span style="color: light-dark(#e5c07b, #e5c07b);">}</span><span style="color: light-dark(#e06c75, #e06c75);">]</span></span><span style="color: light-dark(#444444, #bbbbbb);">;</span>
+\ No newline at end of file
++<span>const</span> <span>nested</span> <span>=</span> <span style="color: #222222; color: light-dark(#222222, #dddddd); font-weight: bold;"><span style="color: #e06c75; color: light-dark(#e06c75, #e06c75);">[</span><span style="color: #e5c07b; color: light-dark(#e5c07b, #e5c07b);">[</span></span><span style="color: #555555; color: light-dark(#555555, #aaaaaa); font-style: italic;">1</span><span style="color: #444444; color: light-dark(#444444, #bbbbbb);">,</span> <span style="color: #555555; color: light-dark(#555555, #aaaaaa); font-style: italic;">2</span><span style="color: #222222; color: light-dark(#222222, #dddddd); font-weight: bold;"><span style="color: #e5c07b; color: light-dark(#e5c07b, #e5c07b);">]</span></span><span style="color: #444444; color: light-dark(#444444, #bbbbbb);">,</span> <span style="color: #222222; color: light-dark(#222222, #dddddd); font-weight: bold;"><span style="color: #e5c07b; color: light-dark(#e5c07b, #e5c07b);">{</span></span> <span>a</span><span style="color: #444444; color: light-dark(#444444, #bbbbbb);">:</span> <span style="color: #222222; color: light-dark(#222222, #dddddd); font-weight: bold;"><span style="color: #61afef; color: light-dark(#61afef, #61afef);">(</span></span><span style="color: #555555; color: light-dark(#555555, #aaaaaa); font-style: italic;">3</span><span style="color: #222222; color: light-dark(#222222, #dddddd); font-weight: bold;"><span style="color: #61afef; color: light-dark(#61afef, #61afef);">)</span></span> <span style="color: #222222; color: light-dark(#222222, #dddddd); font-weight: bold;"><span style="color: #e5c07b; color: light-dark(#e5c07b, #e5c07b);">}</span><span style="color: #e06c75; color: light-dark(#e06c75, #e06c75);">]</span></span><span style="color: #444444; color: light-dark(#444444, #bbbbbb);">;</span>
+\ No newline at end of file
+diff --git a/fixtures/conformance/json-basic/html-multi-themes.html b/fixtures/conformance/json-basic/html-multi-themes.html
+index 719490fa9..e56c7ee13 100644
+--- a/fixtures/conformance/json-basic/html-multi-themes.html
++++ b/fixtures/conformance/json-basic/html-multi-themes.html
+@@ -1 +1 @@
+-<pre class="lumis lumis-themes conformance_dark conformance_light" style="color: light-dark(#111111, #eeeeee); background-color: light-dark(#ffffff, #000000);"><code class="language-json" translate="no" tabindex="0" style="display: block; width: fit-content; min-width: 100%; overflow-wrap: anywhere;"><span class="l-line" style="display: inline-block; width: 100%; min-height: 1lh; vertical-align: top; background-color: light-dark(#e9ebf1, #2a2b3c);" data-line="1"><span style="color: light-dark(#222222, #dddddd); font-weight: bold;">{</span><span style="color: light-dark(#333333, #cccccc); --lumis-dark-text-decoration:none; --lumis-light-text-decoration:underline;">&quot;a&quot;</span><span style="color: light-dark(#444444, #bbbbbb);">:</span><span style="color: light-dark(#555555, #aaaaaa); font-style: italic;">1</span><span style="color: light-dark(#222222, #dddddd); font-weight: bold;">}</span></span></code></pre>
+\ No newline at end of file
++<pre class="lumis lumis-themes conformance_dark conformance_light" style="color: #111111; color: light-dark(#111111, #eeeeee); background-color: #ffffff; background-color: light-dark(#ffffff, #000000);"><code class="language-json" translate="no" tabindex="0" style="display: block; width: fit-content; min-width: 100%; overflow-wrap: anywhere;"><span class="l-line" style="display: inline-block; width: 100%; min-height: 1lh; vertical-align: top; background-color: #e9ebf1; background-color: light-dark(#e9ebf1, #2a2b3c);" data-line="1"><span style="color: #222222; color: light-dark(#222222, #dddddd); font-weight: bold;">{</span><span style="color: #333333; color: light-dark(#333333, #cccccc); --lumis-dark-text-decoration:none; --lumis-light-text-decoration:underline;">&quot;a&quot;</span><span style="color: #444444; color: light-dark(#444444, #bbbbbb);">:</span><span style="color: #555555; color: light-dark(#555555, #aaaaaa); font-style: italic;">1</span><span style="color: #222222; color: light-dark(#222222, #dddddd); font-weight: bold;">}</span></span></code></pre>
+\ No newline at end of file
+diff --git a/packages/elixir/lumis/test/lumis_test.exs b/packages/elixir/lumis/test/lumis_test.exs
+index 7f06ecf3d..89842bcf9 100644
+--- a/packages/elixir/lumis/test/lumis_test.exs
++++ b/packages/elixir/lumis/test/lumis_test.exs
+@@ -771,7 +771,7 @@ defmodule Lumis.LumisTest do
+     test "with light-dark() function" do
+       assert_contains(
+         "test",
+-        ~s|style="color: light-dark(#1f2328, #e6edf3); background-color: light-dark(#ffffff, #0d1117)|,
++        ~s|style="color: #1f2328; color: light-dark(#1f2328, #e6edf3); background-color: #ffffff; background-color: light-dark(#ffffff, #0d1117)|,
+         formatter:
+           {:html_multi_themes,
+            language: "elixir",
+diff --git a/packages/elixir/lumis/usage-rules.md b/packages/elixir/lumis/usage-rules.md
+index 979fdb65e..26c5d004f 100644
+--- a/packages/elixir/lumis/usage-rules.md
++++ b/packages/elixir/lumis/usage-rules.md
+@@ -297,7 +297,7 @@ Lumis.highlight!(code,
+ - The `default_theme` option controls inline color rendering:
+   - `nil` (default): Only CSS variables, no inline colors
+   - A theme identifier (e.g., `"light"`): Renders inline colors for that theme plus CSS variables for all themes
+-  - `"light-dark()"`: Uses CSS light-dark() function for automatic theme switching
++  - `"light-dark()"`: Uses CSS light-dark() function for automatic theme switching. The light color is written before each `light-dark()` color, so browsers without the function show the light theme
+ - `light-dark()` is a color function, so it switches `color` and `background-color` only. For `font-weight`, `font-style` and `text-decoration`, a value both themes share is an ordinary declaration, and a value they disagree on is `--lumis-light-*` and `--lumis-dark-*` variables with nothing inline. Switching a disputed one needs the rules below; leaving it out of the style attribute is what keeps them from needing `!important`
+ 
+ **CSS Integration Examples:**
+diff --git a/packages/javascript/lumis/src/core/light-dark.ts b/packages/javascript/lumis/src/core/light-dark.ts
+new file mode 100644
+index 000000000..8f9544e03
+--- /dev/null
++++ b/packages/javascript/lumis/src/core/light-dark.ts
+@@ -0,0 +1,8 @@
++/**
++ * A `light-dark()` declaration after a plain one holding the light color, which
++ * a browser without the function keeps when it drops the second. The light color
++ * is also what `light-dark()` gives on a page that sets no `color-scheme`.
++ */
++export function lightDark(property: string, light: string, dark: string): string {
++  return `${property}: ${light}; ${property}: light-dark(${light}, ${dark});`;
++}
+diff --git a/packages/javascript/lumis/src/formatter/html-multi-themes.ts b/packages/javascript/lumis/src/formatter/html-multi-themes.ts
+index 526efe047..106ba7f8b 100644
+--- a/packages/javascript/lumis/src/formatter/html-multi-themes.ts
++++ b/packages/javascript/lumis/src/formatter/html-multi-themes.ts
+@@ -1,4 +1,5 @@
+ import { mergeAttrs } from "../core/attr-merge.js";
++import { lightDark } from "../core/light-dark.js";
+ import type {
+   BudgetExhausted,
+   HighlightEvent,
+@@ -58,7 +59,7 @@ function lightDarkHighlightStyle(formatter: HtmlMultiThemesFormatter): string |
+     return undefined;
+   }
+ 
+-  return `background-color: light-dark(${light.bg}, ${dark.bg});`;
++  return lightDark("background-color", light.bg, dark.bg);
+ }
+ 
+ function lineNumberAttrs(formatter: HtmlMultiThemesFormatter, highlighted: boolean): HtmlAttrs {
+diff --git a/packages/javascript/lumis/src/formatter/html.ts b/packages/javascript/lumis/src/formatter/html.ts
+index 20fd10da2..92de33a6d 100644
+--- a/packages/javascript/lumis/src/formatter/html.ts
++++ b/packages/javascript/lumis/src/formatter/html.ts
+@@ -16,6 +16,7 @@ import { LineSelection, composeLineDecorations, decorationScope } from "../decor
+ import { HIGHLIGHT_NAMES } from "../highlights.js";
+ import { sanitizeThemeName } from "../themes.js";
+ import { mergeAttrs, mergeClasses } from "../core/attr-merge.js";
++import { lightDark } from "../core/light-dark.js";
+ 
+ // Rust exposes this from `lumis::formatters::html`, so the helper modules line up.
+ export { sanitizeThemeName } from "../themes.js";
+@@ -867,10 +868,10 @@ function appendLightDarkStyles(
+   italic?: boolean,
+ ): void {
+   if (lightStyle.fg && darkStyle.fg) {
+-    inlineStyles.push(`color: light-dark(${lightStyle.fg}, ${darkStyle.fg});`);
++    inlineStyles.push(lightDark("color", lightStyle.fg, darkStyle.fg));
+   }
+   if (lightStyle.bg && darkStyle.bg) {
+-    inlineStyles.push(`background-color: light-dark(${lightStyle.bg}, ${darkStyle.bg});`);
++    inlineStyles.push(lightDark("background-color", lightStyle.bg, darkStyle.bg));
+   }
+ 
+   const properties = lightDarkProperties(lightStyle, darkStyle, italic);
+@@ -1061,10 +1062,7 @@ function lightDarkPreStyles(themes: Record<string, Theme>): string[] {
+   const darkFg = darkNormal?.fg ?? "#ffffff";
+   const darkBg = darkNormal?.bg ?? "#000000";
+ 
+-  return [
+-    `color: light-dark(${lightFg}, ${darkFg});`,
+-    `background-color: light-dark(${lightBg}, ${darkBg});`,
+-  ];
++  return [lightDark("color", lightFg, darkFg), lightDark("background-color", lightBg, darkBg)];
+ }
+ 
+ function multiThemesPreStyle(options: {
+diff --git a/packages/javascript/lumis/test/highlighter.test.ts b/packages/javascript/lumis/test/highlighter.test.ts
+index d8c57904d..8fd528f84 100644
+--- a/packages/javascript/lumis/test/highlighter.test.ts
++++ b/packages/javascript/lumis/test/highlighter.test.ts
+@@ -1126,7 +1126,7 @@ describe("htmlMultiThemes", () => {
+     const html = renderLightDarkHighlightedLine("#2f334d", "#44475a");
+ 
+     expect(html).toContain(
+-      'style="display: inline-block; width: 100%; min-height: 1lh; vertical-align: top; background-color: light-dark(#2f334d, #44475a);"',
++      'style="display: inline-block; width: 100%; min-height: 1lh; vertical-align: top; background-color: #2f334d; background-color: light-dark(#2f334d, #44475a);"',
+     );
+   });
+ 
+diff --git a/packages/javascript/lumis/test/light-dark.test.ts b/packages/javascript/lumis/test/light-dark.test.ts
+index 04058f448..6c17504c5 100644
+--- a/packages/javascript/lumis/test/light-dark.test.ts
++++ b/packages/javascript/lumis/test/light-dark.test.ts
+@@ -108,13 +108,13 @@ describe("light-dark() spans", () => {
+   // to override the declaration, so no rule has to be `!important`.
+   it("writes a shared non-color property as a plain declaration", () => {
+     expect(lightDarkStyle("keyword", true)).toBe(
+-      "color: light-dark(#d73a49, #ff7b72); font-weight: bold;",
++      "color: #d73a49; color: light-dark(#d73a49, #ff7b72); font-weight: bold;",
+     );
+   });
+ 
+   it("drops a non-color property both themes leave at its initial value", () => {
+     expect(lightDarkStyle("normal", true)).toBe(
+-      "color: light-dark(#111111, #eeeeee); background-color: light-dark(#ffffff, #000000);",
++      "color: #111111; color: light-dark(#111111, #eeeeee); background-color: #ffffff; background-color: light-dark(#ffffff, #000000);",
+     );
+   });
+ 
+@@ -123,16 +123,18 @@ describe("light-dark() spans", () => {
+   // need `!important` to get past it.
+   it("leaves a disputed non-color property to variables alone", () => {
+     expect(lightDarkStyle("comment", true)).toBe(
+-      "color: light-dark(#6a737d, #8b949e); " +
++      "color: #6a737d; color: light-dark(#6a737d, #8b949e); " +
+         "--lumis-dark-font-style:normal; --lumis-light-font-style:italic;",
+     );
+     expect(lightDarkStyle("string", true)).toBe(
+-      "color: light-dark(#032f62, #a5d6ff); " +
++      "color: #032f62; color: light-dark(#032f62, #a5d6ff); " +
+         "--lumis-dark-text-decoration:line-through; --lumis-light-text-decoration:underline;",
+     );
+   });
+ 
+   it("leaves font-style alone when italics are off", () => {
+-    expect(lightDarkStyle("comment", false)).toBe("color: light-dark(#6a737d, #8b949e);");
++    expect(lightDarkStyle("comment", false)).toBe(
++      "color: #6a737d; color: light-dark(#6a737d, #8b949e);",
++    );
+   });
+ });

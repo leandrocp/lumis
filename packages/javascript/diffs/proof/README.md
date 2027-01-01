@@ -11,3 +11,13 @@ pnpm --filter @lumis-sh/diffs run proof 01
 ```
 
 ![Results of the four check steps above the lint errors for the banned patterns](./01-check.png)
+
+## 02: `parsePatch` reads git patches
+
+The data `parsePatch` returns for two patches, beside git's own count for the same text. The first patch is Lumis commit `605f3b65d`. The second holds one file of each kind: new, mode change, CRLF, deleted, renamed, empty, binary, no final newline, and names with a space or an accent.
+
+```bash
+pnpm --filter @lumis-sh/diffs run proof 02
+```
+
+![Tables of parsed files, each beside git's diffstat of the same patch](./02-parse-patch.png)

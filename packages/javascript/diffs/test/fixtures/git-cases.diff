@@ -1,0 +1,97 @@
+diff --git a/added.txt b/added.txt
+new file mode 100644
+index 000000000..92a1a4727
+--- /dev/null
++++ b/added.txt
+@@ -0,0 +1,2 @@
++first
++++ second
+diff --git a/bin/run.sh b/bin/run.sh
+old mode 100644
+new mode 100755
+diff --git a/crlf.js b/crlf.js
+index 6c702540c..6227da73c 100644
+--- a/crlf.js
++++ b/crlf.js
+@@ -1,2 +1,2 @@
+ const a = 1;
+-const b = 2;
++const b = 3;
+diff --git a/deleted.sql b/deleted.sql
+deleted file mode 100644
+index a811d887e..000000000
+--- a/deleted.sql
++++ /dev/null
+@@ -1,2 +0,0 @@
+-gone 1
+--- gone 2
+diff --git a/docs/moved.txt b/docs/moved-here.txt
+similarity index 100%
+rename from docs/moved.txt
+rename to docs/moved-here.txt
+diff --git a/empty.txt b/empty.txt
+new file mode 100644
+index 000000000..e69de29bb
+diff --git a/logo.bin b/logo.bin
+index bdc955b7b..883570859 100644
+Binary files a/logo.bin and b/logo.bin differ
+diff --git a/no-newline.txt b/no-newline.txt
+index 0a207c060..422c2b7ab 100644
+--- a/no-newline.txt
++++ b/no-newline.txt
+@@ -1,2 +1,2 @@
+ a
+-b
+\ No newline at end of file
++b
+diff --git a/src/has space.txt b/src/has space.txt
+index 587be6b4c..975fbec82 100644
+--- a/src/has space.txt	
++++ b/src/has space.txt	
+@@ -1 +1 @@
+-x
++y
+diff --git a/src/hunks.rs b/src/hunks.rs
+index 569e371fd..d3fb8ffbe 100644
+--- a/src/hunks.rs
++++ b/src/hunks.rs
+@@ -7,7 +7,7 @@ fn two() {
+     let b = 2;
+     let c = 3;
+     let d = 4;
+-    a + b + c + d
++    a * b * c * d
+ }
+ 
+ fn three() {
+@@ -15,5 +15,6 @@ fn three() {
+     let b = 2;
+     let c = 3;
+     let d = 4;
+-    a + b + c + d
++    a - b
++        - c
+ }
+diff --git "a/src/ol\303\241.txt" "b/src/ol\303\241.txt"
+index 587be6b4c..975fbec82 100644
+--- "a/src/ol\303\241.txt"
++++ "b/src/ol\303\241.txt"
+@@ -1 +1 @@
+-x
++y
+diff --git a/src/renamed-old.txt b/src/renamed-new.txt
+similarity index 87%
+rename from src/renamed-old.txt
+rename to src/renamed-new.txt
+index b00a0f1b6..683021861 100644
+--- a/src/renamed-old.txt
++++ b/src/renamed-new.txt
+@@ -1,7 +1,7 @@
+ one
+ two
+ three
+-four
++FOUR
+ five
+ six
+ seven

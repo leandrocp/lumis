@@ -1,0 +1,139 @@
+import type { StructuredPatchHunk } from "diff";
+import type { FileDiffMetadata, Hunk } from "./types.js";
+
+/** The parts of a file diff that follow from its hunks. */
+type HunkLayout = Pick<FileDiffMetadata, "hunks" | "splitLineCount" | "unifiedLineCount">;
+
+const HUNK_HEADER = /^(@@ -\S+ \+\S+ @@)(?: (.*))?$/u;
+
+/**
+ * Places hunks in a file. `headers` holds the `@@` line of each hunk, and the
+ * line indexes point into lines taken from the hunks themselves.
+ */
+export function layoutHunks(
+  sources: readonly StructuredPatchHunk[],
+  headers: readonly string[],
+): HunkLayout {
+  const layout: HunkLayout = { hunks: [], splitLineCount: 0, unifiedLineCount: 0 };
+  let deletionLineIndex = 0;
+  let additionLineIndex = 0;
+  let previousEnd = 0;
+
+  for (const [index, source] of sources.entries()) {
+    const hunk = readHunk(source, deletionLineIndex, additionLineIndex);
+    Object.assign(hunk, readHeader(headers[index] ?? ""));
+    hunk.collapsedBefore = Math.max(source.newStart - 1 - previousEnd, 0);
+    hunk.splitLineStart = layout.splitLineCount + hunk.collapsedBefore;
+    hunk.unifiedLineStart = layout.unifiedLineCount + hunk.collapsedBefore;
+    layout.splitLineCount = hunk.splitLineStart + hunk.splitLineCount;
+    layout.unifiedLineCount = hunk.unifiedLineStart + hunk.unifiedLineCount;
+    layout.hunks.push(hunk);
+
+    previousEnd = source.newStart - 1 + source.newLines;
+    deletionLineIndex += source.oldLines;
+    additionLineIndex += source.newLines;
+  }
+
+  return layout;
+}
+
+function readHeader(header: string): Pick<Hunk, "hunkSpecs" | "hunkContext"> {
+  const [, hunkSpecs, hunkContext] = HUNK_HEADER.exec(header.trimEnd()) ?? [];
+  return {
+    ...(hunkSpecs == null ? {} : { hunkSpecs }),
+    ...(hunkContext == null ? {} : { hunkContext }),
+  };
+}
+
+/** `diff` counts an empty side from the line after the hunk; headers name the line before. */
+function headerStart(start: number, count: number): number {
+  return count === 0 ? start - 1 : start;
+}
+
+function readHunk(
+  source: StructuredPatchHunk,
+  deletionLineIndex: number,
+  additionLineIndex: number,
+): Hunk {
+  const hunk: Hunk = {
+    collapsedBefore: 0,
+    additionStart: headerStart(source.newStart, source.newLines),
+    additionCount: source.newLines,
+    additionLines: 0,
+    additionLineIndex,
+    deletionStart: headerStart(source.oldStart, source.oldLines),
+    deletionCount: source.oldLines,
+    deletionLines: 0,
+    deletionLineIndex,
+    hunkContent: [],
+    splitLineStart: 0,
+    splitLineCount: 0,
+    unifiedLineStart: 0,
+    unifiedLineCount: 0,
+    noEOFCRDeletions: false,
+    noEOFCRAdditions: false,
+  };
+
+  let previous = "";
+  for (const line of source.lines) {
+    if (line.startsWith("\\")) {
+      hunk.noEOFCRDeletions ||= !previous.startsWith("+");
+      hunk.noEOFCRAdditions ||= !previous.startsWith("-");
+    } else if (line.startsWith("-") || line.startsWith("+")) {
+      addChange(hunk, line.startsWith("-"));
+    } else {
+      addContext(hunk);
+    }
+    previous = line;
+  }
+
+  for (const content of hunk.hunkContent) {
+    const [split, unified] =
+      content.type === "context"
+        ? [content.lines, content.lines]
+        : [Math.max(content.deletions, content.additions), content.deletions + content.additions];
+    hunk.splitLineCount += split;
+    hunk.unifiedLineCount += unified;
+  }
+
+  return hunk;
+}
+
+/** Indexes of the next line on each side, given what the hunk holds so far. */
+function nextLineIndexes(hunk: Hunk): { deletionLineIndex: number; additionLineIndex: number } {
+  const last = hunk.hunkContent.at(-1);
+  if (last == null) {
+    const { deletionLineIndex, additionLineIndex } = hunk;
+    return { deletionLineIndex, additionLineIndex };
+  }
+  const [deletions, additions] =
+    last.type === "context" ? [last.lines, last.lines] : [last.deletions, last.additions];
+  return {
+    deletionLineIndex: last.deletionLineIndex + deletions,
+    additionLineIndex: last.additionLineIndex + additions,
+  };
+}
+
+function addContext(hunk: Hunk): void {
+  const last = hunk.hunkContent.at(-1);
+  if (last?.type === "context") {
+    last.lines += 1;
+  } else {
+    hunk.hunkContent.push({ type: "context", lines: 1, ...nextLineIndexes(hunk) });
+  }
+}
+
+function addChange(hunk: Hunk, isDeletion: boolean): void {
+  let last = hunk.hunkContent.at(-1);
+  if (last?.type !== "change") {
+    last = { type: "change", deletions: 0, additions: 0, ...nextLineIndexes(hunk) };
+    hunk.hunkContent.push(last);
+  }
+  if (isDeletion) {
+    last.deletions += 1;
+    hunk.deletionLines += 1;
+  } else {
+    last.additions += 1;
+    hunk.additionLines += 1;
+  }
+}
