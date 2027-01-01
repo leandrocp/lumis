@@ -1,5 +1,6 @@
 import type { AnnotationSide } from "./annotations.js";
 import { lineKeys } from "./line-keys.js";
+import { definitionOf } from "./rendered-definitions.js";
 import { closest, fileNamed, fileOf, linesOf, shownLine, visualRows } from "./rendered-rows.js";
 import type { RenderedLine } from "./rendered-rows.js";
 
@@ -19,7 +20,8 @@ export interface SelectedLineRange {
 export interface SelectionOptions {
   /**
    * Lets a reader select lines by their numbers, with a mouse or a keyboard.
-   * Shift extends the last range, and Ctrl or ⌘ adds another one.
+   * Shift extends the last range, and Ctrl or ⌘ adds another one. Alt takes the
+   * whole definition that the line is in.
    */
   enableLineSelection?: boolean;
   /** What is selected at first. Lines that the diff does not show are left out. */
@@ -72,7 +74,9 @@ export function lineSelection(
     );
   };
   const set: LineSelection["set"] = (lines) => {
-    const next = rangesOf(lines).flatMap((range) => find(root, range));
+    const next = rangesOf(lines).flatMap(
+      (range) => findIn(fileNamed(root, range.name), range) ?? [],
+    );
     // The same lines again keep the end that Shift extends from.
     if (!hasSameRows(next, selected)) show(next);
   };
@@ -132,13 +136,45 @@ function nextSelection(
 ): readonly Selected[] {
   const file = fileOf(line.row);
   if (file == null) return selected;
+  return (
+    (event.shiftKey ? extend(selected, file, line) : null) ?? pick(selected, file, line, event)
+  );
+}
+
+/** Moves the end of the last range to a line, when it is in the same file. */
+function extend(
+  selected: readonly Selected[],
+  file: Element,
+  line: RenderedLine,
+): readonly Selected[] | null {
   const last = selected.at(-1);
-  if (event.shiftKey && last?.file === file) {
-    return [...selected.slice(0, -1), between(file, last.anchor, line)];
-  }
-  return event.ctrlKey || event.metaKey
-    ? toggle(selected, file, line)
-    : selectOnly(selected, file, line);
+  return last?.file === file ? [...selected.slice(0, -1), between(file, last.anchor, line)] : null;
+}
+
+/** Selects a line or its definition, alone or with the other ranges. */
+function pick(
+  selected: readonly Selected[],
+  file: Element,
+  line: RenderedLine,
+  event: MouseEvent,
+): readonly Selected[] {
+  const isAdded = event.ctrlKey || event.metaKey;
+  const definition = event.altKey ? definitionAround(file, line) : null;
+  if (definition != null) return [...(isAdded ? without(selected, line) : []), definition];
+  return isAdded ? toggle(selected, file, line) : selectOnly(selected, file, line);
+}
+
+/** The ranges that a line is not in. */
+function without(selected: readonly Selected[], line: RenderedLine): readonly Selected[] {
+  return selected.filter(({ rows }) => !rows.includes(line.row));
+}
+
+/** The lines of the innermost definition around a line that the page shows. */
+function definitionAround(file: Element, line: RenderedLine): Selected | null {
+  const definition = definitionOf(line);
+  if (definition == null) return null;
+  const [start, end] = definition.lines;
+  return findIn(file, { start, side: line.side, end });
 }
 
 /** Adds a line, or takes away the ranges that it is in. */
@@ -147,7 +183,7 @@ function toggle(
   file: Element,
   line: RenderedLine,
 ): readonly Selected[] {
-  const others = selected.filter(({ rows }) => !rows.includes(line.row));
+  const others = without(selected, line);
   return others.length < selected.length ? others : [...selected, between(file, line, line)];
 }
 
@@ -189,15 +225,14 @@ function between(file: Element, anchor: RenderedLine, head: RenderedLine): Selec
 }
 
 /** The lines of a range that the page shows. */
-function find(root: Element, range: SelectedLineRange): Selected[] {
+function findIn(file: Element, range: SelectedLineRange): Selected | null {
   const { start, side = "additions", end, endSide = side } = range;
-  const file = fileNamed(root, range.name);
   const lines = visualRows(file)
     .flat()
     .flatMap((row) => linesOf(row));
   const first = lines.find((line) => line.side === side && line.number >= start);
   const last = lines.findLast((line) => line.side === endSide && line.number <= end);
-  if (first == null || last == null) return [];
+  if (first == null || last == null) return null;
   const isBetweenRows = side === endSide && first.number > last.number;
-  return isBetweenRows ? [] : [between(file, first, last)];
+  return isBetweenRows ? null : between(file, first, last);
 }

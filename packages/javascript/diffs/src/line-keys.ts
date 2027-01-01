@@ -78,9 +78,16 @@ export function lineKeys(
 }
 
 function click(cell: HTMLElement, keys: Partial<KeyboardEvent> = {}): void {
-  const { shiftKey = false, ctrlKey = false, metaKey = false } = keys;
+  const { shiftKey = false, ctrlKey = false, metaKey = false, altKey = false } = keys;
   cell.dispatchEvent(
-    new PointerEvent("click", { bubbles: true, cancelable: true, shiftKey, ctrlKey, metaKey }),
+    new PointerEvent("click", {
+      bubbles: true,
+      cancelable: true,
+      shiftKey,
+      ctrlKey,
+      metaKey,
+      altKey,
+    }),
   );
 }
 

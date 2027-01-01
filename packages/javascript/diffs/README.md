@@ -233,8 +233,11 @@ const diff = attach(element, {
 - A click selects a line, and a click on the only selected line takes the selection away.
 - Shift and a click extend the last range.
 - Ctrl or ⌘ and a click add another range, or remove the one under the mouse.
+- Alt and a click select the innermost definition around the line, such as a whole function. On a Mac, that is the Option key.
 
 On the keyboard, Tab goes to one line number of the diff and arrow keys go from there. Enter and Space do what a click does, with the same extra keys. Shift and an arrow extend the range, and Escape takes the selection away. Each Enter or Space also calls `onLineClick`.
+
+A selected definition has the lines that the diff shows of it, in the version of the line under the mouse. In the unified view, a removed first line above the new one is then not part of it. Where there is no definition, Alt selects the line alone, see `symbol` in [Events](#events) for when that is.
 
 `range` is the one that changed last, or null, and `ranges` holds all of them. A range that starts on one side and ends on the other has an `endSide`. In split view, a range on one side selects only that half. `diff.setSelectedLines(ranges)` changes the selection from your code and calls nothing. Change the colors with the CSS variables `--lumis-diffs-selected` and `--lumis-diffs-selected-bg`.
 

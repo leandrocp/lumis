@@ -546,6 +546,54 @@ describe("line selection", () => {
     expect(selectedCode(page)).toEqual(["a;", "e;"]);
   });
 
+  it("takes the definition around a line with Alt, by mouse and by keyboard", async () => {
+    const before = "f();\nclass A {\n  old() {\n    a();\n  }\n\n  kept() {}\n}\n";
+    const after = before.replace("  old() {\n    a();", "  now() {\n    b();\n    c();");
+    const file = diffFiles({ name: "a.ts", contents: before }, { name: "a.ts", contents: after });
+    const now = ["now() {", "b();", "c();", "}"];
+    const ALT = { altKey: true };
+    for (const options of Object.values(VIEWS)) {
+      const { page, calls } = await selectable(options, file);
+      clickNumber(page, "c();", ALT);
+      expect(selectedCode(page)).toEqual(now);
+      expect(calls).toEqual([
+        [{ start: 3, side: "additions", end: 6, name: "a.ts" }, [expect.anything()]],
+      ]);
+      // A second time changes nothing, and Ctrl adds another one.
+      clickNumber(page, "b();", ALT);
+      expect(selectedCode(page)).toEqual(now);
+      clickNumber(page, "kept() {}", { ...ALT, ...CTRL }, options === VIEWS.unified ? 0 : 1);
+      expect(selectedCode(page)).toEqual([...now, "kept() {}"]);
+      // Without a definition, it takes the line.
+      clickNumber(page, "f();", ALT);
+      expect(selectedCode(page)).toEqual(["f();"]);
+
+      clickNumber(page, "a();");
+      press("Enter", ALT);
+      expect(calls.at(-1)?.[0]).toMatchObject({ start: 3, side: "deletions", end: 5 });
+      expect(selectedCode(page)).toEqual(expect.arrayContaining(["old() {", "a();", "}"]));
+      // Shift goes on from the first line of it.
+      clickNumber(page, "class A {", SHIFT);
+      expect(calls.at(-1)?.[0]).toMatchObject({ start: 2 });
+    }
+  });
+
+  it("takes the lines of a definition that the diff shows", async () => {
+    const before = `function f() {\n  a();\n${"  b();\n".repeat(20)}}\n`;
+    const file = diffFiles(
+      { name: "a.ts", contents: before },
+      { name: "a.ts", contents: before.replace("a", "c") },
+    );
+    const { page, calls } = await selectable({}, file);
+    clickNumber(page, "c();", { altKey: true });
+    expect(selectedCode(page)).toEqual(["function f() {", "a();", "c();", "b();", "b();", "b();"]);
+    expect(calls.at(-1)?.[0]).toMatchObject({ start: 1, end: 5 });
+
+    const plain = await selectable({ disableSymbols: true }, file);
+    clickNumber(plain.page, "c();", { altKey: true });
+    expect(selectedCode(plain.page)).toEqual(["c();"]);
+  });
+
   it("shows the ranges that you give it, without a call", async () => {
     const { page, diff, calls } = await selectable();
     diff.setSelectedLines({ start: 3, end: 4 });

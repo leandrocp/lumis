@@ -55,6 +55,7 @@ export default defineConfig({
       "test/right-to-left.browser.ts",
       "test/controls.browser.ts",
       "test/token-order.browser.ts",
+      "test/definition-selection.browser.ts",
     ],
     browser: {
       enabled: true,

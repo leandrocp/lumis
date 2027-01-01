@@ -597,3 +597,13 @@ pnpm --filter @lumis-sh/diffs run proof 51
 ```
 
 ![Two hunks of a Go file in the other library, with the name of a definition under a line of each](./51-pierre.png)
+
+## 52: Alt selects a whole definition
+
+The mouse clicks a line number in `test` and one in `runTests` with Alt. Then it clicks the first line of `runner`, and Alt with Enter takes the rest of it. Below the diff is what `onLineSelected` got.
+
+```bash
+pnpm --filter @lumis-sh/diffs run proof 52
+```
+
+![A mouse with Alt selects a type and a function, and the keyboard an interface](./52-select-definition.gif)

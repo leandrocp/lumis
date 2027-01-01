@@ -51,6 +51,7 @@ import { noSymbols } from "./47-no-symbols.js";
 import { summarized, summaryData } from "./48-summarize.js";
 import { pathAnnotations, pathFolds } from "./49-paths.js";
 import { pierreAnnotations } from "./51-pierre.js";
+import { selectedDefinitions } from "./52-select-definition.js";
 
 const STEPS: Readonly<Record<string, () => string | Promise<string>>> = {
   "01-check": check,
@@ -118,6 +119,7 @@ const RECORDINGS: Readonly<Record<string, (browser: Browser, path: string) => Pr
   "33-touch": touchInput,
   "35-message-place": messagePlace,
   "39-focus": keptFocus,
+  "52-select-definition": selectedDefinitions,
 };
 
 /** The branch keeps every version of every picture, so each one stays small. */
