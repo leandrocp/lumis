@@ -1,17 +1,30 @@
 import { parsePatch, renderDiff } from "../src/index.js";
-import type { DiffPathAnnotation, FileDiffContentsLoader, UnresolvedPath } from "../src/index.js";
+import type {
+  DiffPathAnnotation,
+  FileDiffContentsLoader,
+  FileDiffMetadata,
+  UnresolvedPath,
+} from "../src/index.js";
 import { pathText } from "../src/symbols.js";
 import { commitFile, patchOf } from "../test/fixture.js";
 import { DIFF_CSS, proofPage, table } from "./page.js";
 
 const COMMIT = "testify-82767ae";
 
-/** Two hunks of the file, so the pictures stay small. */
-const FILES = parsePatch(patchOf(COMMIT))
-  .filter(({ name }) => name === "suite/suite.go")
-  .map((file) => Object.assign(file, { hunks: [1, 4].flatMap((at) => file.hunks[at] ?? []) }));
+/** A Go file with some hunks of its patch, so the pictures stay small. */
+export function goFile(hunks: readonly number[]): FileDiffMetadata {
+  const patch = patchOf(COMMIT);
+  const [header = "", ...all] = patch
+    .slice(patch.indexOf("diff --git a/suite/suite.go"))
+    .split(/^(?=@@ )/mu);
+  const [file] = parsePatch([header, ...hunks.map((index) => all[index] ?? "")].join(""));
+  if (file == null) throw new Error(`${COMMIT} has no suite/suite.go`);
+  return file;
+}
 
-const loadDiffFiles: FileDiffContentsLoader = async ({ name }) => ({
+const GO_FILE = goFile([1, 4]);
+
+export const loadDiffFiles: FileDiffContentsLoader = async ({ name }) => ({
   oldFile: { name, contents: commitFile("before", name, COMMIT) },
   newFile: { name, contents: commitFile("after", name, COMMIT) },
 });
@@ -39,7 +52,7 @@ function outcome(note: DiffPathAnnotation, unresolved: readonly UnresolvedPath[]
 
 export async function pathAnnotations(): Promise<string> {
   const unresolved: UnresolvedPath[] = [];
-  const html = await renderDiff(FILES, {
+  const html = await renderDiff(GO_FILE, {
     loadDiffFiles,
     annotations: NOTES,
     onUnresolvedPaths: (found) => {
@@ -72,7 +85,7 @@ export async function pathFolds(): Promise<string> {
   return proofPage(
     "Folds find definitions by path",
     "The same hunks with three folds. The one of runTests has the rows of both versions.",
-    `<style>${DIFF_CSS}</style>${await renderDiff(FILES, options)}
-     <h2>Split view</h2>${await renderDiff(FILES, { ...options, diffStyle: "split" })}`,
+    `<style>${DIFF_CSS}</style>${await renderDiff(GO_FILE, options)}
+     <h2>Split view</h2>${await renderDiff(GO_FILE, { ...options, diffStyle: "split" })}`,
   );
 }

@@ -587,3 +587,13 @@ pnpm --filter @lumis-sh/diffs run proof 50
 ```
 
 ![Two hunks with three definitions as closed rows, in unified and in split view](./50-path-folds.png)
+
+## 51: `@pierre/diffs` draws the definition of each hunk
+
+`FileDiff` of `@pierre/diffs` 1.7.3 gets a file from `parsePatch` and the list from `toPierreAnnotations`. It draws each annotation in a row under its line, and in split view only on the side of the line. It cannot put the name into its "unmodified lines" row, which is where `renderDiff` has it: the function that could is deprecated there.
+
+```bash
+pnpm --filter @lumis-sh/diffs run proof 51
+```
+
+![Two hunks of a Go file in the other library, with the name of a definition under a line of each](./51-pierre.png)

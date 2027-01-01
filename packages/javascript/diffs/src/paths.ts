@@ -6,9 +6,7 @@ import type {
   DiffCodeAnnotation,
   PlacedAnnotation,
 } from "./annotations.js";
-import { languageOf } from "./highlight.js";
-import { lacksLines, versionOf } from "./load-files.js";
-import { hunkSymbols, OUTLINED_LANGUAGES, outlinesOf, pathText } from "./symbols.js";
+import { hunkSymbols, outlinesOf, pathText, versionsToOutline } from "./symbols.js";
 import type { FoundDefinition, HunkSymbols, NoSymbolsReason, Outlines } from "./symbols.js";
 import type { FileContents, FileDiffMetadata, Hunk } from "./types.js";
 import type { DiffFold, PlacedFold } from "./view.js";
@@ -138,11 +136,13 @@ export function versionsToRead(
   if (disableSymbols) return [];
   const items = [...annotations, ...folds].filter((item) => isPath(item));
   return files
-    .filter((file) => !lacksLines(file) && items.some((item) => isIn(item, file)))
+    .filter((file) => items.some((item) => isIn(item, file)))
     .flatMap((file) =>
-      VERSIONS.filter((side) => hasVersion(file, side)).map((side) => versionOf(file, side)),
-    )
-    .filter((version) => OUTLINED_LANGUAGES.has(languageOf(version)));
+      versionsToOutline(
+        file,
+        VERSIONS.filter((side) => hasVersion(file, side)),
+      ),
+    );
 }
 
 /**
@@ -196,7 +196,7 @@ export async function placeItems(
   return { places, unresolved };
 }
 
-const NO_SYMBOLS: HunkSymbols = { paths: [], reason: null };
+const NO_SYMBOLS: HunkSymbols = { hunks: [], reason: null };
 
 function placedAnnotation(
   item: DiffCodeAnnotation | DiffPathAnnotation,

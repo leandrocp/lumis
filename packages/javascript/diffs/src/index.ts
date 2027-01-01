@@ -19,6 +19,8 @@ export type {
   UnresolvedPath,
   UnresolvedPathReason,
 } from "./paths.js";
+export { toPierreAnnotations } from "./pierre.js";
+export type { PierreLineAnnotation, ToPierreAnnotationsOptions } from "./pierre.js";
 export { renderDiff } from "./render-diff.js";
 export type { RenderDiffOptions } from "./render-diff.js";
 export { renderFile } from "./render-file.js";
@@ -31,7 +33,7 @@ export type {
   LineCounts,
   SummarizeOptions,
 } from "./summarize.js";
-export type { NoSymbolsReason } from "./symbols.js";
+export type { CodeSymbol, NoSymbolsReason } from "./symbols.js";
 export type {
   ChangeContent,
   ChangeTypes,

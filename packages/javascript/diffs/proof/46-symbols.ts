@@ -58,9 +58,9 @@ async function section(source: ProofFile): Promise<string> {
 
 async function pathRows(source: ProofFile): Promise<string[][]> {
   const file = await load(source);
-  const { paths } = await hunkSymbols(file, outlinesOf(file));
+  const { hunks } = await hunkSymbols(file, outlinesOf(file));
   return file.hunks.map((hunk, index) => {
-    const path = paths[index];
+    const path = hunks[index]?.symbol.path;
     return [
       index === 0 ? (source.name.split("/").at(-1) ?? "") : "",
       hunk.hunkContext ?? "",

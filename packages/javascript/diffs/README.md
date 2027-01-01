@@ -91,6 +91,16 @@ const comment = summaryToMarkdown(summary);
 
 A line counts for the innermost definition around it, an added one in the new file and a removed one in the old file. `other` has the lines outside every definition, those in a definition with a syntax error, and all lines of a file without names. `noSymbols` then says why, with the values from above.
 
+`toPierreAnnotations` gives the definition of each hunk to a page that still draws with `@pierre/diffs`. Its list goes into `lineAnnotations` of that library's `FileDiff`, for one file, and `metadata` has the `path` and the `kind`:
+
+```ts
+import { toPierreAnnotations } from "@lumis-sh/diffs";
+
+const lineAnnotations = await toPierreAnnotations(file, { loadDiffFiles });
+```
+
+Each one is on the changed line that names the hunk, and that library draws it in a row below. The list is empty for a file without names and with `disableSymbols`.
+
 ## Annotations
 
 `annotations` puts a `<span>` around characters, such as the range of a compiler error. Lines count from 1 and columns from 0 in UTF-16 code units, and `end` is behind the last character. A language server counts lines from 0, so add 1 to its lines:

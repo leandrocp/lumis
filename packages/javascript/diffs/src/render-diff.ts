@@ -289,7 +289,7 @@ function renderFileDiff(
     [
       ...file.hunks.flatMap((hunk, index) => [
         ...(gapRows[index] ?? []),
-        ...hunkBlocks(hunk, symbols.paths[index] ?? null, lines).flatMap((block) =>
+        ...hunkBlocks(hunk, symbols.hunks[index]?.symbol.path ?? null, lines).flatMap((block) =>
           viewItems(block, isSplit),
         ),
       ]),

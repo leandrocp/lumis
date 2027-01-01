@@ -1,9 +1,9 @@
 import type { AnnotationSide } from "./annotations.js";
 import { languageOf, loadParsers } from "./highlight.js";
-import { lacksLines, loadFiles, versionOf } from "./load-files.js";
+import { loadFiles, versionOf } from "./load-files.js";
 import { visibleText } from "./controls.js";
 import type { RenderDiffOptions } from "./render-diff.js";
-import { OUTLINED_LANGUAGES, outlinesOf, pathText } from "./symbols.js";
+import { changedSides, outlinesOf, pathText, versionsToOutline } from "./symbols.js";
 import type { CodeSymbol, NoSymbolsReason, Outline } from "./symbols.js";
 import type { ChangeTypes, FileDiffMetadata } from "./types.js";
 
@@ -64,12 +64,7 @@ export async function summarize(
   const given = "hunks" in input ? [input] : input;
   const files = await loadFiles(given, loadDiffFiles ?? null);
   if (!disableSymbols) {
-    await loadParsers(
-      files
-        .filter((file) => !lacksLines(file))
-        .flatMap((file) => changedSides(file).map((side) => versionOf(file, side)))
-        .filter((version) => OUTLINED_LANGUAGES.has(languageOf(version))),
-    );
+    await loadParsers(files.flatMap((file) => versionsToOutline(file, changedSides(file))));
   }
 
   const summaries: FileSummary[] = [];
@@ -130,14 +125,6 @@ function countLines(
     for (let line = 1; line <= additions; line++) count("additions", additionLineIndex + line);
   }
   return { definitions: [...definitions.values()], other };
-}
-
-/** The versions of a file that have a changed line. */
-function changedSides({ hunks }: FileDiffMetadata): AnnotationSide[] {
-  return [
-    ...(hunks.some(({ deletionLines }) => deletionLines > 0) ? (["deletions"] as const) : []),
-    ...(hunks.some(({ additionLines }) => additionLines > 0) ? (["additions"] as const) : []),
-  ];
 }
 
 function total(counts: readonly LineCounts[]): LineCounts {

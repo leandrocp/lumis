@@ -70,6 +70,7 @@
     "@lumis-sh/wasm-rust": "0.26.8",
     "@lumis-sh/wasm-typescript": "0.26.7",
     "@lumis-sh/wasm-xml": "0.26.7",
+    "@pierre/diffs": "1.7.3",
     "@playwright/test": "1.66.1",
     "@sveltejs/vite-plugin-svelte": "^7.4.0",
     "@types/node": "^26.6.12",

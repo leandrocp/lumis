@@ -186,10 +186,36 @@ export function outlinesOf(file: FileDiffMetadata): Outlines {
   };
 }
 
-/** The definition that each hunk of a file is in. */
+/** The versions of a file that have a changed line. */
+export function changedSides({ hunks }: FileDiffMetadata): AnnotationSide[] {
+  return [
+    ...(hunks.some(({ deletionLines }) => deletionLines > 0) ? (["deletions"] as const) : []),
+    ...(hunks.some(({ additionLines }) => additionLines > 0) ? (["additions"] as const) : []),
+  ];
+}
+
+/** The versions of a file that `outlinesOf` parses, which need the parser of their language. */
+export function versionsToOutline(
+  file: FileDiffMetadata,
+  sides: readonly AnnotationSide[],
+): FileContents[] {
+  if (lacksLines(file)) return [];
+  return sides
+    .map((side) => versionOf(file, side))
+    .filter((version) => OUTLINED_LANGUAGES.has(languageOf(version)));
+}
+
+/** The definition that a hunk is in, with the changed line that says so. */
+export interface HunkSymbol {
+  symbol: CodeSymbol;
+  side: AnnotationSide;
+  /** Counted from 1. */
+  line: number;
+}
+
+/** The definition that each hunk of a file is in, or null. */
 export interface HunkSymbols {
-  /** The names around the first change of each hunk in a definition, from the outside in, or null. */
-  paths: (readonly string[] | null)[];
+  hunks: (HunkSymbol | null)[];
   reason: NoSymbolsReason | null;
 }
 
@@ -211,9 +237,12 @@ export async function hunkSymbols(
   const removed = await firstDefinitions(outlines, unnamed, "deletions");
   const fromOld = new Map(unnamed.map((hunk, index) => [hunk, removed.found[index]]));
   return {
-    paths: hunks.map((hunk, index) => {
+    hunks: hunks.map((hunk, index) => {
       const first = added.found[index] ?? fromOld.get(hunk);
-      return first?.outline.definitionAt(first.line)?.path ?? null;
+      const symbol = first?.outline.definitionAt(first.line);
+      return first == null || symbol == null
+        ? null
+        : { symbol, side: first.side, line: first.line };
     }),
     reason: added.reason ?? removed.reason,
   };
@@ -222,6 +251,7 @@ export async function hunkSymbols(
 /** A line in a definition. */
 interface LineInside {
   outline: Outline;
+  side: AnnotationSide;
   line: number;
 }
 
@@ -237,7 +267,7 @@ async function firstDefinitions(
   if (typeof version === "string") return { found: [], reason: version };
   const found = lines.map((some) => {
     const line = some.find((number) => version.isInside(number));
-    return line == null ? null : { outline: version, line };
+    return line == null ? null : { outline: version, side, line };
   });
   return { found, reason: null };
 }
