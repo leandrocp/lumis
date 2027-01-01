@@ -51,6 +51,7 @@ export default defineConfig({
       "test/frameworks.browser.ts",
       "test/sideways.browser.ts",
       "test/messages.browser.ts",
+      "test/closed-rows.browser.ts",
     ],
     browser: {
       enabled: true,

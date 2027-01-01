@@ -5,25 +5,35 @@ import { DIFF_CSS, proofPage } from "./page.js";
 
 const NAME = "packages/javascript/lumis/src/formatter/html-multi-themes.ts";
 
-const CSS = `
+/** Lays out {@link pair}. */
+export const PAIR_CSS = `
   .pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
   .narrow { width: 900px; }
   .dark { color-scheme: dark; }
 `;
 
-/** Scrolls the code of the right pictures, and marks a row of each kind as `attach` marks a selected one. */
-const SCRIPT = `
-  for (const rows of document.querySelectorAll(".ldf-lines")) {
-    for (const kind of ["context", "removed", "added"]) {
-      rows.querySelector(".ldf-" + kind)?.classList.add("ldf-selected");
-    }
-  }
+/** Scrolls the code of the pictures on the right. */
+export const SCROLL_SCRIPT = `
   requestAnimationFrame(() => {
     for (const code of document.querySelectorAll(".scrolled .ldf-scroll")) code.scrollLeft = 90;
   });
 `;
 
-async function pair(
+/** Marks a row of each kind as `attach` marks a selected one. */
+const SELECT_SCRIPT = `
+  for (const rows of document.querySelectorAll(".ldf-lines")) {
+    for (const kind of ["context", "removed", "added"]) {
+      rows.querySelector(".ldf-" + kind)?.classList.add("ldf-selected");
+    }
+  }
+`;
+
+/** The same diff twice, and the second one scrolled. */
+export function pair(title: string, html: string, classes = "narrow"): string {
+  return `<h2>${title}</h2><div class="pair ${classes}"><div>${html}</div><div class="scrolled">${html}</div></div>`;
+}
+
+async function hunkPair(
   title: string,
   options: RenderDiffOptions,
   classes = "narrow",
@@ -34,17 +44,17 @@ async function pair(
     { ...file, hunks: file.hunks.slice(1) },
     { ...options, disableFileHeader: true },
   );
-  return `<h2>${title}</h2><div class="pair ${classes}"><div>${html}</div><div class="scrolled">${html}</div></div>`;
+  return pair(title, html, classes);
 }
 
 export async function fixedNumbers(): Promise<string> {
   return proofPage(
     "Line numbers stay while the code scrolls sideways",
     "Each diff twice: at the start on the left, and with the code scrolled by 90 pixels on the right. Three rows are selected.",
-    `<style>${DIFF_CSS}${CSS}</style>
-     ${await pair("Unified", {})}
-     ${await pair("Unified without line numbers, dark", { disableLineNumbers: true }, "narrow dark")}
-     ${await pair("Split, where each half scrolls", { diffStyle: "split" }, "")}
-     <script>${SCRIPT}</script>`,
+    `<style>${DIFF_CSS}${PAIR_CSS}</style>
+     ${await hunkPair("Unified", {})}
+     ${await hunkPair("Unified without line numbers, dark", { disableLineNumbers: true }, "narrow dark")}
+     ${await hunkPair("Split, where each half scrolls", { diffStyle: "split" }, "")}
+     <script>${SELECT_SCRIPT}${SCROLL_SCRIPT}</script>`,
   );
 }

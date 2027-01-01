@@ -427,3 +427,13 @@ pnpm --filter @lumis-sh/diffs run proof 35
 ```
 
 ![A mouse opens comment fields below and above a line, and the message of the line moves out of their way](./35-message-place.gif)
+
+## 36: closed rows keep their label
+
+The label of a fold and of unchanged lines stays at the left edge while the code scrolls by 90 pixels, and the closed row fills the width of the diff. The last fold is open.
+
+```bash
+pnpm --filter @lumis-sh/diffs run proof 36
+```
+
+![Unified and split diffs with closed rows, each at the start and scrolled, with the labels in the same place](./36-closed-rows.png)

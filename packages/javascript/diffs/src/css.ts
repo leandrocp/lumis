@@ -142,6 +142,7 @@ const LAYOUT = `.lumis-diffs, [class^="ldf-"] {
 .ldf-count-removed, .ldf-removed .ldf-sign { color: var(--lumis-diffs-removed); }
 .ldf-summary {
   display: block;
+  box-sizing: border-box;
   padding: 0 12px;
   background-color: var(--lumis-diffs-header-bg);
   color: var(--lumis-diffs-muted);
@@ -166,7 +167,7 @@ const LAYOUT = `.lumis-diffs, [class^="ldf-"] {
 .ldf-number:focus-visible { outline: 2px solid var(--lumis-diffs-fg); outline-offset: -2px; }
 .ldf-scroll { container-type: inline-size; }
 .ldf-comments { overflow-x: auto; }
-.ldf-scroll .ldf-comments { position: sticky; inset-inline-start: 0; width: 100cqi; }
+.ldf-scroll .ldf-comments, .ldf-scroll .ldf-summary { position: sticky; inset-inline-start: 0; width: 100cqi; }
 .ldf-wrap .ldf-lines { width: auto; }
 .ldf-wrap .ldf-code { min-width: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 `;
