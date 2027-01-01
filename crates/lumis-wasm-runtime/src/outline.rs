@@ -9,6 +9,7 @@ use std::cmp::Reverse;
 use std::collections::{BTreeMap, BTreeSet};
 use std::ops::{ControlFlow, Range, RangeInclusive};
 use streaming_iterator::StreamingIterator;
+use thiserror::Error;
 use tree_sitter::{
     Language, Node, Query, QueryCursor, QueryCursorOptions, QueryError, QueryErrorKind, QueryMatch,
 };
@@ -78,6 +79,30 @@ pub struct Definition {
     /// Whether the definition contains a syntax error. Its range is then a
     /// guess, and so is what it appears to enclose.
     pub has_error: bool,
+}
+
+/// Why a source has no outline.
+#[derive(Clone, Debug, Eq, Error, PartialEq)]
+#[non_exhaustive]
+pub enum OutlineError {
+    /// Lumis has no outline query for this language.
+    #[error("no outline query for language '{0}'")]
+    NoQuery(String),
+
+    /// The parser failed without running out of time.
+    #[error("parser returned no tree for language '{0}'")]
+    ParseFailed(String),
+
+    /// The source took longer than
+    /// [`DEFAULT_TIME_LIMIT`](crate::tree_sitter_highlight::DEFAULT_TIME_LIMIT).
+    #[error("outline ran out of its time limit")]
+    TimeLimit,
+
+    /// The source kept more than
+    /// [`DEFAULT_MATCH_LIMIT`](crate::tree_sitter_highlight::DEFAULT_MATCH_LIMIT)
+    /// query matches in progress, so definitions would be missing.
+    #[error("outline ran out of its match limit")]
+    MatchLimit,
 }
 
 /// A compiled outline query.

@@ -129,11 +129,17 @@ fn check(parser: &Parser, wasm: &Path) -> Result<(), String> {
             injections: query("injections"),
             locals: query("locals"),
             brackets: query("brackets"),
+            outline: query("outline"),
         })
         .map_err(|error| error.to_string())?;
 
     let sample =
         sample_path(parser).ok_or_else(|| format!("no samples/ file for {}", parser.id))?;
+    if !query("outline").is_empty() {
+        runtime
+            .outline(&read(&sample), &parser.id)
+            .map_err(|error| error.to_string())?;
+    }
     runtime
         .highlight_with(
             &read(&sample),

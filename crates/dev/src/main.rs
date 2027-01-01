@@ -4466,6 +4466,7 @@ fn packaged_languages(toml: &LanguagesToml, wasm_name: &str) -> Result<PackagedL
                 injections: query("injections"),
                 locals: query("locals"),
                 brackets,
+                outline: query("outline"),
             },
         );
     }
@@ -4514,6 +4515,11 @@ fn language_definition_hash(
         hash_definition_field(&mut digest, language.injections.as_bytes());
         hash_definition_field(&mut digest, language.locals.as_bytes());
         hash_definition_field(&mut digest, language.brackets.as_bytes());
+        // Most languages have none, and keep the hash they were published under.
+        if !language.outline.is_empty() {
+            hash_definition_field(&mut digest, b"outline");
+            hash_definition_field(&mut digest, language.outline.as_bytes());
+        }
 
         // Preserve published hashes for parsers that still use generation.
         if toml.parsers.get(id).and_then(|info| info.generate) == Some(false) {

@@ -130,6 +130,7 @@ export function localLanguagePackageMetadata(packageName: string): LanguagePacka
           injections: query(language, "injections"),
           locals: query(language, "locals"),
           brackets: query(language, "brackets") || defaultBrackets,
+          outline: query(language, "outline") || undefined,
         },
       ]),
     ),

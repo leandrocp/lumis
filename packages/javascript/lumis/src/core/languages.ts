@@ -2,6 +2,7 @@ import type { Language, PredicateStep, Query as TreeSitterQuery } from "web-tree
 import satisfies from "semver/functions/satisfies.js";
 import minVersion from "semver/ranges/min-version.js";
 import { buildHighlightEventsWithSourceIndex } from "../events.js";
+import { compileOutlineConfig, OutlineError, outlineWithin } from "../outline.js";
 import { LANGUAGES } from "../generated/languages-meta.js";
 import { LANGUAGE_PACKAGES } from "../generated/language-packages.js";
 import { cloneLanguageInfo, normalizeLanguageName } from "../catalog-metadata.js";
@@ -15,6 +16,8 @@ import type {
   CaptureMetadata,
   CompiledBracketConfig,
   CompiledHighlightConfig,
+  CompiledOutlineConfig,
+  Definition,
   Formatter,
   HighlightOptions,
   LanguageDefinition,
@@ -39,6 +42,8 @@ export interface PackagedLanguage {
   injections?: string;
   locals?: string;
   brackets?: string;
+  /** Absent when the language has no outline query. */
+  outline?: string;
 }
 
 /**
@@ -67,6 +72,8 @@ export interface LanguageQuerySources {
   injections?: string;
   locals?: string;
   brackets?: string;
+  /** Absent when the language has no outline query. */
+  outline?: string;
 }
 
 export interface ResolvedLanguagePackage extends LanguageQuerySources {
@@ -130,6 +137,7 @@ function parseQueriesEntry(value: unknown): QueriesEntry {
     injections: optionalString(property(entry, "injections"), QUERIES_PACKAGE_NAME),
     locals: optionalString(property(entry, "locals"), QUERIES_PACKAGE_NAME),
     brackets: optionalString(property(entry, "brackets"), QUERIES_PACKAGE_NAME),
+    outline: optionalString(property(entry, "outline"), QUERIES_PACKAGE_NAME),
   };
 }
 
@@ -252,6 +260,8 @@ export interface RuntimeLike {
      */
     report?: { budget?: BudgetExhausted },
   ): LumisHighlightEvent[];
+  /** Throws an `OutlineError` when there is no outline. */
+  outline(source: string, language: LoadedLanguage): Definition[];
   format?(
     source: string,
     language: LoadedLanguage,
@@ -454,6 +464,7 @@ function parsePackagedLanguage(value: unknown, expectedPackageName: string): Pac
     injections: optionalString(property(language, "injections"), expectedPackageName),
     locals: optionalString(property(language, "locals"), expectedPackageName),
     brackets: optionalString(property(language, "brackets"), expectedPackageName),
+    outline: optionalString(property(language, "outline"), expectedPackageName),
   };
 }
 
@@ -733,15 +744,16 @@ const SYNC_INSTANTIATE_LIMIT = 8 * 1024 * 1024;
  * a parser.
  */
 /**
- * A language's highlight configuration and the brackets query that goes with
- * it: from `resolved`, or from its package's own queries when `resolved` holds
- * the ones `@lumis-sh/queries` ships and the parser rejects them.
+ * A language's highlight configuration and the brackets and outline queries
+ * that go with it: from `resolved`, or from its package's own queries when
+ * `resolved` holds the ones `@lumis-sh/queries` ships and the parser rejects
+ * them.
  */
 function compileLanguageQueries(
   language: Language,
   QueryCtor: typeof TreeSitterQuery,
   resolved: ResolvedLanguagePackage,
-): { config: CompiledHighlightConfig; brackets?: string } {
+): { config: CompiledHighlightConfig; brackets?: string; outline?: string } {
   const compile = (queries: LanguageQuerySources) => ({
     config: compileHighlightConfig(
       language,
@@ -751,6 +763,7 @@ function compileLanguageQueries(
       queries.locals,
     ),
     brackets: queries.brackets,
+    outline: queries.outline,
   });
   try {
     return compile(resolved);
@@ -1330,6 +1343,10 @@ export function createLanguagesModule(runtime: RuntimeEnvironment): LanguagesMod
       LoadedLanguage,
       () => CompiledBracketConfig | undefined
     >();
+    private readonly outlineCompilers = new WeakMap<
+      LoadedLanguage,
+      () => CompiledOutlineConfig | undefined
+    >();
 
     constructor(options: HighlighterRuntimeOptions = {}) {
       this.explicitResolver = options.wasmResolver;
@@ -1661,14 +1678,15 @@ export function createLanguagesModule(runtime: RuntimeEnvironment): LanguagesMod
       );
       if (!entry) return resolved;
 
-      const { highlights, injections, locals, brackets } = resolved;
+      const { highlights, injections, locals, brackets, outline } = resolved;
       return {
         ...resolved,
         highlights: entry.highlights,
         injections: entry.injections,
         locals: entry.locals,
         brackets: entry.brackets,
-        own: { highlights, injections, locals, brackets },
+        outline: entry.outline,
+        own: { highlights, injections, locals, brackets, outline },
       };
     }
 
@@ -1708,7 +1726,11 @@ export function createLanguagesModule(runtime: RuntimeEnvironment): LanguagesMod
       const language = parserModules.get(prepared.digest)?.language;
       if (!language) throw new Error(`Parser for "${prepared.definition.id}" is not instantiated`);
 
-      const { config, brackets } = compileLanguageQueries(language, Query, prepared.resolved);
+      const { config, brackets, outline } = compileLanguageQueries(
+        language,
+        Query,
+        prepared.resolved,
+      );
       let parser: InstanceType<typeof Parser> | undefined;
       try {
         parser = new Parser();
@@ -1728,6 +1750,9 @@ export function createLanguagesModule(runtime: RuntimeEnvironment): LanguagesMod
       };
       if (brackets) {
         this.bracketCompilers.set(loaded, () => compileBracketConfig(language, Query, brackets));
+      }
+      if (outline) {
+        this.outlineCompilers.set(loaded, () => compileOutlineConfig(language, Query, outline));
       }
 
       this.loadedLanguages.set(prepared.definition.id, loaded);
@@ -1792,6 +1817,7 @@ export function createLanguagesModule(runtime: RuntimeEnvironment): LanguagesMod
         injections: packaged.injections,
         locals: packaged.locals,
         brackets: packaged.brackets,
+        outline: packaged.outline,
       };
       return languagePackage && queries && this.isCatalogPackage(resolved)
         ? this.withQueries(resolved, languageQueriesFrom(queries, id))
@@ -1903,6 +1929,21 @@ export function createLanguagesModule(runtime: RuntimeEnvironment): LanguagesMod
       const built = buildHighlightEventsWithSourceIndex(source, language, this, options);
       if (report) report.budget = built.budget;
       return built.events;
+    }
+
+    outline(source: string, language: LoadedLanguage): Definition[] {
+      const id = language.definition.id;
+      if (language.kind === "plaintext") throw new OutlineError("no-query", id);
+      if (language.kind === "native") {
+        throw new Error("Native languages cannot be outlined by the WebAssembly runtime");
+      }
+      const compile = this.outlineCompilers.get(language);
+      if (compile) {
+        this.outlineCompilers.delete(language);
+        language.outline = compile();
+      }
+      if (!language.outline) throw new OutlineError("no-query", id);
+      return outlineWithin(source, language, language.outline);
     }
   }
 

@@ -858,7 +858,7 @@ Bracket matching and rainbow brackets both read these queries. A query captures 
 - `; inherits: {name}` on a line of its own brings in another language's query. JavaScript, TypeScript and TSX share `queries/outline/ecma/`, which is not a language itself.
 - Leave out a function that has no name. A wrong name is worse than none.
 
-Add cases to `fixtures/outline.json` for every language with a query. `crates/lumis/tests/outline.rs` fails for a query without one. Take the expected definitions from the language's own compiler or from reading the source, not from what `outline` returns.
+Add cases to `fixtures/outline.json` for every language with a query. `crates/lumis/tests/outline.rs` fails for a query without one. The JavaScript suites run the same cases, so commit the language's parser to `fixtures/test-parsers/`. Take the expected definitions from the language's own compiler or from reading the source, not from what `outline` returns.
 
 #### Query replacements and append patches
 
@@ -1277,6 +1277,15 @@ To try a staged package with the CLI, copy
 `tmp/wasm/queries/npm/queries` to `queries` inside the data directory. The CLI
 replaces a file there when it downloads that language's parser package, so
 stage the parser first, or copy the files after the download.
+To try one from another workspace package, stage it, point a published parser
+at it in `pnpm-workspace.yaml`, and run `pnpm install`:
+
+```yaml
+overrides:
+  '@lumis-sh/wasm-typescript>@lumis-sh/queries': link:tmp/wasm/queries/npm
+```
+
+Importing that parser then fails in a checkout that has not staged the package.
 
 The npm package also holds each file as `queries/<language>.js`, exported as
 `@lumis-sh/queries/<language>`. Every npm parser package imports its languages'

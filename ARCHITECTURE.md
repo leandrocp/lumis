@@ -361,18 +361,26 @@ with `OutlineError::NoQuery`. The compiled query is also shared by every thread,
 because compiling it takes longer than outlining most files.
 
 `lumis_wasm_runtime::outline` runs the query over a tree and owns the result
-types, so every runtime that loads parsers at run time can call it. Today only
-the Rust crate does. Java links that crate and needs only an export. Parser
-packages and the queries package do not carry outline queries yet. When the
-first of the other runtimes reads one, it becomes an optional `outline` field
-beside `brackets` in `PackagedLanguage` and `QueriesEntry`:
+types. `Runtime::outline` calls it for the runtimes that load parsers at run
+time, and today the Node addon is the one that does. The `web-tree-sitter`
+runtime ports it in `packages/javascript/lumis/src/outline.ts`, and
+`fixtures/outline.json` pins the two together. They can still differ on a source
+with syntax errors, because `web-tree-sitter` parses UTF-16 and Tree-sitter's
+error recovery then builds another tree than it does from UTF-8. Java links the
+Rust crate and needs only an export.
+
+Those runtimes read the query from an optional `outline` field beside
+`brackets` in `PackagedLanguage` and `QueriesEntry`:
 
 - An installed project gets it by updating Lumis and the queries package, with
   no new parser, because an entry applies to any parser of its grammar revision.
 - Released runtimes ignore the field, so `QUERIES_FORMAT` stays as it is.
-- `definitionHash` covers the field only when it is present, so no published
-  parser package becomes stale.
+- `definitionHash` covers the field only when it is present, so a language
+  without an outline query keeps the hash it was published under.
 - An entry without the field means no outline query, never an empty outline.
+- A query the parser rejects, or one with a kind the runtime does not know,
+  counts as none. Adding a kind to a language that already has a query
+  therefore takes its outline away from older runtimes until they update.
 
 ### One rule, three declarations
 
