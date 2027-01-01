@@ -13,6 +13,7 @@ import { renderedFile } from "./09-render-file.js";
 import { patchOnly } from "./10-patch-only.js";
 import { copied } from "./11-copy.js";
 import { largeDiffs } from "./12-large-diffs.js";
+import { spokenRows } from "./13-screen-reader.js";
 
 const STEPS: Readonly<Record<string, () => string | Promise<string>>> = {
   "01-check": check,
@@ -34,6 +35,7 @@ const STEPS: Readonly<Record<string, () => string | Promise<string>>> = {
   "10-patch-only": patchOnly,
   "11-copy": copied,
   "12-large-diffs": largeDiffs,
+  "13-screen-reader": spokenRows,
 };
 
 /** The branch keeps every version of every picture, so each one stays small. */
@@ -41,7 +43,9 @@ const MAX_KB = 300;
 
 /** Makes the window as high as the page and waits until the browser has drawn it. */
 async function fitWindow(page: Page): Promise<void> {
-  const height = await page.evaluate<number>("document.documentElement.scrollHeight");
+  const height = await page.evaluate<number>(
+    "Math.ceil(document.body.getBoundingClientRect().bottom)",
+  );
   await page.setViewportSize({ width: 1200, height });
   await page.evaluate(
     "new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))",

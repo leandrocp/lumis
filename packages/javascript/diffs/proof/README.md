@@ -137,3 +137,13 @@ pnpm --filter @lumis-sh/diffs exec tsx proof/measure-large-diffs.ts /path/to/Typ
 ```
 
 ![Two tables of times, search, selection, copying and page height with and without the property](./12-large-diffs.png)
+
+## 13: a screen reader says what was added and removed
+
+The rows of one hunk beside what Chromium's accessibility tree holds for each, which is what a screen reader gets. The sign of a changed row has the name "added" or "removed" there, and the page shows only `+` or `-`. The command fails when a changed row lacks its word or another row has one.
+
+```bash
+pnpm --filter @lumis-sh/diffs run proof 13
+```
+
+![A hunk above a table of its rows, where changed rows say added or removed](./13-screen-reader.png)

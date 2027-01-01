@@ -189,6 +189,15 @@ describe("renderDiff", () => {
     expect(upTo100.querySelectorAll(".lumis-diffs-digits-3")).toHaveLength(1);
   });
 
+  it("names the sign of each changed row for a screen reader, and no other sign", async () => {
+    const page = await render(diff("a\nb\nc\n", "a\nx\ny\nc\n"));
+    const names = [...page.querySelectorAll(".lumis-diffs-sign")].map((sign) =>
+      sign.getAttribute("role") === "img" ? sign.getAttribute("aria-label") : "",
+    );
+
+    expect(names).toEqual(["", "", "removed", "added", "added", ""]);
+  });
+
   it("says how many rows a file off screen has, in classes that the CSS knows", async () => {
     // Ten rows: a hunk header, one removed line, two added ones and six unchanged ones.
     const before = "1\n2\n3\n4\n5\n6\n7\n8\n9\n";

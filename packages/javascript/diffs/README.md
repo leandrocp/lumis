@@ -51,7 +51,7 @@ Without `loadDiffFiles`, each hunk is highlighted on its own. Some lines then ge
 
 ## Large diffs
 
-Each file is a `<section>` with `content-visibility: auto`, so the browser lays out and draws only the files near the screen. Find, select all and copy still cover the whole diff. Chromium crashes when a reader copies a diff of about 70,000 lines at once, with or without this property.
+Each file is a `<section>` with `content-visibility: auto`, so the browser lays out and draws only the files near the screen. Find, select all and copy still cover the whole diff. Chromium crashes when a reader copies a diff of about 70,000 lines at once, with or without this property. In Firefox, a screen reader gets the code of a file only once the file is near the screen.
 
 ## Develop
 

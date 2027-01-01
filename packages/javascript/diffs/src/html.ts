@@ -29,6 +29,16 @@ const SIGNS: Readonly<Record<Row["kind"], string>> = {
   empty: " ",
 };
 
+/**
+ * What a screen reader says for a sign. It is an attribute, because the
+ * browser's find would match hidden text on every changed row, and Chromium
+ * keeps text that CSS adds from screen readers while a file is off screen.
+ */
+const SIGN_NAMES: Readonly<Partial<Record<Row["kind"], string>>> = {
+  added: "added",
+  removed: "removed",
+};
+
 /** The line numbers a view has a column for. */
 export type NumberColumn = "deletionNumber" | "additionNumber";
 
@@ -38,7 +48,9 @@ export function renderRow(row: Row, columns: readonly NumberColumn[]): string {
     .map((column) => `<span class="lumis-diffs-number">${row[column] ?? ""}</span>`)
     .join("");
   const sign = SIGNS[row.kind];
-  const signCell = sign === "" ? "" : `<span class="lumis-diffs-sign">${sign}</span>`;
+  const name = SIGN_NAMES[row.kind];
+  const label = name == null ? "" : ` role="img" aria-label="${name}"`;
+  const signCell = sign === "" ? "" : `<span class="lumis-diffs-sign"${label}>${sign}</span>`;
   return `<div class="lumis-diffs-row lumis-diffs-${row.kind}">${numbers}${signCell}<span class="lumis-diffs-code">${row.html}\n</span></div>`;
 }
 
