@@ -1,53 +1,9 @@
-; `@definition.<kind>` covers a whole definition and `@name` is its name, as in
-; Tree-sitter's tags.scm. Two patterns may capture one `@name`: the wider
-; definition is kept.
+; inherits: ecma
+
+(function_signature
+  name: (_) @name) @definition.function
 
 [
-  (function_declaration
-    name: (_) @name)
-  (generator_function_declaration
-    name: (_) @name)
-  (function_signature
-    name: (_) @name)
-  (function_expression
-    name: (_) @name)
-  (generator_function
-    name: (_) @name)
-] @definition.function
-
-; A function or class without a name of its own takes the one it is assigned to.
-(variable_declarator
-  name: (identifier) @name
-  value: [
-    (arrow_function)
-    (function_expression
-      !name)
-    (generator_function
-      !name)
-  ]) @definition.function
-
-(assignment_expression
-  left: [
-    (identifier) @name
-    (member_expression
-      property: (_) @name)
-  ]
-  right: [
-    (arrow_function)
-    (function_expression
-      !name)
-    (generator_function
-      !name)
-  ]) @definition.function
-
-(variable_declarator
-  name: (identifier) @name
-  value: (class
-    !name)) @definition.class
-
-[
-  (method_definition
-    name: (_) @name)
   (method_signature
     name: (_) @name)
   (abstract_method_signature
@@ -64,27 +20,10 @@
       !name)
   ]) @definition.method
 
-(pair
-  key: (_) @name
-  value: [
-    (arrow_function)
-    (function_expression
-      !name)
-    (generator_function
-      !name)
-  ]) @definition.method
+(abstract_class_declaration
+  name: (_) @name) @definition.class
 
-[
-  (class_declaration
-    name: (_) @name)
-  (abstract_class_declaration
-    name: (_) @name)
-  (class
-    name: (_) @name)
-] @definition.class
-
-; A method's decorators are its siblings, and an exported class's belong to the
-; export statement.
+; A method's decorators are its siblings.
 (class_body
   (decorator)+ @definition.method
   .
@@ -93,12 +32,8 @@
 
 (export_statement
   (decorator)
-  declaration: [
-    (class_declaration
-      name: (_) @name)
-    (abstract_class_declaration
-      name: (_) @name)
-  ]) @definition.class
+  declaration: (abstract_class_declaration
+    name: (_) @name)) @definition.class
 
 (interface_declaration
   name: (_) @name) @definition.interface
@@ -115,3 +50,26 @@
   (module
     name: (_) @name)
 ] @definition.module
+
+; Variables in a namespace and after `declare`.
+[
+  (internal_module
+    body: (statement_block
+      (_
+        (variable_declarator
+          name: (identifier) @name) @definition.variable)))
+  (module
+    body: (statement_block
+      (_
+        (variable_declarator
+          name: (identifier) @name) @definition.variable)))
+  (ambient_declaration
+    (statement_block
+      (_
+        (variable_declarator
+          name: (identifier) @name) @definition.variable)))
+  (ambient_declaration
+    (_
+      (variable_declarator
+        name: (identifier) @name) @definition.variable))
+]

@@ -1,4 +1,8 @@
-#![cfg(feature = "lang-typescript")]
+#![cfg(all(
+    feature = "lang-javascript",
+    feature = "lang-tsx",
+    feature = "lang-typescript"
+))]
 //! `fixtures/outline.json` holds the outline of each source; every runtime that
 //! offers `outline` reads the same cases.
 
@@ -110,6 +114,8 @@ fn every_outline_query_has_a_case() {
         .map(|entry| entry.expect("readable entry"))
         .filter(|entry| entry.path().join("outline.scm").exists())
         .map(|entry| entry.file_name().to_string_lossy().into_owned())
+        // Inherited by the three languages, and not one itself.
+        .filter(|name| name != "ecma")
         .collect();
     let with_case: BTreeSet<String> = fixture()
         .cases

@@ -1,0 +1,95 @@
+; This file is auto-generated. Do not edit.
+; `@definition.<kind>` covers a whole definition and `@name` is its name, as in
+; Tree-sitter's tags.scm. Two patterns may capture one `@name`: the wider
+; definition is kept, and the earlier pattern of two that cover the same source.
+; `@ignore` on a name leaves it out.
+
+[
+  (function_declaration
+    name: (_) @name)
+  (generator_function_declaration
+    name: (_) @name)
+  (function_expression
+    name: (_) @name)
+  (generator_function
+    name: (_) @name)
+] @definition.function
+
+; A function or class without a name of its own takes the one it is assigned to.
+(variable_declarator
+  name: (identifier) @name
+  value: [
+    (arrow_function)
+    (function_expression
+      !name)
+    (generator_function
+      !name)
+  ]) @definition.function
+
+(assignment_expression
+  left: [
+    (identifier) @name
+    (member_expression
+      property: (_) @name)
+  ]
+  right: [
+    (arrow_function)
+    (function_expression
+      !name)
+    (generator_function
+      !name)
+  ]) @definition.function
+
+(variable_declarator
+  name: (identifier) @name
+  value: (class
+    !name)) @definition.class
+
+(method_definition
+  name: (_) @name) @definition.method
+
+(pair
+  key: (_) @name
+  value: [
+    (arrow_function)
+    (function_expression
+      !name)
+    (generator_function
+      !name)
+  ]) @definition.method
+
+[
+  (class_declaration
+    name: (_) @name)
+  (class
+    name: (_) @name)
+] @definition.class
+
+; The decorators of an exported class belong to the export statement.
+(export_statement
+  (decorator)
+  declaration: (class_declaration
+    name: (_) @name)) @definition.class
+
+; Variables outside every function and block. One that holds a named function or
+; class is left to that name.
+(program
+  (_
+    (variable_declarator
+      name: (identifier) @name) @definition.variable))
+
+(export_statement
+  declaration: (_
+    (variable_declarator
+      name: (identifier) @name) @definition.variable))
+
+(variable_declarator
+  name: (identifier) @ignore
+  value: [
+    (function_expression
+      name: (_))
+    (generator_function
+      name: (_))
+    (class
+      name: (_))
+  ])

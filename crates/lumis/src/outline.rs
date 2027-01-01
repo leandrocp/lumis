@@ -43,7 +43,8 @@ thread_local! {
     static PARSER: RefCell<Parser> = RefCell::new(Parser::new());
 }
 
-/// List the named functions, methods, classes and types `source` defines.
+/// List the named functions, methods, classes, types and top-level variables
+/// `source` defines.
 ///
 /// Definitions come in source order, each after the one around it, and
 /// [`Definition::parent`] links the two. So the last definition whose
@@ -72,11 +73,16 @@ thread_local! {
 /// callback, has no name and is left out, and so is code in an injected
 /// language.
 ///
+/// Variables are listed when they are declared outside every function and
+/// block. A destructuring declaration is left out, because no one name covers
+/// its value.
+///
 /// # Errors
 ///
 /// Returns [`OutlineError::NoQuery`] for a language Lumis cannot outline yet,
-/// which is every language but TypeScript, and for one whose Cargo feature is
-/// disabled. An empty list means the source has no named definitions.
+/// which is every language but JavaScript, TypeScript and TSX, and for one whose
+/// Cargo feature is disabled. An empty list means the source has no named
+/// definitions.
 ///
 /// Returns the other errors instead of an outline with definitions missing.
 pub fn outline(source: &str, language: Language) -> Result<Vec<Definition>, OutlineError> {

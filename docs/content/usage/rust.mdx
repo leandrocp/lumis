@@ -205,9 +205,9 @@ These events don't include themes, rainbow brackets or annotations. Use
 
 ## [Outline a file](https://docs.rs/lumis/latest/lumis/outline/fn.outline.html)
 
-`outline()` lists the named functions, methods, classes and types in a source
-file, each with its kind, byte range and line range. Use it to say which
-function a line is in, or which definitions a change touches.
+`outline()` lists the named functions, methods, classes, types and top-level
+variables in a source file, each with its kind, byte range and line range. Use
+it to say which function a line is in, or which definitions a change touches.
 
 ```rust
 use lumis::{languages::Language, outline::outline};
@@ -244,8 +244,10 @@ let innermost = definitions
     .rposition(|definition| definition.lines.contains(&3));
 ```
 
-Only TypeScript has an outline query so far. Any other language returns
-`OutlineError::NoQuery`, so an empty list means the file has no named definitions.
+JavaScript, TypeScript and TSX have an outline query so far. Any other language
+returns `OutlineError::NoQuery`, so an empty list means the file has no named
+definitions. Variables declared by destructuring are left out.
+
 When `has_error` is true, the definition contains a syntax error and its range
 may be wrong. Skip its name if a wrong one is worse than none.
 

@@ -1,10 +1,12 @@
 //! Outline queries: the named definitions of a parsed document.
 //!
 //! A query captures a whole definition as `@definition.<kind>` and its name as
-//! `@name`. Callers own the cache their compiled [`OutlineQuery`] lives in.
+//! `@name`. `@ignore` on a name leaves it out. Callers own the cache their
+//! compiled [`OutlineQuery`] lives in.
 
 use crate::tree_sitter_highlight::Interrupt;
-use std::collections::{btree_map::Entry, BTreeMap};
+use std::cmp::Reverse;
+use std::collections::{BTreeMap, BTreeSet};
 use std::ops::{ControlFlow, Range, RangeInclusive};
 use streaming_iterator::StreamingIterator;
 use tree_sitter::{
@@ -25,10 +27,13 @@ pub enum DefinitionKind {
     Module,
     /// A type alias.
     Type,
+    /// A variable declared outside every function, whose value is not a function
+    /// or a class.
+    Variable,
 }
 
 impl DefinitionKind {
-    const ALL: [Self; 7] = [
+    const ALL: [Self; 8] = [
         Self::Class,
         Self::Enum,
         Self::Function,
@@ -36,6 +41,7 @@ impl DefinitionKind {
         Self::Method,
         Self::Module,
         Self::Type,
+        Self::Variable,
     ];
 
     /// The kind's lowercase name, such as `"function"`.
@@ -49,6 +55,7 @@ impl DefinitionKind {
             Self::Method => "method",
             Self::Module => "module",
             Self::Type => "type",
+            Self::Variable => "variable",
         }
     }
 }
@@ -84,6 +91,7 @@ pub struct OutlineQuery {
 enum Capture {
     Name,
     Definition(DefinitionKind),
+    Ignore,
     Other,
 }
 
@@ -103,6 +111,15 @@ impl OutlineQuery {
         Ok(Self { query, captures })
     }
 
+    /// Where the name `query_match` leaves out starts.
+    fn ignored(&self, query_match: &QueryMatch<'_, '_>) -> Option<usize> {
+        query_match
+            .captures()
+            .iter()
+            .find(|found| matches!(self.captures[found.index as usize], Capture::Ignore))
+            .map(|found| found.node.start_byte())
+    }
+
     /// The definition `query_match` found, keyed by where its name starts.
     fn definition(
         &self,
@@ -118,7 +135,7 @@ impl OutlineQuery {
                     let first = definition.map_or(found.node, |(_, first, _)| first);
                     definition = Some((kind, first, found.node));
                 }
-                Capture::Other => {}
+                Capture::Ignore | Capture::Other => {}
             }
         }
         let (name, (kind, first, last)) = (name?, definition?);
@@ -137,8 +154,10 @@ impl OutlineQuery {
 }
 
 fn capture(name: &str) -> Result<Capture, QueryError> {
-    if name == "name" {
-        return Ok(Capture::Name);
+    match name {
+        "name" => return Ok(Capture::Name),
+        "ignore" => return Ok(Capture::Ignore),
+        _ => {}
     }
     let Some(wanted) = name.strip_prefix("definition.") else {
         return Ok(Capture::Other);
@@ -166,8 +185,9 @@ pub struct Definitions {
 
 /// Run `query` over `root`, bounded by `interrupt`.
 ///
-/// Two matches that name the same node are one definition, and the wider one
-/// is kept. An interrupted run returns what it found so far.
+/// Two matches that name the same node are one definition. The wider one is
+/// kept, and of two that cover the same source, the one whose pattern comes
+/// first. An interrupted run returns what it found so far.
 #[must_use]
 pub fn definitions_within(
     query: &OutlineQuery,
@@ -193,37 +213,30 @@ pub fn definitions_within(
     );
 
     let mut by_name = BTreeMap::new();
+    let mut ignored = BTreeSet::new();
     while let Some(query_match) = matches.next() {
+        ignored.extend(query.ignored(query_match));
         let Some((name, definition)) = query.definition(query_match, source) else {
             continue;
         };
-        match by_name.entry(name) {
-            Entry::Vacant(entry) => {
-                entry.insert(definition);
-            }
-            Entry::Occupied(mut entry) => {
-                if definition.range.len() > entry.get().range.len() {
-                    entry.insert(definition);
-                }
-            }
+        let rank = (definition.range.len(), Reverse(query_match.pattern_index));
+        if by_name.get(&name).is_none_or(|(kept, _)| *kept < rank) {
+            by_name.insert(name, (rank, definition));
         }
     }
     drop(matches);
 
+    by_name.retain(|name, _| !ignored.contains(name));
+
     Definitions {
-        definitions: nest(by_name.into_values().collect()),
+        definitions: nest(by_name.into_values().map(|(_, found)| found).collect()),
         exceeded_match_limit: cursor.did_exceed_match_limit(),
     }
 }
 
 /// Order `definitions` and point each at the innermost one around it.
 fn nest(mut definitions: Vec<Definition>) -> Vec<Definition> {
-    definitions.sort_by_key(|definition| {
-        (
-            definition.range.start,
-            std::cmp::Reverse(definition.range.end),
-        )
-    });
+    definitions.sort_by_key(|definition| (definition.range.start, Reverse(definition.range.end)));
     let mut open: Vec<usize> = Vec::new();
     for index in 0..definitions.len() {
         let end = definitions[index].range.end;

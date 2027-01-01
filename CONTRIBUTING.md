@@ -853,7 +853,9 @@ Bracket matching and rainbow brackets both read these queries. A query captures 
 
 - `@definition.<kind>` captures the whole definition and `@name` its name, as in Tree-sitter's `tags.scm`. Captured on several siblings, such as a method and its decorators, it covers all of them.
 - `<kind>` is one of the names `DefinitionKind` in `crates/lumis-wasm-runtime/src/outline.rs` lists. Any other fails to compile.
-- When two patterns capture the same `@name`, the wider definition is kept.
+- When two patterns capture the same `@name`, the wider definition is kept, and the earlier pattern of two that cover the same source.
+- `@ignore` on a name leaves it out, whatever else captures it, as in Tree-sitter's tags.
+- `; inherits: {name}` on a line of its own brings in another language's query. JavaScript, TypeScript and TSX share `queries/outline/ecma/`, which is not a language itself.
 - Leave out a function that has no name. A wrong name is worse than none.
 
 Add cases to `fixtures/outline.json` for every language with a query. `crates/lumis/tests/outline.rs` fails for a query without one. Take the expected definitions from the language's own compiler or from reading the source, not from what `outline` returns.
