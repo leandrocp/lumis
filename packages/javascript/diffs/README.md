@@ -30,7 +30,7 @@ Colors follow the page's `color-scheme`, so a page that sets none shows the ligh
 }
 ```
 
-Line numbers and signs stay at the left edge while the code scrolls sideways under them. A few themes, such as `neosolarized`, have no background color, and the code then shows through. Set `--lumis-diffs-bg` on `.lumis-diffs` for those.
+Line numbers and signs stay at the left edge while the code scrolls sideways under them. A few themes, such as `neosolarized`, have no background color. Their diffs get `Canvas`, the browser's own page color for the `color-scheme`, which can differ from the background that your CSS sets. `--lumis-diffs-bg` on `.lumis-diffs` overrides it.
 
 `renderFile({ name, contents })` draws one file in the same look. `lines: [3, 7]` shows only those lines, colored from the whole file.
 

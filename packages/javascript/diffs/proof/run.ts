@@ -38,6 +38,7 @@ import { touchInput } from "./33-touch.js";
 import { fixedNumbers } from "./34-fixed-numbers.js";
 import { messagePlace } from "./35-message-place.js";
 import { scrolledClosedRows } from "./36-closed-rows.js";
+import { noBackground } from "./37-no-background.js";
 
 const STEPS: Readonly<Record<string, () => string | Promise<string>>> = {
   "01-check": check,
@@ -73,6 +74,7 @@ const STEPS: Readonly<Record<string, () => string | Promise<string>>> = {
   "32-package": installedPackage,
   "34-fixed-numbers": fixedNumbers,
   "36-closed-rows": scrolledClosedRows,
+  "37-no-background": noBackground,
 };
 
 /** Steps that need a moving mouse. Each writes a GIF and returns its size in bytes. */

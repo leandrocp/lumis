@@ -437,3 +437,13 @@ pnpm --filter @lumis-sh/diffs run proof 36
 ```
 
 ![Unified and split diffs with closed rows, each at the start and scrolled, with the labels in the same place](./36-closed-rows.png)
+
+## 37: a theme without a background color
+
+`neosolarized` names no background. The diff gets `Canvas`, the page color of the browser in a light and in a dark page, so no code shows through the line numbers. The last pair sets `--lumis-diffs-bg` instead.
+
+```bash
+pnpm --filter @lumis-sh/diffs run proof 37
+```
+
+![Three pairs of diffs in one theme on white, on black and on dark blue, with readable line numbers after a scroll](./37-no-background.png)

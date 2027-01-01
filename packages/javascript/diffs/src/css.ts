@@ -219,7 +219,8 @@ function changeColors(theme: Theme, scope: string, fallback: string): [string, s
 }
 
 function variables(theme: Theme): Record<string, string> {
-  const { fg = "currentcolor", bg = "transparent" } = getThemeStyle(theme, "normal") ?? {};
+  // The color of the page, since the line numbers have to cover the code that scrolls under them.
+  const { fg = "currentcolor", bg = "Canvas" } = getThemeStyle(theme, "normal") ?? {};
   const [added, addedBg] = changeColors(theme, "diff.plus", "green");
   const [removed, removedBg] = changeColors(theme, "diff.minus", "red");
   return {

@@ -1,5 +1,7 @@
 /** What stays in place when the code scrolls sideways. It needs layout, so a browser. */
+import neosolarized from "@lumis-sh/themes/neosolarized";
 import { describe, expect, it } from "vitest";
+import { buildDiffCss } from "../src/css.js";
 import { drawn } from "./drawn.js";
 import { showDiff, VIEWS } from "./touch-page.js";
 
@@ -78,4 +80,27 @@ it("leaves the code where it is when a line number gets the focus", async () => 
 
   expect(document.activeElement).toBe(number);
   expect(scroller.scrollLeft).toBe(200);
+});
+
+function gutterColors(scheme: "light" | "dark"): string[] {
+  document.documentElement.style.colorScheme = scheme;
+  return [...document.querySelectorAll(".ldf-gutter")].map(
+    (gutter) => getComputedStyle(gutter).backgroundColor,
+  );
+}
+
+it("covers the code with the color of the page in a theme without a background", async () => {
+  const style = document.createElement("style");
+  style.textContent = buildDiffCss({ light: neosolarized, dark: neosolarized });
+  document.head.append(style);
+  await showDiff({});
+  const light = gutterColors("light");
+  const dark = gutterColors("dark");
+  document.documentElement.style.removeProperty("color-scheme");
+  style.remove();
+
+  expect(light).toHaveLength(5);
+  // A color that lets something through has a fourth number.
+  for (const color of [...light, ...dark]) expect(color).not.toMatch(/rgba|\//u);
+  for (const [index, color] of light.entries()) expect(color).not.toBe(dark[index]);
 });
