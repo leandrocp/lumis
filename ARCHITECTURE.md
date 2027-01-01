@@ -614,10 +614,19 @@ runtime release. Publishing `@lumis-sh/wasm-rust@0.26.x` does not.
 ### Highlighting some lines
 
 `lines` limits a highlight to some lines and gives them the colors they have in
-the whole file. The parse and the query are still of the whole file. A query
-limited to a byte range is not enough by itself: a reference takes its color from
-the definition it resolves to, which can be anywhere above it. The highlighter
-drops the scopes outside the lines as it writes the events.
+the whole file. The parse is still of the whole file, and what is limited is the
+query. A query limited to a byte range is not enough by itself: a reference takes
+its color from the definition it resolves to, which can be anywhere above it. So
+each layer runs two queries. Every pattern runs over the lines, and the patterns
+of `locals.scm` that open a scope or define a name run over everything before the
+end of the last line. The first query also covers the start of each node that
+reaches into the lines from above, such as a multi-line string. The color of a
+definition outside the lines is looked up when a reference first resolves to it.
+
+Many small queries over a flat file can cost more than one query over all of it.
+So a layer counts the work its queries report, and past a limit set by its size
+it runs the rest as one query. Lines that cover more than half of a layer use the
+normal query from the start.
 
 An injected language is loaded and parsed only when its content reaches into the
 lines. One joined by `injection.combined` is parsed whole, because its pieces are
