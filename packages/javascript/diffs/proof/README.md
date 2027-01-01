@@ -555,3 +555,15 @@ pnpm --filter @lumis-sh/diffs run proof 47
 ```
 
 ![Four files, two with a yellow line under them that says no-query and patch](./47-no-symbols.png)
+
+## 48: a summary by definition
+
+The changed lines of a Lumis commit, counted for the innermost definition around each of them, as Markdown beside the diff and as JSON. `test/summarize.test.ts` has the counts of two more commits, written by hand. For the changes to `src/compiler/checker.ts` between TypeScript 5.4.5 and 5.8.3, a patch of 943 KB, the JSON takes 81 KB and the Markdown 56 KB.
+
+```bash
+pnpm --filter @lumis-sh/diffs run proof 48
+```
+
+![A diff of four hunks beside a list of three definitions and the other lines](./48-summarize.png)
+
+![The same summary as JSON](./48-summarize-json.png)

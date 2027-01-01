@@ -16,12 +16,15 @@ import type {
 
 type Api = typeof import("../src/index.js");
 
-/** The functions that return a string. `buildDiffCss` returns CSS from a theme and no HTML. */
+/**
+ * The functions that return a string. `buildDiffCss` returns CSS from a theme and no HTML, and
+ * `test/summarize.test.ts` has the cases of `summaryToMarkdown`.
+ */
 type HtmlFunction = {
   [Name in keyof Api]: Api[Name] extends (...args: never[]) => string | Promise<string>
     ? Name
     : never;
-}[Exclude<keyof Api, "buildDiffCss">];
+}[Exclude<keyof Api, "buildDiffCss" | "summaryToMarkdown">];
 
 /** The path of each value in `T` that can be any text. */
 type TextPath<T, Path extends string> = T extends string

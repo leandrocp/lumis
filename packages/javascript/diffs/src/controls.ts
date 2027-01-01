@@ -38,8 +38,19 @@ export function textHtml(text: string): string {
   );
 }
 
+/** Plain text on one line, with the names of these characters and of line breaks in their place. */
+export function visibleText(text: string): string {
+  return text.replaceAll(
+    /[\p{Bidi_Control}\p{Cc}\p{Zl}\p{Zp}]/gu,
+    (control) => `[${nameOf(control)}]`,
+  );
+}
+
 /** The CSS shows the label. */
 function attributesOf(control: string): string {
-  const code = (control.codePointAt(0) ?? 0).toString(16).toUpperCase().padStart(4, "0");
-  return `class="ldf-control" role="img" aria-label="U+${code}"`;
+  return `class="ldf-control" role="img" aria-label="${nameOf(control)}"`;
+}
+
+function nameOf(character: string): string {
+  return `U+${(character.codePointAt(0) ?? 0).toString(16).toUpperCase().padStart(4, "0")}`;
 }

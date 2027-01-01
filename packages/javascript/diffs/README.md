@@ -70,6 +70,27 @@ Elixir, Go, Java, JavaScript, Python, Rust, TSX and TypeScript have names. A hun
 
 `disableSymbols: true` turns the names off and saves a second parse of each file, see [Large diffs](#large-diffs).
 
+## Summary of a diff
+
+`summarize` takes the same data and `loadDiffFiles` as `renderDiff`, and counts the changed lines of each definition. Its result has no HTML and every field is always there, so it fits a prompt or a check in CI. `summaryToMarkdown` turns it into a list:
+
+```ts
+import { summarize, summaryToMarkdown } from "@lumis-sh/diffs";
+
+const summary = await summarize(parsePatch(patch), { loadDiffFiles });
+const comment = summaryToMarkdown(summary);
+```
+
+```md
+1 file, +12 -1
+
+- `src/store.ts` changed, +12 -1
+  - method `Store › load` +8 -1
+  - other lines +4 -0
+```
+
+A line counts for the innermost definition around it, an added one in the new file and a removed one in the old file. `other` has the lines outside every definition, those in a definition with a syntax error, and all lines of a file without names. `noSymbols` then says why, with the values from above.
+
 ## Annotations
 
 `annotations` puts a `<span>` around characters, such as the range of a compiler error. Lines count from 1 and columns from 0 in UTF-16 code units, and `end` is behind the last character. A language server counts lines from 0, so add 1 to its lines:

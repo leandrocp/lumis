@@ -15,6 +15,14 @@ export { renderDiff } from "./render-diff.js";
 export type { RenderDiffOptions } from "./render-diff.js";
 export { renderFile } from "./render-file.js";
 export type { RenderFileOptions } from "./render-file.js";
+export { summarize, summaryToMarkdown } from "./summarize.js";
+export type {
+  DefinitionSummary,
+  DiffSummary,
+  FileSummary,
+  LineCounts,
+  SummarizeOptions,
+} from "./summarize.js";
 export type { NoSymbolsReason } from "./symbols.js";
 export type {
   ChangeContent,
