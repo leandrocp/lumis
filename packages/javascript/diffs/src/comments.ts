@@ -1,5 +1,5 @@
 import type { AnnotationSide } from "./annotations.js";
-import { linesOf, visualRows } from "./rendered-rows.js";
+import { fileNamed, linesOf, visualRows } from "./rendered-rows.js";
 
 /** Something of yours to show under a line, such as a comment thread. */
 export interface DiffLineAnnotation<T> {
@@ -65,26 +65,9 @@ export function commentRows<T>(
 function byFile<T>(
   root: Element,
   annotations: readonly DiffLineAnnotation<T>[],
-): Map<Element, DiffLineAnnotation<T>[]> {
-  const files = [...root.querySelectorAll<HTMLElement>(".ldf-file")];
-  const groups = new Map<Element, DiffLineAnnotation<T>[]>();
-  for (const annotation of annotations) {
-    const file = fileOf(files, annotation.name);
-    const group = groups.get(file) ?? [];
-    groups.set(file, [...group, annotation]);
-  }
-  return groups;
-}
-
-function fileOf(files: readonly HTMLElement[], name: string | null = null): HTMLElement {
-  const [first] = files;
-  if (name == null) {
-    if (first != null && files.length === 1) return first;
-    throw new Error(`An annotation needs the name of its file, and there are ${files.length}`);
-  }
-  const file = files.find((other) => other.dataset["lumisDiffsName"] === name);
-  if (file == null) throw new Error(`The diff has no file ${name}`);
-  return file;
+): [file: HTMLElement, annotations: DiffLineAnnotation<T>[]][] {
+  const groups = Map.groupBy(annotations, ({ name = null }) => name);
+  return [...groups].map(([name, own]) => [fileNamed(root, name), own]);
 }
 
 function lineKey(side: AnnotationSide, number: number): string {

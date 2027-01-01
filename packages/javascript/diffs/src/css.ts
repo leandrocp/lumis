@@ -18,6 +18,9 @@ const PAGE_SCOPES: ReadonlySet<string> = new Set([
   "line_number.highlighted",
 ]);
 
+/** Lumis themes have no color for it. This one shows on the red and green of changed rows. */
+const SELECTED_COLOR = "#bf8700";
+
 /** Widest line number that `LAYOUT` has a column for, in digits. */
 const MAX_DIGITS = 8;
 
@@ -122,6 +125,13 @@ const LAYOUT = `.lumis-diffs, [class^="ldf-"] {
 .ldf-label { color: var(--lumis-diffs-fg); }
 .ldf-split { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .ldf-split > :last-child { border-inline-start: 1px solid var(--lumis-diffs-border); }
+.ldf-selected {
+  background-image: linear-gradient(var(--lumis-diffs-selected-bg), var(--lumis-diffs-selected-bg));
+  box-shadow: inset 3px 0 var(--lumis-diffs-selected);
+}
+.lumis-diffs-selectable .ldf-number { cursor: pointer; }
+.lumis-diffs-selectable .ldf-number:hover { color: var(--lumis-diffs-fg); }
+.ldf-number:focus-visible { outline: 2px solid var(--lumis-diffs-fg); outline-offset: -2px; }
 .ldf-scroll { container-type: inline-size; }
 .ldf-comments { overflow-x: auto; }
 .ldf-scroll .ldf-comments { position: sticky; inset-inline-start: 0; width: 100cqi; }
@@ -189,6 +199,8 @@ function variables(theme: Theme): Record<string, string> {
     "added-bg": addedBg,
     removed,
     "removed-bg": removedBg,
+    selected: SELECTED_COLOR,
+    "selected-bg": mix(SELECTED_COLOR, 25),
   };
 }
 

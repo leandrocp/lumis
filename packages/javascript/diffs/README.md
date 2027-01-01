@@ -123,6 +123,28 @@ attach(element, {
 
 A click that ends a text selection calls nothing, so a reader can mark code to copy it. Each event has one listener on `element`, whatever the size of the diff.
 
+## Line selection
+
+`enableLineSelection` lets a reader select lines by their numbers:
+
+```ts
+const diff = attach(element, {
+  enableLineSelection: true,
+  selectedLines: { start: 3, side: "additions", end: 7 },
+  onLineSelected: (range, ranges) => {},
+});
+```
+
+- A click selects a line, and a click on the only selected line takes the selection away.
+- Shift and a click extend the last range.
+- Ctrl or ⌘ and a click add another range, or remove the one under the mouse.
+
+On the keyboard, Tab goes to one line number of the diff and arrow keys go from there. Enter and Space do what a click does, with the same extra keys. Shift and an arrow extend the range, and Escape takes the selection away. Each Enter or Space also calls `onLineClick`.
+
+`range` is the one that changed last, or null, and `ranges` holds all of them. A range that starts on one side and ends on the other has an `endSide`. In split view, a range on one side selects only that half. `diff.setSelectedLines(ranges)` changes the selection from your code and calls nothing. Change the colors with the CSS variables `--lumis-diffs-selected` and `--lumis-diffs-selected-bg`.
+
+With `disableLineNumbers` there is no number to click, so only `selectedLines` and `setSelectedLines` select.
+
 ## Slow files
 
 Lumis stops highlighting a file after 5 seconds. That file is then drawn without colors, its header says so, and its element has `data-lumis-diffs-colors="none"`. The other files keep their colors. Change the limit with Lumis's `budget` option, in milliseconds:

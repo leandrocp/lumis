@@ -235,3 +235,13 @@ pnpm --filter @lumis-sh/diffs run proof 21
 ```
 
 ![A mouse moves over a diff while the page prints the token and the line under it](./21-events.gif)
+
+## 22: selected lines
+
+The mouse selects line 2, extends the range with Shift and adds a second one with ⌘. Then the keyboard takes over from the last click: arrows, Enter, Shift with arrows, and Escape. The page shows the keys above the diff and what `onLineSelected` got below it.
+
+```bash
+pnpm --filter @lumis-sh/diffs run proof 22
+```
+
+![A mouse and then a keyboard select lines of a diff](./22-selection.gif)

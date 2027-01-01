@@ -4,6 +4,8 @@ import { commentRows } from "./comments.js";
 import type { DiffLineAnnotation } from "./comments.js";
 import { listen } from "./events.js";
 import type { DiffEventOptions } from "./events.js";
+import { lineSelection } from "./selection.js";
+import type { SelectionOptions } from "./selection.js";
 
 export type { DiffLineAnnotation } from "./comments.js";
 export type {
@@ -14,8 +16,10 @@ export type {
 } from "./events.js";
 export type { AnnotationSide } from "./annotations.js";
 
+export type { SelectedLineRange, SelectionOptions } from "./selection.js";
+
 /** Options for {@link attach}. `T` is what you keep with each annotation. */
-export interface AttachOptions<T> extends DiffEventOptions {
+export interface AttachOptions<T> extends DiffEventOptions, SelectionOptions {
   /** What to show under lines. One on a line that the diff does not show is left out. */
   lineAnnotations?: readonly DiffLineAnnotation<T>[];
   /** Draws an annotation. Its element goes into a row as wide as the diff. */
@@ -29,6 +33,8 @@ export interface AttachedDiff<T> {
    * element, with any text a reader typed into it.
    */
   setLineAnnotations: (annotations: readonly DiffLineAnnotation<T>[]) => void;
+  /** Selects these lines instead, without a call to `onLineSelected`. */
+  setSelectedLines: (lines: SelectionOptions["selectedLines"]) => void;
   /** Takes away everything that `attach` added. */
   cleanUp: () => void;
 }
@@ -55,9 +61,11 @@ export function attach<T>(element: HTMLElement, options: AttachOptions<T>): Atta
   const comments = commentRows(element, renderAnnotation);
   comments.set(lineAnnotations);
   const listeners = new AbortController();
+  const selection = lineSelection(element, options, listeners.signal);
   listen(element, options, listeners.signal);
   return {
     setLineAnnotations: comments.set,
+    setSelectedLines: selection.set,
     cleanUp: () => {
       listeners.abort();
       comments.set([]);

@@ -115,15 +115,23 @@ export class Recorder {
     [this.#x, this.#y] = [x, y];
   }
 
-  async click(): Promise<void> {
+  /** Clicks where the mouse is, while a key is down when `key` names one. */
+  async click(key: string | null = null): Promise<void> {
+    if (key != null) {
+      await this.page.keyboard.down(key);
+      await this.hold(300);
+    }
     await this.page.mouse.down();
     await this.page.mouse.up();
     await this.hold(900);
+    if (key != null) await this.page.keyboard.up(key);
   }
 
   async press(key: string, ms = 600): Promise<void> {
-    await this.page.keyboard.press(key);
+    const keys = key.split("+");
+    for (const name of keys) await this.page.keyboard.down(name);
     await this.hold(ms);
+    for (const name of keys.toReversed()) await this.page.keyboard.up(name);
   }
 
   /** Writes the frames as a GIF and returns its size in bytes. */

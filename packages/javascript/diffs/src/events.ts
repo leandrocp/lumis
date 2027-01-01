@@ -1,6 +1,5 @@
 import type { AnnotationSide } from "./annotations.js";
-import { linesOf } from "./rendered-rows.js";
-import type { RenderedLine } from "./rendered-rows.js";
+import { closest, fileOf, shownLine } from "./rendered-rows.js";
 import { scopeOf, TOKEN_SELECTOR } from "./token-class.js";
 
 /**
@@ -90,19 +89,11 @@ function hasSelectedText(): boolean {
   return getSelection()?.isCollapsed === false;
 }
 
-function closest(target: EventTarget | null, selector: string): HTMLElement | null {
-  return target instanceof Element ? target.closest<HTMLElement>(selector) : null;
-}
-
-/** The line of a row, which for an unchanged one in the unified view is the new one. */
-function shownLine(row: HTMLElement | null): RenderedLine | null {
-  return row == null ? null : (linesOf(row).at(-1) ?? null);
-}
-
 function lineAt(
   target: EventTarget | null,
 ): Omit<DiffLineEventProps, "numberColumn" | "event"> | null {
-  const line = shownLine(closest(target, ".ldf-row"));
+  const shownRow = closest(target, ".ldf-row");
+  const line = shownRow == null ? null : shownLine(shownRow);
   if (line == null) return null;
   const { side, number, row, cell } = line;
   return {
@@ -112,7 +103,7 @@ function lineAt(
     lineType: lineTypeOf(row),
     lineElement: row,
     numberElement: cell,
-    name: fileOf(row).name,
+    name: fileDataOf(row).name,
   };
 }
 
@@ -122,16 +113,17 @@ function lineTypeOf(row: HTMLElement): DiffLineType {
   return row.closest(".ldf-unchanged") == null ? "context" : "context-expanded";
 }
 
-function fileOf(row: HTMLElement): { name: string; language: string } {
+function fileDataOf(row: HTMLElement): { name: string; language: string } {
   const { lumisDiffsName: name = "", lumisDiffsLanguage: language = "" } =
-    row.closest<HTMLElement>(".ldf-file")?.dataset ?? {};
+    fileOf(row)?.dataset ?? {};
   return { name, language };
 }
 
 function tokenAt(target: EventTarget | null): DiffTokenEventProps | null {
   const token = closest(target, TOKEN_SELECTOR);
   const code = closest(token, ".ldf-code");
-  const line = shownLine(closest(token, ".ldf-row"));
+  const row = closest(token, ".ldf-row");
+  const line = row == null ? null : shownLine(row);
   if (token == null || code == null || line == null) return null;
   const before = document.createRange();
   before.setStart(code, 0);
@@ -147,6 +139,6 @@ function tokenAt(target: EventTarget | null): DiffTokenEventProps | null {
     tokenText: text,
     tokenElement: token,
     scope: scopeOf(token),
-    ...fileOf(line.row),
+    ...fileDataOf(line.row),
   };
 }

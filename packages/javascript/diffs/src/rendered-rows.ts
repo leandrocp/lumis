@@ -49,3 +49,31 @@ export function linesOf(row: HTMLElement): RenderedLine[] {
 function isOldRow(row: HTMLElement): boolean {
   return row.matches(".ldf-removed") || row.closest(".ldf-split > :first-child") != null;
 }
+
+/** The line of a row, which for an unchanged one in the unified view is the new one. */
+export function shownLine(row: HTMLElement): RenderedLine | null {
+  return linesOf(row).at(-1) ?? null;
+}
+
+export function closest(target: EventTarget | null, selector: string): HTMLElement | null {
+  return target instanceof Element ? target.closest<HTMLElement>(selector) : null;
+}
+
+export function fileOf(row: HTMLElement): HTMLElement | null {
+  return row.closest<HTMLElement>(".ldf-file");
+}
+
+/** The file with a name, which the only file does not need. */
+export function fileNamed(root: Element, name: string | null = null): HTMLElement {
+  const files = [...root.querySelectorAll<HTMLElement>(".ldf-file")];
+  const [first] = files;
+  if (name == null) {
+    if (first != null && files.length === 1) return first;
+    throw new Error(
+      `Annotations and selected lines need the name of their file in an element with ${files.length} files`,
+    );
+  }
+  const file = files.find((other) => other.dataset["lumisDiffsName"] === name);
+  if (file == null) throw new Error(`The diff has no file ${name}`);
+  return file;
+}

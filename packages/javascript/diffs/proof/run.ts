@@ -22,6 +22,7 @@ import { foldedLines } from "./18-folds.js";
 import { expandedLines } from "./19-expand-unchanged.js";
 import { commentRows } from "./20-comments.js";
 import { lineAndTokenEvents } from "./21-events.js";
+import { selectedLines } from "./22-selection.js";
 
 const STEPS: Readonly<Record<string, () => string | Promise<string>>> = {
   "01-check": check,
@@ -56,6 +57,7 @@ const STEPS: Readonly<Record<string, () => string | Promise<string>>> = {
 const RECORDINGS: Readonly<Record<string, (browser: Browser, path: string) => Promise<number>>> = {
   "20-comments": commentRows,
   "21-events": lineAndTokenEvents,
+  "22-selection": selectedLines,
 };
 
 /** The branch keeps every version of every picture, so each one stays small. */

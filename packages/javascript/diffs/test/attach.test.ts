@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { parse } from "smol-toml";
 import { describe, expect, it } from "vitest";
 import { attach } from "../src/attach.js";
-import type { AttachedDiff, DiffLineAnnotation } from "../src/attach.js";
+import type { AttachedDiff, DiffLineAnnotation, SelectedLineRange } from "../src/attach.js";
 import { diffFiles, parsePatch, renderDiff } from "../src/index.js";
 import type { FileDiffMetadata, RenderDiffOptions } from "../src/index.js";
 import { scopeOf, tokenClass } from "../src/token-class.js";
@@ -181,7 +181,7 @@ describe("comment rows", () => {
 
     const files = [...page.querySelectorAll(".ldf-file")];
     expect(files.map((file) => file.querySelectorAll(".ldf-comments").length)).toEqual([1, 0]);
-    expect(() => comment(page, [on("additions", 1)])).toThrow("needs the name of its file");
+    expect(() => comment(page, [on("additions", 1)])).toThrow("need the name of their file");
     expect(() => comment(page, [{ ...on("additions", 1), name: "c.ts" }])).toThrow("no file c.ts");
   });
 
@@ -388,5 +388,208 @@ describe("events", () => {
       element.className = tokenClass(scope);
       expect(scopeOf(element)).toBe(scope);
     }
+  });
+});
+
+/** The selected rows of a page, by their code. */
+function selectedCode(page: Element): string[] {
+  return [...page.querySelectorAll(".ldf-selected")].map((row) => code(row));
+}
+
+/** Clicks the number of the row with this code. `index` picks a half of a split row. */
+function clickNumber(page: Element, text: string, keys: MouseEventInit = {}, index = 0): void {
+  const rows = [...page.querySelectorAll(".ldf-row")].filter((row) => code(row) === text);
+  const cell = [...(rows[index]?.querySelectorAll(".ldf-number") ?? [])].at(-1);
+  if (cell == null) throw new Error(`No number for ${text}`);
+  cell.dispatchEvent(new MouseEvent("click", { bubbles: true, ...keys }));
+}
+
+function press(key: string, keys: KeyboardEventInit = {}): void {
+  document.activeElement?.dispatchEvent(
+    new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true, ...keys }),
+  );
+}
+
+/** What a screen reader says for the focused number. */
+function focused(): string {
+  const { ariaLabel = null, ariaPressed = null } = document.activeElement ?? {};
+  return `${ariaLabel ?? "nothing"}${ariaPressed === "true" ? ", pressed" : ""}`;
+}
+
+const SHIFT = { shiftKey: true };
+const CTRL = { ctrlKey: true };
+
+describe("line selection", () => {
+  type Call = [SelectedLineRange | null, readonly SelectedLineRange[]];
+
+  /** A page with a selection, and what `onLineSelected` got. */
+  async function selectable(
+    options: RenderDiffOptions = {},
+    input: FileDiffMetadata | readonly FileDiffMetadata[] = change(),
+  ): Promise<{ page: HTMLElement; diff: AttachedDiff<never>; calls: Call[] }> {
+    const page = await render(input, options);
+    document.body.replaceChildren(page);
+    const calls: Call[] = [];
+    const diff = attach<never>(page, {
+      enableLineSelection: true,
+      onLineSelected: (range, ranges) => void calls.push([range, ranges]),
+    });
+    return { page, diff, calls };
+  }
+
+  it("selects a line by its number, and takes it away again", async () => {
+    const { page, calls } = await selectable();
+    clickNumber(page, "X;");
+    expect(selectedCode(page)).toEqual(["X;"]);
+    rowOf(page, "a;").querySelector<HTMLElement>(".ldf-code")?.click();
+    clickNumber(page, "X;");
+
+    expect(selectedCode(page)).toEqual([]);
+    const range = { start: 2, side: "additions", end: 2, name: "a.ts" };
+    expect(calls).toEqual([
+      [range, [range]],
+      [null, []],
+    ]);
+  });
+
+  it("extends from the first line in both directions with Shift", async () => {
+    const { page, calls } = await selectable();
+    clickNumber(page, "X;");
+    clickNumber(page, "d2;", SHIFT);
+    expect(selectedCode(page)).toEqual(["X;", "d;", "d2;"]);
+    clickNumber(page, "b;", SHIFT);
+    expect(selectedCode(page)).toEqual(["b;", "c;", "X;"]);
+
+    expect(calls.map(([range]) => range)).toEqual([
+      { start: 2, side: "additions", end: 2, name: "a.ts" },
+      { start: 2, side: "additions", end: 4, name: "a.ts" },
+      { start: 2, side: "deletions", end: 2, endSide: "additions", name: "a.ts" },
+    ]);
+  });
+
+  it("stays on one side of a split view, unless the range has both", async () => {
+    for (const options of [VIEWS.split, VIEWS["split that wraps"]]) {
+      const { page } = await selectable(options);
+      clickNumber(page, "b;");
+      clickNumber(page, "d;", SHIFT);
+      expect(selectedCode(page)).toEqual(["b;", "c;", "d;"]);
+
+      clickNumber(page, "d2;", SHIFT);
+      expect(selectedCode(page).toSorted()).toEqual(["X;", "b;", "c;", "d2;", "d;", "d;"]);
+
+      clickNumber(page, "a;", {}, 1);
+      clickNumber(page, "d2;", SHIFT);
+      expect(selectedCode(page)).toEqual(["a;", "X;", "d;", "d2;"]);
+    }
+  });
+
+  it("holds more than one range with Ctrl or ⌘", async () => {
+    const { page, calls } = await selectable();
+    clickNumber(page, "a;");
+    clickNumber(page, "X;", CTRL);
+    clickNumber(page, "d2;", SHIFT);
+    clickNumber(page, "e;", { metaKey: true });
+    expect(selectedCode(page)).toEqual(["a;", "X;", "d;", "d2;", "e;"]);
+    expect(calls.at(-1)?.[1].map(({ start, end }) => [start, end])).toEqual([
+      [1, 1],
+      [2, 4],
+      [5, 5],
+    ]);
+
+    clickNumber(page, "d;", CTRL);
+    expect(selectedCode(page)).toEqual(["a;", "e;"]);
+  });
+
+  it("shows the ranges that you give it, without a call", async () => {
+    const { page, diff, calls } = await selectable();
+    diff.setSelectedLines({ start: 3, end: 4 });
+    expect(selectedCode(page)).toEqual(["d;", "d2;"]);
+    diff.setSelectedLines([
+      { start: 2, side: "deletions", end: 3 },
+      { start: 5, end: 99 },
+    ]);
+    expect(selectedCode(page)).toEqual(["b;", "c;", "e;"]);
+    diff.setSelectedLines({ start: 50, end: 99 });
+    expect(selectedCode(page)).toEqual([]);
+    expect(calls).toEqual([]);
+
+    const fixed = await render(change());
+    attach(fixed, { selectedLines: { start: 1, end: 1 } });
+    expect(selectedCode(fixed)).toEqual(["a;"]);
+    clickNumber(fixed, "e;");
+    expect(selectedCode(fixed)).toEqual(["a;"]);
+    expect(fixed.querySelectorAll("[tabindex]")).toHaveLength(0);
+  });
+
+  it("is one stop for the Tab key, which the arrows move", async () => {
+    const { page, calls } = await selectable();
+    const stops = page.querySelectorAll<HTMLElement>("[tabindex]");
+    expect(stops).toHaveLength(1);
+
+    stops[0]?.focus();
+    expect(focused()).toBe("line 1");
+    press("ArrowDown");
+    expect(focused()).toBe("old line 2");
+    press("Enter");
+    expect(focused()).toBe("old line 2, pressed");
+    press("ArrowDown", SHIFT);
+    press("ArrowDown", SHIFT);
+    expect(selectedCode(page)).toEqual(["b;", "c;", "X;"]);
+    press("ArrowDown");
+    press(" ", CTRL);
+    expect(calls.at(-1)?.[1]).toHaveLength(2);
+    press("Escape");
+    expect(calls.at(-1)).toEqual([null, []]);
+    press("x");
+    expect(focused()).toBe("line 3");
+    expect(page.querySelectorAll("[tabindex]")).toHaveLength(1);
+  });
+
+  it("goes on in the next file with the arrows, and starts a range with Shift", async () => {
+    const { page } = await selectable({}, [change("a.ts"), change("b.ts")]);
+    clickNumber(page, "d2;");
+    press("ArrowDown");
+    expect(focused()).toBe("line 5");
+    press("ArrowDown");
+    expect(focused()).toBe("line 1");
+    press("ArrowDown", SHIFT);
+    expect(selectedCode(page)).toEqual(["a;", "b;"]);
+    press("ArrowUp");
+    press("ArrowUp");
+    expect(focused()).toBe("line 5");
+  });
+
+  it("goes from side to side in a split view and skips closed folds", async () => {
+    const folds: RenderDiffOptions["folds"] = [{ side: "additions", lines: [1, 2], label: "x" }];
+    for (const options of [VIEWS.split, VIEWS["split that wraps"]]) {
+      const { page } = await selectable({ ...options, folds });
+      const stop = page.querySelector<HTMLElement>("[tabindex]");
+      // The rows of lines 1 and 2 are closed, and line 3 has no new side.
+      stop?.focus();
+      expect(focused()).toBe("old line 3");
+      press("ArrowRight");
+      expect(document.activeElement).toBe(stop);
+      press("ArrowDown");
+      press("ArrowRight");
+      expect(focused()).toBe("line 3");
+      press("ArrowUp");
+      expect(focused()).toBe("line 3");
+      press("ArrowDown");
+      expect(focused()).toBe("line 4");
+      press("ArrowLeft");
+      expect(focused()).toBe("line 4");
+    }
+  });
+
+  it("leaves the HTML as it was after cleanUp", async () => {
+    const page = await render(change());
+    const html = page.outerHTML;
+    const diff = attach(page, { enableLineSelection: true, selectedLines: { start: 1, end: 3 } });
+    clickNumber(page, "X;", CTRL);
+    expect(page.outerHTML).not.toBe(html);
+    diff.cleanUp();
+    expect(page.innerHTML).toBe(html.replaceAll(/^<div>|<\/div>$/gu, ""));
+    clickNumber(page, "X;");
+    expect(selectedCode(page)).toEqual([]);
   });
 });
