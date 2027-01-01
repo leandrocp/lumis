@@ -162,7 +162,9 @@ export class Recorder {
       writeFileSync(join(folder, "frames.txt"), list.join("") + last);
       const palette =
         "split[a][b];[a]palettegen=max_colors=64[p];[b][p]paletteuse=dither=none:diff_mode=rectangle";
-      const input = `-v error -y -f concat -i ${join(folder, "frames.txt")}`.split(" ");
+      const input = `-v error -y -reinit_filter 0 -f concat -i ${join(folder, "frames.txt")}`.split(
+        " ",
+      );
       execFileSync("ffmpeg", input.concat("-vf", palette, "-fps_mode", "vfr", path));
       return statSync(path).size;
     } finally {
