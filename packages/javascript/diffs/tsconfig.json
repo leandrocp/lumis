@@ -20,6 +20,6 @@
     "isolatedModules": true,
     "verbatimModuleSyntax": true
   },
-  "include": ["src", "test", "proof", "*.config.ts"],
+  "include": ["src", "test", "proof", "demo", "*.config.ts"],
   "exclude": ["node_modules", "dist"]
 }

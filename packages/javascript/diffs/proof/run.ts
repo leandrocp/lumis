@@ -28,6 +28,7 @@ import { plainText } from "./24-copy.js";
 import { copySwitch } from "./25-copy-switch.js";
 import { reactComments } from "./26-react.js";
 import { browsers } from "./27-browsers.js";
+import { demoPage } from "./28-demo.js";
 
 const STEPS: Readonly<Record<string, () => string | Promise<string>>> = {
   "01-check": check,
@@ -68,6 +69,7 @@ const RECORDINGS: Readonly<Record<string, (browser: Browser, path: string) => Pr
   "24-copy": plainText,
   "25-copy-switch": copySwitch,
   "26-react": reactComments,
+  "28-demo": demoPage,
 };
 
 /** The branch keeps every version of every picture, so each one stays small. */

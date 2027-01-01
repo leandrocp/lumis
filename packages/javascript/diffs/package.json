@@ -46,6 +46,7 @@
     "test:browsers": "vitest run --config vitest.browsers.config.ts",
     "check": "pnpm run typecheck && pnpm run fmt:check && pnpm run lint && pnpm run test",
     "proof": "tsx proof/run.ts",
+    "demo": "tsx demo/build.ts",
     "prepack": "pnpm run build"
   },
   "dependencies": {

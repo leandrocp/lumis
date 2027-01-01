@@ -171,20 +171,32 @@ export class Recorder {
   }
 }
 
+type Play = (recorder: Recorder) => Promise<void>;
+
 /** Plays a scene in a browser and writes it as a GIF. Returns its size in bytes. */
 export async function record(
   browser: Browser,
   path: string,
   scene: Scene,
-  play: (recorder: Recorder) => Promise<void>,
+  play: Play,
 ): Promise<number> {
-  const page = await browser.newPage({ viewport: { width: WIDTH, height: scene.height } });
+  return recordPage(browser, path, { html: scenePage(scene), height: scene.height }, play);
+}
+
+/** The same for a page that is finished. */
+export async function recordPage(
+  browser: Browser,
+  path: string,
+  { html, height }: { html: string; height: number },
+  play: Play,
+): Promise<number> {
+  const page = await browser.newPage({ viewport: { width: WIDTH, height } });
   const errors: string[] = [];
   page.on("console", (message) => {
     if (message.type() === "error") errors.push(message.text());
   });
   page.on("pageerror", (error) => errors.push(error.message));
-  await page.setContent(scenePage(scene));
+  await page.setContent(html);
   await page.evaluate(ARROW);
   const recorder = new Recorder(page);
   await recorder.hold(1000);

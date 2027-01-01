@@ -307,3 +307,13 @@ xvfb-run -a bash -c 'openbox & pnpm --filter @lumis-sh/diffs exec tsx proof/meas
 ```
 
 ![A table of what three browsers do with the same events, and their times for two large diffs](./27-browsers.png)
+
+## 28: a page to try
+
+`demo` writes one HTML file that loads nothing else. The mouse reads a message on a range, opens a comment form on a line and types into it. The form keeps its text in the split view. Then the mouse saves the comment, selects three lines and opens the unchanged lines above the change.
+
+```bash
+pnpm --filter @lumis-sh/diffs run proof 28
+```
+
+![A mouse uses the demo page: a message, a comment form, the split view, selected lines and an open fold](./28-demo.gif)

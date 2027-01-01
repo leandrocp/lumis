@@ -242,6 +242,12 @@ pnpm --filter @lumis-sh/diffs exec playwright install --with-deps
 pnpm --filter @lumis-sh/diffs run test:browsers
 ```
 
+One page shows the package in use, with the script and the CSS in the file. The command prints its path and the nonce of its policy, and takes another nonce as an argument:
+
+```bash
+pnpm --filter @lumis-sh/diffs run demo
+```
+
 The proof pictures need Chromium:
 
 ```bash
