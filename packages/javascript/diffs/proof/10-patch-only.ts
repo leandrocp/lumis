@@ -9,7 +9,7 @@ const HUNK = 1;
 const STYLE = `
   .sides { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
   .sides .lumis-diffs { font-size: 10px; }
-  .differs > .ldf-number { background: #fae17d; }
+  .differs .ldf-number { background: #fae17d; }
 `;
 
 /** One hunk of the patch, with both versions loaded or without. */

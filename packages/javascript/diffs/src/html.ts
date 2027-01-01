@@ -43,14 +43,18 @@ export type NumberColumn = "deletionNumber" | "additionNumber";
 
 /**
  * A row holds only the cells that have something in them, and the CSS keeps the
- * place of the others. The newline keeps a blank line when the reader copies rows.
+ * place of the others. The gutter is one element around the numbers and the
+ * sign, because each element that stays in place while the code scrolls takes
+ * the browser time. The newline keeps a blank line when the reader copies rows.
  */
 export function renderRow(row: Row, columns: readonly NumberColumn[]): string {
   const numbers = columns
     .filter((column) => row[column] != null)
     .map((column) => `<span class="ldf-number">${row[column]}</span>`)
     .join("");
-  return `<div class="ldf-row ldf-${row.kind}">${numbers}${SIGNS[row.kind] ?? ""}<span class="ldf-code">${row.html}\n</span></div>`;
+  const sign = SIGNS[row.kind] ?? "";
+  const gutter = row.kind === "empty" ? "" : `<span class="ldf-gutter">${numbers}${sign}</span>`;
+  return `<div class="ldf-row ldf-${row.kind}">${gutter}<span class="ldf-code">${row.html}\n</span></div>`;
 }
 
 /** Rows that scroll sideways together. */

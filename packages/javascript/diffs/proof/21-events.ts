@@ -41,7 +41,7 @@ export async function lineAndTokenEvents(browser: Browser, path: string): Promis
     await recorder.click();
     await recorder.moveTo(token("Error"));
     await recorder.hold(900);
-    await recorder.moveTo(page.locator(".ldf-removed > .ldf-number").nth(1));
+    await recorder.moveTo(page.locator(".ldf-removed .ldf-number").nth(1));
     await recorder.click();
   });
 }

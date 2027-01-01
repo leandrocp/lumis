@@ -4,6 +4,7 @@ import { attach } from "../src/attach.js";
 import type { AttachedDiff, DiffLineAnnotation, SelectedLineRange } from "../src/attach.js";
 import { diffFiles, parsePatch, renderDiff } from "../src/index.js";
 import type { DiffCodeAnnotation, FileDiffMetadata, RenderDiffOptions } from "../src/index.js";
+import { drawn } from "./drawn.js";
 
 /** `b;` and `c;` become `X;`, and `d2;` is new. */
 function change(name = "a.ts"): FileDiffMetadata {
@@ -579,9 +580,9 @@ describe("line selection", () => {
   });
 });
 
-// jsdom has no popovers.
+// jsdom has no popovers and no layout to scroll.
 if (!("showPopover" in HTMLElement.prototype)) {
-  Object.assign(HTMLElement.prototype, { showPopover: () => {} });
+  Object.assign(HTMLElement.prototype, { showPopover: () => {}, scrollIntoView: () => {} });
 }
 
 /** The message on the page. */
@@ -662,15 +663,6 @@ describe("messages of ranges", () => {
     expect(page.innerHTML).toBe(html);
   });
 });
-
-/** Waits until the browser has drawn a page. Firefox copies nothing from a file before that. */
-async function drawn(): Promise<void> {
-  for (let frame = 0; frame < 2; frame++) {
-    await new Promise((done) => {
-      requestAnimationFrame(done);
-    });
-  }
-}
 
 /** Copies what is selected, and gives what the page put into the clipboard. */
 function copied(target: Element): string | null {

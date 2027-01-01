@@ -35,6 +35,7 @@ import { examples } from "./30-examples.js";
 import { frameworkComments } from "./31-vue-svelte.js";
 import { installedPackage } from "./32-package.js";
 import { touchInput } from "./33-touch.js";
+import { fixedNumbers } from "./34-fixed-numbers.js";
 
 const STEPS: Readonly<Record<string, () => string | Promise<string>>> = {
   "01-check": check,
@@ -68,6 +69,7 @@ const STEPS: Readonly<Record<string, () => string | Promise<string>>> = {
   "29-history": parsedHistory,
   "30-examples": examples,
   "32-package": installedPackage,
+  "34-fixed-numbers": fixedNumbers,
 };
 
 /** Steps that need a moving mouse. Each writes a GIF and returns its size in bytes. */

@@ -45,7 +45,12 @@ export default defineConfig({
   },
   test: {
     setupFiles: ["test/browser-setup.ts"],
-    include: ["test/attach.test.ts", "test/react.test.tsx", "test/frameworks.browser.ts"],
+    include: [
+      "test/attach.test.ts",
+      "test/react.test.tsx",
+      "test/frameworks.browser.ts",
+      "test/sideways.browser.ts",
+    ],
     browser: {
       enabled: true,
       headless: true,

@@ -39,7 +39,7 @@ function columnRows(half: Element): HTMLElement[] {
  * view is a line of both files, the old one first.
  */
 export function linesOf(row: HTMLElement): RenderedLine[] {
-  const numbers = [...row.querySelectorAll<HTMLElement>(":scope > .ldf-number")];
+  const numbers = [...row.querySelectorAll<HTMLElement>(".ldf-number")];
   return numbers.map((cell, index) => {
     const isOld = index < numbers.length - 1 || isOldRow(row);
     return { side: isOld ? "deletions" : "additions", number: Number(cell.textContent), row, cell };

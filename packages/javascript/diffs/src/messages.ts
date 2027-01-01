@@ -52,7 +52,18 @@ export function rangeMessages(root: HTMLElement, signal: AbortSignal): void {
     { signal },
   );
   root.addEventListener("pointerleave", showFocused, { signal });
-  root.addEventListener("focusin", showFocused, { signal });
+  root.addEventListener(
+    "focusin",
+    () => {
+      showFocused();
+      // The browser takes a range under the line numbers for visible. With the mouse, the code has
+      // to stay where it is, or the click ends on something else.
+      if (shown?.matches(":focus-visible") === true) {
+        shown.scrollIntoView({ block: "nearest", inline: "nearest" });
+      }
+    },
+    { signal },
+  );
   root.addEventListener("focusout", () => show(null), { signal });
   document.addEventListener(
     "keydown",

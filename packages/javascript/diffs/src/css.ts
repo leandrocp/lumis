@@ -33,6 +33,11 @@ const MAX_DIGITS = 8;
  * Chromium writes the matched rules into a `style` on every copied element, and
  * `all` stands for hundreds of properties, so 11,000 rows crashed the tab.
  *
+ * The gutter of a row stays in place while the code scrolls under it, so each
+ * row has an opaque color for it to inherit. It begins 2px early, because on a
+ * screen with a scale such as 125% Chromium can draw it a pixel off. It ends
+ * 3px before the code, for the outline of a range in the first column.
+ *
  * The browser skips layout and paint for a file off screen and gives it the
  * height of its rows, which `rowCountRules` adds up.
  */
@@ -61,6 +66,7 @@ const LAYOUT = `.lumis-diffs, [class^="ldf-"] {
 .ldf-file {
   --lumis-diffs-number: calc(var(--lumis-diffs-digits) * 1ch + 16px);
   --lumis-diffs-sign: calc(1ch + 16px);
+  --lumis-diffs-gutter: calc(var(--lumis-diffs-columns) * var(--lumis-diffs-number) + var(--lumis-diffs-sign));
   border: 1px solid var(--lumis-diffs-border);
   background-color: var(--lumis-diffs-bg);
   content-visibility: auto;
@@ -78,13 +84,25 @@ const LAYOUT = `.lumis-diffs, [class^="ldf-"] {
 .ldf-scroll { overflow-x: auto; }
 .ldf-header + * { border-top: 1px solid var(--lumis-diffs-border); }
 .ldf-lines { width: max-content; min-width: 100%; }
-.ldf-row { display: flex; }
-.ldf-number, .ldf-sign, .ldf-hunk, .ldf-note, .ldf-empty {
+.ldf-row { display: flex; background-color: var(--lumis-diffs-bg); }
+.ldf-gutter {
+  position: sticky;
+  inset-inline-start: -2px;
+  flex: none;
+  box-sizing: border-box;
+  width: calc(var(--lumis-diffs-gutter) - 1px);
+  margin-inline-start: -2px;
+  padding-inline-start: 2px;
+  background: inherit;
+  white-space: nowrap;
+}
+.ldf-line > .ldf-gutter { width: auto; }
+.ldf-gutter, .ldf-hunk, .ldf-note, .ldf-empty {
   -webkit-user-select: none;
   user-select: none;
 }
 .ldf-number {
-  flex: none;
+  display: inline-block;
   box-sizing: border-box;
   width: var(--lumis-diffs-number);
   padding: 0 8px;
@@ -92,16 +110,13 @@ const LAYOUT = `.lumis-diffs, [class^="ldf-"] {
   text-align: end;
 }
 .ldf-no-numbers .ldf-number { display: none; }
-.ldf-unified .ldf-added > .ldf-number { margin-inline-start: var(--lumis-diffs-number); }
-.ldf-unified .ldf-removed > .ldf-number { margin-inline-end: var(--lumis-diffs-number); }
-.ldf-sign { flex: none; box-sizing: border-box; width: var(--lumis-diffs-sign); padding: 0 8px; }
-.ldf-code { flex: 1; padding-inline: var(--lumis-diffs-sign) 12px; white-space: pre; }
-.ldf-sign + .ldf-code { padding-inline-start: 0; }
-.ldf-hunk > .ldf-code, .ldf-note > .ldf-code {
-  padding-inline-start: calc(var(--lumis-diffs-columns) * var(--lumis-diffs-number) + var(--lumis-diffs-sign));
-}
+.ldf-unified .ldf-added .ldf-number { margin-inline-start: var(--lumis-diffs-number); }
+.ldf-unified .ldf-removed .ldf-number { margin-inline-end: var(--lumis-diffs-number); }
+.ldf-sign { display: inline-block; box-sizing: border-box; width: calc(var(--lumis-diffs-sign) - 3px); padding-inline: 8px 5px; }
+.ldf-code { flex: 1; padding-inline: 3px 12px; white-space: pre; }
 .ldf-line > .ldf-code { padding-inline-start: 12px; }
 .ldf-range { text-decoration: underline 2px var(--lumis-diffs-muted); text-underline-offset: 3px; }
+.ldf-range[tabindex] { scroll-margin-inline-start: var(--lumis-diffs-gutter); }
 .ldf-range[tabindex]:focus-visible { outline: 2px solid var(--lumis-diffs-fg); }
 .ldf-message {
   inset: auto;
@@ -123,8 +138,8 @@ const LAYOUT = `.lumis-diffs, [class^="ldf-"] {
 .ldf-removed { background-color: var(--lumis-diffs-removed-bg); }
 .ldf-hunk, .ldf-empty { background-color: var(--lumis-diffs-header-bg); }
 .ldf-hunk, .ldf-note { color: var(--lumis-diffs-muted); }
-.ldf-count-added, .ldf-added > .ldf-sign { color: var(--lumis-diffs-added); }
-.ldf-count-removed, .ldf-removed > .ldf-sign { color: var(--lumis-diffs-removed); }
+.ldf-count-added, .ldf-added .ldf-sign { color: var(--lumis-diffs-added); }
+.ldf-count-removed, .ldf-removed .ldf-sign { color: var(--lumis-diffs-removed); }
 .ldf-summary {
   display: block;
   padding: 0 12px;
@@ -145,6 +160,7 @@ const LAYOUT = `.lumis-diffs, [class^="ldf-"] {
   background-image: linear-gradient(var(--lumis-diffs-selected-bg), var(--lumis-diffs-selected-bg));
   box-shadow: inset 3px 0 var(--lumis-diffs-selected);
 }
+.ldf-selected > .ldf-gutter { box-shadow: inset 5px 0 var(--lumis-diffs-selected); }
 .lumis-diffs-selectable .ldf-number { cursor: pointer; }
 .lumis-diffs-selectable .ldf-number:hover { color: var(--lumis-diffs-fg); }
 .ldf-number:focus-visible { outline: 2px solid var(--lumis-diffs-fg); outline-offset: -2px; }
@@ -190,8 +206,8 @@ function rowCountRules(): string {
   ).join("");
 }
 
-function mix(color: string, percent: number): string {
-  return `color-mix(in srgb, ${color} ${percent}%, transparent)`;
+function mix(color: string, percent: number, base = "var(--lumis-diffs-bg)"): string {
+  return `color-mix(in srgb, ${color} ${percent}%, ${base})`;
 }
 
 /** Colors of changed rows. Themes set the text color of a change, its background, or both. */
@@ -209,14 +225,14 @@ function variables(theme: Theme): Record<string, string> {
     fg,
     bg,
     muted: getThemeStyle(theme, "line_number")?.fg ?? fg,
-    border: mix(fg, 20),
+    border: mix(fg, 20, "transparent"),
     "header-bg": mix(fg, 6),
     added,
     "added-bg": addedBg,
     removed,
     "removed-bg": removedBg,
     selected: SELECTED_COLOR,
-    "selected-bg": mix(SELECTED_COLOR, 25),
+    "selected-bg": mix(SELECTED_COLOR, 25, "transparent"),
   };
 }
 

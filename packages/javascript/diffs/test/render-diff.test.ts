@@ -625,7 +625,7 @@ describe("buildDiffCss", () => {
 
     expect(css).toContain("--lumis-diffs-added-bg: #00ff00;");
     expect(css).toContain(
-      "--lumis-diffs-removed-bg: color-mix(in srgb, #ff0000 15%, transparent);",
+      "--lumis-diffs-removed-bg: color-mix(in srgb, #ff0000 15%, var(--lumis-diffs-bg));",
     );
   });
 });

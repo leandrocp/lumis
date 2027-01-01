@@ -30,6 +30,8 @@ Colors follow the page's `color-scheme`, so a page that sets none shows the ligh
 }
 ```
 
+Line numbers and signs stay at the left edge while the code scrolls sideways under them. A few themes, such as `neosolarized`, have no background color, and the code then shows through. Set `--lumis-diffs-bg` on `.lumis-diffs` for those.
+
 `renderFile({ name, contents })` draws one file in the same look. `lines: [3, 7]` shows only those lines, colored from the whole file.
 
 Two complete programs: [node-server.ts](./examples/node-server.ts) sends a page under a strict Content Security Policy, and [static-page.ts](./examples/static-page.ts) writes the changes between two commits to an HTML and a CSS file.

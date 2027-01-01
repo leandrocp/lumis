@@ -407,3 +407,13 @@ pnpm --filter @lumis-sh/diffs run proof 33
 ```
 
 ![On an emulated phone, a finger scrolls the code, taps a line, writes a comment and selects a line](./33-touch.gif)
+
+## 34: line numbers stay while the code scrolls sideways
+
+Each diff is there twice, at the start and with the code scrolled by 90 pixels. The numbers and the signs stay at the left edge, in both views and with or without line numbers, and the rows keep the colors of changes and of the selection. The page sets the scroll position with a script, and the diff itself has none. `test:browsers` reads the positions of the cells in Chromium, Firefox and WebKit.
+
+```bash
+pnpm --filter @lumis-sh/diffs run proof 34
+```
+
+![Unified and split diffs, each at the start and scrolled, with the line numbers in the same place](./34-fixed-numbers.png)
