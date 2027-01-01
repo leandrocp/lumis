@@ -1,0 +1,44 @@
+diff --git a/packages/javascript/lumis/src/core/native-languages.ts b/packages/javascript/lumis/src/core/native-languages.ts
+index 252cc154d..3ddaef577 100644
+--- a/packages/javascript/lumis/src/core/native-languages.ts
++++ b/packages/javascript/lumis/src/core/native-languages.ts
+@@ -13,6 +13,7 @@ import type {
+ import type {
+   Budget,
+   BudgetExhausted,
++  Definition,
+   Formatter,
+   HighlightOptions,
+   HtmlAttrs,
+@@ -30,6 +31,7 @@ import type {
+ import { getBuiltinFormatter } from "./builtin-formatter.js";
+ import { isInlineStructure } from "../formatter/html-structure.js";
+ import { assertBudget, warnUnresolvedInjection } from "../events.js";
++import { OutlineError } from "../outline.js";
+ import { decodeNativeEvents } from "./native-event-codec.js";
+ import { PLAINTEXT_LANG_ID } from "../types.js";
+ import {
+@@ -515,6 +517,7 @@ export function createNativeLanguagesModule(
+             injections: queries.injections,
+             locals: queries.locals,
+             brackets: queries.brackets,
++            outline: queries.outline,
+           },
+           wasm,
+         );
+@@ -617,6 +620,15 @@ export function createNativeLanguagesModule(
+       return decodeNativeEvents(highlighted.events);
+     }
+ 
++    outline(source: string, language: LoadedLanguage): Definition[] {
++      rejectReentrantHighlight();
++      const id = language.definition.id;
++      if (id === PLAINTEXT_LANG_ID) throw new OutlineError("no-query", id);
++      const { definitions, failure } = this.native.outline(source, this.addonIdFor(language));
++      if (failure) throw new OutlineError(failure, id);
++      return definitions;
++    }
++
+     private addonIdFor(language: LoadedLanguage): string {
+       return (
+         this.ownDefinitions.get(normalizeLanguageName(language.definition.id)) ??

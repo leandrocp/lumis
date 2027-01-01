@@ -1,6 +1,7 @@
 import { escape } from "@lumis-sh/lumis/formatters/html";
 import concurrency from "./12-concurrency.json" with { type: "json" };
 import server from "./12-server.json" with { type: "json" };
+import symbols from "./12-symbols.json" with { type: "json" };
 import { proofPage, table } from "./page.js";
 
 /** What `renderDiff` costs in a Node process that renders one diff. */
@@ -24,6 +25,11 @@ export interface ServerCost {
   /** Megabytes of memory before the first run and at most. */
   before: number;
   peak: number;
+}
+
+/** One of several runs with the default limit: before the package had symbols, with and without. */
+export interface SymbolCost extends Pick<ServerCost, "command" | "runtime" | "median" | "peak"> {
+  variant: "before" | "on" | "off";
 }
 
 /** The same for the smaller diff with every file in full, a number of files at a time. */
@@ -73,7 +79,42 @@ function concurrencyTable(): string {
   )}`;
 }
 
-/** The numbers that `measure-server.ts` and `measure-concurrency.ts` wrote. */
+const VARIANTS = ["before", "on", "off"] as const;
+
+function middle(values: readonly number[]): number {
+  return values.toSorted((a, b) => a - b)[Math.floor(values.length / 2)] ?? 0;
+}
+
+/** The time and the memory before the package had symbols, with them and without. */
+export function symbolCost(): string {
+  const costs = symbols as readonly SymbolCost[];
+  const rows = [...Map.groupBy(costs, ({ command, runtime }) => `${command}, ${runtime}`)].map(
+    ([name, own]) => {
+      const cells = VARIANTS.map((variant) => {
+        const runs = own.filter((cost) => cost.variant === variant);
+        const time = middle(runs.map(({ median }) => median));
+        return [time, middle(runs.map(({ peak }) => peak))] as const;
+      });
+      const [[before] = [0]] = cells;
+      const texts = cells.map(([time, peak], index) => {
+        const change = index === 0 ? "" : ` (${percent(time / before - 1)})`;
+        return `${count(time)} ms${change}, ${count(peak)} MB`;
+      });
+      return [name].concat(texts);
+    },
+  );
+  return proofPage(
+    "What the names of definitions add on the server",
+    `renderDiff with the default wholeFileMaxLines. Each number is the median of 3 processes that took turns. ${server.machine}.`,
+    table(["Diff", "Before", "Paths on, the default", "Paths off, disableSymbols"], rows),
+  );
+}
+
+function percent(ratio: number): string {
+  return ratio.toLocaleString("en", { style: "percent", signDisplay: "always" });
+}
+
+/** The numbers that the three `measure-` scripts for the server wrote. */
 export function serverCost(): string {
   const costs = server.costs as readonly ServerCost[];
   const sections = [...Map.groupBy(costs, ({ command }) => command)].map(([command, own]) => {
@@ -93,7 +134,7 @@ export function serverCost(): string {
   });
   return proofPage(
     "What two large diffs cost on the server",
-    `renderDiff from parsed data to HTML, the median of 3 runs after a first one. Each number comes from a process of its own. ${server.machine}.`,
+    `renderDiff from parsed data to HTML, the median of 3 runs after a first one. disableSymbols is on. Each number comes from a process of its own. ${server.machine}.`,
     `${sections.join("")}${concurrencyTable()}`,
   );
 }

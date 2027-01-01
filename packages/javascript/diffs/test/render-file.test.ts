@@ -121,8 +121,8 @@ describe("renderFile", () => {
   });
 
   it("rejects a language with no parser", async () => {
-    await expect(renderFile({ name: "a.py", contents: "x\n" })).rejects.toThrow(
-      "@lumis-sh/wasm-python for a.py",
+    await expect(renderFile({ name: "a.rb", contents: "x\n" })).rejects.toThrow(
+      "@lumis-sh/wasm-ruby for a.rb",
     );
   });
 });

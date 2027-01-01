@@ -55,6 +55,21 @@ const html = await renderDiff(parsePatch(patch), {
 
 Without `loadDiffFiles`, each hunk is highlighted on its own. Some lines then get other colors, and the file's element has `data-lumis-diffs-colors="patch"`. The same happens to a file of more than 10,000 lines, see [Large diffs](#large-diffs).
 
+## Names of changed definitions
+
+The header of a hunk names the definitions around its first changed line, such as `Store › load`, in place of the text that git has behind `@@`. The row has the same text in `data-lumis-diffs-symbol`. The names come from both versions of the file: from the new one when the hunk adds a line, and from the old one when it only removes.
+
+Elixir, Go, Java, JavaScript, Python, Rust, TSX and TypeScript have names. A hunk outside every definition keeps git's text, and so does one in a definition with a syntax error, whose name would be a guess. A file without any names says why in `data-lumis-diffs-no-symbols`:
+
+| Value                                         | Meaning                                                                                                         |
+| --------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `patch`                                       | Only the patch is known. Pass `loadDiffFiles`.                                                                  |
+| `no-query`                                    | The language has no names.                                                                                      |
+| `old-queries`                                 | The language has names, and the installed `@lumis-sh/queries` is older than 0.26.7. Update it in the lockfile.  |
+| `parse-failed`, `time-limit` or `match-limit` | Lumis could not read the definitions of the file. The time limit is 5 seconds, and `budget` does not change it. |
+
+`disableSymbols: true` turns the names off and saves a second parse of each file, see [Large diffs](#large-diffs).
+
 ## Annotations
 
 `annotations` puts a `<span>` around characters, such as the range of a compiler error. Lines count from 1 and columns from 0 in UTF-16 code units, and `end` is behind the last character. A language server counts lines from 0, so add 1 to its lines:
@@ -257,6 +272,12 @@ const html = await renderDiff(files, { loadDiffFiles, wholeFileMaxLines: 20_000 
 ```
 
 `Infinity` turns it off. A diff of 11,704 lines whose files hold 47.5 MB then takes 33 seconds and 2.0 GB of memory, instead of 4 seconds and 0.8 GB. Step 12 of `proof/README.md` in the repository has the numbers.
+
+The names of changed definitions come from a second parse of each file, also above the limit. They take a diff of 11,704 lines from 3.7 to 6.0 seconds and one of 70,614 lines from 10.6 to 13.7 seconds. In both, `checker.ts` of TypeScript with its 53,015 lines takes about one second of that. `disableSymbols: true` gives the time back:
+
+```ts
+const html = await renderDiff(files, { loadDiffFiles, disableSymbols: true });
+```
 
 The limit does not apply where every line is shown: `renderFile`, a new or a deleted file, and `expandUnchanged`. Leave out large generated files there, or cache the HTML.
 

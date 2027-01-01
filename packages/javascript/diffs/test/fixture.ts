@@ -13,13 +13,22 @@ export const gitCases = read("git-cases.diff");
 /** The patch of Lumis commit 605f3b65d. */
 export const commitPatch = read("605f3b65d/patch.diff");
 
+/** The patch of another commit with its own folder. */
+export function patchOf(commit: string): string {
+  return read(`${commit}/patch.diff`);
+}
+
 /**
- * A file of that commit, before or after it. A file the commit adds is empty
+ * A file of a commit, before or after it. A file the commit adds is empty
  * before. The copies end in `.txt` so no formatter, linter or test runner that
  * sweeps the repository picks them up.
  */
-export function commitFile(version: "before" | "after", name: string): string {
-  const path = `605f3b65d/${version}/${name}.txt`;
+export function commitFile(
+  version: "before" | "after",
+  name: string,
+  commit = "605f3b65d",
+): string {
+  const path = `${commit}/${version}/${name}.txt`;
   const isAdded = version === "before" && !existsSync(join(FIXTURES, path));
   return isAdded ? "" : read(path);
 }

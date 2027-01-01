@@ -15,6 +15,7 @@ export { renderDiff } from "./render-diff.js";
 export type { RenderDiffOptions } from "./render-diff.js";
 export { renderFile } from "./render-file.js";
 export type { RenderFileOptions } from "./render-file.js";
+export type { NoSymbolsReason } from "./symbols.js";
 export type {
   ChangeContent,
   ChangeTypes,

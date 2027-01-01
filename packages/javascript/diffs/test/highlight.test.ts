@@ -83,13 +83,13 @@ describe("highlightLines", () => {
   });
 
   it("names every parser package that is not installed", async () => {
-    const files = ["a.rs", "b.py", "c.go", "d.py"].map((name) => ({ name, contents: "x\n" }));
+    const files = ["a.rs", "b.rb", "c.java", "d.rb"].map((name) => ({ name, contents: "x\n" }));
 
     await expect(loadParsers(files)).rejects.toThrow(
-      /Install or update:\n {2}@lumis-sh\/wasm-python for b\.py\n {2}@lumis-sh\/wasm-go for c\.go$/u,
+      /Install or update:\n {2}@lumis-sh\/wasm-ruby for b\.rb\n {2}@lumis-sh\/wasm-java for c\.java$/u,
     );
-    await expect(highlightLines({ name: "b.py", contents: "x\n" })).rejects.toThrow(
-      "@lumis-sh/wasm-python for b.py",
+    await expect(highlightLines({ name: "b.rb", contents: "x\n" })).rejects.toThrow(
+      "@lumis-sh/wasm-ruby for b.rb",
     );
   });
 });

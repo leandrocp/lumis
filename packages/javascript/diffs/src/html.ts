@@ -1,6 +1,7 @@
 import type { Budget } from "@lumis-sh/lumis";
 import { escape } from "@lumis-sh/lumis/formatters/html";
 import { textHtml } from "./controls.js";
+import type { NoSymbolsReason } from "./symbols.js";
 
 /** Options that every view takes. */
 export interface RenderOptions {
@@ -26,6 +27,8 @@ export interface Row {
   html: string;
   /** The same line on the left of a split view, when it can differ. */
   deletionHtml?: string;
+  /** More attributes of the row, as trusted HTML. */
+  attributes?: string;
 }
 
 /**
@@ -55,7 +58,7 @@ export function renderRow(row: Row, columns: readonly NumberColumn[]): string {
     .join("");
   const sign = SIGNS[row.kind] ?? "";
   const gutter = row.kind === "empty" ? "" : `<span class="ldf-gutter">${numbers}${sign}</span>`;
-  return `<div class="ldf-row ldf-${row.kind}">${gutter}<span class="ldf-code">${row.html}\n</span></div>`;
+  return `<div class="ldf-row ldf-${row.kind}"${row.attributes ?? ""}>${gutter}<span class="ldf-code">${row.html}\n</span></div>`;
 }
 
 /** Rows that scroll sideways together. */
@@ -74,6 +77,8 @@ export interface FileNotes {
   colors: Colors;
   /** Whether its code or its name has characters that change the order of text. */
   hasControls: boolean;
+  /** Why a version of the file has no symbols, or null when it has them or needs none. */
+  noSymbols: NoSymbolsReason | null;
 }
 
 /** The bar above a file. `counts` is trusted HTML. */
@@ -117,11 +122,13 @@ export interface Frame extends FileNotes {
 }
 
 export function renderFrame(frame: Frame): string {
-  const { name, language, header, rowCount, lastNumber, colors, hasControls, body } = frame;
+  const { name, language, header, rowCount, lastNumber, colors, hasControls, noSymbols, body } =
+    frame;
   const height = rowCountClasses(rowCount + (header === "" ? 0 : HEADER_ROWS));
   const colorsMark = colors === "file" ? "" : ` data-lumis-diffs-colors="${colors}"`;
   const controlsMark = hasControls ? ' data-lumis-diffs-controls="bidi"' : "";
-  return `<section class="ldf-file ldf-digits-${String(lastNumber).length}${height}" data-lumis-diffs-name="${escape(name)}" data-lumis-diffs-language="${language}"${colorsMark}${controlsMark}>${header}${body}</section>`;
+  const symbolsMark = noSymbols == null ? "" : ` data-lumis-diffs-no-symbols="${noSymbols}"`;
+  return `<section class="ldf-file ldf-digits-${String(lastNumber).length}${height}" data-lumis-diffs-name="${escape(name)}" data-lumis-diffs-language="${language}"${colorsMark}${controlsMark}${symbolsMark}>${header}${body}</section>`;
 }
 
 /**

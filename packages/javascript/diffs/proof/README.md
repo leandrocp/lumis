@@ -140,7 +140,7 @@ pnpm --filter @lumis-sh/diffs exec tsx proof/measure-large-diffs.ts /path/to/Typ
 
 On the server, each row is `renderDiff` in Node with another `wholeFileMaxLines`, from parsed data to HTML, with the files already in memory. "Files by hunk" are the ones above the limit, and without `loadDiffFiles` all files but the new and the deleted ones. The time follows the megabytes that Lumis highlights. The smaller diff touches 13 generated files of 1 MB each, and the limit of 10,000 lines leaves them out.
 
-Each row comes from a process of its own, and all of them take about 30 minutes. `12-server.json` has every run:
+Names of definitions are off in these rows. Each row comes from a process of its own, and all of them take about 30 minutes. `12-server.json` has every run:
 
 ```bash
 pnpm --filter @lumis-sh/diffs exec tsx proof/measure-server.ts /path/to/TypeScript
@@ -153,6 +153,14 @@ pnpm --filter @lumis-sh/diffs exec tsx proof/measure-concurrency.ts /path/to/Typ
 ```
 
 ![Tables of server times and memory for five limits in both runtimes, and for 1 to 8 files at a time](./12-server-cost.png)
+
+Step 46 names the definitions that a hunk changes. The next picture shows what that adds: the package before it, with it and with `disableSymbols`. Lumis parses a file a second time for its names, also above `wholeFileMaxLines`. Each number is the median of three processes that took turns, and `12-symbols.json` has every one of them. The second path is this package at commit `9f03b5cb1`:
+
+```bash
+pnpm --filter @lumis-sh/diffs exec tsx proof/measure-symbols.ts /path/to/TypeScript /path/to/diffs-before
+```
+
+![A table of server times before names, with them and with them off](./12-symbol-cost.png)
 
 Timers around each part of `renderDiff`, in one native run without a limit, show where the time goes:
 
@@ -525,3 +533,25 @@ pnpm --filter @lumis-sh/diffs run proof 45
 ```
 
 ![Lines with Hebrew and Arabic words, mixed up as plain text and in the order of the source in a diff](./45-token-order.png)
+
+## 46: the header of a hunk names what it changes
+
+Git puts the nearest line above a hunk that looks like the start of something behind `@@`. That line can belong to another function, or to the class around the one that changed. The path comes from the parsed file. `test/symbols.test.ts` has the paths of four commits, written by hand from their source.
+
+```bash
+pnpm --filter @lumis-sh/diffs run proof 46
+```
+
+![A TypeScript, a Rust, a Python and a Go hunk, with the text of git on the left and the path on the right](./46-symbols.png)
+
+![The text of git and the path of all hunks of four files](./46-symbols-table.png)
+
+## 47: a file says why it has no names
+
+The first file has a name, and the second one has none because its function has a syntax error. The last two have no names at all: Lumis has none for CSS, and the last file is known from its patch alone. The page draws the yellow line with `[data-lumis-diffs-no-symbols]`.
+
+```bash
+pnpm --filter @lumis-sh/diffs run proof 47
+```
+
+![Four files, two with a yellow line under them that says no-query and patch](./47-no-symbols.png)

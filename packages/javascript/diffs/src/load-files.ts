@@ -1,3 +1,4 @@
+import type { AnnotationSide } from "./annotations.js";
 import { characterCount, splitLines } from "./hunks.js";
 import type { FileContents, FileDiffMetadata, Hunk } from "./types.js";
 
@@ -10,6 +11,16 @@ export interface FileDiffLoadedFiles {
 /** Fetches both versions of a file that a patch shows in part. */
 export type FileDiffContentsLoader = (fileDiff: FileDiffMetadata) => Promise<FileDiffLoadedFiles>;
 
+/** One version of a file, with the lines that the data holds of it. */
+export function versionOf(file: FileDiffMetadata, side: AnnotationSide): FileContents {
+  const { name, prevName = name, lang, deletionLines, additionLines } = file;
+  return {
+    name: side === "deletions" ? prevName : name,
+    contents: (side === "deletions" ? deletionLines : additionLines).join(""),
+    ...(lang == null ? {} : { lang }),
+  };
+}
+
 /**
  * Whether a file has lines that its patch leaves out. The patch of a new or a
  * deleted file shows all of it, and a file without hunks has no rows.
@@ -18,8 +29,16 @@ export function lacksLines(file: FileDiffMetadata): boolean {
   return file.isPartial && file.hunks.length > 0 && file.type !== "new" && file.type !== "deleted";
 }
 
+/** Files with all of their lines, when there is a way to get them. */
+export async function loadFiles(
+  files: readonly FileDiffMetadata[],
+  load: FileDiffContentsLoader | null,
+): Promise<readonly FileDiffMetadata[]> {
+  return load == null ? files : Promise.all(files.map((file) => loadFile(file, load)));
+}
+
 /** Puts both versions in full into a file that lacks lines, and keeps its hunks. */
-export async function loadFile(
+async function loadFile(
   file: FileDiffMetadata,
   load: FileDiffContentsLoader,
 ): Promise<FileDiffMetadata> {

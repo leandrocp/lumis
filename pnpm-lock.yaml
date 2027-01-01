@@ -196,6 +196,9 @@ importers:
       '@lumis-sh/wasm-elixir':
         specifier: 0.26.12
         version: 0.26.12(@lumis-sh/lumis@packages+javascript+lumis)
+      '@lumis-sh/wasm-go':
+        specifier: 0.26.7
+        version: 0.26.7(@lumis-sh/lumis@packages+javascript+lumis)
       '@lumis-sh/wasm-html':
         specifier: 0.26.8
         version: 0.26.8(@lumis-sh/lumis@packages+javascript+lumis)
@@ -208,6 +211,9 @@ importers:
       '@lumis-sh/wasm-markdown':
         specifier: 0.26.6
         version: 0.26.6(@lumis-sh/lumis@packages+javascript+lumis)
+      '@lumis-sh/wasm-python':
+        specifier: 0.26.8
+        version: 0.26.8(@lumis-sh/lumis@packages+javascript+lumis)
       '@lumis-sh/wasm-rust':
         specifier: 0.26.8
         version: 0.26.8(@lumis-sh/lumis@packages+javascript+lumis)
@@ -975,6 +981,14 @@ packages:
       '@lumis-sh/lumis':
         optional: true
 
+  '@lumis-sh/wasm-go@0.26.7':
+    resolution: {integrity: sha512-zZ/C2Qv4cCfTvAuRETFfC/NDDP5A2IPK7aLPGTMFbEezO3bX66TOuKpJAlnwKq/OOuTPY1iN4663pfm1o/u/wQ==}
+    peerDependencies:
+      '@lumis-sh/lumis': '>=0.9.0'
+    peerDependenciesMeta:
+      '@lumis-sh/lumis':
+        optional: true
+
   '@lumis-sh/wasm-heex@0.26.3':
     resolution: {integrity: sha512-88KmMeetXbV018vlXXn8bLt6yy1v+fhqspO9EurKj0uBkODoqxOUwfOErhYrKdnFBcu9ZG3pHSSvaLm78wV12g==}
     peerDependencies:
@@ -1065,6 +1079,14 @@ packages:
 
   '@lumis-sh/wasm-python@0.26.5':
     resolution: {integrity: sha512-338SYNItiEWS39Fy/mgmVjMpcz7BDuB3Xcjag1jnp7xcuZVFms3D9hFjASwDDijYbf0dq/BjrfR1x7bMZiPP9g==}
+    peerDependencies:
+      '@lumis-sh/lumis': '>=0.9.0'
+    peerDependenciesMeta:
+      '@lumis-sh/lumis':
+        optional: true
+
+  '@lumis-sh/wasm-python@0.26.8':
+    resolution: {integrity: sha512-mVBakJqHG2YkJYLkNBDKLf/SFU7o/+id3xkUVEM12Kb/gfzmgBPQ3lNkg8Te1mmz6FhW+BaQrNT5x7iasZQ6ig==}
     peerDependencies:
       '@lumis-sh/lumis': '>=0.9.0'
     peerDependenciesMeta:
@@ -3440,6 +3462,12 @@ snapshots:
     optionalDependencies:
       '@lumis-sh/lumis': link:packages/javascript/lumis
 
+  '@lumis-sh/wasm-go@0.26.7(@lumis-sh/lumis@packages+javascript+lumis)':
+    dependencies:
+      '@lumis-sh/queries': 0.26.7
+    optionalDependencies:
+      '@lumis-sh/lumis': link:packages/javascript/lumis
+
   '@lumis-sh/wasm-heex@0.26.3(@lumis-sh/lumis@packages+javascript+lumis)':
     optionalDependencies:
       '@lumis-sh/lumis': link:packages/javascript/lumis
@@ -3500,6 +3528,12 @@ snapshots:
       '@lumis-sh/lumis': link:packages/javascript/lumis
 
   '@lumis-sh/wasm-python@0.26.5(@lumis-sh/lumis@packages+javascript+lumis)':
+    optionalDependencies:
+      '@lumis-sh/lumis': link:packages/javascript/lumis
+
+  '@lumis-sh/wasm-python@0.26.8(@lumis-sh/lumis@packages+javascript+lumis)':
+    dependencies:
+      '@lumis-sh/queries': 0.26.7
     optionalDependencies:
       '@lumis-sh/lumis': link:packages/javascript/lumis
 

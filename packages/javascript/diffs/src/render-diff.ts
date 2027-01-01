@@ -9,10 +9,12 @@ import type { HighlightedLines } from "./highlight.js";
 import { renderFrame, renderHeader, renderRoot } from "./html.js";
 import type { Colors, FileNotes, RenderOptions } from "./html.js";
 import { unchangedGaps } from "./hunks.js";
-import { keepHunkLines, lacksLines, loadFile } from "./load-files.js";
+import { keepHunkLines, lacksLines, loadFiles, versionOf } from "./load-files.js";
 import type { FileDiffContentsLoader } from "./load-files.js";
 import { gapBlock, hunkBlocks } from "./rows.js";
 import type { HighlightedFile } from "./rows.js";
+import { hunkSymbols } from "./symbols.js";
+import type { HunkSymbols } from "./symbols.js";
 import type { FileContents, FileDiffMetadata } from "./types.js";
 import { foldItems, gapItems, renderItems, viewItems } from "./view.js";
 import type { DiffFold } from "./view.js";
@@ -20,6 +22,8 @@ import type { DiffFold } from "./view.js";
 const WHOLE_FILE_MAX_LINES = 10_000;
 
 const NO_WORDS: ChangedWords = { deletions: [], additions: [], isTimedOut: false };
+
+const NO_SYMBOLS: HunkSymbols = { paths: [], reason: null };
 
 /** Options for {@link renderDiff}. */
 export interface RenderDiffOptions extends RenderOptions {
@@ -48,6 +52,11 @@ export interface RenderDiffOptions extends RenderOptions {
    * 10,000, and `Infinity` sets no limit.
    */
   wholeFileMaxLines?: number;
+  /**
+   * Do not look for the definitions that the hunks are in, which takes a second
+   * parse of each file. The header of a hunk then shows the text that git has there.
+   */
+  disableSymbols?: boolean;
   /** Characters to put in a `<span>`. One on a line that the diff does not show is left out. */
   annotations?: readonly DiffCodeAnnotation[];
   /** Lines to show as one closed row each, which opens without a script. */
@@ -72,6 +81,11 @@ export interface RenderDiffOptions extends RenderOptions {
  * highlighted on its own, which gives some lines other colors, and the file's
  * element gets `data-lumis-diffs-colors="patch"`.
  *
+ * The header of a hunk names the definitions around its first change, such as
+ * `Store › load`, and its element has the same text in `data-lumis-diffs-symbol`.
+ * A file without any says why in `data-lumis-diffs-no-symbols`, with one of
+ * `NoSymbolsReason`.
+ *
  * Throws for a language whose parser package is not installed.
  *
  * ```ts
@@ -87,7 +101,7 @@ export async function renderDiff(
   options: RenderDiffOptions = {},
 ): Promise<string> {
   const given = "hunks" in input ? [input] : input;
-  const loaded = await Promise.all(given.map((file) => withVersions(file, options)));
+  const loaded = await loadFiles(given, options.loadDiffFiles ?? null);
   const files = loaded.map((file) => fileToHighlight(file, options));
   const { annotations = [], folds = [] } = options;
   const jobs = files.map((file, index): FileJob => {
@@ -107,16 +121,14 @@ export async function renderDiff(
   );
 
   let html = "";
-  for (const job of jobs) html += renderFileDiff(job, await highlightFile(job, options), options);
+  for (const [index, job] of jobs.entries()) {
+    const lines = await highlightFile(job, options);
+    // Above `wholeFileMaxLines`, `job.file` lacks the lines that symbols need.
+    const symbols =
+      options.disableSymbols === true ? NO_SYMBOLS : await hunkSymbols(loaded[index] ?? job.file);
+    html += renderFileDiff(job, lines, symbols, options);
+  }
   return renderRoot(html, options, options.diffStyle !== "split");
-}
-
-/** A file with all of its lines, when there is a way to get them. */
-async function withVersions(
-  file: FileDiffMetadata,
-  { loadDiffFiles }: RenderDiffOptions,
-): Promise<FileDiffMetadata> {
-  return loadDiffFiles == null ? file : loadFile(file, loadDiffFiles);
 }
 
 /** A file with the lines that its colors come from. */
@@ -163,17 +175,13 @@ function shownVersions({ file, hasOldContext, hasGaps }: FileJob): {
   old: FileContents | null;
   new: FileContents | null;
 } {
-  const lang = file.lang == null ? {} : { lang: file.lang };
   const isShown = (count: "deletionLines" | "deletionCount" | "additionCount"): boolean =>
     file.hunks.some((hunk) => hunk[count] > 0);
   return {
     old: isShown(hasOldContext ? "deletionCount" : "deletionLines")
-      ? { name: file.prevName ?? file.name, contents: file.deletionLines.join(""), ...lang }
+      ? versionOf(file, "deletions")
       : null,
-    new:
-      isShown("additionCount") || hasGaps
-        ? { name: file.name, contents: file.additionLines.join(""), ...lang }
-        : null,
+    new: isShown("additionCount") || hasGaps ? versionOf(file, "additions") : null,
   };
 }
 
@@ -235,10 +243,11 @@ async function highlightVersion(
 function renderFileDiff(
   job: FileJob,
   lines: HighlightedFile & { colors: Colors },
+  symbols: HunkSymbols,
   options: RenderDiffOptions,
 ): string {
   const { file, folds } = job;
-  const notes = { colors: lines.colors, hasControls: job.hasControls };
+  const notes = { colors: lines.colors, hasControls: job.hasControls, noSymbols: symbols.reason };
   const header = options.disableFileHeader === true ? "" : renderDiffHeader(file, notes);
   const isSplit = options.diffStyle === "split";
   const gaps = options.expandUnchanged === true ? unchangedGaps(file) : [];
@@ -247,7 +256,9 @@ function renderFileDiff(
     [
       ...file.hunks.flatMap((hunk, index) => [
         ...(gapRows[index] ?? []),
-        ...hunkBlocks(hunk, lines).flatMap((block) => viewItems(block, isSplit)),
+        ...hunkBlocks(hunk, symbols.paths[index] ?? null, lines).flatMap((block) =>
+          viewItems(block, isSplit),
+        ),
       ]),
       ...(gapRows[file.hunks.length] ?? []),
     ],
@@ -256,24 +267,15 @@ function renderFileDiff(
   const view = { isSplit, isWrapped: options.overflow === "wrap" };
   return renderFrame({
     name: file.name,
-    language: languageOf(shownVersion(file)),
+    language: languageOf(
+      versionOf(file, file.additionLines.length > 0 ? "additions" : "deletions"),
+    ),
     header,
     rowCount: items.length,
     lastNumber: gaps.length === 0 ? lastNumber(file) : lineTotal(file),
     ...notes,
     body: items.length === 0 ? "" : renderItems(items, view),
   });
-}
-
-/** The new version of a file, or the old one of a deleted file. */
-function shownVersion({
-  name,
-  lang,
-  additionLines,
-  deletionLines,
-}: FileDiffMetadata): FileContents {
-  const lines = additionLines.length > 0 ? additionLines : deletionLines;
-  return { name, contents: lines.join(""), ...(lang == null ? {} : { lang }) };
 }
 
 /** Lines of the longer version, which is also the largest line number of a whole file. */

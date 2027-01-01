@@ -39,7 +39,11 @@ export async function renderFile(
   const rows = lines
     .slice(first - 1, last)
     .map((html, index): Row => ({ kind: "line", additionNumber: first + index, html }));
-  const notes = { colors, hasControls: hasControls(`${file.name}\n${file.contents}`) };
+  const notes = {
+    colors,
+    hasControls: hasControls(`${file.name}\n${file.contents}`),
+    noSymbols: null,
+  };
   const header = options.disableFileHeader === true ? "" : renderHeader(file.name, notes);
   const body =
     rows.length === 0 ? "" : scrollable(rows.map((row) => renderRow(row, ["additionNumber"])));

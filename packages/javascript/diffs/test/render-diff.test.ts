@@ -41,6 +41,19 @@ function codeText(row: Element): string {
   return `${sign}${texts(row, ".ldf-code").join("").trimEnd()}`;
 }
 
+/** Takes what a hunk is in out of a page: its path, or the code that git has behind `@@`. */
+function withoutHeadings(page: HTMLElement): HTMLElement {
+  for (const file of page.querySelectorAll(".ldf-file")) {
+    file.removeAttribute("data-lumis-diffs-no-symbols");
+  }
+  for (const row of page.querySelectorAll(".ldf-hunk")) {
+    row.removeAttribute("data-lumis-diffs-symbol");
+    const code = row.querySelector(".ldf-code");
+    if (code != null) code.textContent = code.textContent.replace(/^(@@ .*? @@) .*/u, "$1");
+  }
+  return page;
+}
+
 function commitDiffs(): FileDiffMetadata[] {
   return parsePatch(commitPatch).map(({ name }) =>
     diffFiles(
@@ -84,7 +97,7 @@ describe("renderDiff", () => {
     const expected = patchRows(commitPatch);
     expect(expected.length).toBeGreaterThan(300);
 
-    const page = await render(commitDiffs());
+    const page = withoutHeadings(await render(commitDiffs()));
 
     expect(rowTexts(page)).toEqual(expected);
     expect(page.querySelectorAll(".ldf-file")).toHaveLength(17);
@@ -234,8 +247,8 @@ describe("renderDiff", () => {
 
   it("rejects a language with no parser", async () => {
     await expect(
-      renderDiff([diff("a\n", "b\n", "a.py"), diff("a\n", "b\n", "a.go")]),
-    ).rejects.toThrow(/@lumis-sh\/wasm-python for a\.py\n.*@lumis-sh\/wasm-go for a\.go/u);
+      renderDiff([diff("a\n", "b\n", "a.rb"), diff("a\n", "b\n", "a.java")]),
+    ).rejects.toThrow(/@lumis-sh\/wasm-ruby for a\.rb\n.*@lumis-sh\/wasm-java for a\.java/u);
   });
 });
 
@@ -295,9 +308,7 @@ describe("a diff from a patch", () => {
     const page = await render(parsePatch(commitPatch));
     const marked = [...page.querySelectorAll("[data-lumis-diffs-colors='patch']")];
 
-    expect(rowTexts(page).map((row) => row.replace(/^(\|\| @@ .* @@) .*$/u, "$1"))).toEqual(
-      patchRows(commitPatch),
-    );
+    expect(rowTexts(withoutHeadings(page))).toEqual(patchRows(commitPatch));
     // The patch of the one new file shows all of it.
     expect(page.querySelectorAll(".ldf-file")).toHaveLength(17);
     expect(marked).toHaveLength(16);
@@ -391,14 +402,15 @@ describe("wholeFileMaxLines", () => {
     }
   });
 
-  it("gives the HTML of the patch alone, with and without loadDiffFiles", async () => {
+  it("gives the HTML of the patch alone but for the headings, with and without loadDiffFiles", async () => {
     const annotations = [
       { side: "additions", start: { line: 23, column: 4 }, end: { line: 23, column: 5 } },
     ] as const;
     for (const options of [{}, { diffStyle: "split" }] as const) {
       const files = parsePatch(commitPatch);
       const limited = { ...options, loadDiffFiles, wholeFileMaxLines: 0 };
-      expect(await renderDiff(files, limited)).toBe(await renderDiff(files, options));
+      const [loaded, alone] = [await render(files, limited), await render(files, options)];
+      expect(withoutHeadings(loaded).innerHTML).toBe(withoutHeadings(alone).innerHTML);
 
       const whole = await render(diffFiles(old, now), { ...options, annotations });
       const hunks = await render(diffFiles(old, now), {
@@ -466,7 +478,7 @@ function patchSide(rows: readonly string[], side: 0 | 1): string[] {
 describe("split view", () => {
   it("puts the two sides of git's patch beside each other", async () => {
     const expected = patchRows(commitPatch);
-    const page = await render(commitDiffs(), { diffStyle: "split" });
+    const page = withoutHeadings(await render(commitDiffs(), { diffStyle: "split" }));
     const side = (selector: string): string[] =>
       sideTexts([...page.querySelectorAll(`.ldf-scroll:${selector} .ldf-row`)]);
 

@@ -16,14 +16,19 @@ const STYLE = `
 async function rows(options: RenderDiffOptions): Promise<string[]> {
   const file = parsePatch(commitPatch).find(({ name }) => name === NAME);
   if (file == null) throw new Error(`The patch has no ${NAME}`);
-  const html = await renderDiff(file, options);
+  return hunkRows(await renderDiff(file, { ...options, disableSymbols: true }), HUNK);
+}
+
+/** The rows of one hunk of a diff of one file. */
+export function hunkRows(html: string, index: number): string[] {
   return html
     .split(/(?=<div class="ldf-row ldf-hunk")/u)
-    .slice(HUNK + 1, HUNK + 2)
+    .slice(index + 1, index + 2)
     .flatMap((hunk) => hunk.split(/(?=<div class="ldf-row )/u));
 }
 
-function frame(html: readonly string[]): string {
+/** Rows without the rest of their diff. */
+export function frame(html: readonly string[]): string {
   const lines = `<div class="ldf-scroll"><div class="ldf-lines">${html.join("")}</div></div>`;
   return `<div class="lumis-diffs ldf-unified ldf-wrap"><div class="ldf-file ldf-digits-3">${lines}</div></div>`;
 }

@@ -2,7 +2,8 @@
  * Measures what `renderDiff` costs in Node for the two large diffs of proof 12
  * and writes the numbers to `12-server.json`. Takes the path of a clone of
  * microsoft/TypeScript with the tags v5.4.5, v5.7.3 and v5.8.3. Each row runs in
- * a process of its own, so its peak memory is its own.
+ * a process of its own, so its peak memory is its own. Symbols are off, and
+ * `measure-symbols.ts` measures what they add.
  */
 import { execFileSync } from "node:child_process";
 import { writeFileSync } from "node:fs";
@@ -21,7 +22,7 @@ const RUNS = 3;
 /** The values of `wholeFileMaxLines` to compare, and `patch` for no `loadDiffFiles`. */
 const LIMITS = ["5000", "10000", "20000", "Infinity", "patch"] as const;
 
-const [clone, index, limit = ""] = process.argv.slice(2);
+const [clone, index, limit = "", symbols = "off"] = process.argv.slice(2);
 if (clone == null) throw new Error("Pass the path of a clone of microsoft/TypeScript");
 
 /** Megabytes of memory that the process had at most. */
@@ -54,10 +55,12 @@ function highlighted({ patch, versions }: TypeScriptDiff): number {
 /** One run to load the parsers, and then the median of the next ones. */
 async function measure(path: string, large: (typeof LARGE_DIFFS)[number]): Promise<void> {
   const diff = readTypeScript(path, large);
+  const disableSymbols = symbols === "off";
   const options: RenderDiffOptions =
     limit === "patch"
-      ? {}
+      ? { disableSymbols }
       : {
+          disableSymbols,
           loadDiffFiles: async ({ name }) => diff.versions(name),
           wholeFileMaxLines: Number(limit),
         };

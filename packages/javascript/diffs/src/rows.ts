@@ -1,5 +1,7 @@
+import { escape } from "@lumis-sh/lumis/formatters/html";
 import { textHtml } from "./controls.js";
 import type { Row } from "./html.js";
+import { INSIDE, pathText } from "./symbols.js";
 import type { ChangeContent, ContextContent, Hunk } from "./types.js";
 
 /** The highlighted lines of both versions of a file. */
@@ -17,11 +19,18 @@ export type Block =
 
 const NO_FINAL_NEWLINE: Row = { kind: "note", html: "No newline at end of file" };
 
-export function hunkBlocks(hunk: Hunk, lines: HighlightedFile): Block[] {
-  const context = hunk.hunkContext == null ? "" : ` ${textHtml(hunk.hunkContext)}`;
+/**
+ * The header and the lines of a hunk. `path` holds the names of the definitions
+ * around what it changes. The header shows them, or else the text that git has there.
+ */
+export function hunkBlocks(
+  hunk: Hunk,
+  path: readonly string[] | null,
+  lines: HighlightedFile,
+): Block[] {
   const last = hunk.hunkContent.at(-1);
   return [
-    { type: "shared", rows: [{ kind: "hunk", html: `${hunkRanges(hunk)}${context}` }] },
+    { type: "shared", rows: [headerRow(hunk, path)] },
     ...hunk.hunkContent.map((content) =>
       content.type === "context"
         ? contextBlock(
@@ -33,6 +42,20 @@ export function hunkBlocks(hunk: Hunk, lines: HighlightedFile): Block[] {
         : changeBlock(content, hunk, lines, content === last),
     ),
   ];
+}
+
+function headerRow(hunk: Hunk, path: readonly string[] | null): Row {
+  const ranges = hunkRanges(hunk);
+  if (path == null) {
+    const context = hunk.hunkContext == null ? "" : ` ${textHtml(hunk.hunkContext)}`;
+    return { kind: "hunk", html: `${ranges}${context}` };
+  }
+  const names = path.map((name) => `<span class="ldf-path">${textHtml(name)}</span>`);
+  return {
+    kind: "hunk",
+    html: `${ranges} ${names.join(INSIDE)}`,
+    attributes: ` data-lumis-diffs-symbol="${escape(pathText(path))}"`,
+  };
 }
 
 /** The `@@ … @@` git writes for a hunk. It leaves out a count of 1. */
