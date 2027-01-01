@@ -14,6 +14,7 @@ import { patchOnly } from "./10-patch-only.js";
 import { copied } from "./11-copy.js";
 import { largeDiffs } from "./12-large-diffs.js";
 import { spokenRows } from "./13-screen-reader.js";
+import { fileLines } from "./14-file-lines.js";
 
 const STEPS: Readonly<Record<string, () => string | Promise<string>>> = {
   "01-check": check,
@@ -36,6 +37,7 @@ const STEPS: Readonly<Record<string, () => string | Promise<string>>> = {
   "11-copy": copied,
   "12-large-diffs": largeDiffs,
   "13-screen-reader": spokenRows,
+  "14-file-lines": fileLines,
 };
 
 /** The branch keeps every version of every picture, so each one stays small. */

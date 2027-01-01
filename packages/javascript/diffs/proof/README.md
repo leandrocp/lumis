@@ -147,3 +147,13 @@ pnpm --filter @lumis-sh/diffs run proof 13
 ```
 
 ![A hunk above a table of its rows, where changed rows say added or removed](./13-screen-reader.png)
+
+## 14: `renderFile` shows a range of lines
+
+`lines: [3, 7]` shows five lines with the numbers and colors they have in the whole file. Below them, the same five lines passed as a file of their own: the comment loses its color, because the line that opens it is missing.
+
+```bash
+pnpm --filter @lumis-sh/diffs run proof 14
+```
+
+![Lines 3 to 7 of a file above the same lines rendered alone with wrong colors](./14-file-lines.png)

@@ -16,6 +16,10 @@ function texts(parent: Element, selector: string): string[] {
   return [...parent.querySelectorAll(selector)].map((element) => element.textContent);
 }
 
+function rowHtml(page: Element): string[] {
+  return [...page.querySelectorAll(".lumis-diffs-row")].map((row) => row.outerHTML);
+}
+
 describe("renderFile", () => {
   it("numbers every line of a real file", async () => {
     const contents = commitFile("after", NAME);
@@ -60,6 +64,42 @@ describe("renderFile", () => {
     expect(page.querySelectorAll(".lumis-diffs-header, .lumis-diffs-number")).toHaveLength(0);
     expect(page.querySelectorAll(".lumis-diffs-wrap")).toHaveLength(1);
     expect(texts(page, ".lumis-diffs-row")).toEqual(["let x = 1;\n", "\n", "let y = 2;\n"]);
+  });
+
+  it("shows a range of lines with the numbers and colors they have in the whole file", async () => {
+    // Line 99 is inside a comment that starts above the range.
+    const contents = `${"\n".repeat(96)}/*\nlet a = 1;\nlet b = 2;\n*/\nlet c = 3;\nlet d = 4;\n`;
+    const file = { name: "a.rs", contents };
+    const whole = await render(file);
+
+    const part = await render(file, { lines: [99, 101] });
+    expect(texts(part, ".lumis-diffs-number")).toEqual(["99", "100", "101"]);
+    expect(rowHtml(part)).toEqual(rowHtml(whole).slice(98, 101));
+    expect(texts(part, ".lumis-diffs-t-keyword")).toEqual(["let"]);
+    expect(part.querySelectorAll(".lumis-diffs-digits-3")).toHaveLength(1);
+
+    const upTo99 = await render(file, { lines: [99, 99] });
+    expect(texts(upTo99, ".lumis-diffs-number")).toEqual(["99"]);
+    expect(upTo99.querySelectorAll(".lumis-diffs-digits-2")).toHaveLength(1);
+  });
+
+  it("stops a range at the end of the file, and rejects one without a line", async () => {
+    const file = { name: "a.rs", contents: "let a = 1;\nlet b = 2;\n" };
+
+    const page = await render(file, { lines: [2, 1000] });
+    expect(texts(page, ".lumis-diffs-number")).toEqual(["2"]);
+    expect(page.querySelectorAll(".lumis-diffs-digits-1")).toHaveLength(1);
+    for (const lines of [
+      [3, 4],
+      [0, 1],
+      [2, 1],
+      [1.5, 2],
+      [1, Number.NaN],
+    ] as const) {
+      await expect(renderFile(file, { lines })).rejects.toThrow(
+        /^lines \[.*\] holds no line of a\.rs, which has 2 lines$/u,
+      );
+    }
   });
 
   it("renders an empty file and escapes its name", async () => {

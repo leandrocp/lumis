@@ -30,7 +30,7 @@ Colors follow the page's `color-scheme`, so a page that sets none shows the ligh
 }
 ```
 
-`renderFile({ name, contents })` draws one file in the same look.
+`renderFile({ name, contents })` draws one file in the same look. `lines: [3, 7]` shows only those lines, colored from the whole file.
 
 ## Render a patch
 
