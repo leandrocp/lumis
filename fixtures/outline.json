@@ -757,6 +757,82 @@
         ["tests", "works"],
         ["tests"]
       ]
+    },
+    {
+      "name": "types, members and enum constants",
+      "language": "java",
+      "source": "@Deprecated\npublic class Store<T> {\n    private static final int LIMIT = 1;\n    Store() {}\n    @Override\n    public <U> void load() {\n        Runnable r = new Runnable() {\n            public void run() {\n                work();\n            }\n        };\n    }\n    static class Nested {}\n}\ninterface Reader {\n    int FIRST = 1, SECOND =\n        2;\n    String read();\n}\nenum Shape {\n    POINT,\n    @Deprecated\n    CIRCLE(1) {\n        double area() {\n            return 1;\n        }\n    };\n    Shape() {}\n}\nrecord Point(int x) {\n    Point {\n        check(x);\n    }\n}\n@interface Marker {\n    String value() default \"\";\n}\n",
+      "definitions": [
+        {"name": "Store", "name_range": [25, 30], "kind": "class", "range": [0, 287], "lines": [1, 14], "parent": null, "has_error": false},
+        {"name": "Store", "name_range": [80, 85], "kind": "method", "range": [80, 90], "lines": [4, 4], "parent": 0, "has_error": false},
+        {"name": "load", "name_range": [125, 129], "kind": "method", "range": [95, 258], "lines": [5, 12], "parent": 0, "has_error": false},
+        {"name": "run", "name_range": [196, 199], "kind": "method", "range": [184, 241], "lines": [8, 10], "parent": 2, "has_error": false},
+        {"name": "Nested", "name_range": [276, 282], "kind": "class", "range": [263, 285], "lines": [13, 13], "parent": 0, "has_error": false},
+        {"name": "Reader", "name_range": [298, 304], "kind": "interface", "range": [288, 366], "lines": [15, 19], "parent": null, "has_error": false},
+        {"name": "FIRST", "name_range": [315, 320], "kind": "constant", "range": [315, 324], "lines": [16, 16], "parent": 5, "has_error": false},
+        {"name": "SECOND", "name_range": [326, 332], "kind": "constant", "range": [326, 344], "lines": [16, 17], "parent": 5, "has_error": false},
+        {"name": "read", "name_range": [357, 361], "kind": "method", "range": [350, 364], "lines": [18, 18], "parent": 5, "has_error": false},
+        {"name": "Shape", "name_range": [372, 377], "kind": "enum", "range": [367, 502], "lines": [20, 29], "parent": null, "has_error": false},
+        {"name": "CIRCLE", "name_range": [411, 417], "kind": "constant", "range": [395, 484], "lines": [22, 27], "parent": 9, "has_error": false},
+        {"name": "area", "name_range": [438, 442], "kind": "method", "range": [431, 478], "lines": [24, 26], "parent": 10, "has_error": false},
+        {"name": "Shape", "name_range": [490, 495], "kind": "method", "range": [490, 500], "lines": [28, 28], "parent": 9, "has_error": false},
+        {"name": "Point", "name_range": [510, 515], "kind": "class", "range": [503, 562], "lines": [30, 34], "parent": null, "has_error": false},
+        {"name": "Point", "name_range": [529, 534], "kind": "method", "range": [529, 560], "lines": [31, 33], "parent": 13, "has_error": false},
+        {"name": "Marker", "name_range": [574, 580], "kind": "interface", "range": [563, 615], "lines": [35, 37], "parent": null, "has_error": false},
+        {"name": "value", "name_range": [594, 599], "kind": "method", "range": [587, 613], "lines": [36, 36], "parent": 15, "has_error": false}
+      ],
+      "paths": [
+        ["Store"],
+        ["Store"],
+        ["Store"],
+        ["Store", "Store"],
+        ["Store", "load"],
+        ["Store", "load"],
+        ["Store", "load"],
+        ["Store", "load", "run"],
+        ["Store", "load", "run"],
+        ["Store", "load", "run"],
+        ["Store", "load"],
+        ["Store", "load"],
+        ["Store", "Nested"],
+        ["Store"],
+        ["Reader"],
+        ["Reader", "SECOND"],
+        ["Reader", "SECOND"],
+        ["Reader", "read"],
+        ["Reader"],
+        ["Shape"],
+        ["Shape"],
+        ["Shape", "CIRCLE"],
+        ["Shape", "CIRCLE"],
+        ["Shape", "CIRCLE", "area"],
+        ["Shape", "CIRCLE", "area"],
+        ["Shape", "CIRCLE", "area"],
+        ["Shape", "CIRCLE"],
+        ["Shape", "Shape"],
+        ["Shape"],
+        ["Point"],
+        ["Point", "Point"],
+        ["Point", "Point"],
+        ["Point", "Point"],
+        ["Point"],
+        ["Marker"],
+        ["Marker", "value"],
+        ["Marker"]
+      ]
+    },
+    {
+      "name": "a module declaration",
+      "language": "java",
+      "source": "module a.b {\n    requires c;\n}\n",
+      "definitions": [
+        {"name": "a.b", "name_range": [7, 10], "kind": "module", "range": [0, 30], "lines": [1, 3], "parent": null, "has_error": false}
+      ],
+      "paths": [
+        ["a.b"],
+        ["a.b"],
+        ["a.b"]
+      ]
     }
   ]
 }

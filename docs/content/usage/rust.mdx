@@ -246,9 +246,9 @@ let innermost = definitions
     .rposition(|definition| definition.lines.contains(&3));
 ```
 
-Go, JavaScript, Python, Rust, TSX and TypeScript have an outline query so far.
-Any other language returns `OutlineError::NoQuery`, so an empty list means the
-file has no named definitions. Variables declared by destructuring are left
+Go, Java, JavaScript, Python, Rust, TSX and TypeScript have an outline query so
+far. Any other language returns `OutlineError::NoQuery`, so an empty list means
+the file has no named definitions. Variables declared by destructuring are left
 out.
 
 A Go method's path is its name alone, because it is declared outside its type.
