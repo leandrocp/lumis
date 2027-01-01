@@ -86,8 +86,8 @@ export function highlight(...args: Parameters<typeof highlighter.highlight>) {
  * innermost one there, and its parents complete the path. An empty list means
  * the source has no named definitions.
  *
- * JavaScript, TypeScript and TSX have an outline query. The query comes with
- * `@lumis-sh/queries`.
+ * Elixir, Go, Java, JavaScript, Python, Rust, TSX and TypeScript have an
+ * outline query. The query comes with `@lumis-sh/queries`.
  *
  * @throws {OutlineError} with `code` `"no-query"` for any other language, and
  * with another code instead of an outline with definitions missing.
