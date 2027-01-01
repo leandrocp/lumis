@@ -11,7 +11,7 @@ export interface Measurement {
   isFound: boolean;
   /** Lines in the selection after select all. */
   selected: number;
-  /** Lines in the clipboard after a copy, or nothing when that crashed the tab. */
+  /** Lines in the clipboard after a copy, or nothing when the tab ran out of memory. */
   copied: number | null;
 }
 export interface LargeDiff {
@@ -36,7 +36,7 @@ function measurementRow(name: string, result: Measurement, whole: Measurement): 
     milliseconds(result.finished),
     result.isFound ? "reached" : "not reached",
     `${result.selected.toLocaleString("en")} lines`,
-    result.copied == null ? "the tab crashed" : `${result.copied.toLocaleString("en")} lines`,
+    result.copied == null ? "out of memory at 4 GB" : `${result.copied.toLocaleString("en")} lines`,
     result === whole
       ? `${whole.height.toLocaleString("en")} px`
       : `off by ${Math.abs(off)} px, ${percent}%`,

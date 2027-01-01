@@ -124,7 +124,7 @@ pnpm --filter @lumis-sh/diffs run proof 11
 
 ## 12: files off screen are not drawn until they are needed
 
-Two diffs of microsoft/TypeScript, with `content-visibility: auto` as the package sets it and with `visible` for comparison. Each file says how many rows it has, and the page height before scrolling shows how close that comes to the real height.
+Two diffs of microsoft/TypeScript, with `content-visibility: auto` as the package sets it and with `visible` for comparison. Each file says how many rows it has, and the page height before scrolling shows how close that comes to the real height. The pages have no script, and copying the larger one takes more memory than the 4 GB of the machine that measured them. Step 24 copies it with `attach`.
 
 ```bash
 pnpm --filter @lumis-sh/diffs run proof 12
