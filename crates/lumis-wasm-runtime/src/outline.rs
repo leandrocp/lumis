@@ -128,12 +128,14 @@ impl OutlineQuery {
     ) -> Option<(usize, Definition)> {
         let mut name = None;
         let mut definition: Option<(DefinitionKind, Node<'_>, Node<'_>)> = None;
+        let mut has_error = false;
         for found in query_match.captures() {
             match self.captures[found.index as usize] {
                 Capture::Name => name = Some(found.node),
                 Capture::Definition(kind) => {
                     let first = definition.map_or(found.node, |(_, first, _)| first);
                     definition = Some((kind, first, found.node));
+                    has_error |= found.node.has_error();
                 }
                 Capture::Ignore | Capture::Other => {}
             }
@@ -147,7 +149,7 @@ impl OutlineQuery {
                 range: first.start_byte()..last.end_byte(),
                 lines: first.start_position().row + 1..=last.end_position().row + 1,
                 parent: None,
-                has_error: first.has_error() || last.has_error(),
+                has_error,
             },
         ))
     }

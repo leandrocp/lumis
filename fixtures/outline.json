@@ -373,6 +373,114 @@
         ["broken"],
         ["fine"]
       ]
+    },
+    {
+      "name": "assigned and parenthesized values",
+      "language": "typescript",
+      "source": "const load = (() => {});\nconst called = (() => 1)();\nexports.Widget = class {\n  run() {}\n};\nconst registry = {\n  Entry: class {\n    run() {}\n  },\n};\nclass Holder {\n  static Item = class {\n    run() {}\n  };\n}\n",
+      "definitions": [
+        {"name": "load", "kind": "function", "range": [6, 23], "lines": [1, 1], "parent": null, "has_error": false},
+        {"name": "called", "kind": "variable", "range": [31, 51], "lines": [2, 2], "parent": null, "has_error": false},
+        {"name": "Widget", "kind": "class", "range": [53, 90], "lines": [3, 5], "parent": null, "has_error": false},
+        {"name": "run", "kind": "method", "range": [80, 88], "lines": [4, 4], "parent": 2, "has_error": false},
+        {"name": "registry", "kind": "variable", "range": [98, 147], "lines": [6, 10], "parent": null, "has_error": false},
+        {"name": "Entry", "kind": "class", "range": [113, 144], "lines": [7, 9], "parent": 4, "has_error": false},
+        {"name": "run", "kind": "method", "range": [132, 140], "lines": [8, 8], "parent": 5, "has_error": false},
+        {"name": "Holder", "kind": "class", "range": [149, 207], "lines": [11, 15], "parent": null, "has_error": false},
+        {"name": "Item", "kind": "class", "range": [166, 204], "lines": [12, 14], "parent": 7, "has_error": false},
+        {"name": "run", "kind": "method", "range": [192, 200], "lines": [13, 13], "parent": 8, "has_error": false}
+      ],
+      "paths": [
+        ["load"],
+        ["called"],
+        ["Widget"],
+        ["Widget", "run"],
+        ["Widget"],
+        ["registry"],
+        ["registry", "Entry"],
+        ["registry", "Entry", "run"],
+        ["registry", "Entry"],
+        ["registry"],
+        ["Holder"],
+        ["Holder", "Item"],
+        ["Holder", "Item", "run"],
+        ["Holder", "Item"],
+        ["Holder"]
+      ]
+    },
+    {
+      "name": "assigned and parenthesized values",
+      "language": "javascript",
+      "source": "const load = (() => {});\nconst called = (() => 1)();\nexports.Widget = class {\n  run() {}\n};\nconst registry = {\n  Entry: class {\n    run() {}\n  },\n};\nclass Holder {\n  static Item = class {\n    run() {}\n  };\n}\n",
+      "definitions": [
+        {"name": "load", "kind": "function", "range": [6, 23], "lines": [1, 1], "parent": null, "has_error": false},
+        {"name": "called", "kind": "variable", "range": [31, 51], "lines": [2, 2], "parent": null, "has_error": false},
+        {"name": "Widget", "kind": "class", "range": [53, 90], "lines": [3, 5], "parent": null, "has_error": false},
+        {"name": "run", "kind": "method", "range": [80, 88], "lines": [4, 4], "parent": 2, "has_error": false},
+        {"name": "registry", "kind": "variable", "range": [98, 147], "lines": [6, 10], "parent": null, "has_error": false},
+        {"name": "Entry", "kind": "class", "range": [113, 144], "lines": [7, 9], "parent": 4, "has_error": false},
+        {"name": "run", "kind": "method", "range": [132, 140], "lines": [8, 8], "parent": 5, "has_error": false},
+        {"name": "Holder", "kind": "class", "range": [149, 207], "lines": [11, 15], "parent": null, "has_error": false},
+        {"name": "Item", "kind": "class", "range": [166, 204], "lines": [12, 14], "parent": 7, "has_error": false},
+        {"name": "run", "kind": "method", "range": [192, 200], "lines": [13, 13], "parent": 8, "has_error": false}
+      ],
+      "paths": [
+        ["load"],
+        ["called"],
+        ["Widget"],
+        ["Widget", "run"],
+        ["Widget"],
+        ["registry"],
+        ["registry", "Entry"],
+        ["registry", "Entry", "run"],
+        ["registry", "Entry"],
+        ["registry"],
+        ["Holder"],
+        ["Holder", "Item"],
+        ["Holder", "Item", "run"],
+        ["Holder", "Item"],
+        ["Holder"]
+      ]
+    },
+    {
+      "name": "comments among decorators",
+      "language": "typescript",
+      "source": "class Store {\n  first() {}\n  @Get()\n  // note\n  @Header(\"a\")\n  /* note */\n  second() {}\n  // note\n  third() {}\n}\n",
+      "definitions": [
+        {"name": "Store", "kind": "class", "range": [0, 112], "lines": [1, 10], "parent": null, "has_error": false},
+        {"name": "first", "kind": "method", "range": [16, 26], "lines": [2, 2], "parent": 0, "has_error": false},
+        {"name": "second", "kind": "method", "range": [29, 87], "lines": [3, 7], "parent": 0, "has_error": false},
+        {"name": "third", "kind": "method", "range": [100, 110], "lines": [9, 9], "parent": 0, "has_error": false}
+      ],
+      "paths": [
+        ["Store"],
+        ["Store", "first"],
+        ["Store", "second"],
+        ["Store", "second"],
+        ["Store", "second"],
+        ["Store", "second"],
+        ["Store", "second"],
+        ["Store"],
+        ["Store", "third"],
+        ["Store"]
+      ]
+    },
+    {
+      "name": "a syntax error in a decorator marks its method",
+      "language": "typescript",
+      "source": "class Store {\n  @Get()\n  @Header(\"a\" +)\n  @Body()\n  load() {}\n}\n",
+      "definitions": [
+        {"name": "Store", "kind": "class", "range": [0, 63], "lines": [1, 6], "parent": null, "has_error": true},
+        {"name": "load", "kind": "method", "range": [16, 61], "lines": [2, 5], "parent": 0, "has_error": true}
+      ],
+      "paths": [
+        ["Store"],
+        ["Store", "load"],
+        ["Store", "load"],
+        ["Store", "load"],
+        ["Store", "load"],
+        ["Store"]
+      ]
     }
   ]
 }

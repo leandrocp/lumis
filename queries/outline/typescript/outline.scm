@@ -18,14 +18,32 @@
       !name)
     (generator_function
       !name)
+    (parenthesized_expression
+      [
+        (arrow_function)
+        (function_expression
+          !name)
+        (generator_function
+          !name)
+      ])
   ]) @definition.method
+
+(public_field_definition
+  name: (_) @name
+  value: (class
+    !name)) @definition.class
 
 (abstract_class_declaration
   name: (_) @name) @definition.class
 
-; A method's decorators are its siblings.
+; A method's decorators are its siblings, and so are the comments among them.
 (class_body
-  (decorator)+ @definition.method
+  (decorator) @definition.method
+  .
+  [
+    (decorator) @definition.method
+    (comment)
+  ]*
   .
   (method_definition
     name: (_) @name) @definition.method)

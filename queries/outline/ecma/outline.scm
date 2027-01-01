@@ -23,6 +23,14 @@
       !name)
     (generator_function
       !name)
+    (parenthesized_expression
+      [
+        (arrow_function)
+        (function_expression
+          !name)
+        (generator_function
+          !name)
+      ])
   ]) @definition.function
 
 (assignment_expression
@@ -37,12 +45,34 @@
       !name)
     (generator_function
       !name)
+    (parenthesized_expression
+      [
+        (arrow_function)
+        (function_expression
+          !name)
+        (generator_function
+          !name)
+      ])
   ]) @definition.function
 
-(variable_declarator
-  name: (identifier) @name
-  value: (class
-    !name)) @definition.class
+[
+  (variable_declarator
+    name: (identifier) @name
+    value: (class
+      !name))
+  (assignment_expression
+    left: [
+      (identifier) @name
+      (member_expression
+        property: (_) @name)
+    ]
+    right: (class
+      !name))
+  (pair
+    key: (_) @name
+    value: (class
+      !name))
+] @definition.class
 
 (method_definition
   name: (_) @name) @definition.method
@@ -55,6 +85,14 @@
       !name)
     (generator_function
       !name)
+    (parenthesized_expression
+      [
+        (arrow_function)
+        (function_expression
+          !name)
+        (generator_function
+          !name)
+      ])
   ]) @definition.method
 
 [

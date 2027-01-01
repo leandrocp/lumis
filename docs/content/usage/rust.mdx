@@ -219,9 +219,10 @@ let source = "class Store {
 }
 ";
 
-for definition in
-    outline(source, Language::TypeScript).unwrap()
-{
+let definitions =
+    outline(source, Language::TypeScript).unwrap();
+
+for definition in &definitions {
     println!(
         "{} {} {:?} in {:?}",
         definition.kind.as_str(),
