@@ -3,10 +3,11 @@ import { diffMarks, itemsOf } from "./annotations.js";
 import type { DiffCodeAnnotation, SideMarks } from "./annotations.js";
 import { findChangedWords } from "./changed-words.js";
 import type { ChangedWords } from "./changed-words.js";
+import { hasControls } from "./controls.js";
 import { highlightHunks, highlightLines, languageOf, loadParsers } from "./highlight.js";
 import type { HighlightedLines } from "./highlight.js";
 import { renderFrame, renderHeader, renderRoot } from "./html.js";
-import type { Colors, RenderOptions } from "./html.js";
+import type { Colors, FileNotes, RenderOptions } from "./html.js";
 import { unchangedGaps } from "./hunks.js";
 import { keepHunkLines, lacksLines, loadFile } from "./load-files.js";
 import type { FileDiffContentsLoader } from "./load-files.js";
@@ -86,9 +87,10 @@ export async function renderDiff(
   options: RenderDiffOptions = {},
 ): Promise<string> {
   const given = "hunks" in input ? [input] : input;
-  const files = await Promise.all(given.map((file) => fileToHighlight(file, options)));
+  const loaded = await Promise.all(given.map((file) => withVersions(file, options)));
+  const files = loaded.map((file) => fileToHighlight(file, options));
   const { annotations = [], folds = [] } = options;
-  const jobs = files.map((file): FileJob => {
+  const jobs = files.map((file, index): FileJob => {
     const own = itemsOf(annotations, file, files);
     const isSplit = options.diffStyle === "split";
     return {
@@ -97,6 +99,7 @@ export async function renderDiff(
       hasOldContext: isSplit && own.length > 0,
       hasGaps: options.expandUnchanged === true && unchangedGaps(file).some((gap) => gap.lines > 0),
       folds: itemsOf(folds, file, files),
+      hasControls: textsOf(loaded[index] ?? file).some((text) => hasControls(text)),
     };
   });
   await loadParsers(
@@ -108,17 +111,32 @@ export async function renderDiff(
   return renderRoot(html, options, options.diffStyle !== "split");
 }
 
-/** A file with all the lines that its colors come from. */
-async function fileToHighlight(
+/** A file with all of its lines, when there is a way to get them. */
+async function withVersions(
   file: FileDiffMetadata,
-  {
-    loadDiffFiles,
-    wholeFileMaxLines = WHOLE_FILE_MAX_LINES,
-    expandUnchanged = false,
-  }: RenderDiffOptions,
+  { loadDiffFiles }: RenderDiffOptions,
 ): Promise<FileDiffMetadata> {
-  const loaded = loadDiffFiles == null ? file : await loadFile(file, loadDiffFiles);
-  return expandUnchanged || lineTotal(loaded) <= wholeFileMaxLines ? loaded : keepHunkLines(loaded);
+  return loadDiffFiles == null ? file : loadFile(file, loadDiffFiles);
+}
+
+/** A file with the lines that its colors come from. */
+function fileToHighlight(
+  file: FileDiffMetadata,
+  { wholeFileMaxLines = WHOLE_FILE_MAX_LINES, expandUnchanged = false }: RenderDiffOptions,
+): FileDiffMetadata {
+  return expandUnchanged || lineTotal(file) <= wholeFileMaxLines ? file : keepHunkLines(file);
+}
+
+/** Every text of a file that a diff can show. */
+function textsOf({
+  name,
+  prevName,
+  hunks,
+  deletionLines,
+  additionLines,
+}: FileDiffMetadata): string[] {
+  const headings = hunks.map((hunk) => hunk.hunkContext ?? "");
+  return [name, prevName ?? "", ...headings, ...deletionLines, ...additionLines];
 }
 
 /** A file to render, and what to draw on it. */
@@ -133,6 +151,8 @@ interface FileJob {
   /** Whether the unchanged lines between hunks have rows. */
   hasGaps: boolean;
   folds: DiffFold[];
+  /** Whether the file has characters that change the order of text, shown or not. */
+  hasControls: boolean;
 }
 
 /**
@@ -213,11 +233,13 @@ async function highlightVersion(
 }
 
 function renderFileDiff(
-  { file, folds }: FileJob,
+  job: FileJob,
   lines: HighlightedFile & { colors: Colors },
   options: RenderDiffOptions,
 ): string {
-  const header = options.disableFileHeader === true ? "" : renderDiffHeader(file, lines.colors);
+  const { file, folds } = job;
+  const notes = { colors: lines.colors, hasControls: job.hasControls };
+  const header = options.disableFileHeader === true ? "" : renderDiffHeader(file, notes);
   const isSplit = options.diffStyle === "split";
   const gaps = options.expandUnchanged === true ? unchangedGaps(file) : [];
   const gapRows = gaps.map((gap) => gapItems(gapBlock(gap, lines), isSplit));
@@ -238,7 +260,7 @@ function renderFileDiff(
     header,
     rowCount: items.length,
     lastNumber: gaps.length === 0 ? lastNumber(file) : lineTotal(file),
-    colors: lines.colors,
+    ...notes,
     body: items.length === 0 ? "" : renderItems(items, view),
   });
 }
@@ -268,7 +290,7 @@ function lastNumber(file: FileDiffMetadata): number {
   return Math.max(...ends, 1);
 }
 
-function renderDiffHeader(file: FileDiffMetadata, colors: Colors): string {
+function renderDiffHeader(file: FileDiffMetadata, notes: FileNotes): string {
   let added = 0;
   let removed = 0;
   for (const hunk of file.hunks) {
@@ -277,7 +299,7 @@ function renderDiffHeader(file: FileDiffMetadata, colors: Colors): string {
   }
   return renderHeader(
     file.name,
-    colors,
+    notes,
     `<span class="ldf-count-added">+${added}</span><span class="ldf-count-removed">-${removed}</span>`,
     file.prevName,
   );

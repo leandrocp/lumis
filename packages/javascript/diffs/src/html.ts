@@ -69,10 +69,17 @@ export function scrollable(rows: readonly string[]): string {
  */
 export type Colors = "file" | "patch" | "none";
 
+/** What a file says about itself in its header and on its element. */
+export interface FileNotes {
+  colors: Colors;
+  /** Whether its code or its name has characters that change the order of text. */
+  hasControls: boolean;
+}
+
 /** The bar above a file. `counts` is trusted HTML. */
 export function renderHeader(
   name: string,
-  colors: Colors,
+  { colors, hasControls }: FileNotes,
   counts = "",
   prevName: string | null = null,
 ): string {
@@ -80,9 +87,11 @@ export function renderHeader(
     prevName == null
       ? textHtml(name)
       : `<span class="ldf-path">${textHtml(prevName)}</span> → <span class="ldf-path">${textHtml(name)}</span>`;
-  const notice =
-    colors === "none" ? '<span class="ldf-notice">not highlighted: time limit</span>' : "";
-  return `<div class="ldf-header"><span class="ldf-name">${title}</span>${notice}${counts}</div>`;
+  const notices = [
+    ...(hasControls ? ["bidirectional control characters"] : []),
+    ...(colors === "none" ? ["not highlighted: time limit"] : []),
+  ].map((notice) => `<span class="ldf-notice">${notice}</span>`);
+  return `<div class="ldf-header"><span class="ldf-name">${title}</span>${notices.join("")}${counts}</div>`;
 }
 
 /** Powers of two whose sums give every row count up to a million. */
@@ -92,7 +101,7 @@ export const ROW_COUNT_PARTS: readonly number[] = Array.from({ length: 20 }, (_,
 const HEADER_ROWS = 2;
 
 /** One file. */
-export interface Frame {
+export interface Frame extends FileNotes {
   /** Path of the file, which `attach` finds it by. */
   name: string;
   /** Id of the language of its code. */
@@ -103,16 +112,16 @@ export interface Frame {
   rowCount: number;
   /** The largest line number, which sets the width of the number columns. */
   lastNumber: number;
-  colors: Colors;
   /** The rows, as trusted HTML. */
   body: string;
 }
 
 export function renderFrame(frame: Frame): string {
-  const { name, language, header, rowCount, lastNumber, colors, body } = frame;
+  const { name, language, header, rowCount, lastNumber, colors, hasControls, body } = frame;
   const height = rowCountClasses(rowCount + (header === "" ? 0 : HEADER_ROWS));
-  const mark = colors === "file" ? "" : ` data-lumis-diffs-colors="${colors}"`;
-  return `<section class="ldf-file ldf-digits-${String(lastNumber).length}${height}" data-lumis-diffs-name="${escape(name)}" data-lumis-diffs-language="${language}"${mark}>${header}${body}</section>`;
+  const colorsMark = colors === "file" ? "" : ` data-lumis-diffs-colors="${colors}"`;
+  const controlsMark = hasControls ? ' data-lumis-diffs-controls="bidi"' : "";
+  return `<section class="ldf-file ldf-digits-${String(lastNumber).length}${height}" data-lumis-diffs-name="${escape(name)}" data-lumis-diffs-language="${language}"${colorsMark}${controlsMark}>${header}${body}</section>`;
 }
 
 /**

@@ -1,5 +1,6 @@
 import { annotationMarks } from "./annotations.js";
 import type { CodeAnnotation } from "./annotations.js";
+import { hasControls } from "./controls.js";
 import { highlightLines, languageOf } from "./highlight.js";
 import { renderFrame, renderHeader, renderRoot, renderRow, scrollable } from "./html.js";
 import type { Colors, RenderOptions, Row } from "./html.js";
@@ -38,7 +39,8 @@ export async function renderFile(
   const rows = lines
     .slice(first - 1, last)
     .map((html, index): Row => ({ kind: "line", additionNumber: first + index, html }));
-  const header = options.disableFileHeader === true ? "" : renderHeader(file.name, colors);
+  const notes = { colors, hasControls: hasControls(`${file.name}\n${file.contents}`) };
+  const header = options.disableFileHeader === true ? "" : renderHeader(file.name, notes);
   const body =
     rows.length === 0 ? "" : scrollable(rows.map((row) => renderRow(row, ["additionNumber"])));
   const frame = {
@@ -47,7 +49,7 @@ export async function renderFile(
     header,
     rowCount: rows.length,
     lastNumber: Math.min(last, lines.length),
-    colors,
+    ...notes,
     body,
   };
   return renderRoot(renderFrame(frame), options);

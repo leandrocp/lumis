@@ -20,6 +20,8 @@ function parse(html: string): HTMLElement {
   return page;
 }
 
+const NOTICE = "bidirectional control characters";
+
 const TEXT = CONTROLS.join("");
 
 const MARKS = CONTROLS.map((control, index) => [control, `U+${LABELS[index] ?? ""}`]);
@@ -41,7 +43,10 @@ describe("a character that changes the order of text", () => {
   it("has its name when a file has no colors", async () => {
     const contents = `${"let x = f(1);\n".repeat(30_000)}"${TEXT}";\n`;
     const page = parse(await renderFile({ name: "a.rs", contents }, { budget: { timeLimit: 20 } }));
-    expect(page.querySelector("[data-lumis-diffs-colors='none']")).not.toBeNull();
+    expect([...page.querySelectorAll(".ldf-notice")].map((notice) => notice.textContent)).toEqual([
+      NOTICE,
+      "not highlighted: time limit",
+    ]);
     expect(marks(page)).toEqual(MARKS);
   });
 
@@ -56,5 +61,56 @@ describe("a character that changes the order of text", () => {
     expect(marks(parse(await renderFile({ name: "a.ts", contents: plain })))).toEqual([]);
     const page = parse(await renderDiff(diffFiles(BEFORE, AFTER)));
     expect(marks(page)).toHaveLength(10);
+  });
+});
+
+/** The files that say they have such a character, by what follows the name in the header. */
+function notices(html: string): (string | null)[] {
+  return [...parse(html).querySelectorAll<HTMLElement>(".ldf-file")].map((file) => {
+    const notice = file.querySelector(".ldf-notice")?.textContent ?? null;
+    expect(file.dataset["lumisDiffsControls"] ?? null).toBe(notice == null ? null : "bidi");
+    return notice;
+  });
+}
+
+describe("the header of a file with such a character", () => {
+  const filler = "x;\n".repeat(20);
+  const control = CONTROLS[0] ?? "";
+  const old = { name: "a.ts", contents: `first;\n${filler}// ${control}\n` };
+  const now = { name: "a.ts", contents: `second;\n${filler}// ${control}\n` };
+  const patch = "--- a/a.ts\n+++ b/a.ts\n@@ -1,2 +1,2 @@\n-first;\n+second;\n x;\n";
+
+  it("says so for a character in either version or either name, and for no other file", async () => {
+    const plain = { name: "b.ts", contents: "b;\n" };
+    const files = [
+      diffFiles(BEFORE, AFTER),
+      diffFiles(AFTER, BEFORE),
+      diffFiles({ name: "b.ts", contents: "a;\n" }, plain),
+      diffFiles({ name: "b.ts", contents: "a;\n" }, { name: `${control}.ts`, contents: "b;\n" }),
+      diffFiles({ name: `${control}.ts`, contents: "a;\n" }, plain),
+    ];
+    expect(notices(await renderDiff(files))).toEqual([NOTICE, NOTICE, null, NOTICE, NOTICE]);
+  });
+
+  it("says so for a line that is not shown, when the whole file is known", async () => {
+    const loadDiffFiles = async () => ({ oldFile: old, newFile: now });
+    for (const wholeFileMaxLines of [1, 10_000]) {
+      const options = { wholeFileMaxLines, loadDiffFiles };
+      expect(notices(await renderDiff(diffFiles(old, now), options))).toEqual([NOTICE]);
+      expect(notices(await renderDiff(parsePatch(patch), options))).toEqual([NOTICE]);
+    }
+    expect(notices(await renderDiff(parsePatch(patch)))).toEqual([null]);
+    expect(notices(await renderFile(now, { lines: [1, 2] }))).toEqual([NOTICE]);
+    expect(notices(await renderFile({ name: "a.ts", contents: "x;\n" }))).toEqual([null]);
+  });
+
+  it("says so for the code that git puts behind @@", async () => {
+    const text = patch.replace(" @@\n", ` @@ // ${control}\n`);
+    expect(notices(await renderDiff(parsePatch(text)))).toEqual([NOTICE]);
+  });
+
+  it("leaves the attribute when there is no header", async () => {
+    const page = parse(await renderDiff(diffFiles(BEFORE, AFTER), { disableFileHeader: true }));
+    expect(page.querySelectorAll("[data-lumis-diffs-controls='bidi']")).toHaveLength(1);
   });
 });

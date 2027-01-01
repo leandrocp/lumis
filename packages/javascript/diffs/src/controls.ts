@@ -14,6 +14,10 @@ export interface Control {
   attributes: string;
 }
 
+export function hasControls(text: string): boolean {
+  return text.search(CONTROL) !== -1;
+}
+
 export function findControls(code: string): Control[] {
   const encoder = new TextEncoder();
   const byteCount = (text: string): number => encoder.encode(text).length;

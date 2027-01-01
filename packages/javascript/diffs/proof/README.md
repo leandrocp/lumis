@@ -487,3 +487,13 @@ pnpm --filter @lumis-sh/diffs run proof 41
 ```
 
 ![Comments and a string with marks such as U+202E in them, in a light and a dark diff, in a file name and between Hebrew and Arabic words](./41-control-characters.png)
+
+## 42: the header says when a file has such a character
+
+The first two files have one in their code and in their name. The third one has it in a line that the diff does not show, and the last one has none. The page draws the red edge with `[data-lumis-diffs-controls]`.
+
+```bash
+pnpm --filter @lumis-sh/diffs run proof 42
+```
+
+![Four files, three with a note about control characters in the header and a red edge on the left](./42-control-notice.png)

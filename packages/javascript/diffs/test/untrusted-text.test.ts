@@ -188,6 +188,7 @@ const ATTRIBUTES = new Set([
   "data-lumis-diffs-name",
   "data-lumis-diffs-language",
   "data-lumis-diffs-colors",
+  "data-lumis-diffs-controls",
   "data-lumis-diffs-range",
   "data-lumis-diffs-message",
   // The one that the cases above ask for.
