@@ -467,3 +467,13 @@ pnpm --filter @lumis-sh/diffs run proof 39
 ```
 
 ![A marked word with an outline and a message, which both stay while a comment field opens and closes two lines above](./39-focus.gif)
+
+## 40: hostile text stays text
+
+One text that tries to add an image and a script is in every place of a diff that takes text. The diff shows it as it is, and the page calls no `alert`. Below, the same text goes into the page without `renderDiff`, and `alert` runs twice. `test/untrusted-text.test.ts` has the full list of places.
+
+```bash
+pnpm --filter @lumis-sh/diffs run proof 40
+```
+
+![A diff that shows the hostile text in its names, context, code and fold label, with counts of zero under it](./40-untrusted-text.png)

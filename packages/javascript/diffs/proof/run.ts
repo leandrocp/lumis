@@ -41,6 +41,7 @@ import { scrolledClosedRows } from "./36-closed-rows.js";
 import { noBackground } from "./37-no-background.js";
 import { rightToLeft } from "./38-right-to-left.js";
 import { keptFocus } from "./39-focus.js";
+import { untrustedText } from "./40-untrusted-text.js";
 
 const STEPS: Readonly<Record<string, () => string | Promise<string>>> = {
   "01-check": check,
@@ -78,6 +79,7 @@ const STEPS: Readonly<Record<string, () => string | Promise<string>>> = {
   "36-closed-rows": scrolledClosedRows,
   "37-no-background": noBackground,
   "38-right-to-left": rightToLeft,
+  "40-untrusted-text": untrustedText,
 };
 
 /** Steps that need a moving mouse. Each writes a GIF and returns its size in bytes. */
