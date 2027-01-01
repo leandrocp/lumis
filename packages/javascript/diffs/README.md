@@ -218,6 +218,8 @@ const html = await renderDiff(files, { budget: { timeLimit: 1000 } });
 
 ## Large diffs
 
+On the server, `renderDiff` highlights both versions of each file in full, so its time follows the size of the files and not of the patch. A diff of 11,704 lines takes 37 seconds and 2.1 GB of memory when its files hold 47.5 MB, and 0.8 seconds without `loadDiffFiles`. Leave out large generated files, or cache the HTML. [Step 12](./proof/README.md) has the numbers.
+
 Each file is a `<section>` with `content-visibility: auto`, so the browser lays out and draws only the files near the screen. Find, select all and copy still cover the whole diff. Without `attach`, Chromium needs more than 4 GB of memory to copy a diff of 70,614 lines at once, and the tab ends when there is no more. With `attach`, the same copy takes 0.4 seconds. In Firefox, a screen reader gets the code of a file only once the file is near the screen.
 
 ## Develop

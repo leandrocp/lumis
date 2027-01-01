@@ -1,0 +1,101 @@
+{
+  "machine": "AMD Ryzen 5 5600X 6-Core Processor, Node 26.13.1",
+  "costs": [
+    {
+      "from": "v5.7.3",
+      "runtime": "native",
+      "colors": "files",
+      "source": 47.5,
+      "first": 42266,
+      "median": 36761,
+      "times": [43687, 36761, 36155],
+      "uncolored": 0,
+      "before": 217,
+      "peak": 2137
+    },
+    {
+      "from": "v5.7.3",
+      "runtime": "wasm",
+      "colors": "files",
+      "source": 47.5,
+      "first": 78002,
+      "median": 80232,
+      "times": [95722, 77555, 80232],
+      "uncolored": 0,
+      "before": 209,
+      "peak": 1730
+    },
+    {
+      "from": "v5.7.3",
+      "runtime": "native",
+      "colors": "patch",
+      "source": 0.9,
+      "first": 1257,
+      "median": 753,
+      "times": [753, 724, 799],
+      "uncolored": 0,
+      "before": 246,
+      "peak": 372
+    },
+    {
+      "from": "v5.7.3",
+      "runtime": "wasm",
+      "colors": "patch",
+      "source": 0.9,
+      "first": 2326,
+      "median": 1302,
+      "times": [1396, 1231, 1302],
+      "uncolored": 0,
+      "before": 211,
+      "peak": 436
+    },
+    {
+      "from": "v5.4.5",
+      "runtime": "native",
+      "colors": "files",
+      "source": 24.5,
+      "first": 20660,
+      "median": 14128,
+      "times": [17956, 14128, 14100],
+      "uncolored": 0,
+      "before": 222,
+      "peak": 1831
+    },
+    {
+      "from": "v5.4.5",
+      "runtime": "wasm",
+      "colors": "files",
+      "source": 24.5,
+      "first": 34472,
+      "median": 32565,
+      "times": [32565, 31683, 35949],
+      "uncolored": 0,
+      "before": 204,
+      "peak": 1774
+    },
+    {
+      "from": "v5.4.5",
+      "runtime": "native",
+      "colors": "patch",
+      "source": 4.5,
+      "first": 5734,
+      "median": 4583,
+      "times": [4323, 4583, 4587],
+      "uncolored": 0,
+      "before": 225,
+      "peak": 792
+    },
+    {
+      "from": "v5.4.5",
+      "runtime": "wasm",
+      "colors": "patch",
+      "source": 4.5,
+      "first": 8788,
+      "median": 8270,
+      "times": [8749, 8270, 7616],
+      "uncolored": 0,
+      "before": 220,
+      "peak": 832
+    }
+  ]
+}
