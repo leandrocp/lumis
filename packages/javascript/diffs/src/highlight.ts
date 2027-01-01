@@ -1,7 +1,9 @@
 import { highlight } from "@lumis-sh/lumis";
+import type { Annotation, HighlightEvent } from "@lumis-sh/lumis";
 import type { Formatter } from "@lumis-sh/lumis/formatters";
 import { renderLinesFromEvents } from "@lumis-sh/lumis/formatters/html";
 import { get, guess, load, loaded } from "@lumis-sh/lumis/languages";
+import type { WordKind } from "./changed-words.js";
 import type { FileContents } from "./types.js";
 
 /** Starts the class of every token. The rest is the scope, as in Lumis's `l-` classes. */
@@ -44,19 +46,35 @@ export async function loadParsers(files: readonly FileContents[]): Promise<void>
 /**
  * Highlights a whole file and returns the HTML of each line, without its line
  * ending. A token that spans lines is closed at the end of each one and opened
- * again on the next, so every line stands alone.
+ * again on the next, so every line stands alone. Each range in `words` gets a
+ * span with the class of Lumis's changed words.
  */
-export async function highlightLines(file: FileContents): Promise<string[]> {
+export async function highlightLines(
+  file: FileContents,
+  words: readonly Annotation<WordKind>[] = [],
+): Promise<string[]> {
   await loadParsers([file]);
 
   let lines: string[] = [];
-  const formatter: Formatter = {
+  const formatter: Formatter<WordKind> = {
     language: languageOf(file),
     render(source, events) {
-      lines = renderLinesFromEvents(source, events, (scope) => `class="${tokenClass(scope)}"`);
+      lines = renderLinesFromEvents(
+        source,
+        events.map((event) => wordEvent(event)),
+        (scope) => `class="${tokenClass(scope)}"`,
+      );
       return "";
     },
   };
-  await highlight(file.contents, formatter);
+  await highlight(file.contents, formatter, { annotations: words });
   return lines;
+}
+
+/** Lumis renders its own word marks and skips annotations, so each one becomes a word mark. */
+function wordEvent(event: HighlightEvent<WordKind>): HighlightEvent {
+  if (event.type === "annotationStart") {
+    return { type: "decorationStart", decoration: { type: "diffWord", kind: event.data } };
+  }
+  return event.type === "annotationEnd" ? { type: "decorationEnd" } : event;
 }

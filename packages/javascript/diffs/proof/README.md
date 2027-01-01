@@ -71,3 +71,13 @@ pnpm --filter @lumis-sh/diffs run proof 06
 ```
 
 ![Table of inputs with no differing field, above the matching fields of one hunk](./06-pierre-data.png)
+
+## 07: changed words are marked
+
+`renderDiff` marks the words that differ between a removed line and the added line that replaces it. In the first diff, `const user = load()` pairs with the second added line, because that is the one it shares words with.
+
+```bash
+pnpm --filter @lumis-sh/diffs run proof 07
+```
+
+![Three diffs with the changed words on a stronger background](./07-changed-words.png)

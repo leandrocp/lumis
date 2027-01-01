@@ -38,6 +38,7 @@
     "prepack": "pnpm run build"
   },
   "dependencies": {
+    "@lumis-sh/wasm-diff": "^0.26.8",
     "diff": "^10.0.1"
   },
   "devDependencies": {

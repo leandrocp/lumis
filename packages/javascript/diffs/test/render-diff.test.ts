@@ -105,8 +105,11 @@ describe("renderDiff", () => {
     const body = Array.from({ length: 9 }, (_, index) => `line ${index}\n`).join("");
     const page = await render(diff(`/*\n${body}let x;\n*/\n`, `/*\n${body}let y;\n*/\n`));
 
-    expect(texts(page, ".lumis-diffs-removed .lumis-diffs-t-comment")).toEqual(["let x;"]);
-    expect(texts(page, ".lumis-diffs-added .lumis-diffs-t-comment")).toEqual(["let y;"]);
+    const comment = (kind: string): string =>
+      texts(page, `.lumis-diffs-${kind} .lumis-diffs-t-comment`).join("");
+
+    expect(comment("removed")).toBe("let x;");
+    expect(comment("added")).toBe("let y;");
     expect(page.querySelectorAll(".lumis-diffs-t-keyword")).toHaveLength(0);
   });
 
@@ -197,6 +200,76 @@ describe("renderDiff", () => {
     await expect(
       renderDiff([diff("a\n", "b\n", "a.py"), diff("a\n", "b\n", "a.go")]),
     ).rejects.toThrow(/@lumis-sh\/wasm-python for a\.py\n.*@lumis-sh\/wasm-go for a\.go/u);
+  });
+});
+
+/** The marked words of each changed row, with the row's sign in front. */
+async function words(before: string, after: string, name?: string): Promise<string[]> {
+  const page = await render(diff(before, after, name));
+  const rows = [...page.querySelectorAll(".lumis-diffs-removed, .lumis-diffs-added")];
+  return rows.map((row) => {
+    const kind = row.matches(".lumis-diffs-removed") ? "minus" : "plus";
+    const marked = texts(row, `.lumis-diffs-t-diff-${kind}-word`);
+    expect(row.querySelectorAll("[class$='-word']")).toHaveLength(marked.length);
+    return [kind === "minus" ? "-" : "+", ...marked].join("|");
+  });
+}
+
+describe("changed words", () => {
+  it("marks what differs between a removed line and the one that replaces it", async () => {
+    expect(await words("let a = old(1);\n", "let a = new(1, 2);\n")).toEqual([
+      "-|old",
+      "+|new|, 2",
+    ]);
+  });
+
+  it("pairs lines by the words they share and not by their position", async () => {
+    expect(
+      await words(
+        "const user = load();\nsave(user);\n",
+        "// Wait for the user.\nconst user = await load();\nsave(user, now);\n",
+        "a.ts",
+      ),
+    ).toEqual(["-", "-", "+", "+|await ", "+|, now"]);
+  });
+
+  it("keeps words whole in Cyrillic, Devanagari and Chinese", async () => {
+    expect(await words("// один старый мир\n", "// один новый мир\n")).toEqual([
+      "-|старый",
+      "+|новый",
+    ]);
+    // Lumis still splits a word at a virama (U+094D), so these words have none.
+    expect(await words("// यह पुराना पाठ है\n", "// यह नया पाठ है\n")).toEqual(["-|पुराना", "+|नया"]);
+    expect(await words("// 你好 世界 一\n", "// 你好 朋友 一\n")).toEqual(["-|世界", "+|朋友"]);
+  });
+
+  it("compares lines that look like the markers of a patch", async () => {
+    expect(await words("-- old comment\n", "-- new comment\n", "a.unknown")).toEqual([
+      "-|old",
+      "+|new",
+    ]);
+    expect(await words("@@ -1 +1 @@ a\n", "@@ -1 +2 @@ a\n", "a.unknown")).toEqual(["-|1", "+|2"]);
+    expect(await words("> a b 1\r\n", "> a b 2\r\n", "a.unknown")).toEqual(["-|1", "+|2"]);
+  });
+
+  it("does not compare lines of separate changes", async () => {
+    expect(await words("same words 1\nkeep\n", "keep\nsame words 2\n", "a.unknown")).toEqual([
+      "-",
+      "+",
+    ]);
+  });
+
+  it("marks each of several changes on its own lines", async () => {
+    const before = "é = 1\nkeep\nfoo(ü, 1)\n";
+    const after = "é = 2\nkeep\nfoo(ü, 2)\n";
+
+    expect(await words(before, after, "a.unknown")).toEqual(["-|1", "+|2", "-|1", "+|2"]);
+  });
+
+  it("marks nothing when turned off", async () => {
+    const html = await renderDiff(diff("a 1\n", "a 2\n"), { lineDiffType: "none" });
+
+    expect(html).not.toContain("-word");
   });
 });
 

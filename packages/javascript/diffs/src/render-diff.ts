@@ -1,4 +1,5 @@
 import { escape } from "@lumis-sh/lumis/formatters/html";
+import { findChangedWords } from "./changed-words.js";
 import { highlightLines, loadParsers } from "./highlight.js";
 import type {
   ChangeContent,
@@ -14,6 +15,11 @@ export interface RenderDiffOptions {
   disableFileHeader?: boolean;
   /** Leave out both columns of line numbers. */
   disableLineNumbers?: boolean;
+  /**
+   * What to mark inside a removed line and the added line that replaces it.
+   * Defaults to `"word"`, the words that changed.
+   */
+  lineDiffType?: "word" | "none";
   /** What a line wider than the page does. Defaults to `"scroll"`. */
   overflow?: "scroll" | "wrap";
 }
@@ -75,7 +81,7 @@ export async function renderDiff(
   await loadParsers(files.flatMap((file) => Object.values(shownVersions(file))));
 
   let html = "";
-  for (const file of files) html += renderFile(file, await highlightFile(file), options);
+  for (const file of files) html += renderFile(file, await highlightFile(file, options), options);
   const wrap = options.overflow === "wrap" ? " lumis-diffs-wrap" : "";
   return `<div class="lumis-diffs${wrap}">${html}</div>`;
 }
@@ -99,11 +105,16 @@ function shownVersions(file: FileDiffMetadata): { old?: FileContents; new?: File
   };
 }
 
-async function highlightFile(file: FileDiffMetadata): Promise<HighlightedFile> {
+async function highlightFile(
+  file: FileDiffMetadata,
+  { lineDiffType = "word" }: RenderDiffOptions,
+): Promise<HighlightedFile> {
   const versions = shownVersions(file);
+  const words =
+    lineDiffType === "word" ? await findChangedWords(file) : { deletions: [], additions: [] };
   return {
-    deletionLines: versions.old == null ? [] : await highlightLines(versions.old),
-    additionLines: versions.new == null ? [] : await highlightLines(versions.new),
+    deletionLines: versions.old == null ? [] : await highlightLines(versions.old, words.deletions),
+    additionLines: versions.new == null ? [] : await highlightLines(versions.new, words.additions),
   };
 }
 

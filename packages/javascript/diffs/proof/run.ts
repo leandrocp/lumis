@@ -6,6 +6,7 @@ import { diffedFiles } from "./03-diff-files.js";
 import { highlightedLines } from "./04-highlight-lines.js";
 import { HUNKS, LONG_LINES, renderedDiff } from "./05-render-diff.js";
 import { pierreData } from "./06-pierre-data.js";
+import { changedWords } from "./07-changed-words.js";
 
 const STEPS: Readonly<Record<string, () => string | Promise<string>>> = {
   "01-check": check,
@@ -21,6 +22,7 @@ const STEPS: Readonly<Record<string, () => string | Promise<string>>> = {
       overflow: "wrap",
     }),
   "06-pierre-data": pierreData,
+  "07-changed-words": changedWords,
 };
 
 /** The branch keeps every version of every picture, so each one stays small. */

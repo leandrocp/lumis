@@ -1,4 +1,10 @@
 import { escape } from "@lumis-sh/lumis/formatters/html";
+import githubDark from "@lumis-sh/themes/github_dark";
+import githubLight from "@lumis-sh/themes/github_light";
+import { buildDiffCss } from "../src/index.js";
+
+/** The CSS for the output of `renderDiff`, in GitHub's themes. */
+export const DIFF_CSS = buildDiffCss({ light: githubLight, dark: githubDark });
 
 const STYLE = `
   body { margin: 0; padding: 24px; font: 14px/1.5 system-ui, sans-serif; color: #1f2328; background: #fff; }
