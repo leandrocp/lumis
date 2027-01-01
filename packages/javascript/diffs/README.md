@@ -348,7 +348,7 @@ const html = await renderDiff(files, { loadDiffFiles, wholeFileMaxLines: 20_000 
 
 `Infinity` turns it off. A diff of 11,704 lines whose files hold 47.5 MB then takes 33 seconds and 2.0 GB of memory, instead of 4 seconds and 0.8 GB. Step 12 of `proof/README.md` in the repository has the numbers.
 
-The names of changed definitions come from a second parse of each file, also above the limit. They take a diff of 11,704 lines from 3.7 to 6.0 seconds and one of 70,614 lines from 10.6 to 13.7 seconds. In both, `checker.ts` of TypeScript with its 53,015 lines takes about one second of that. `disableSymbols: true` gives the time back:
+The names of changed definitions come from a second parse of both versions of each file, also above the limit. They take a diff of 11,704 lines from 3.7 to 6.6 seconds and one of 70,614 lines from 10.6 to 14.3 seconds. In both, the two versions of `checker.ts` of TypeScript, with up to 53,015 lines each, take about one second of that. `disableSymbols: true` gives the time back:
 
 ```ts
 const html = await renderDiff(files, { loadDiffFiles, disableSymbols: true });
