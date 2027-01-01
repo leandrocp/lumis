@@ -1,4 +1,4 @@
-//! The named definitions in a source file.
+//! The types [`outline()`](crate::outline()) returns.
 
 use crate::highlight::parse_interruptible;
 use crate::languages::{Language, LanguageConfig, OUTLINE_QUERIES};
@@ -13,7 +13,7 @@ use std::sync::{Arc, Mutex, PoisonError};
 use thiserror::Error;
 use tree_sitter::Parser;
 
-/// Why [`outline`] has no outline to return.
+/// Why [`outline()`](crate::outline()) has no outline to return.
 #[derive(Clone, Debug, Eq, Error, PartialEq)]
 #[non_exhaustive]
 pub enum OutlineError {
@@ -43,50 +43,10 @@ thread_local! {
     static PARSER: RefCell<Parser> = RefCell::new(Parser::new());
 }
 
-/// List the named functions, methods, classes, types and top-level variables
-/// `source` defines.
-///
-/// Definitions come in source order, each after the one around it, and
-/// [`Definition::parent`] links the two. So the last definition whose
-/// [`lines`](Definition::lines) contain a line is the innermost one there, and
-/// its parents complete the path:
-///
-/// ```rust
-/// # #[cfg(feature = "lang-typescript")] {
-/// use lumis::{languages::Language, outline::outline};
-///
-/// let source = "class Store {\n  load() {\n    return 1;\n  }\n}\n";
-/// let definitions = outline(source, Language::TypeScript).unwrap();
-///
-/// let mut path = Vec::new();
-/// let mut next = definitions.iter().rposition(|definition| definition.lines.contains(&3));
-/// while let Some(index) = next {
-///     path.insert(0, definitions[index].name.as_str());
-///     next = definitions[index].parent;
-/// }
-/// assert_eq!(path, ["Store", "load"]);
-/// # }
-/// ```
-///
-/// A function or class without a name of its own takes the one it is assigned
-/// to, as in `const load = () => {}`. Assigned to a property, it takes the
-/// property's name, except that `module.exports = function () {}` is named
-/// `module.exports`. One that is only passed along, such as a callback, has no
-/// name and is left out, and so is code in an injected language.
-///
-/// Variables are listed when they are declared outside every function and
-/// block. A destructuring declaration is left out, because no one name covers
-/// its value.
-///
-/// # Errors
-///
-/// Returns [`OutlineError::NoQuery`] for a language Lumis cannot outline yet,
-/// which is every language but JavaScript, TypeScript and TSX, and for one whose
-/// Cargo feature is disabled. An empty list means the source has no named
-/// definitions.
-///
-/// Returns the other errors instead of an outline with definitions missing.
-pub fn outline(source: &str, language: Language) -> Result<Vec<Definition>, OutlineError> {
+pub(crate) fn definitions(
+    source: &str,
+    language: Language,
+) -> Result<Vec<Definition>, OutlineError> {
     let config = language.config();
     let (_, query_source) = OUTLINE_QUERIES
         .iter()
