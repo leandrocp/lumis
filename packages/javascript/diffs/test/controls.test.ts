@@ -2,9 +2,10 @@
 /** What the HTML has for a character that changes the order of text. `controls.browser.ts` looks at the order. */
 import { describe, expect, it } from "vitest";
 import { diffFiles, parsePatch, renderDiff, renderFile } from "../src/index.js";
-import { AFTER, BEFORE, CONTROLS } from "./trojan-source.js";
+import { AFTER, BEFORE, CONTROLS, LEFT_TO_RIGHT_MARK } from "./trojan-source.js";
 
 const LABELS = [
+  "200E",
   "061C",
   "200F",
   "202A",
@@ -34,9 +35,11 @@ function parse(html: string): HTMLElement {
 
 const NOTICE = "bidirectional control characters";
 
-const TEXT = CONTROLS.join("");
+const ALL = [LEFT_TO_RIGHT_MARK, ...CONTROLS];
 
-const MARKS = CONTROLS.map((control, index) => [control, `U+${LABELS[index] ?? ""}`]);
+const TEXT = ALL.join("");
+
+const MARKS = ALL.map((control, index) => [control, `U+${LABELS[index] ?? ""}`]);
 
 function hunk(line: number): string {
   return `@@ -${line} +${line} @@ ${TEXT}\n-old;\n+"${TEXT}";\n`;
@@ -69,7 +72,7 @@ describe("a character that changes the order of text", () => {
   });
 
   it("is the only thing that gets a mark", async () => {
-    const plain = "a\u200E\u200B\u2029\u2065\u206A שלום;\n";
+    const plain = "a\u200B\u200D\u2029\u2065\u206A שלום;\n";
     expect(marks(parse(await renderFile({ name: "a.ts", contents: plain })))).toEqual([]);
     const page = parse(await renderDiff(diffFiles(BEFORE, AFTER)));
     expect(marks(page)).toHaveLength(10);

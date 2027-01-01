@@ -1,6 +1,6 @@
 import { diffFiles, renderDiff } from "../src/index.js";
 import type { FileDiffMetadata } from "../src/index.js";
-import { AFTER, ATTACKS, BEFORE, CONTROLS } from "../test/trojan-source.js";
+import { AFTER, ATTACKS, BEFORE, CONTROLS, LEFT_TO_RIGHT_MARK } from "../test/trojan-source.js";
 import { DIFF_CSS, proofPage } from "./page.js";
 
 /** The characters of a file name that reads as `src/st.exe.doc` without the mark. */
@@ -42,6 +42,6 @@ export async function controlCharacters(): Promise<string> {
      <h2>Hebrew and Arabic, without and with such a character</h2>
      ${await renderDiff(added("words.ts", WORDS), { disableFileHeader: true })}
      <h2>All of them</h2>
-     ${await renderDiff(added("all.ts", [`f("${CONTROLS.join(" ")}", 12);`]), { disableFileHeader: true })}`,
+     ${await renderDiff(added("all.ts", [`f("${[LEFT_TO_RIGHT_MARK, ...CONTROLS].join(" ")}", 12);`]), { disableFileHeader: true })}`,
   );
 }

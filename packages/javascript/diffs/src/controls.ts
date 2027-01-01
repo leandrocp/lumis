@@ -1,10 +1,10 @@
 import { escape } from "@lumis-sh/lumis/formatters/html";
 
 /**
- * The characters that set the order of the text behind them. Code that has them can look like
- * other code: https://trojansource.codes
+ * The invisible characters that set the order of the text behind them, which are all that Unicode
+ * has. Code that has them can look like other code: https://trojansource.codes
  */
-const CONTROL = /[\u061C\u200F\u202A-\u202E\u2066-\u2069]/gu;
+const CONTROL = /\p{Bidi_Control}/gu;
 
 /** One of these characters in the code of a file, by its offsets in UTF-8 bytes. */
 export interface Control {

@@ -47,6 +47,9 @@ const MAX_DIGITS = 8;
  * `unicode-bidi: isolate`, U+2066 takes the end of that element for its own, and
  * the rest of the line is still in the wrong order.
  *
+ * U+200E stays in its line and keeps its effect. It only ever draws code nearer to the order of
+ * the source, such as a number behind a Hebrew word, and without it the number moves.
+ *
  * The browser skips layout and paint for a file off screen and gives it the
  * height of its rows, which `rowCountRules` adds up.
  */
@@ -147,6 +150,7 @@ const LAYOUT = `.lumis-diffs, [class^="ldf-"] {
 }
 .ldf-range:empty::before { content: " "; }
 .ldf-control { display: inline-block; line-height: 14px; vertical-align: 1px; }
+.ldf-control[aria-label="U+200E"] { display: inline; }
 .ldf-control::before {
   content: attr(aria-label);
   display: inline-block;

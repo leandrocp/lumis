@@ -504,12 +504,14 @@ pnpm --filter @lumis-sh/diffs run proof 42
 
 ![Two diffs in which a comment reads as a check for isAdmin, above one that names the control characters in it](./43-trojan-source.png)
 
-## 44: a subtraction keeps its order
+## 44: U+200E, U+200F and U+061C around numbers
 
 U+200F and U+061C are for Hebrew and Arabic text. In front of a number in code, each of them makes the browser draw `10 - 3` as `3 - 10`. With a mark, the line and the file name have the order of the source, and the Hebrew and Arabic words still read from right to left.
+
+U+200E does the opposite: behind a Hebrew or Arabic word, it puts the numbers after it in the order of the source. It gets a mark too, and the line looks the same with it.
 
 ```bash
 pnpm --filter @lumis-sh/diffs run proof 44
 ```
 
-![The same lines as plain text, where two of them read as 3 - 10, and in a diff with marks, where they read as 10 - 3](./44-direction-marks.png)
+![Lines as plain text, where two of them read as 3 - 10, beside a diff with marks, where they read as 10 - 3](./44-direction-marks.png)

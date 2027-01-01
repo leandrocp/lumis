@@ -6,7 +6,7 @@ import { diffFiles, renderDiff } from "../src/index.js";
 import type { FileDiffMetadata, RenderDiffOptions } from "../src/index.js";
 import { drawn } from "./drawn.js";
 import { VIEWS } from "./touch-page.js";
-import { AFTER, ATTACKS, BEFORE, CONTROLS } from "./trojan-source.js";
+import { AFTER, ATTACKS, BEFORE, CONTROLS, LEFT_TO_RIGHT_MARK } from "./trojan-source.js";
 
 const HEBREW = "שלום עולם";
 const ARABIC = "ملف جديد";
@@ -45,7 +45,7 @@ function drawnText(element: Element): string {
     const code = node.textContent ?? "";
     for (let index = 0; index < code.length; index++) {
       const text = code.charAt(index);
-      if ([...CONTROLS, NEUTRAL, "\n"].includes(text)) continue;
+      if ([...CONTROLS, LEFT_TO_RIGHT_MARK, NEUTRAL, "\n"].includes(text)) continue;
       const range = document.createRange();
       range.setStart(node, index);
       range.setEnd(node, index + 1);
@@ -134,6 +134,25 @@ it.each([HEBREW, ARABIC])("keeps the letters of %s in reading order", async (wor
   );
 });
 
+it.each([HEBREW, ARABIC])("leaves its effect to U+200E behind %s", async (words) => {
+  const mark = LEFT_TO_RIGHT_MARK;
+  const reversed = words
+    .split(" ")
+    .toReversed()
+    .map((word) => lettersOf(word).toReversed().join(""))
+    .join(" ");
+  const lines = [
+    [`f("${words}${mark}", 12);`, `f("${reversed}", 12);`],
+    [`x = "${words}"${mark} + 1 - 2;`, `x = "${reversed}" + 1 - 2;`],
+    [`/* ${words}${mark} */ - 10 - 3;`, `/* ${reversed} */ - 10 - 3;`],
+    [`// ${words}${mark} 10 - 3`, `// ${reversed} 10 - 3`],
+  ] as const;
+  const code = addedCode(await showLines(lines.map(([line]) => line)));
+
+  expect(code.map((line) => line.textContent)).toEqual(lines.map(([line]) => `${line}\n`));
+  expect(code.map((line) => drawnText(line))).toEqual(lines.map(([, expected]) => expected));
+});
+
 it("draws file names and the code behind @@ in the order of the source", async () => {
   const names = ["src/\u202Ecod.exe.ts", "\u2067a/\u200F2026_01(1).ts"] as const;
   const file = diffFiles(
@@ -152,13 +171,13 @@ it("draws file names and the code behind @@ in the order of the source", async (
 });
 
 it("names each character in a mark that fits into its line", async () => {
-  const page = await showLines(CONTROLS.map((control) => `x${control}y`));
+  const page = await showLines([LEFT_TO_RIGHT_MARK, ...CONTROLS].map((control) => `x${control}y`));
   const marks = [...page.querySelectorAll(".ldf-control")];
-  expect(marks).toHaveLength(CONTROLS.length);
+  expect(marks).toHaveLength(CONTROLS.length + 1);
   for (const mark of marks) {
     expect(mark.getBoundingClientRect().width).toBeGreaterThan(30);
     expect(getComputedStyle(mark, "::before").content).toMatch(
-      /U\+(?:061C|20(?:0F|2[A-E]|6[6-9]))|attr/u,
+      /U\+(?:061C|20(?:0[EF]|2[A-E]|6[6-9]))|attr/u,
     );
   }
   const rows = [...page.querySelectorAll(".ldf-row")];
