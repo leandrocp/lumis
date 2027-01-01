@@ -5,17 +5,17 @@ import { findChangedWords } from "./changed-words.js";
 import type { ChangedWords } from "./changed-words.js";
 import { highlightHunks, highlightLines, loadParsers } from "./highlight.js";
 import type { HighlightedLines } from "./highlight.js";
-import { renderFrame, renderHeader, renderRoot, renderRow, scrollable } from "./html.js";
-import type { Colors, NumberColumn, RenderOptions, Row } from "./html.js";
+import { renderFrame, renderHeader, renderRoot } from "./html.js";
+import type { Colors, RenderOptions } from "./html.js";
 import { lacksLines, loadFile } from "./load-files.js";
 import type { FileDiffContentsLoader } from "./load-files.js";
 import { hunkBlocks } from "./rows.js";
-import type { Block, HighlightedFile } from "./rows.js";
+import type { HighlightedFile } from "./rows.js";
 import type { FileContents, FileDiffMetadata } from "./types.js";
+import { foldItems, renderItems, viewItems } from "./view.js";
+import type { DiffFold } from "./view.js";
 
 const NO_WORDS: ChangedWords = { deletions: [], additions: [], isTimedOut: false };
-
-const EMPTY_ROW: Row = { kind: "empty", html: "" };
 
 /** Options for {@link renderDiff}. */
 export interface RenderDiffOptions extends RenderOptions {
@@ -38,6 +38,8 @@ export interface RenderDiffOptions extends RenderOptions {
   loadDiffFiles?: FileDiffContentsLoader;
   /** Characters to put in a `<span>`. One on a line that the diff does not show is left out. */
   annotations?: readonly DiffCodeAnnotation[];
+  /** Lines to show as one closed row each, which opens without a script. */
+  folds?: readonly DiffFold[];
 }
 
 /**
@@ -72,7 +74,7 @@ export async function renderDiff(
     loadDiffFiles == null
       ? given
       : await Promise.all(given.map((file) => loadFile(file, loadDiffFiles)));
-  const { annotations = [] } = options;
+  const { annotations = [], folds = [] } = options;
   const jobs = files.map((file): FileJob => {
     const own = itemsOf(annotations, file, files);
     const isSplit = options.diffStyle === "split";
@@ -80,6 +82,7 @@ export async function renderDiff(
       file,
       marks: diffMarks(file, own, !isSplit),
       hasOldContext: isSplit && own.length > 0,
+      folds: itemsOf(folds, file, files),
     };
   });
   await loadParsers(
@@ -87,8 +90,7 @@ export async function renderDiff(
   );
 
   let html = "";
-  for (const job of jobs)
-    html += renderFileDiff(job.file, await highlightFile(job, options), options);
+  for (const job of jobs) html += renderFileDiff(job, await highlightFile(job, options), options);
   return renderRoot(html, options, options.diffStyle !== "split");
 }
 
@@ -101,6 +103,7 @@ interface FileJob {
    * a split view show the new one.
    */
   hasOldContext: boolean;
+  folds: DiffFold[];
 }
 
 /**
@@ -180,66 +183,30 @@ async function highlightVersion(
 }
 
 function renderFileDiff(
-  file: FileDiffMetadata,
+  { file, folds }: FileJob,
   lines: HighlightedFile & { colors: Colors },
   options: RenderDiffOptions,
 ): string {
   const header = options.disableFileHeader === true ? "" : renderDiffHeader(file, lines.colors);
-  const blocks = file.hunks.flatMap((hunk) => hunkBlocks(hunk, lines));
+  const isSplit = options.diffStyle === "split";
+  const items = foldItems(
+    file.hunks
+      .flatMap((hunk) => hunkBlocks(hunk, lines))
+      .flatMap((block) => viewItems(block, isSplit)),
+    folds,
+  );
+  const view = {
+    isSplit,
+    isWrapped: options.overflow === "wrap",
+    hasNumbers: options.disableLineNumbers !== true,
+  };
   return renderFrame({
     header,
-    rowCount: blocks.reduce((count, block) => count + blockHeight(block, options), 0),
+    rowCount: items.length,
     lastNumber: lastNumber(file),
     colors: lines.colors,
-    body: blocks.length === 0 ? "" : renderBlocks(blocks, options),
+    body: items.length === 0 ? "" : renderItems(items, view),
   });
-}
-
-/** Rows a block takes from top to bottom. */
-function blockHeight(block: Block, { diffStyle }: RenderDiffOptions): number {
-  if (block.type === "shared") return block.rows.length;
-  const { removed, added } = block;
-  return diffStyle === "split"
-    ? Math.max(removed.length, added.length)
-    : removed.length + added.length;
-}
-
-function renderBlocks(blocks: readonly Block[], options: RenderDiffOptions): string {
-  const numbers = (...columns: NumberColumn[]): NumberColumn[] =>
-    options.disableLineNumbers === true ? [] : columns;
-
-  if (options.diffStyle !== "split") {
-    const columns = numbers("deletionNumber", "additionNumber");
-    const rows = blocks.flatMap((block) =>
-      block.type === "shared" ? block.rows : [...block.removed, ...block.added],
-    );
-    return scrollable(rows.map((row) => renderRow(row, columns)));
-  }
-
-  const pairs = blocks.flatMap((block) => splitRows(block));
-  const left = pairs.map(([row]) => renderRow(row, numbers("deletionNumber")));
-  const right = pairs.map(([, row]) => renderRow(row, numbers("additionNumber")));
-  if (options.overflow === "wrap") {
-    return scrollable(
-      left.map((row, index) => `<div class="ldf-split">${row}${right[index] ?? ""}</div>`),
-    );
-  }
-  return `<div class="ldf-split">${scrollable(left)}${scrollable(right)}</div>`;
-}
-
-/** The rows of a block side by side, with an empty one where a side is shorter. */
-function splitRows(block: Block): [Row, Row][] {
-  if (block.type === "shared") {
-    return block.rows.map((row) => [
-      { ...row, html: row.deletionHtml ?? row.html },
-      row.kind === "hunk" ? { kind: "hunk", html: "" } : row,
-    ]);
-  }
-  const { removed, added } = block;
-  return Array.from({ length: Math.max(removed.length, added.length) }, (_, index) => [
-    removed[index] ?? EMPTY_ROW,
-    added[index] ?? EMPTY_ROW,
-  ]);
 }
 
 /** The largest line number in a file's rows. */

@@ -105,6 +105,20 @@ const LAYOUT = `.lumis-diffs, [class^="ldf-"] {
 .ldf-hunk, .ldf-note { color: var(--lumis-diffs-muted); }
 .ldf-count-added, .ldf-added > .ldf-sign { color: var(--lumis-diffs-added); }
 .ldf-count-removed, .ldf-removed > .ldf-sign { color: var(--lumis-diffs-removed); }
+.ldf-summary {
+  display: block;
+  padding: 0 12px;
+  background-color: var(--lumis-diffs-header-bg);
+  color: var(--lumis-diffs-muted);
+  cursor: pointer;
+  list-style: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.ldf-summary::-webkit-details-marker { display: none; }
+.ldf-summary::before { content: "▸"; content: "▸" / ""; display: inline-block; width: 2ch; }
+.ldf-fold[open] > .ldf-summary::before { content: "▾"; content: "▾" / ""; }
+.ldf-label { color: var(--lumis-diffs-fg); }
 .ldf-split { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .ldf-split > :last-child { border-inline-start: 1px solid var(--lumis-diffs-border); }
 .ldf-wrap .ldf-lines { width: auto; }

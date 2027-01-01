@@ -193,3 +193,13 @@ pnpm --filter @lumis-sh/diffs run proof 17
 ```
 
 ![A diff with colored boxes around ranges of characters, above the HTML of one line](./17-annotations.png)
+
+## 18: folds open without a script
+
+Two folds on one file, the second one open, and then both open in split view. Each is a `<details>`, so the browser opens it, also when its find matches inside. In split view one fold covers both sides.
+
+```bash
+pnpm --filter @lumis-sh/diffs run proof 18
+```
+
+![A diff with a closed and an open fold, above a split view with both open](./18-folds.png)

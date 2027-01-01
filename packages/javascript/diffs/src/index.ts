@@ -23,3 +23,4 @@ export type {
   FileDiffMetadata,
   Hunk,
 } from "./types.js";
+export type { DiffFold } from "./view.js";

@@ -46,7 +46,9 @@ export function itemsOf<T extends { name?: string }>(
 ): T[] {
   for (const { name } of items) {
     if (name == null && files.length !== 1) {
-      throw new Error("In a diff of several files, annotations need the name of their file");
+      throw new Error(
+        "In a diff of several files, annotations and folds need the name of their file",
+      );
     }
     if (name != null && !files.some((other) => other.name === name)) {
       throw new Error(`The diff has no file ${name}`);

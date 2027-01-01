@@ -69,6 +69,18 @@ const html = await renderDiff(file, {
 
 Each span has the class `ldf-range`, which draws an underline, and your `class` and `data-` values. Put your CSS behind the CSS of `buildDiffCss` to change its look. In a diff of several files, each annotation also needs the `name` of its file. `renderFile` takes the same annotations without `side` and `name`.
 
+## Folds
+
+`folds` shows lines as one closed row with a label and their number. The reader opens it in place without a script, and the browser's find opens one that it matches in:
+
+```ts
+const html = await renderDiff(file, {
+  folds: [{ side: "additions", lines: [3, 40], label: "generated code" }],
+});
+```
+
+Folds of one side cannot overlap. In split view, the rows above, inside and below a fold scroll sideways on their own.
+
 ## Slow files
 
 Lumis stops highlighting a file after 5 seconds. That file is then drawn without colors, its header says so, and its element has `data-lumis-diffs-colors="none"`. The other files keep their colors. Change the limit with Lumis's `budget` option, in milliseconds:
