@@ -1,0 +1,27 @@
+{
+  "name": "@lumis-sh/queries",
+  "version": "0.26.8",
+  "description": "Tree-sitter highlight, injection, locals and bracket queries for every Lumis language",
+  "author": "Leandro Pereira",
+  "license": "MIT",
+  "homepage": "https://lumis.sh",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/leandrocp/lumis.git"
+  },
+  "type": "module",
+  "exports": {
+    "./package.json": "./package.json",
+    "./queries/*.json": "./queries/*.json",
+    "./*": {
+      "types": "./entry.d.ts",
+      "default": "./queries/*.js"
+    }
+  },
+  "lumis": {
+    "treeSitter": "0.26",
+    "languages": ["angular","arduino","asm","astro","bash","bend","bicep","blood","c","caddy","carve","clojure","cmake","comment","commonlisp","cpp","csharp","css","csv","d","dart","diff","dockerfile","dot","editorconfig","eex","ejs","elixir","elm","erb","erlang","fish","fortran","fsharp","gitattributes","gitignore","gleam","glimmer","glsl","go","graphql","groovy","haskell","hcl","heex","html","htmldjango","http","hurl","iex","ini","java","javadoc","javascript","jinja","jinja_inline","jq","json","json5","julia","just","kdl","kotlin","latex","lean","liquid","llvm","lua","luadoc","make","man","markdown","markdown_inline","matlab","mdx","mermaid","nginx","nim","nix","nushell","objc","ocaml","ocaml_interface","pascal","perl","php","powershell","prisma","protobuf","puppet","python","qmljs","r","racket","regex","rst","ruby","rust","scala","scheme","scss","slim","solidity","sql","surface","svelte","swift","systemverilog","tcl","terraform","tlaplus","toml","toon","tsx","typescript","typst","vhdl","vim","vue","wat","wgsl","xml","yaml","zig","zsh"]
+  },
+  "keywords": ["lumis-sh", "tree-sitter", "queries"],
+  "files": ["queries/*.json", "queries/*.js", "entry.d.ts", "README.md", "LICENSE"]
+}
