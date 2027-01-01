@@ -18,8 +18,12 @@
     "skipLibCheck": true,
     "resolveJsonModule": true,
     "isolatedModules": true,
-    "verbatimModuleSyntax": true
+    "verbatimModuleSyntax": true,
+    "paths": {
+      "@lumis-sh/diffs": ["./src/index.ts"],
+      "@lumis-sh/diffs/*": ["./src/*"]
+    }
   },
-  "include": ["src", "test", "proof", "demo", "*.config.ts"],
+  "include": ["src", "test", "proof", "demo", "examples", "*.config.ts"],
   "exclude": ["node_modules", "dist"]
 }

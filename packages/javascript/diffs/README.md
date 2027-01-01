@@ -32,6 +32,8 @@ Colors follow the page's `color-scheme`, so a page that sets none shows the ligh
 
 `renderFile({ name, contents })` draws one file in the same look. `lines: [3, 7]` shows only those lines, colored from the whole file.
 
+Two complete programs: [node-server.ts](./examples/node-server.ts) sends a page under a strict Content Security Policy, and [static-page.ts](./examples/static-page.ts) writes the changes between two commits to an HTML and a CSS file.
+
 ## Render a patch
 
 `parsePatch` reads `git diff` and `diff -u` text. A patch leaves out most of the file, so give `renderDiff` a way to fetch both versions:
@@ -207,6 +209,8 @@ export function Review({ html, comments, onComment }: ReviewProps) {
 With `selectedLines`, the selection is what you pass, and `onLineSelected` tells you what the reader wants. Without it, the component keeps the selection itself.
 
 The server's HTML has the diff but no comments. They come when React starts in the browser. `prerenderedHTML` goes into the page as it is, so pass only what this package made.
+
+For the Next.js App Router, [page.tsx](./examples/next-app-router/app/page.tsx) renders the diff in a server component and [review.tsx](./examples/next-app-router/app/review.tsx) shows it in a client component. Its [next.config.mjs](./examples/next-app-router/next.config.mjs) keeps Lumis's native addon out of the server bundle.
 
 ## Slow files
 

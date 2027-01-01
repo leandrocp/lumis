@@ -365,3 +365,13 @@ pnpm --filter @lumis-sh/diffs exec tsx proof/measure-history.ts 1000 TypeScript.
 ```
 
 ![Two tables of commits and files where parsePatch and git agree, by repository and by kind of file](./29-history.png)
+
+## 30: the examples run
+
+The command starts `examples/node-server.ts` and `examples/static-page.ts` and opens what they make. It fails when the browser reports an error, such as a style that the policy blocks. The Next.js example is type-checked only, because `next` is not a dependency of this package.
+
+```bash
+pnpm --filter @lumis-sh/diffs run proof 30
+```
+
+![The page of the Node server with its policy above the static page of a commit in split view](./30-examples.png)
