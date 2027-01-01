@@ -81,6 +81,8 @@ const HEADER_ROWS = 2;
 export interface Frame {
   /** Path of the file, which `attach` finds it by. */
   name: string;
+  /** Id of the language of its code. */
+  language: string;
   /** The bar from `renderHeader`, or an empty string. */
   header: string;
   /** Rows from top to bottom. In a split view, a pair counts once. */
@@ -93,10 +95,10 @@ export interface Frame {
 }
 
 export function renderFrame(frame: Frame): string {
-  const { name, header, rowCount, lastNumber, colors, body } = frame;
+  const { name, language, header, rowCount, lastNumber, colors, body } = frame;
   const height = rowCountClasses(rowCount + (header === "" ? 0 : HEADER_ROWS));
   const mark = colors === "file" ? "" : ` data-lumis-diffs-colors="${colors}"`;
-  return `<section class="ldf-file ldf-digits-${String(lastNumber).length}${height}" data-lumis-diffs-name="${escape(name)}"${mark}>${header}${body}</section>`;
+  return `<section class="ldf-file ldf-digits-${String(lastNumber).length}${height}" data-lumis-diffs-name="${escape(name)}" data-lumis-diffs-language="${language}"${mark}>${header}${body}</section>`;
 }
 
 /**

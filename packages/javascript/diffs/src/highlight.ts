@@ -5,16 +5,11 @@ import { renderLinesFromEvents } from "@lumis-sh/lumis/formatters/html";
 import { get, guess, load, loaded } from "@lumis-sh/lumis/languages";
 import type { WordKind } from "./changed-words.js";
 import { splitLines } from "./hunks.js";
+import { tokenClass } from "./token-class.js";
 import type { FileContents } from "./types.js";
 
-/** Starts the class of every token. The rest is the scope, as in Lumis's `l-` classes. */
-const TOKEN_CLASS = "ldf-t-";
-
-export function tokenClass(scope: string): string {
-  return `${TOKEN_CLASS}${scope.replaceAll(".", "-")}`;
-}
-
-function languageOf(file: FileContents): string {
+/** Id of the language of a file. */
+export function languageOf(file: FileContents): string {
   return guess(file.lang ?? file.name, file.contents);
 }
 

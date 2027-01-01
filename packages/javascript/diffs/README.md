@@ -107,6 +107,22 @@ const diff = attach(element, {
 
 `diff.setLineAnnotations(annotations)` replaces the comments. An object that was in the last list keeps its element, so text that a reader is typing stays. `diff.cleanUp()` takes everything away again. In split view, the rows above and below a comment scroll sideways on their own.
 
+## Events
+
+`attach` calls you when a reader uses a line or a token. A token is a piece of code with one color:
+
+```ts
+attach(element, {
+  onLineClick: ({ annotationSide, lineNumber, numberColumn }) => {},
+  onTokenClick: ({ tokenText, scope, language, lineNumber, lineCharStart }) => {},
+  onTokenEnter: ({ tokenElement }) => {},
+});
+```
+
+`scope` is Lumis's name for what the token is, such as `function.call`, and `language` is the language of the file, also for code in another language inside it. An unchanged line counts as a line of the new file, except on the left of a split view. `numberColumn` is true for a click on the line number. A mark inside a token, such as a changed word, cuts it into two tokens.
+
+A click that ends a text selection calls nothing, so a reader can mark code to copy it. Each event has one listener on `element`, whatever the size of the diff.
+
 ## Slow files
 
 Lumis stops highlighting a file after 5 seconds. That file is then drawn without colors, its header says so, and its element has `data-lumis-diffs-colors="none"`. The other files keep their colors. Change the limit with Lumis's `budget` option, in milliseconds:

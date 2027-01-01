@@ -1,6 +1,6 @@
 import { annotationMarks } from "./annotations.js";
 import type { CodeAnnotation } from "./annotations.js";
-import { highlightLines } from "./highlight.js";
+import { highlightLines, languageOf } from "./highlight.js";
 import { renderFrame, renderHeader, renderRoot, renderRow, scrollable } from "./html.js";
 import type { Colors, RenderOptions, Row } from "./html.js";
 import { splitLines } from "./hunks.js";
@@ -43,6 +43,7 @@ export async function renderFile(
     rows.length === 0 ? "" : scrollable(rows.map((row) => renderRow(row, ["additionNumber"])));
   const frame = {
     name: file.name,
+    language: languageOf(file),
     header,
     rowCount: rows.length,
     lastNumber: Math.min(last, lines.length),

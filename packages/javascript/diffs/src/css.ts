@@ -1,7 +1,7 @@
 import type { Theme } from "@lumis-sh/lumis";
 import { getThemeStyle, textDecoration } from "@lumis-sh/lumis/formatters/html";
-import { tokenClass } from "./highlight.js";
 import { ROW_COUNT_PARTS } from "./html.js";
+import { tokenClass } from "./token-class.js";
 
 /** A theme for each color scheme. Use one theme twice for a diff that never changes. */
 export interface DiffThemes {

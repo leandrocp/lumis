@@ -225,3 +225,13 @@ pnpm --filter @lumis-sh/diffs run proof 20
 ```
 
 ![A mouse adds and resolves comments under lines of a diff](./20-comments.gif)
+
+## 21: events of lines and tokens
+
+The mouse moves over the code, clicks the token `sleep`, rests on `Error` and clicks a line number. Below the diff, the page prints what each callback of `attach` got last. The two elements and the browser's event are left out.
+
+```bash
+pnpm --filter @lumis-sh/diffs run proof 21
+```
+
+![A mouse moves over a diff while the page prints the token and the line under it](./21-events.gif)

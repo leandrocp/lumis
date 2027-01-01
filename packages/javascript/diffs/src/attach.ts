@@ -2,12 +2,20 @@
 
 import { commentRows } from "./comments.js";
 import type { DiffLineAnnotation } from "./comments.js";
+import { listen } from "./events.js";
+import type { DiffEventOptions } from "./events.js";
 
 export type { DiffLineAnnotation } from "./comments.js";
+export type {
+  DiffEventOptions,
+  DiffLineEventProps,
+  DiffLineType,
+  DiffTokenEventProps,
+} from "./events.js";
 export type { AnnotationSide } from "./annotations.js";
 
 /** Options for {@link attach}. `T` is what you keep with each annotation. */
-export interface AttachOptions<T> {
+export interface AttachOptions<T> extends DiffEventOptions {
   /** What to show under lines. One on a line that the diff does not show is left out. */
   lineAnnotations?: readonly DiffLineAnnotation<T>[];
   /** Draws an annotation. Its element goes into a row as wide as the diff. */
@@ -42,12 +50,17 @@ export interface AttachedDiff<T> {
  * })
  * ```
  */
-export function attach<T>(element: Element, options: AttachOptions<T>): AttachedDiff<T> {
+export function attach<T>(element: HTMLElement, options: AttachOptions<T>): AttachedDiff<T> {
   const { lineAnnotations = [], renderAnnotation = () => null } = options;
   const comments = commentRows(element, renderAnnotation);
   comments.set(lineAnnotations);
+  const listeners = new AbortController();
+  listen(element, options, listeners.signal);
   return {
     setLineAnnotations: comments.set,
-    cleanUp: () => comments.set([]),
+    cleanUp: () => {
+      listeners.abort();
+      comments.set([]);
+    },
   };
 }

@@ -1,9 +1,13 @@
 // @vitest-environment jsdom
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { parse } from "smol-toml";
 import { describe, expect, it } from "vitest";
 import { attach } from "../src/attach.js";
 import type { AttachedDiff, DiffLineAnnotation } from "../src/attach.js";
 import { diffFiles, parsePatch, renderDiff } from "../src/index.js";
 import type { FileDiffMetadata, RenderDiffOptions } from "../src/index.js";
+import { scopeOf, tokenClass } from "../src/token-class.js";
 
 /** `b;` and `c;` become `X;`, and `d2;` is new. */
 function change(name = "a.ts"): FileDiffMetadata {
@@ -38,7 +42,10 @@ function note({ metadata }: Comment): HTMLElement {
   return element;
 }
 
-function comment(page: Element, lineAnnotations: readonly Comment[] = []): AttachedDiff<string> {
+function comment(
+  page: HTMLElement,
+  lineAnnotations: readonly Comment[] = [],
+): AttachedDiff<string> {
   return attach(page, { lineAnnotations, renderAnnotation: note });
 }
 
@@ -225,6 +232,161 @@ describe("comment rows", () => {
       }
       diff.cleanUp();
       expect(page.innerHTML).toBe(html);
+    }
+  });
+});
+
+/** The token with this text, in the first row that has one. */
+function token(page: Element, text: string): HTMLElement {
+  const found = [...page.querySelectorAll<HTMLElement>('[class^="ldf-t-"]')].find(
+    (element) => element.textContent === text,
+  );
+  if (found == null) throw new Error(`No token ${text}`);
+  return found;
+}
+
+function rowOf(page: Element, text: string): HTMLElement {
+  const row = [...page.querySelectorAll<HTMLElement>(".ldf-row")].find(
+    (element) => code(element) === text,
+  );
+  if (row == null) throw new Error(`No row ${text}`);
+  return row;
+}
+
+function pointerTo(target: Element, from: Element | null = null): void {
+  target.dispatchEvent(new MouseEvent("pointerover", { bubbles: true, relatedTarget: from }));
+}
+
+describe("events", () => {
+  it("say which line was clicked, and whether on its number", async () => {
+    const contents = Array.from({ length: 12 }, (_, index) => `${index + 1};\n`).join("");
+    const file = diffFiles(
+      { name: "a.ts", contents },
+      { name: "b.ts", contents: contents.replace("2;\n", "two;\nmore;\n") },
+    );
+    const clicked: Record<string, unknown[]> = {};
+    for (const [name, options] of Object.entries(VIEWS)) {
+      const page = await render(file, { ...options, expandUnchanged: true });
+      const lines: unknown[] = [];
+      attach(page, {
+        onLineClick: ({ annotationSide, lineNumber, lineType, numberColumn, ...rest }) => {
+          lines.push([annotationSide, lineNumber, lineType, numberColumn, rest.name]);
+          expect(rest.lineElement.contains(rest.numberElement)).toBe(true);
+          expect(rest.numberElement.textContent).toBe(String(lineNumber));
+        },
+      });
+      for (const text of ["2;", "more;", "3;", "9;"]) {
+        rowOf(page, text).querySelector<HTMLElement>(".ldf-code")?.click();
+      }
+      rowOf(page, "two;").querySelector<HTMLElement>(".ldf-number")?.click();
+      for (const row of page.querySelectorAll<HTMLElement>(".ldf-hunk, .ldf-empty")) row.click();
+      clicked[name] = lines;
+    }
+    const changes = [
+      ["deletions", 2, "change-deletion", false, "b.ts"],
+      ["additions", 3, "change-addition", false, "b.ts"],
+    ];
+    const number = ["additions", 2, "change-addition", true, "b.ts"];
+    // The first half of a split row with this text is the old line.
+    const split = [
+      ...changes,
+      ["deletions", 3, "context", false, "b.ts"],
+      ["deletions", 9, "context-expanded", false, "b.ts"],
+      number,
+    ];
+
+    expect(clicked).toEqual({
+      unified: [
+        ...changes,
+        ["additions", 4, "context", false, "b.ts"],
+        ["additions", 10, "context-expanded", false, "b.ts"],
+        number,
+      ],
+      split,
+      "split that wraps": split,
+    });
+  });
+
+  it("give the place, the scope and the language of a token", async () => {
+    const page = await render(
+      diffFiles(
+        { name: "a.ts", contents: "" },
+        { name: "a.ts", contents: 'const a = 1;\nlet t = "😀", name = call(2);\n' },
+      ),
+    );
+    const tokens: unknown[] = [];
+    attach(page, {
+      onTokenClick: ({ tokenElement, ...props }, event) => {
+        tokens.push(props);
+        expect(tokenElement).toBe(event.target);
+      },
+    });
+    token(page, "call").click();
+    rowOf(page, "const a = 1;").click();
+
+    expect(tokens).toEqual([
+      {
+        type: "token",
+        side: "additions",
+        lineNumber: 2,
+        lineCharStart: 21,
+        lineCharEnd: 25,
+        tokenText: "call",
+        scope: "function.call",
+        language: "typescript",
+        name: "a.ts",
+      },
+    ]);
+  });
+
+  it("tell once that the mouse comes to a token", async () => {
+    const page = await render(
+      diffFiles({ name: "a.ts", contents: "" }, { name: "a.ts", contents: "let a = 1;\n" }),
+    );
+    const entered: string[] = [];
+    const diff = attach(page, { onTokenEnter: ({ tokenText }) => void entered.push(tokenText) });
+    const [word, number] = [token(page, "let"), token(page, "1")];
+
+    pointerTo(word);
+    pointerTo(word, word);
+    pointerTo(rowOf(page, "let a = 1;"), word);
+    pointerTo(number, word);
+    pointerTo(word, number);
+    expect(entered).toEqual(["let", "1", "let"]);
+
+    diff.cleanUp();
+    pointerTo(number, word);
+    expect(entered).toHaveLength(3);
+  });
+
+  it("ignore the click that ends a text selection", async () => {
+    const page = await render(change());
+    document.body.append(page);
+    const lines: number[] = [];
+    attach(page, { onLineClick: ({ lineNumber }) => void lines.push(lineNumber) });
+    const row = rowOf(page, "X;");
+
+    getSelection()?.selectAllChildren(row);
+    row.click();
+    expect(lines).toEqual([]);
+    row.querySelector<HTMLElement>(".ldf-number")?.click();
+    getSelection()?.removeAllRanges();
+    row.click();
+    expect(lines).toEqual([2, 2]);
+    page.remove();
+  });
+
+  it("read every scope of Lumis back from its class", () => {
+    const path = join(import.meta.dirname, "../../../../highlights.toml");
+    const { scopes } = parse(readFileSync(path, "utf8"));
+    if (!Array.isArray(scopes)) throw new TypeError(`${path} has no scopes`);
+    const names = scopes.filter((scope) => typeof scope === "string");
+    const element = document.createElement("span");
+
+    expect(names.length).toBeGreaterThan(200);
+    for (const scope of names) {
+      element.className = tokenClass(scope);
+      expect(scopeOf(element)).toBe(scope);
     }
   });
 });

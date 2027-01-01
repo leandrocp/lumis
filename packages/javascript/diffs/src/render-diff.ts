@@ -3,7 +3,7 @@ import { diffMarks, itemsOf } from "./annotations.js";
 import type { DiffCodeAnnotation, SideMarks } from "./annotations.js";
 import { findChangedWords } from "./changed-words.js";
 import type { ChangedWords } from "./changed-words.js";
-import { highlightHunks, highlightLines, loadParsers } from "./highlight.js";
+import { highlightHunks, highlightLines, languageOf, loadParsers } from "./highlight.js";
 import type { HighlightedLines } from "./highlight.js";
 import { renderFrame, renderHeader, renderRoot } from "./html.js";
 import type { Colors, RenderOptions } from "./html.js";
@@ -215,12 +215,24 @@ function renderFileDiff(
   const view = { isSplit, isWrapped: options.overflow === "wrap" };
   return renderFrame({
     name: file.name,
+    language: languageOf(shownVersion(file)),
     header,
     rowCount: items.length,
     lastNumber: gaps.length === 0 ? lastNumber(file) : lineTotal(file),
     colors: lines.colors,
     body: items.length === 0 ? "" : renderItems(items, view),
   });
+}
+
+/** The new version of a file, or the old one of a deleted file. */
+function shownVersion({
+  name,
+  lang,
+  additionLines,
+  deletionLines,
+}: FileDiffMetadata): FileContents {
+  const lines = additionLines.length > 0 ? additionLines : deletionLines;
+  return { name, contents: lines.join(""), ...(lang == null ? {} : { lang }) };
 }
 
 /** The largest line number of a file that shows all of its lines. */

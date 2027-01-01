@@ -167,14 +167,14 @@ function renderLevel(
       continue;
     }
     flush();
-    html += renderFold(item.summary, renderLevel(item.items, rowsToHtml));
+    html += renderFold(item, renderLevel(item.items, rowsToHtml));
   }
   flush();
   return html;
 }
 
-function renderFold(summary: string, body: string): string {
-  return `<details class="ldf-fold"><summary class="ldf-summary">${summary}</summary>${body}</details>`;
+function renderFold({ summary, isGap }: Fold, body: string): string {
+  return `<details class="ldf-fold${isGap ? " ldf-unchanged" : ""}"><summary class="ldf-summary">${summary}</summary>${body}</details>`;
 }
 
 function rowsHtml(isSplit: boolean): (rows: readonly Cells[]) => string {
