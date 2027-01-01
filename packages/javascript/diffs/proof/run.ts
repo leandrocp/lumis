@@ -1,6 +1,6 @@
-/** Renders the proof pictures: all of them, or the ones whose names start with an argument. */
+/** Renders the proof pictures and recordings: all of them, or the ones whose names start with an argument. */
 import { chromium } from "@playwright/test";
-import type { Page } from "@playwright/test";
+import type { Browser, Page } from "@playwright/test";
 import { check } from "./01-check.js";
 import { parsedPatches } from "./02-parse-patch.js";
 import { diffedFiles } from "./03-diff-files.js";
@@ -20,6 +20,7 @@ import { htmlSize } from "./16-html-size.js";
 import { annotatedRanges } from "./17-annotations.js";
 import { foldedLines } from "./18-folds.js";
 import { expandedLines } from "./19-expand-unchanged.js";
+import { commentRows } from "./20-comments.js";
 
 const STEPS: Readonly<Record<string, () => string | Promise<string>>> = {
   "01-check": check,
@@ -50,8 +51,19 @@ const STEPS: Readonly<Record<string, () => string | Promise<string>>> = {
   "19-expand-unchanged": expandedLines,
 };
 
+/** Steps that need a moving mouse. Each writes a GIF and returns its size in bytes. */
+const RECORDINGS: Readonly<Record<string, (browser: Browser, path: string) => Promise<number>>> = {
+  "20-comments": commentRows,
+};
+
 /** The branch keeps every version of every picture, so each one stays small. */
 const MAX_KB = 300;
+
+function checkSize(path: string, bytes: number): void {
+  const size = Math.ceil(bytes / 1000);
+  console.log(`${path} ${size} KB`);
+  if (size > MAX_KB) throw new Error(`${path} is over ${MAX_KB} KB. Show less`);
+}
 
 /** Makes the window as high as the page and waits until the browser has drawn it. */
 async function fitWindow(page: Page): Promise<void> {
@@ -65,7 +77,7 @@ async function fitWindow(page: Page): Promise<void> {
 }
 
 const wanted = process.argv.slice(2);
-const names = Object.keys(STEPS).filter(
+const names = [...Object.keys(STEPS), ...Object.keys(RECORDINGS)].filter(
   (name) => wanted.length === 0 || wanted.some((prefix) => name.startsWith(prefix)),
 );
 if (names.length === 0) throw new Error(`No proof step starts with ${wanted.join(" or ")}`);
@@ -73,6 +85,11 @@ if (names.length === 0) throw new Error(`No proof step starts with ${wanted.join
 const browser = await chromium.launch();
 try {
   for (const name of names) {
+    const recording = RECORDINGS[name];
+    if (recording != null) {
+      const path = `proof/${name}.gif`;
+      checkSize(path, await recording(browser, path));
+    }
     const html = await STEPS[name]?.();
     if (html == null) continue;
     // A page keeps its security policy when it gets new content, so each step has its own.
@@ -92,9 +109,7 @@ try {
     await fitWindow(page);
     const picture = await page.screenshot({ path: `proof/${name}.png`, fullPage: true });
     await page.close();
-    const size = Math.ceil(picture.length / 1000);
-    console.log(`proof/${name}.png ${size} KB`);
-    if (size > MAX_KB) throw new Error(`proof/${name}.png is over ${MAX_KB} KB. Show less`);
+    checkSize(`proof/${name}.png`, picture.length);
   }
 } finally {
   await browser.close();

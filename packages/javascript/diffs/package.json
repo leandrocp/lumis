@@ -25,6 +25,11 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js",
       "default": "./dist/index.js"
+    },
+    "./attach": {
+      "types": "./dist/attach.d.ts",
+      "import": "./dist/attach.js",
+      "default": "./dist/attach.js"
     }
   },
   "scripts": {
@@ -56,6 +61,7 @@
     "@lumis-sh/wasm-xml": "0.26.7",
     "@playwright/test": "1.66.1",
     "@types/node": "^26.6.12",
+    "esbuild": "^0.28.2",
     "jsdom": "^31.3.0",
     "oxfmt": "^0.84.0",
     "oxlint": "1.99.0",

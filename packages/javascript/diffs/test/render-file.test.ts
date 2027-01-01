@@ -61,9 +61,10 @@ describe("renderFile", () => {
       { disableFileHeader: true, disableLineNumbers: true, overflow: "wrap" },
     );
 
-    expect(page.querySelectorAll(".ldf-header, .ldf-number")).toHaveLength(0);
+    expect(page.querySelectorAll(".ldf-header")).toHaveLength(0);
+    expect(page.querySelectorAll(".ldf-no-numbers")).toHaveLength(1);
     expect(page.querySelectorAll(".ldf-wrap")).toHaveLength(1);
-    expect(texts(page, ".ldf-row")).toEqual(["let x = 1;\n", "\n", "let y = 2;\n"]);
+    expect(texts(page, ".ldf-code")).toEqual(["let x = 1;\n", "\n", "let y = 2;\n"]);
   });
 
   it("shows a range of lines with the numbers and colors they have in the whole file", async () => {

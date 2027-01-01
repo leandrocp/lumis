@@ -213,3 +213,15 @@ pnpm --filter @lumis-sh/diffs run proof 19
 ```
 
 ![A diff with an open run of unchanged lines, above a split view with closed ones](./19-expand-unchanged.png)
+
+## 20: comments under lines
+
+`attach` draws two comments on a unified and a split view. The mouse resolves one of them, adds one on line 2 and resolves another. In split view, the rows part for a comment and join again when it goes.
+
+The pictures with a mouse come from Playwright, which sends the browser real input events. The arrow is drawn where the mouse is. The page has a policy that allows its own scripts and styles only, and the text in the picture gives the size of the script at this step. They also need `ffmpeg`.
+
+```bash
+pnpm --filter @lumis-sh/diffs run proof 20
+```
+
+![A mouse adds and resolves comments under lines of a diff](./20-comments.gif)

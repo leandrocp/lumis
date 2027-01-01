@@ -180,12 +180,13 @@ describe("renderDiff", () => {
     expect(texts(page, ".ldf-added .ldf-code")).toEqual(['<img src="x">\n']);
   });
 
-  it("leaves out the file header and the line numbers on request", async () => {
+  it("leaves out the file header and hides the line numbers on request", async () => {
     const file = diff("a\n", "b\n");
     const page = await render(file, { disableFileHeader: true, disableLineNumbers: true });
 
-    expect(page.querySelectorAll(".ldf-header, .ldf-number")).toHaveLength(0);
-    expect(texts(page, ".ldf-row")).toEqual(["@@ -1 +1 @@\n", "-a\n", "+b\n"]);
+    expect(page.querySelectorAll(".ldf-header")).toHaveLength(0);
+    expect(page.querySelectorAll(".ldf-no-numbers")).toHaveLength(1);
+    expect(texts(page, ".ldf-row")).toEqual(["@@ -1 +1 @@\n", "1-a\n", "1+b\n"]);
   });
 
   it("gives the number columns room for the longest number", async () => {

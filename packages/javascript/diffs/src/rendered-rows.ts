@@ -1,0 +1,49 @@
+import type { AnnotationSide } from "./annotations.js";
+
+/** A line of code on a page. */
+export interface RenderedLine {
+  side: AnnotationSide;
+  number: number;
+  row: HTMLElement;
+}
+
+/**
+ * The rows of a file from top to bottom: one element for each row of the
+ * unified view, and the left and the right half for each row of a split one.
+ */
+export function visualRows(file: Element): HTMLElement[][] {
+  const rows: HTMLElement[][] = [];
+  for (const block of file.querySelectorAll<HTMLElement>(".ldf-split, .ldf-row")) {
+    if (block.matches(".ldf-split")) {
+      const halves = [...block.children].map((half) => columnRows(half));
+      const count = Math.max(...halves.map((half) => half.length));
+      for (let index = 0; index < count; index++) {
+        rows.push(halves.flatMap((half) => half[index] ?? []));
+      }
+    } else if (block.closest(".ldf-split") == null) {
+      rows.push([block]);
+    }
+  }
+  return rows;
+}
+
+function columnRows(half: Element): HTMLElement[] {
+  if (half instanceof HTMLElement && half.matches(".ldf-row")) return [half];
+  return [...half.querySelectorAll<HTMLElement>(".ldf-row")];
+}
+
+/**
+ * The lines that one element of a row shows. An unchanged line of the unified
+ * view is a line of both files, the old one first.
+ */
+export function linesOf(row: HTMLElement): RenderedLine[] {
+  const numbers = [...row.querySelectorAll(":scope > .ldf-number")];
+  return numbers.map((cell, index) => {
+    const isOld = index < numbers.length - 1 || isOldRow(row);
+    return { side: isOld ? "deletions" : "additions", number: Number(cell.textContent), row };
+  });
+}
+
+function isOldRow(row: HTMLElement): boolean {
+  return row.matches(".ldf-removed") || row.closest(".ldf-split > :first-child") != null;
+}

@@ -212,12 +212,9 @@ function renderFileDiff(
     ],
     folds,
   );
-  const view = {
-    isSplit,
-    isWrapped: options.overflow === "wrap",
-    hasNumbers: options.disableLineNumbers !== true,
-  };
+  const view = { isSplit, isWrapped: options.overflow === "wrap" };
   return renderFrame({
+    name: file.name,
     header,
     rowCount: items.length,
     lastNumber: gaps.length === 0 ? lastNumber(file) : lineTotal(file),

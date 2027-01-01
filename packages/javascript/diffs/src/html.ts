@@ -5,7 +5,7 @@ import { escape } from "@lumis-sh/lumis/formatters/html";
 export interface RenderOptions {
   /** Leave out the bar with the file name. */
   disableFileHeader?: boolean;
-  /** Leave out the line numbers. */
+  /** Hide the line numbers. The HTML still has them, for `attach`. */
   disableLineNumbers?: boolean;
   /** What a line wider than the page does. Defaults to `"scroll"`. */
   overflow?: "scroll" | "wrap";
@@ -79,6 +79,8 @@ const HEADER_ROWS = 2;
 
 /** One file. */
 export interface Frame {
+  /** Path of the file, which `attach` finds it by. */
+  name: string;
   /** The bar from `renderHeader`, or an empty string. */
   header: string;
   /** Rows from top to bottom. In a split view, a pair counts once. */
@@ -91,10 +93,10 @@ export interface Frame {
 }
 
 export function renderFrame(frame: Frame): string {
-  const { header, rowCount, lastNumber, colors, body } = frame;
+  const { name, header, rowCount, lastNumber, colors, body } = frame;
   const height = rowCountClasses(rowCount + (header === "" ? 0 : HEADER_ROWS));
   const mark = colors === "file" ? "" : ` data-lumis-diffs-colors="${colors}"`;
-  return `<section class="ldf-file ldf-digits-${String(lastNumber).length}${height}"${mark}>${header}${body}</section>`;
+  return `<section class="ldf-file ldf-digits-${String(lastNumber).length}${height}" data-lumis-diffs-name="${escape(name)}"${mark}>${header}${body}</section>`;
 }
 
 /**

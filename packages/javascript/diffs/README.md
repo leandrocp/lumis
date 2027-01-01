@@ -83,6 +83,30 @@ Folds of one side cannot overlap. In split view, the rows above, inside and belo
 
 `expandUnchanged: true` adds the unchanged lines between hunks in the same way, each run of them as one closed row. The HTML then holds the whole file. A patch does not have these lines, so a file from `parsePatch` also needs `loadDiffFiles`. A fold that ends inside such a run continues in its row, so it shows as two closed rows.
 
+## Comments
+
+`attach` from `@lumis-sh/diffs/attach` adds interaction to the HTML of `renderDiff` once it is on the page. It is a script of its own, so a server render does not load it. It works under a strict Content Security Policy and loads nothing else.
+
+`lineAnnotations` and `renderAnnotation` put your own elements into full-width rows under lines:
+
+```ts
+import { attach } from "@lumis-sh/diffs/attach";
+
+// `element` holds the HTML of `renderDiff`.
+const diff = attach(element, {
+  lineAnnotations: [{ side: "additions", lineNumber: 12, metadata: { text: "Why 3?" } }],
+  renderAnnotation: ({ metadata }) => {
+    const comment = document.createElement("p");
+    comment.textContent = metadata.text;
+    return comment;
+  },
+});
+```
+
+`metadata` is yours. `lineNumber: 0` puts a comment above the first row, and in a diff of several files each annotation also needs the `name` of its file. A line that the diff does not show gets no comment, and one in a closed fold shows its comment when the reader opens the fold.
+
+`diff.setLineAnnotations(annotations)` replaces the comments. An object that was in the last list keeps its element, so text that a reader is typing stays. `diff.cleanUp()` takes everything away again. In split view, the rows above and below a comment scroll sideways on their own.
+
 ## Slow files
 
 Lumis stops highlighting a file after 5 seconds. That file is then drawn without colors, its header says so, and its element has `data-lumis-diffs-colors="none"`. The other files keep their colors. Change the limit with Lumis's `budget` option, in milliseconds:

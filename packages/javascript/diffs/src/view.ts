@@ -141,13 +141,12 @@ function checkFolds(folds: readonly DiffFold[]): void {
 export interface ViewOptions {
   isSplit: boolean;
   isWrapped: boolean;
-  hasNumbers: boolean;
 }
 
 export function renderItems(items: readonly Item[], options: ViewOptions): string {
   // Each side of a split view scrolls on its own, unless its lines wrap.
   const hasColumns = options.isSplit && !options.isWrapped;
-  const html = renderLevel(items, hasColumns ? columnsHtml(options) : rowsHtml(options));
+  const html = renderLevel(items, hasColumns ? columnsHtml : rowsHtml(options.isSplit));
   return hasColumns ? html : scrollable([html]);
 }
 
@@ -178,28 +177,20 @@ function renderFold(summary: string, body: string): string {
   return `<details class="ldf-fold"><summary class="ldf-summary">${summary}</summary>${body}</details>`;
 }
 
-function rowsHtml({ isSplit, hasNumbers }: ViewOptions): (rows: readonly Cells[]) => string {
+function rowsHtml(isSplit: boolean): (rows: readonly Cells[]) => string {
   return (rows) =>
     rows
       .map((cells) => {
-        const html = cells.map((row, index) =>
-          renderRow(row, hasNumbers ? cellColumns(isSplit, index) : []),
-        );
+        const html = cells.map((row, index) => renderRow(row, cellColumns(isSplit, index)));
         return isSplit ? `<div class="ldf-split">${html.join("")}</div>` : html.join("");
       })
       .join("");
 }
 
-function columnsHtml({ hasNumbers }: ViewOptions): (rows: readonly Cells[]) => string {
-  return (rows) => {
-    const column = (side: 0 | 1): string =>
-      scrollable(
-        rows.map((cells) =>
-          renderRow(cells[side] ?? EMPTY_ROW, hasNumbers ? cellColumns(true, side) : []),
-        ),
-      );
-    return `<div class="ldf-split">${column(0)}${column(1)}</div>`;
-  };
+function columnsHtml(rows: readonly Cells[]): string {
+  const column = (side: 0 | 1): string =>
+    scrollable(rows.map((cells) => renderRow(cells[side] ?? EMPTY_ROW, cellColumns(true, side))));
+  return `<div class="ldf-split">${column(0)}${column(1)}</div>`;
 }
 
 function cellColumns(isSplit: boolean, index: number): readonly NumberColumn[] {

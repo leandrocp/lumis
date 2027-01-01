@@ -38,10 +38,11 @@ export async function renderFile(
   const rows = lines
     .slice(first - 1, last)
     .map((html, index): Row => ({ kind: "line", additionNumber: first + index, html }));
-  const columns = options.disableLineNumbers === true ? [] : (["additionNumber"] as const);
   const header = options.disableFileHeader === true ? "" : renderHeader(file.name, colors);
-  const body = rows.length === 0 ? "" : scrollable(rows.map((row) => renderRow(row, columns)));
+  const body =
+    rows.length === 0 ? "" : scrollable(rows.map((row) => renderRow(row, ["additionNumber"])));
   const frame = {
+    name: file.name,
     header,
     rowCount: rows.length,
     lastNumber: Math.min(last, lines.length),
