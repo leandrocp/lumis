@@ -277,6 +277,7 @@ jobs:
               grep -h ' oidc ' ~/.npm/_logs/*-debug-0.log >&2 || true
               exit 1
           }
+          SECONDS=0
           until listed; do
             if [ "$SECONDS" -ge 900 ]; then
               echo "::error::npm does not list $NPM_PACKAGE@$VERSION 15 minutes after publishing it"
