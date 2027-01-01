@@ -57,9 +57,9 @@ Without `loadDiffFiles`, each hunk is highlighted on its own. Some lines then ge
 
 ## Names of changed definitions
 
-The header of a hunk names the definitions around its first changed line, such as `Store › load`, in place of the text that git has behind `@@`. The row has the same text in `data-lumis-diffs-symbol`. The names come from both versions of the file: from the new one when the hunk adds a line, and from the old one when it only removes.
+The header of a hunk names the definitions around its first changed line that is in one, such as `Store › load`, in place of the text that git has behind `@@`. The row has the same text in `data-lumis-diffs-symbol`. The names come from both versions of the file: from the new one when an added line is in a definition, and from the old one when only a removed line is.
 
-Elixir, Go, Java, JavaScript, Python, Rust, TSX and TypeScript have names. A hunk outside every definition keeps git's text, and so does one in a definition with a syntax error, whose name would be a guess. A file without any names says why in `data-lumis-diffs-no-symbols`:
+Elixir, Go, Java, JavaScript, Python, Rust, TSX and TypeScript have names. A hunk without a changed line in a definition keeps git's text. So does one whose first such line is in a definition with a syntax error, because that name would be a guess. A file without any names says why in `data-lumis-diffs-no-symbols`:
 
 | Value                                         | Meaning                                                                                                         |
 | --------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |

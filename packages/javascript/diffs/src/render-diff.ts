@@ -81,8 +81,8 @@ export interface RenderDiffOptions extends RenderOptions {
  * highlighted on its own, which gives some lines other colors, and the file's
  * element gets `data-lumis-diffs-colors="patch"`.
  *
- * The header of a hunk names the definitions around its first change, such as
- * `Store › load`, and its element has the same text in `data-lumis-diffs-symbol`.
+ * The header of a hunk names the definitions around its first change inside of one,
+ * such as `Store › load`, and its element has the same text in `data-lumis-diffs-symbol`.
  * A file without any says why in `data-lumis-diffs-no-symbols`, with one of
  * `NoSymbolsReason`.
  *

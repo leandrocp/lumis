@@ -78,6 +78,11 @@ export class Outline {
     return { path: chain.map(({ name }) => name), kind: chain.at(-1)?.kind ?? "unknown" };
   }
 
+  /** Whether a definition is around a line, also one with a syntax error. */
+  isInside(line: number): boolean {
+    return (this.#owners[line] ?? -1) !== -1;
+  }
+
   /** A definition and the ones around it, from the outside in. */
   #chain(index: number): Definition[] {
     const definition = this.#definitions[index];
@@ -126,27 +131,65 @@ export async function outlineVersions(
 
 /** The definition that each hunk of a file is in. */
 export interface HunkSymbols {
-  /** The names around the first changed line of each hunk, from the outside in, or null. */
+  /** The names around the first change of each hunk in a definition, from the outside in, or null. */
   paths: (readonly string[] | null)[];
   reason: NoSymbolsReason | null;
 }
 
-/** Names what each hunk changes. Only the versions that a hunk needs are parsed. */
+/**
+ * Names what each hunk changes: the definition around its first added line that
+ * is in one, or else around its first removed line that is in one. The old
+ * version is parsed only when a hunk needs it.
+ */
 export async function hunkSymbols(file: FileDiffMetadata): Promise<HunkSymbols> {
-  const changes = file.hunks.map((hunk) => firstChange(hunk));
-  const sides = new Set(changes.flatMap((change) => (change == null ? [] : [change.side])));
-  const { outlines, reason } = await outlineVersions(file, sides);
-  const paths = changes.map((change) =>
-    change == null ? null : (outlines.get(change.side)?.definitionAt(change.line)?.path ?? null),
+  const added = await firstDefinitions(file, file.hunks, "additions");
+  // Without the definitions of the new version, a hunk that adds lines stays unknown.
+  const unnamed = file.hunks.filter(
+    (hunk, index) =>
+      added.found[index] == null && (added.reason == null || hunk.additionLines === 0),
   );
-  return { paths, reason };
+  const removed = await firstDefinitions(file, unnamed, "deletions");
+  const fromOld = new Map(unnamed.map((hunk, index) => [hunk, removed.found[index]]));
+  return {
+    paths: file.hunks.map((hunk, index) => {
+      const first = added.found[index] ?? fromOld.get(hunk);
+      return first?.outline.definitionAt(first.line)?.path ?? null;
+    }),
+    reason: added.reason ?? removed.reason,
+  };
 }
 
-/** The first added line of a hunk, or the first removed one when it adds none. */
-function firstChange(hunk: Hunk): { side: AnnotationSide; line: number } | null {
-  const changes = hunk.hunkContent.filter((content) => content.type === "change");
-  const added = changes.find(({ additions }) => additions > 0);
-  if (added != null) return { side: "additions", line: added.additionLineIndex + 1 };
-  const removed = changes.find(({ deletions }) => deletions > 0);
-  return removed == null ? null : { side: "deletions", line: removed.deletionLineIndex + 1 };
+/** A line in a definition. */
+interface LineInside {
+  outline: Outline;
+  line: number;
+}
+
+/** The first changed line of each hunk that is in a definition of one version. */
+async function firstDefinitions(
+  file: FileDiffMetadata,
+  hunks: readonly Hunk[],
+  side: AnnotationSide,
+): Promise<{ found: (LineInside | null)[]; reason: NoSymbolsReason | null }> {
+  const lines = hunks.map((hunk) => changedLines(hunk, side));
+  const isNeeded = lines.some((some) => some.length > 0);
+  const { outlines, reason } = await outlineVersions(file, isNeeded ? [side] : []);
+  const version = outlines.get(side);
+  const found = lines.map((some) => {
+    const line = some.find((number) => version?.isInside(number) === true);
+    return version == null || line == null ? null : { outline: version, line };
+  });
+  return { found, reason };
+}
+
+/** The lines that a hunk adds to the new version, or removes from the old one. */
+function changedLines(hunk: Hunk, side: AnnotationSide): number[] {
+  return hunk.hunkContent.flatMap((content) => {
+    if (content.type === "context") return [];
+    const [count, index] =
+      side === "deletions"
+        ? [content.deletions, content.deletionLineIndex]
+        : [content.additions, content.additionLineIndex];
+    return Array.from({ length: count }, (_, offset) => index + offset + 1);
+  });
 }

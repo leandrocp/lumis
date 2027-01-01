@@ -33,8 +33,8 @@ async function headings(
 
 /**
  * Written by hand from the source of each version, without `outline()`: the
- * named definitions around the first added line of each hunk, or around the
- * first removed line when it adds none.
+ * named definitions around the first added line of each hunk that is in one, or
+ * around the first removed line that is in one.
  */
 const COMMITS: readonly (readonly [
   commit: string,
@@ -44,8 +44,8 @@ const COMMITS: readonly (readonly [
     "605f3b65d",
     {
       "crates/lumis-core/src/formatter/html.rs": [
-        // The documentation of a new function.
-        null,
+        // Starts with the documentation of the function.
+        "light_dark",
         "push_light_dark_inline_styles",
         "multi_themes_pre_style",
         "tests › light_dark_writes_a_shared_non_color_property_as_a_plain_declaration",
@@ -59,7 +59,7 @@ const COMMITS: readonly (readonly [
         "tests › theme_highlight_lines_follow_the_colour_scheme",
       ],
       // Starts with the documentation.
-      "packages/javascript/lumis/src/core/light-dark.ts": [null],
+      "packages/javascript/lumis/src/core/light-dark.ts": ["lightDark"],
       "packages/javascript/lumis/src/formatter/html-multi-themes.ts": [
         null,
         "lightDarkHighlightStyle",
@@ -148,6 +148,16 @@ describe("the symbol of a hunk", () => {
     expect(await headings(diff(before, after))).toEqual([["gone", "gone"]]);
   });
 
+  it("comes from the first changed line in a definition, past those outside of all", async () => {
+    const kept = "function kept() {}\n";
+    const added = "// About one.\nfunction one() {}\n\nfunction two() {}\n";
+    expect(await headings(diff(kept, kept + added))).toEqual([["one", "one"]]);
+    expect(await headings(diff(kept + added, kept))).toEqual([["one", "one"]]);
+    // The one added line is an import, and a removed one is in a function.
+    expect(await headings(diff(kept + added, `import "a";\n${kept}`))).toEqual([["one", "one"]]);
+    expect(await headings(diff(kept, `import "a";\n${kept}`))).toEqual([[null, ""]]);
+  });
+
   it("is that of the first added line, also after a removed one", async () => {
     const before = "function one() {\n  a();\n  b();\n}\nfunction two() {\n  c();\n}\n";
     const after = "function one() {\n  b();\n}\nfunction two() {\n  c();\n  d();\n}\n";
@@ -166,6 +176,21 @@ describe("the symbol of a hunk", () => {
       ["A › ok", "A › ok"],
       ["B › ok", "B › ok"],
     ]);
+  });
+
+  it("does not pass a definition with a syntax error to name the next one", async () => {
+    const after = "function bad() {\n  let b = 2;\n}\nfunction good() {\n  let a = 2;\n}\n";
+    const before = after.replaceAll("2", "1");
+    expect(await headings(diff(before, after))).toEqual([["bad", "bad"]]);
+    expect(await headings(diff(before, after.replace("let b", "let =")))).toEqual([[null, ""]]);
+  });
+
+  it("is missing when only the old version has definitions to name", async () => {
+    const before = "function f() {\n  a();\n}\n";
+    vi.mocked(outline).mockClear();
+    vi.mocked(outline).mockRejectedValueOnce(new OutlineError("time-limit", "typescript"));
+    expect(await headings(diff(before, before.replace("a", "b")))).toEqual([[null, ""]]);
+    expect(outline).toHaveBeenCalledOnce();
   });
 
   it("is missing for a line that two definitions share", async () => {
