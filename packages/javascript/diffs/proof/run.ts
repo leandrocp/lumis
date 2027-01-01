@@ -33,6 +33,7 @@ import { demoPage } from "./28-demo.js";
 import { parsedHistory } from "./29-history.js";
 import { examples } from "./30-examples.js";
 import { frameworkComments } from "./31-vue-svelte.js";
+import { installedPackage } from "./32-package.js";
 
 const STEPS: Readonly<Record<string, () => string | Promise<string>>> = {
   "01-check": check,
@@ -65,6 +66,7 @@ const STEPS: Readonly<Record<string, () => string | Promise<string>>> = {
   "27-browsers": browsers,
   "29-history": parsedHistory,
   "30-examples": examples,
+  "32-package": installedPackage,
 };
 
 /** Steps that need a moving mouse. Each writes a GIF and returns its size in bytes. */

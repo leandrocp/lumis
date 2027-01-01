@@ -2,7 +2,7 @@
 
 Diff and code rendering on top of [Lumis](https://lumis.sh). It takes a patch or two versions of a file and returns a highlighted diff as finished HTML, which needs no script, no shadow root and no `style` attribute.
 
-The package is private and under construction. [proof/README.md](./proof/README.md) shows what each step added.
+The package is private and under construction. In the Lumis repository, `packages/javascript/diffs/proof/README.md` shows what each step added.
 
 ## Render a diff
 
@@ -232,7 +232,7 @@ On the server, `renderDiff` highlights both versions of each file in full, so it
 const html = await renderDiff(files, { loadDiffFiles, wholeFileMaxLines: 20_000 });
 ```
 
-`Infinity` turns it off. A diff of 11,704 lines whose files hold 47.5 MB then takes 33 seconds and 2.0 GB of memory, instead of 4 seconds and 0.8 GB. [Step 12](./proof/README.md#12-two-large-diffs-in-the-browser-and-on-the-server) has the numbers.
+`Infinity` turns it off. A diff of 11,704 lines whose files hold 47.5 MB then takes 33 seconds and 2.0 GB of memory, instead of 4 seconds and 0.8 GB. Step 12 of `proof/README.md` in the repository has the numbers.
 
 The limit does not apply where every line is shown: `renderFile`, a new or a deleted file, and `expandUnchanged`. Leave out large generated files there, or cache the HTML.
 

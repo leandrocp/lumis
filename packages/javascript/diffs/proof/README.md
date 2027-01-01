@@ -385,3 +385,13 @@ pnpm --filter @lumis-sh/diffs run proof 31
 ```
 
 ![A mouse opens two comment fields in the Vue example and then two in the Svelte example](./31-vue-svelte.gif)
+
+## 32: the package in a project outside the repository
+
+The command packs the package, installs the tarball with npm into a new folder with the newest published Lumis, and runs what the picture lists. It fails when npm prints a warning, when the HTML is not the same as with the Lumis of this repository, when TypeScript finds an error, or when a relative link of the README has no file in the tarball. TypeScript also reads three of the shipped examples. It publishes nothing and needs the npm registry.
+
+```bash
+pnpm --filter @lumis-sh/diffs run proof 32
+```
+
+![Terminal output of packing, installing, rendering and type checks, above the diff that the installed package rendered](./32-package.png)

@@ -244,6 +244,9 @@ importers:
       jsdom:
         specifier: ^31.3.0
         version: 31.3.0(@noble/hashes@2.5.1)
+      marked:
+        specifier: ^18.4.5
+        version: 18.4.5
       oxfmt:
         specifier: ^0.84.0
         version: 0.84.0(svelte@5.64.0)
@@ -2461,6 +2464,11 @@ packages:
 
   markdown-it@15.2.1:
     resolution: {integrity: sha512-PCYTS+RkUhupN3irJZ6xM2abuE0cBdG+Ppyxf+UTOd6t5m4zCS+iBcy2tkOSPmSxcpYRR7VvdIKP1HIf23GbrQ==}
+    hasBin: true
+
+  marked@18.4.5:
+    resolution: {integrity: sha512-iabnNqolmUQPpe52I8bWvcPRrqf7Ytl5pxF1Yq3X0A1/+qiCQG0Oj4Pj63WwLuryY0E/Uc6hr852m0VfmKfjlA==}
+    engines: {node: '>= 20'}
     hasBin: true
 
   mdast-util-from-markdown@2.1.0:
@@ -4684,6 +4692,8 @@ snapshots:
       mdurl: 2.1.0
       punycode.js: 2.3.1
       uc.micro: 3.0.0
+
+  marked@18.4.5: {}
 
   mdast-util-from-markdown@2.1.0(supports-color@8.1.1):
     dependencies:
