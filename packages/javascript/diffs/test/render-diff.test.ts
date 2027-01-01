@@ -418,14 +418,25 @@ describe("changed words", () => {
     ).toEqual(["-", "-", "+", "+|await ", "+|, now"]);
   });
 
-  it("keeps words whole in Cyrillic, Devanagari and Chinese", async () => {
+  it("keeps words whole in Cyrillic and Chinese", async () => {
     expect(await words("// один старый мир\n", "// один новый мир\n")).toEqual([
       "-|старый",
       "+|новый",
     ]);
-    // Lumis still splits a word at a virama (U+094D), so these words have none.
-    expect(await words("// यह पुराना पाठ है\n", "// यह नया पाठ है\n")).toEqual(["-|पुराना", "+|नया"]);
     expect(await words("// 你好 世界 一\n", "// 你好 朋友 一\n")).toEqual(["-|世界", "+|朋友"]);
+  });
+
+  // Lumis compares a virama (U+094D) on its own, so one in both words counts as unchanged.
+  it("shows the gap that Lumis leaves at a virama in both words", async () => {
+    expect(await words("// यह हिन्दी पाठ है\n", "// यह संस्कृत पाठ है\n")).toEqual([
+      "-|हिन|दी",
+      "+|संस|कृत",
+    ]);
+    expect(await words("// यह हिन्दी पाठ है\n", "// यह मराठी पाठ है\n")).toEqual([
+      "-|हिन्दी",
+      "+|मराठी",
+    ]);
+    expect(await words("// यह पुराना पाठ है\n", "// यह नया पाठ है\n")).toEqual(["-|पुराना", "+|नया"]);
   });
 
   it("compares lines that look like the markers of a patch", async () => {

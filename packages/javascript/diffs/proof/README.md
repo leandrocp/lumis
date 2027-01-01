@@ -74,13 +74,13 @@ pnpm --filter @lumis-sh/diffs run proof 06
 
 ## 07: changed words are marked
 
-`renderDiff` marks the words that differ between a removed line and the added line that replaces it. In the first diff, `const user = load()` pairs with the second added line, because that is the one it shares words with.
+`renderDiff` marks the words that differ between a removed line and the added line that replaces it. In the first diff, `const user = load()` pairs with the second added line, because that is the one it shares words with. The third diff shows a limit of Lumis: it compares a Devanagari virama on its own, so when the old and the new word both have one, each word gets two marks. A virama has no width of its own, so the two look like one, and the text below the diff lists them.
 
 ```bash
 pnpm --filter @lumis-sh/diffs run proof 07
 ```
 
-![Three diffs with the changed words on a stronger background](./07-changed-words.png)
+![Four diffs with the changed words on a stronger background](./07-changed-words.png)
 
 ## 08: split view
 
