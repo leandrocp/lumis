@@ -1483,10 +1483,10 @@ impl NativeRuntime {
         language: String,
         rainbow_brackets: Option<bool>,
         word_diff: Option<bool>,
-        lines: Option<Vec<NativeLineRange>>,
         budget: Option<NativeBudget>,
         package_resolver: Option<PackageResolverFunction<'_>>,
         wasm_resolver: Option<WasmResolverFunction<'_>>,
+        lines: Option<Vec<NativeLineRange>>,
     ) -> Result<NativeHighlight> {
         reject_reentrant_highlight(&env)?;
         let runtime =

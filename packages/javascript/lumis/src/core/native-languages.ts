@@ -616,10 +616,10 @@ export function createNativeLanguagesModule(
         this.addonIdFor(language),
         options.rainbowBrackets ?? false,
         options.wordDiff ?? false,
-        nativeLines(options.lines),
         options.budget,
         hasResolvers ? this.packageResolverCallback : undefined,
         hasResolvers ? this.wasmResolverCallback : undefined,
+        nativeLines(options.lines),
       );
       this.reportUnresolved(highlighted.unresolved);
       if (report) report.budget = highlighted.budget;
