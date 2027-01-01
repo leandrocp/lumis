@@ -187,10 +187,8 @@ describe("the symbol of a hunk", () => {
 
   it("is missing when only the old version has definitions to name", async () => {
     const before = "function f() {\n  a();\n}\n";
-    vi.mocked(outline).mockClear();
     vi.mocked(outline).mockRejectedValueOnce(new OutlineError("time-limit", "typescript"));
     expect(await headings(diff(before, before.replace("a", "b")))).toEqual([[null, ""]]);
-    expect(outline).toHaveBeenCalledOnce();
   });
 
   it("is missing for a line that two definitions share", async () => {
@@ -260,13 +258,15 @@ describe("a file without symbols", () => {
     expect(outline).not.toHaveBeenCalled();
   });
 
-  it("is parsed only in the version that its hunks need", async () => {
+  it("is parsed once in each version that has a line in the diff", async () => {
     vi.mocked(outline).mockClear();
     await renderDiff([file, diff(change, ""), diff(`${change}a();\n`, change)]);
     expect(vi.mocked(outline).mock.calls.map(([source]) => source)).toEqual([
       change.replace("a", "b"),
       change,
+      change,
       `${change}a();\n`,
+      change,
     ]);
   });
 

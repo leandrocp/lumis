@@ -44,7 +44,9 @@ function codeText(row: Element): string {
 /** Takes what a hunk is in out of a page: its path, or the code that git has behind `@@`. */
 function withoutHeadings(page: HTMLElement): HTMLElement {
   for (const file of page.querySelectorAll(".ldf-file")) {
-    file.removeAttribute("data-lumis-diffs-no-symbols");
+    for (const name of ["no-symbols", "old-definitions", "new-definitions"]) {
+      file.removeAttribute(`data-lumis-diffs-${name}`);
+    }
   }
   for (const row of page.querySelectorAll(".ldf-hunk")) {
     row.removeAttribute("data-lumis-diffs-symbol");

@@ -3,6 +3,7 @@ import { diffMarks } from "./annotations.js";
 import type { DiffCodeAnnotation, SideMarks } from "./annotations.js";
 import { findChangedWords } from "./changed-words.js";
 import type { ChangedWords } from "./changed-words.js";
+import type { DefinitionData } from "./definition-lines.js";
 import { hasControls } from "./controls.js";
 import { highlightHunks, highlightLines, languageOf, loadParsers } from "./highlight.js";
 import type { HighlightedLines } from "./highlight.js";
@@ -136,6 +137,7 @@ async function planFiles(
   const wanted = {
     annotations,
     folds,
+    isSplit,
     expandUnchanged,
     disableSymbols: options.disableSymbols === true,
   };
@@ -150,11 +152,12 @@ async function planFiles(
     options.onUnresolvedPaths(unresolved);
   }
   return files.map((file, index) => {
-    const { annotations: marked, folds: closed, symbols } = places(index);
+    const { annotations: marked, folds: closed, symbols, definitions } = places(index);
     return Object.assign(file, {
       marks: diffMarks(file.file, marked, !isSplit),
       folds: closed,
       symbols,
+      definitions,
       hasControls: textsOf(loaded[index] ?? file.file).some((text) => hasControls(text)),
     });
   });
@@ -197,6 +200,7 @@ interface FileJob extends ShownFile {
   marks: SideMarks;
   folds: readonly PlacedFold[];
   symbols: HunkSymbols;
+  definitions: DefinitionData;
   /** Whether the file has characters that change the order of text, shown or not. */
   hasControls: boolean;
 }
@@ -307,6 +311,7 @@ function renderFileDiff(
     rowCount: items.length,
     lastNumber: gaps.length === 0 ? lastNumber(file) : lineTotal(file),
     ...notes,
+    definitions: job.definitions,
     body: items.length === 0 ? "" : renderItems(items, view),
   });
 }

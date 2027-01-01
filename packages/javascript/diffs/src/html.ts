@@ -1,5 +1,7 @@
 import type { Budget } from "@lumis-sh/lumis";
 import { escape } from "@lumis-sh/lumis/formatters/html";
+import { DEFINITION_ATTRIBUTES } from "./definition-lines.js";
+import type { DefinitionData } from "./definition-lines.js";
 import { textHtml } from "./controls.js";
 import type { NoSymbolsReason } from "./symbols.js";
 
@@ -117,6 +119,8 @@ export interface Frame extends FileNotes {
   rowCount: number;
   /** The largest line number, which sets the width of the number columns. */
   lastNumber: number;
+  /** The definitions of its lines, for `attach`. */
+  definitions: DefinitionData;
   /** The rows, as trusted HTML. */
   body: string;
 }
@@ -128,7 +132,17 @@ export function renderFrame(frame: Frame): string {
   const colorsMark = colors === "file" ? "" : ` data-lumis-diffs-colors="${colors}"`;
   const controlsMark = hasControls ? ' data-lumis-diffs-controls="bidi"' : "";
   const symbolsMark = noSymbols == null ? "" : ` data-lumis-diffs-no-symbols="${noSymbols}"`;
-  return `<section class="ldf-file ldf-digits-${String(lastNumber).length}${height}" data-lumis-diffs-name="${escape(name)}" data-lumis-diffs-language="${language}"${colorsMark}${controlsMark}${symbolsMark}>${header}${body}</section>`;
+  return `<section class="ldf-file ldf-digits-${String(lastNumber).length}${height}" data-lumis-diffs-name="${escape(name)}" data-lumis-diffs-language="${language}"${colorsMark}${controlsMark}${symbolsMark}${definitionMarks(frame.definitions)}>${header}${body}</section>`;
+}
+
+function definitionMarks(definitions: DefinitionData): string {
+  return (["deletions", "additions"] as const)
+    .map((side) => {
+      const entries = definitions[side] ?? [];
+      const name = DEFINITION_ATTRIBUTES[side];
+      return entries.length === 0 ? "" : ` ${name}="${escape(JSON.stringify(entries))}"`;
+    })
+    .join("");
 }
 
 /**

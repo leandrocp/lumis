@@ -204,13 +204,15 @@ const diff = attach(element, {
 
 ```ts
 attach(element, {
-  onLineClick: ({ annotationSide, lineNumber, numberColumn }) => {},
+  onLineClick: ({ annotationSide, lineNumber, numberColumn, symbol }) => {},
   onTokenClick: ({ tokenText, scope, language, lineNumber, lineCharStart }) => {},
   onTokenEnter: ({ tokenElement }) => {},
 });
 ```
 
 `scope` is Lumis's name for what the token is, such as `function.call`, and `language` is the language of the file, also for code in another language inside it. An unchanged line counts as a line of the new file, except on the left of a split view. `numberColumn` is true for a click on the line number. A mark inside a token, such as a changed word, cuts it into two tokens.
+
+`symbol` has the `path` and the `kind` of the innermost definition around the line, in the version that the line is of. It is null outside every definition, in one with a syntax error, with `disableSymbols`, and for a file [without names](#names-of-changed-definitions). The server finds the definitions and writes those of the shown lines into the HTML once per file, so no parser runs in the browser. They add 105 KB to the 5.1 MB of a diff of 11,704 lines, and 13 KB after Brotli.
 
 A click that ends a text selection calls nothing, so a reader can mark code to copy it. Each event has one listener on `element`, whatever the size of the diff.
 

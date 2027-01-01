@@ -1,6 +1,8 @@
 import { outline, OutlineError } from "@lumis-sh/lumis";
 import type { Definition, DefinitionKind, OutlineErrorCode } from "@lumis-sh/lumis";
 import type { AnnotationSide, CodePosition } from "./annotations.js";
+import { definitionEntries, DefinitionIndex } from "./definition-lines.js";
+import type { CodeSymbol, DefinitionData, DefinitionEntry, LineSpan } from "./definition-lines.js";
 import { languageOf } from "./highlight.js";
 import { splitLines } from "./hunks.js";
 import { lacksLines, versionOf } from "./load-files.js";
@@ -32,13 +34,6 @@ export const OUTLINED_LANGUAGES: ReadonlySet<string> = new Set([
   "tsx",
   "typescript",
 ]);
-
-/** A definition by the names around it. */
-export interface CodeSymbol {
-  /** Its name and the names around it, from the outside in. */
-  path: string[];
-  kind: DefinitionKind;
-}
 
 /** The names of a path as one text, such as `Store › load`. */
 export function pathText(path: readonly string[]): string {
@@ -72,10 +67,8 @@ function startsOf(lines: readonly string[]): number[] {
 }
 
 /** The definitions of one version of a file, by line and by path. */
-export class Outline {
+export class Outline extends DefinitionIndex {
   readonly #definitions: readonly Definition[];
-  /** For each line, the index of the innermost definition around all of it, or -1. */
-  readonly #owners: Int32Array;
   readonly #lines: readonly string[];
   /** The UTF-8 bytes in front of each line. */
   #lineStarts: readonly number[] | null = null;
@@ -83,43 +76,20 @@ export class Outline {
   #byPath: ReadonlyMap<string | null, readonly Definition[]> | null = null;
 
   constructor(definitions: readonly Definition[], source: readonly string[]) {
+    super(definitions);
     this.#definitions = definitions;
     this.#lines = source;
-    const lineCount = source.length;
-    this.#owners = new Int32Array(lineCount + 1).fill(-1);
-    // `const a = 1, b = 2` is a line of neither, so it belongs to what is around both.
-    const isShared = new Uint8Array(lineCount + 1);
-    for (const [index, { lines, parent = -1 }] of definitions.entries()) {
-      for (let line = lines[0]; line <= Math.min(lines[1], lineCount); line++) {
-        const owner = this.#owners[line] ?? -1;
-        if (owner !== parent) isShared[line] = 1;
-        this.#owners[line] = isShared[line] === 1 ? Math.min(owner, parent) : index;
-      }
-    }
   }
 
-  /**
-   * The innermost definition around a line, which is counted from 1. Null when
-   * there is none, and when it or one around it has a syntax error, which makes
-   * each of their names a guess.
-   */
-  definitionAt(line: number): CodeSymbol | null {
-    const index = this.#owners[line] ?? -1;
-    if (index === -1) return null;
-    const chain = this.#chain(index);
-    if (chain.some(({ hasError }) => hasError)) return null;
-    return { path: chain.map(({ name }) => name), kind: chain.at(-1)?.kind ?? "unknown" };
-  }
-
-  /** Whether a definition is around a line, also one with a syntax error. */
-  isInside(line: number): boolean {
-    return (this.#owners[line] ?? -1) !== -1;
+  /** The definitions that have one of some lines, for the HTML. */
+  entries(ranges: readonly LineSpan[]): DefinitionEntry[] {
+    return definitionEntries(this.#definitions, ranges);
   }
 
   /** The definitions with a path, and with a kind when there is one. */
   withPath(path: readonly string[], kind: DefinitionKind | null): FoundDefinition[] {
     this.#byPath ??= Map.groupBy(this.#definitions, (_, index) =>
-      JSON.stringify(this.#chain(index).map(({ name }) => name)),
+      JSON.stringify(this.chain(index).map(({ name }) => name)),
     );
     const found = this.#byPath.get(JSON.stringify(path)) ?? [];
     return found
@@ -128,7 +98,7 @@ export class Outline {
         lines: definition.lines,
         whole: this.#codeRange(definition.range),
         name: this.#codeRange(definition.nameRange),
-        hasError: this.#chain(this.#definitions.indexOf(definition)).some(
+        hasError: this.chain(this.#definitions.indexOf(definition)).some(
           ({ hasError }) => hasError,
         ),
       }));
@@ -146,14 +116,6 @@ export class Outline {
     const text = new TextEncoder().encode(this.#lines[line - 1] ?? "");
     const front = text.subarray(0, byte - (this.#lineStarts[line - 1] ?? 0));
     return { line, column: new TextDecoder("utf-8", { ignoreBOM: true }).decode(front).length };
-  }
-
-  /** A definition and the ones around it, from the outside in. */
-  #chain(index: number): Definition[] {
-    const definition = this.#definitions[index];
-    if (definition == null) return [];
-    const { parent } = definition;
-    return [...(parent == null ? [] : this.#chain(parent)), definition];
   }
 }
 
@@ -239,7 +201,7 @@ export async function hunkSymbols(
   return {
     hunks: hunks.map((hunk, index) => {
       const first = added.found[index] ?? fromOld.get(hunk);
-      const symbol = first?.outline.definitionAt(first.line);
+      const symbol = first?.outline.at(first.line)?.symbol;
       return first == null || symbol == null
         ? null
         : { symbol, side: first.side, line: first.line };
@@ -270,6 +232,57 @@ async function firstDefinitions(
     return line == null ? null : { outline: version, side, line };
   });
   return { found, reason: null };
+}
+
+/** Which lines of a file have rows that say they are of one version. */
+export interface ShownLines {
+  /** Whether the old version has its own side. */
+  isSplit: boolean;
+  /** Whether the unchanged lines between hunks have rows. */
+  expandUnchanged: boolean;
+}
+
+/** The definitions of the lines that a reader can point at. */
+export async function shownDefinitions(
+  file: FileDiffMetadata,
+  outlines: Outlines,
+  shown: ShownLines,
+): Promise<{ data: DefinitionData; reason: NoSymbolsReason | null }> {
+  const data: DefinitionData = {};
+  let reason: NoSymbolsReason | null = null;
+  for (const side of ["deletions", "additions"] as const) {
+    const spans = shownSpans(file, side, shown);
+    if (spans.length === 0) continue;
+    const version = await outlines(side);
+    if (typeof version === "string") reason = version;
+    else data[side] = version.entries(spans);
+  }
+  return { data, reason };
+}
+
+/** In the unified view, an unchanged line is a line of the new version. */
+function shownSpans(
+  { hunks, isPartial }: FileDiffMetadata,
+  side: AnnotationSide,
+  { isSplit, expandUnchanged }: ShownLines,
+): LineSpan[] {
+  if (side === "deletions" && !isSplit) {
+    return hunks.flatMap(({ hunkContent }) =>
+      hunkContent.flatMap((content): LineSpan[] =>
+        content.type === "change" && content.deletions > 0
+          ? [[content.deletionLineIndex + 1, content.deletionLineIndex + content.deletions]]
+          : [],
+      ),
+    );
+  }
+  if (expandUnchanged && !isPartial && hunks.length > 0) return [[1, Number.POSITIVE_INFINITY]];
+  return hunks.flatMap((hunk): LineSpan[] => {
+    const [start, count] =
+      side === "deletions"
+        ? [hunk.deletionStart, hunk.deletionCount]
+        : [hunk.additionStart, hunk.additionCount];
+    return count === 0 ? [] : [[start, start + count - 1]];
+  });
 }
 
 /** The lines that a hunk adds to the new version, or removes from the old one. */

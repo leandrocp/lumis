@@ -54,6 +54,7 @@ export async function renderFile(
     rowCount: rows.length,
     lastNumber: Math.min(last, lines.length),
     ...notes,
+    definitions: {},
     body,
   };
   return renderRoot(renderFrame(frame), options);

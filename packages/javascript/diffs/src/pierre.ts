@@ -1,9 +1,9 @@
 import type { AnnotationSide } from "./annotations.js";
+import type { CodeSymbol } from "./definition-lines.js";
 import { loadParsers } from "./highlight.js";
 import { loadFiles } from "./load-files.js";
 import type { RenderDiffOptions } from "./render-diff.js";
 import { changedSides, hunkSymbols, outlinesOf, versionsToOutline } from "./symbols.js";
-import type { CodeSymbol } from "./symbols.js";
 import type { FileDiffMetadata } from "./types.js";
 
 /** Something to show under a line, in the shape of `DiffLineAnnotation` in `@pierre/diffs` 1.7.3. */

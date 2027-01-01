@@ -6,8 +6,21 @@ import type {
   DiffCodeAnnotation,
   PlacedAnnotation,
 } from "./annotations.js";
-import { hunkSymbols, outlinesOf, pathText, versionsToOutline } from "./symbols.js";
-import type { FoundDefinition, HunkSymbols, NoSymbolsReason, Outlines } from "./symbols.js";
+import type { DefinitionData } from "./definition-lines.js";
+import {
+  hunkSymbols,
+  outlinesOf,
+  pathText,
+  shownDefinitions,
+  versionsToOutline,
+} from "./symbols.js";
+import type {
+  FoundDefinition,
+  HunkSymbols,
+  NoSymbolsReason,
+  Outlines,
+  ShownLines,
+} from "./symbols.js";
 import type { FileContents, FileDiffMetadata, Hunk } from "./types.js";
 import type { DiffFold, PlacedFold } from "./view.js";
 
@@ -113,15 +126,14 @@ export interface FilePlaces {
   annotations: PlacedAnnotation[];
   folds: PlacedFold[];
   symbols: HunkSymbols;
+  definitions: DefinitionData;
 }
 
 /** A diff with what its caller wants to see on it. */
-export interface PlaceOptions {
+export interface PlaceOptions extends ShownLines {
   annotations: readonly (DiffCodeAnnotation | DiffPathAnnotation)[];
   folds: readonly (DiffFold | DiffPathFold)[];
   disableSymbols: boolean;
-  /** Whether the unchanged lines between hunks have rows. */
-  expandUnchanged: boolean;
 }
 
 function isPath(item: object): item is PathItem {
@@ -158,7 +170,7 @@ export async function placeItems(
   checkNames([...annotations, ...folds], files);
   const items = [...annotations, ...folds].filter((item) => isPath(item));
   const searches: ReadonlyMap<PathItem, Search>[] = [];
-  const symbols: HunkSymbols[] = [];
+  const symbols: Pick<FilePlaces, "symbols" | "definitions">[] = [];
   for (const file of files) {
     const outlines = disableSymbols ? null : outlinesOf(file);
     const found = new Map<PathItem, Search>();
@@ -168,7 +180,7 @@ export async function placeItems(
       }
     }
     searches.push(found);
-    symbols.push(outlines == null ? NO_SYMBOLS : await hunkSymbols(file, outlines));
+    symbols.push(outlines == null ? NO_SYMBOLS : await symbolsOf(file, outlines, options));
   }
 
   const unresolved = items.flatMap((item): UnresolvedPath[] => {
@@ -186,7 +198,7 @@ export async function placeItems(
     const placesOf = (item: PathItem): readonly Place[] =>
       isResolved.has(item) ? (searches[index]?.get(item)?.places ?? []) : [];
     return {
-      symbols: symbols[index] ?? NO_SYMBOLS,
+      ...(symbols[index] ?? NO_SYMBOLS),
       annotations: annotations
         .filter((item) => isIn(item, file))
         .map((item) => placedAnnotation(item, placesOf)),
@@ -196,7 +208,20 @@ export async function placeItems(
   return { places, unresolved };
 }
 
-const NO_SYMBOLS: HunkSymbols = { hunks: [], reason: null };
+const NO_SYMBOLS = { symbols: { hunks: [], reason: null }, definitions: {} };
+
+async function symbolsOf(
+  file: FileDiffMetadata,
+  outlines: Outlines,
+  shown: ShownLines,
+): Promise<Pick<FilePlaces, "symbols" | "definitions">> {
+  const { hunks, reason } = await hunkSymbols(file, outlines);
+  const definitions = await shownDefinitions(file, outlines, shown);
+  return {
+    symbols: { hunks, reason: reason ?? definitions.reason },
+    definitions: definitions.data,
+  };
+}
 
 function placedAnnotation(
   item: DiffCodeAnnotation | DiffPathAnnotation,

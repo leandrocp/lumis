@@ -335,8 +335,68 @@ describe("events", () => {
         scope: "function.call",
         language: "typescript",
         name: "a.ts",
+        symbol: null,
       },
     ]);
+  });
+
+  it("name the innermost definition in the version of the line", async () => {
+    const before = "class A {\n  old() {\n    a();\n  }\n  b = 1; c = 2;\n}\nend();\n";
+    const after = before.replace("old() {\n    a();", "'&quot;<b>'() {\n    bee();");
+    const file = diffFiles({ name: "a.ts", contents: before }, { name: "a.ts", contents: after });
+    const named: Record<string, unknown[]> = {};
+    for (const [name, options] of Object.entries(VIEWS)) {
+      const page = await render(file, { ...options, expandUnchanged: true });
+      const symbols: unknown[] = [];
+      attach(page, {
+        onLineClick: ({ symbol }) => void symbols.push(symbol),
+        onTokenClick: ({ symbol }) => void symbols.push(symbol?.path.at(-1) ?? null),
+      });
+      for (const text of ["class A {", "a();", "bee();", "b = 1; c = 2;", "end();"]) {
+        rowOf(page, text).querySelector<HTMLElement>(".ldf-code")?.click();
+      }
+      token(page, "bee").click();
+      named[name] = symbols;
+    }
+    const all = [
+      { path: ["A"], kind: "class" },
+      { path: ["A", "old"], kind: "method" },
+      { path: ["A", "'&quot;<b>'"], kind: "method" },
+      // Two fields share the line, so it belongs to the class.
+      { path: ["A"], kind: "class" },
+      null,
+      "'&quot;<b>'",
+      { path: ["A", "'&quot;<b>'"], kind: "method" },
+    ];
+    expect(named).toEqual({ unified: all, split: all, "split that wraps": all });
+  });
+
+  it("have no definition with disableSymbols, or where a syntax error makes it a guess", async () => {
+    const broken = "function bad() {\n  let = ;\n  a();\n}\n";
+    const file = diffFiles(
+      { name: "a.ts", contents: broken },
+      { name: "a.ts", contents: broken.replace("a();", "b();") },
+    );
+    const fixed = diffFiles(
+      { name: "a.ts", contents: "function f() {\n  a();\n}\n" },
+      { name: "a.ts", contents: "function f() {\n  b();\n}\n" },
+    );
+    const symbols: unknown[] = [];
+    const clickIn = async (
+      input: FileDiffMetadata,
+      options: RenderDiffOptions = {},
+    ): Promise<void> => {
+      const page = await render(input, options);
+      attach(page, { onLineClick: ({ symbol }) => void symbols.push(symbol) });
+      rowOf(page, "b();").querySelector<HTMLElement>(".ldf-code")?.click();
+      expect(page.querySelectorAll("[data-lumis-diffs-new-definitions]")).toHaveLength(
+        options.disableSymbols === true ? 0 : 1,
+      );
+    };
+    await clickIn(file);
+    await clickIn(fixed, { disableSymbols: true });
+    await clickIn(fixed);
+    expect(symbols).toEqual([null, null, { path: ["f"], kind: "function" }]);
   });
 
   it("tell once that the mouse comes to a token", async () => {

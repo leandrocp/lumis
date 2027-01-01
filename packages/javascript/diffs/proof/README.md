@@ -266,7 +266,7 @@ pnpm --filter @lumis-sh/diffs run proof 20
 
 ## 21: events of lines and tokens
 
-The mouse moves over the code, clicks the token `sleep`, rests on `Error` and clicks a line number. Below the diff, the page prints what each callback of `attach` got last. The two elements and the browser's event are left out.
+The mouse moves over the code, clicks the token `sleep`, rests on `Error` and clicks a line number. Below the diff, the page prints what each callback of `attach` got last. The two elements and the browser's event are left out. `symbol` is the definition around the line.
 
 ```bash
 pnpm --filter @lumis-sh/diffs run proof 21

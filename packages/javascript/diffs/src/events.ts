@@ -1,4 +1,6 @@
 import type { AnnotationSide } from "./annotations.js";
+import type { CodeSymbol } from "./definition-lines.js";
+import { definitionOf } from "./rendered-definitions.js";
 import { closest, fileOf, shownLine } from "./rendered-rows.js";
 import { scopeOf, TOKEN_SELECTOR } from "./token-class.js";
 
@@ -22,6 +24,8 @@ export interface DiffLineEventProps {
   numberColumn: boolean;
   /** Name of the file. */
   name: string;
+  /** The innermost definition around the line, or null. It is that of the version of the line. */
+  symbol: CodeSymbol | null;
   event: PointerEvent;
 }
 
@@ -41,6 +45,8 @@ export interface DiffTokenEventProps {
   language: string;
   /** Name of the file. */
   name: string;
+  /** The innermost definition around the line of the token, or null. */
+  symbol: CodeSymbol | null;
 }
 
 /** What to call when a reader uses lines and tokens. */
@@ -106,6 +112,7 @@ function lineAt(
     lineElement: row,
     numberElement: cell,
     name: fileDataOf(row).name,
+    symbol: definitionOf(line)?.symbol ?? null,
   };
 }
 
@@ -142,5 +149,6 @@ function tokenAt(target: EventTarget | null): DiffTokenEventProps | null {
     tokenElement: token,
     scope: scopeOf(token),
     ...fileDataOf(line.row),
+    symbol: definitionOf(line)?.symbol ?? null,
   };
 }

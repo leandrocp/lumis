@@ -206,6 +206,8 @@ const ATTRIBUTES = new Set([
   "data-lumis-diffs-controls",
   "data-lumis-diffs-no-symbols",
   "data-lumis-diffs-symbol",
+  "data-lumis-diffs-old-definitions",
+  "data-lumis-diffs-new-definitions",
   "data-lumis-diffs-range",
   "data-lumis-diffs-message",
   // The one that the cases above ask for.

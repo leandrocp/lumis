@@ -30,7 +30,7 @@ export async function lineAndTokenEvents(browser: Browser, path: string): Promis
     body: `${await renderDiff(retryDiff())}<dl id="log">${EVENTS.map((name) => `<dt>${name}</dt><dd id="${name}"></dd>`).join("")}</dl>`,
     css: CSS,
     script: SCRIPT,
-    height: 540,
+    height: 600,
   };
   return record(browser, path, scene, async (recorder) => {
     const { page } = recorder;

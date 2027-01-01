@@ -19,6 +19,7 @@ export type {
   DiffTokenEventProps,
 } from "./events.js";
 export type { AnnotationSide } from "./annotations.js";
+export type { CodeSymbol } from "./definition-lines.js";
 
 export type { SelectedLineRange, SelectionOptions } from "./selection.js";
 

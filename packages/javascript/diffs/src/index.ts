@@ -33,7 +33,8 @@ export type {
   LineCounts,
   SummarizeOptions,
 } from "./summarize.js";
-export type { CodeSymbol, NoSymbolsReason } from "./symbols.js";
+export type { CodeSymbol } from "./definition-lines.js";
+export type { NoSymbolsReason } from "./symbols.js";
 export type {
   ChangeContent,
   ChangeTypes,

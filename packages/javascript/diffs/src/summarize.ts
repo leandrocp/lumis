@@ -1,10 +1,11 @@
 import type { AnnotationSide } from "./annotations.js";
+import type { CodeSymbol } from "./definition-lines.js";
 import { languageOf, loadParsers } from "./highlight.js";
 import { loadFiles, versionOf } from "./load-files.js";
 import { visibleText } from "./controls.js";
 import type { RenderDiffOptions } from "./render-diff.js";
 import { changedSides, outlinesOf, pathText, versionsToOutline } from "./symbols.js";
-import type { CodeSymbol, NoSymbolsReason, Outline } from "./symbols.js";
+import type { NoSymbolsReason, Outline } from "./symbols.js";
 import type { ChangeTypes, FileDiffMetadata } from "./types.js";
 
 /** Options for {@link summarize}, as `renderDiff` has them. */
@@ -106,7 +107,7 @@ function countLines(
   const definitions = new Map<string, DefinitionSummary>();
   const other: LineCounts = { additions: 0, deletions: 0 };
   const count = (side: AnnotationSide, line: number): void => {
-    const definition = outlines.get(side)?.definitionAt(line);
+    const definition = outlines.get(side)?.at(line)?.symbol;
     if (definition == null) {
       other[side] += 1;
       return;
