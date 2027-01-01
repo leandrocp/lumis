@@ -417,3 +417,13 @@ pnpm --filter @lumis-sh/diffs run proof 34
 ```
 
 ![Unified and split diffs, each at the start and scrolled, with the line numbers in the same place](./34-fixed-numbers.png)
+
+## 35: a message covers no comment field
+
+A click on the marked line opens a field under it, and the message goes above the line. After a click on the line before it, fields are on both sides, and the message goes below the lower one.
+
+```bash
+pnpm --filter @lumis-sh/diffs run proof 35
+```
+
+![A mouse opens comment fields below and above a line, and the message of the line moves out of their way](./35-message-place.gif)

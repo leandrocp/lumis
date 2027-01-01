@@ -171,7 +171,7 @@ const html = await renderDiff(file, {
 attach(element, {});
 ```
 
-The message is plain text. Tab stops once at each range, a click keeps the message until the next one, and Escape hides it. A range inside another one shows both messages. Without `attach`, the message is only in the HTML, as `data-lumis-diffs-message`.
+The message is plain text. Tab stops once at each range, a click keeps the message until the next one, and Escape hides it. It is under the range, or where it covers no comment row when one is open there. A range inside another one shows both messages. Without `attach`, the message is only in the HTML, as `data-lumis-diffs-message`.
 
 ## Copying
 

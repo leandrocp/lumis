@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { attach } from "../src/attach.js";
 import type { AttachedDiff, DiffLineAnnotation, SelectedLineRange } from "../src/attach.js";
 import { diffFiles, parsePatch, renderDiff } from "../src/index.js";
@@ -583,6 +583,13 @@ describe("line selection", () => {
 // jsdom has no popovers and no layout to scroll.
 if (!("showPopover" in HTMLElement.prototype)) {
   Object.assign(HTMLElement.prototype, { showPopover: () => {}, scrollIntoView: () => {} });
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      observe(): void {}
+      disconnect(): void {}
+    },
+  );
 }
 
 /** The message on the page. */

@@ -50,6 +50,7 @@ export default defineConfig({
       "test/react.test.tsx",
       "test/frameworks.browser.ts",
       "test/sideways.browser.ts",
+      "test/messages.browser.ts",
     ],
     browser: {
       enabled: true,

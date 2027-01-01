@@ -42,6 +42,10 @@ describe.each(VIEWS)("touch in the %s view", (_name, options) => {
   it("shows the message of a range after a tap, until the next one", async () => {
     await commands.tap(".ldf-range");
     expect(shownMessage()).toBe("Not defined");
+    // The tap also opened a comment field under the line.
+    const field = document.querySelector("textarea")?.getBoundingClientRect();
+    const message = document.querySelector(".ldf-message")?.getBoundingClientRect();
+    expect(message?.bottom).toBeLessThanOrEqual(field?.top ?? 0);
     await commands.tap(".ldf-removed .ldf-number");
     expect(shownMessage()).toBeNull();
   });

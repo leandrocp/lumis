@@ -7,13 +7,19 @@ const MARGIN = 8;
 
 let messageCount = 0;
 
-/** Shows the message of a range while the mouse or the focus is on it. A tap gives it the focus. */
-export function rangeMessages(root: HTMLElement, signal: AbortSignal): void {
+/**
+ * Shows the message of a range while the mouse or the focus is on it. A tap gives it the focus.
+ * Call the result after a change of the comments, which a message must not cover.
+ */
+export function rangeMessages(root: HTMLElement, signal: AbortSignal): () => void {
   const ranges = [...root.querySelectorAll<HTMLElement>(RANGE)];
-  if (ranges.length === 0) return;
+  if (ranges.length === 0) return () => {};
   const box = messageBox();
   let shown: HTMLElement | null = null;
 
+  const placeShown = (): void => {
+    if (shown != null) place(box, shown, root.querySelectorAll(".ldf-comments"));
+  };
   const hide = (): void => {
     shown?.removeAttribute("aria-describedby");
     shown = null;
@@ -29,7 +35,7 @@ export function rangeMessages(root: HTMLElement, signal: AbortSignal): void {
     closest(range, ".lumis-diffs")?.append(box);
     box.showPopover();
     range.setAttribute("aria-describedby", box.id);
-    place(box, range);
+    placeShown();
   };
   /** Without the mouse, a range that has the focus shows its message. */
   const showFocused = (): void => {
@@ -72,20 +78,19 @@ export function rangeMessages(root: HTMLElement, signal: AbortSignal): void {
     },
     { signal },
   );
-  document.addEventListener(
-    "scroll",
-    () => {
-      if (shown != null) place(box, shown);
-    },
-    { capture: true, passive: true, signal },
-  );
+  document.addEventListener("scroll", placeShown, { capture: true, passive: true, signal });
+  // A comment can grow, or get its content later.
+  const sizes = new ResizeObserver(placeShown);
+  sizes.observe(root);
   signal.addEventListener("abort", () => {
+    sizes.disconnect();
     hide();
     for (const range of ranges) {
       range.removeAttribute("tabindex");
       range.removeAttribute("role");
     }
   });
+  return placeShown;
 }
 
 function messageBox(): HTMLElement {
@@ -119,12 +124,27 @@ function addStops(ranges: readonly HTMLElement[]): void {
   }
 }
 
-/** Puts a message under its range, or above it when the window ends below. */
-function place(box: HTMLElement, range: HTMLElement): void {
+/**
+ * Puts a message under its range. When the window ends there or a comment is in the way, it goes
+ * above the range, and when that place is taken too, below the comments under the line.
+ */
+function place(box: HTMLElement, range: HTMLElement, comments: Iterable<Element>): void {
   const [line = range.getBoundingClientRect()] = range.getClientRects();
   const { width, height } = box.getBoundingClientRect();
+  const taken = [...comments].map((comment) => comment.getBoundingClientRect());
+  const commentAt = (top: number): DOMRect | null =>
+    taken.find((comment) => comment.top < top + height && comment.bottom > top) ?? null;
+  const fits = (top: number): boolean => top >= 0 && top + height <= innerHeight;
+
+  const above = line.top - height;
+  let below = line.bottom;
+  for (let comment = commentAt(below); comment != null; comment = commentAt(below)) {
+    below = comment.bottom;
+  }
+  const isFree = (top: number): boolean => fits(top) && commentAt(top) == null;
+  const top =
+    [line.bottom, above, below].find((y) => isFree(y)) ?? (fits(above) ? above : line.bottom);
   const left = Math.min(line.left, document.documentElement.clientWidth - width - MARGIN);
-  const isAbove = line.bottom + height > innerHeight && line.top >= height;
   box.style.left = `${Math.max(left, MARGIN)}px`;
-  box.style.top = `${isAbove ? line.top - height : line.bottom}px`;
+  box.style.top = `${top}px`;
 }

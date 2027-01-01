@@ -69,10 +69,13 @@ export function attach<T>(element: HTMLElement, options: AttachOptions<T>): Atta
   const listeners = new AbortController();
   const selection = lineSelection(element, options, listeners.signal);
   listen(element, options, listeners.signal);
-  rangeMessages(element, listeners.signal);
+  const placeMessage = rangeMessages(element, listeners.signal);
   copyAsText(element, options, listeners.signal);
   return {
-    setLineAnnotations: comments.set,
+    setLineAnnotations: (annotations) => {
+      comments.set(annotations);
+      placeMessage();
+    },
     setSelectedLines: selection.set,
     cleanUp: () => {
       listeners.abort();
