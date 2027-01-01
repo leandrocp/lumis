@@ -59,7 +59,13 @@ beforeAll(() => {
   );
   // Every entry colors with `@number` or `@boolean` something the language's
   // own query does not, so the class says which queries ran.
-  writeQueries("json", [{ revision: "json-new", highlights: "(string) @number" }]);
+  writeQueries("json", [
+    {
+      revision: "json-new",
+      highlights: "(string) @number",
+      outline: "(pair key: (_) @name) @definition.variable",
+    },
+  ]);
   writeQueries("css", [
     { revision: "css-new", highlights: "(tag_name) @number" },
     { revision: "css-old", highlights: "(tag_name) @boolean" },
@@ -150,6 +156,16 @@ describe("the installed queries package", () => {
     expect(html).toContain('class="l-number"');
   });
 
+  it("supplies the outline query", async () => {
+    const { createHighlighter } = await import("../src/index.js");
+    const hl = await createHighlighter({ languages: [] });
+    await hl.loadLanguage("json");
+    await hl.loadLanguage("css");
+
+    expect(hl.outline('{"a": 1}', "json").map(({ name }) => name)).toEqual(['"a"']);
+    expect(() => hl.outline("a { color: red }", "css")).toThrow("no outline query");
+  });
+
   it("applies to a language imported from its installed package", async () => {
     const { createHighlighter } = await import("../src/index.js");
     const { htmlLinked } = await import("../src/formatters.js");
@@ -238,6 +254,21 @@ describe("the queries file a parser package imported", () => {
     const html = await renderImported(rust, "let x = y;");
     expect(html).toContain('class="l-number"');
     expect(html).not.toContain('class="l-keyword"');
+  });
+
+  // The package's own copy has one. The entry replaces every query the package
+  // has, so the two never mix.
+  it("has no outline query when its entry does not", async () => {
+    const { createHighlighter } = await import("../src/index.js");
+    const entry = { revision: "js-new", highlights: "(identifier) @number" };
+    const names = async (revision: string, entries: object[]) => {
+      const javascript = importedAtRevision("javascript", revision, entries);
+      const hl = await createHighlighter({ languages: [javascript] });
+      return hl.outline("function f() {}", javascript).map(({ name }) => name);
+    };
+
+    await expect(names("js-new", [entry])).rejects.toMatchObject({ code: "no-query" });
+    expect(await names("js-old", [entry])).toEqual(["f"]);
   });
 
   it("gives a parser one revision behind the entry that was compiled against it", async () => {

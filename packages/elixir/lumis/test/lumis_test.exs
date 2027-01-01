@@ -1975,7 +1975,7 @@ defmodule Lumis.LumisTest do
     # The suite vendors its parsers and stages only some of them, so a catalog
     # language outside that set leaves it in exactly the state a project that
     # forgot a dependency is in.
-    @uninstalled "typescript"
+    @uninstalled "zig"
 
     # Renders from the event stream rather than from the NIF's HTML, so it reaches
     # the fallback down the other code path.

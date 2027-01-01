@@ -8,6 +8,8 @@ import { availableThemes as listThemes, sanitizeThemeName as sanitizeName } from
 export { runtimeKind } from "./runtime/node.js";
 export { highlightIter, highlightEvents } from "./core/highlighter.js";
 export { parseCodeFenceMeta } from "./code-fence.js";
+export { OutlineError } from "./outline.js";
+export type { OutlineErrorCode } from "./outline.js";
 export type { CodeFenceMeta, MetaAttribute } from "./code-fence.js";
 
 const highlighter = createHighlighterModule({
@@ -75,6 +77,40 @@ export function highlight(...args: Parameters<typeof highlighter.highlight>) {
   return highlighter.highlight(...args);
 }
 
+/**
+ * List the named functions, methods, classes, types and top-level variables
+ * `source` defines.
+ *
+ * Definitions come in source order, each after the one around it, and `parent`
+ * links the two. So the last definition whose `lines` contain a line is the
+ * innermost one there, and its parents complete the path. An empty list means
+ * the source has no named definitions.
+ *
+ * JavaScript, TypeScript and TSX have an outline query. The query comes with
+ * `@lumis-sh/queries`.
+ *
+ * @throws {OutlineError} with `code` `"no-query"` for any other language, and
+ * with another code instead of an outline with definitions missing.
+ *
+ * @example
+ * ```ts
+ * import { outline } from '@lumis-sh/lumis'
+ * import typescript from '@lumis-sh/wasm-typescript'
+ *
+ * const definitions = await outline(source, typescript)
+ *
+ * const path: string[] = []
+ * let found = definitions.findLast(({ lines: [first, last] }) => first <= 3 && 3 <= last)
+ * while (found) {
+ *   path.unshift(found.name)
+ *   found = found.parent === undefined ? undefined : definitions[found.parent]
+ * }
+ * ```
+ */
+export function outline(...args: Parameters<typeof highlighter.outline>) {
+  return highlighter.outline(...args);
+}
+
 export type { CreateHighlighterOptions, Highlighter } from "./core/highlighter.js";
 export type { LoadLanguages } from "./core/load-languages.js";
 export type {
@@ -82,6 +118,8 @@ export type {
   AnnotationRange,
   Budget,
   Decoration,
+  Definition,
+  DefinitionKind,
   Formatter,
   HighlightEvent,
   HighlightIterFn,

@@ -19,6 +19,7 @@ fn runtime(wasm: &[u8]) -> Runtime {
             injections: String::new(),
             locals: String::new(),
             brackets: String::new(),
+            outline: String::new(),
         })
         .unwrap();
     runtime

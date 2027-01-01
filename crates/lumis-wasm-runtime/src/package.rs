@@ -60,6 +60,9 @@ pub struct PackagedLanguage {
     pub locals: String,
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub brackets: String,
+    /// Empty when the language has no outline query.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub outline: String,
 }
 
 /// One language's file in the queries package, apart from its parser.
@@ -119,6 +122,9 @@ pub struct QueriesEntry {
     pub locals: String,
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub brackets: String,
+    /// Empty when the language has no outline query.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub outline: String,
 }
 
 impl LanguageQueries {
@@ -292,6 +298,7 @@ impl LanguagePackage {
             injections: language.injections.clone(),
             locals: language.locals.clone(),
             brackets: language.brackets.clone(),
+            outline: language.outline.clone(),
         })
     }
 }

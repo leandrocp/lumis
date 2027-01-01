@@ -120,7 +120,7 @@
     },
     {
       "name": "outline",
-      "$comment": "The named functions, methods, classes, types and top-level variables a source defines, each with its kind, byte range, line range and the definition around it. A language without an outline query is an error that says so, never an empty list. Shared cases: outline.json."
+      "$comment": "The named functions, methods, classes, types and top-level variables a source defines, each with its kind, byte range, line range, the byte range of its name and the definition around it. A language without an outline query is an error that says so, never an empty list. Shared cases: outline.json."
     },
     {
       "name": "guess",
@@ -207,6 +207,7 @@
       "createHighlighter": "Splits async setup from synchronous rendering, because loading a parser is a promise here. Rust's `lumis::highlight::Highlighter` is a type rather than an entry point, and Elixir's NIF loads inside `highlight/2`, so neither has an async phase to split off.",
       "languages.load": "Warms the shared parser runtime by name. Elixir exposes Languages.load/1 and async_load/1; Rust selects grammars at compile time.",
       "languages.loaded": "Reports the languages loaded into the shared runtime; the counterpart of Languages.loaded in Elixir. Rust grammars are selected at compile time.",
+      "OutlineError": "The class `outline` throws, exported so a caller can tell a language without a query from a source that ran out of time. Rust's is the type `outline::OutlineError`, which a scan of functions does not see.",
       "runtimeKind": "Reports whether the Wasmtime addon or `web-tree-sitter` is highlighting. JavaScript alone ships both runtimes in one package; the CLI, Elixir and Rust each have exactly one, so there is nothing to ask.",
       "languages.withWasm": "Attaches a parser package imported as a namespace to a language. A package's default export is already the language, so this is only for code that imports the package some other way. Rust compiles grammars in, and the CLI and Elixir read and verify them at run time, so neither has packages to import.",
       "languages.withWasmBundle": "See languages.withWasm.",
@@ -244,9 +245,6 @@
     "elixir": {
       "highlight_iter": "Not implemented. Rust has `highlight_iter/4` and JavaScript has `highlightIter`; Elixir has no flat per-token walk, only the nested stream from `highlight_events/3`. It is implementable on top of that, so this waiver is a gap and not a boundary, and dropping it is the point.",
       "outline": "Not implemented. Rust has `outline`; the NIF has to load the outline query with the parser first, which no package ships yet."
-    },
-    "javascript": {
-      "outline": "Not implemented. Rust has `outline`; the addon and the browser runtime have to load the outline query with the parser first, which no package ships yet."
     },
     "java": {
       "available_languages": "Not public. `Lumis` lists the module's languages, but only to the package's own tests. Tracked in #2174.",

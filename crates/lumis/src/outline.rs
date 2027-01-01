@@ -3,37 +3,14 @@
 use crate::highlight::parse_interruptible;
 use crate::languages::{Language, LanguageConfig, OUTLINE_QUERIES};
 use lumis_wasm_runtime::outline::{definitions_within, OutlineQuery};
-pub use lumis_wasm_runtime::outline::{Definition, DefinitionKind};
+pub use lumis_wasm_runtime::outline::{Definition, DefinitionKind, OutlineError};
 use lumis_wasm_runtime::tree_sitter_highlight::{
     Deadline, HighlightConfiguration, Interrupt, DEFAULT_MATCH_LIMIT, DEFAULT_TIME_LIMIT,
 };
 use std::cell::RefCell;
 use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex, PoisonError};
-use thiserror::Error;
 use tree_sitter::Parser;
-
-/// Why [`outline()`](crate::outline()) has no outline to return.
-#[derive(Clone, Debug, Eq, Error, PartialEq)]
-#[non_exhaustive]
-pub enum OutlineError {
-    /// Lumis has no outline query for this language.
-    #[error("no outline query for language '{0}'")]
-    NoQuery(String),
-
-    /// The parser failed without running out of time.
-    #[error("parser returned no tree for language '{0}'")]
-    ParseFailed(String),
-
-    /// The source took longer than [`DEFAULT_TIME_LIMIT`].
-    #[error("outline ran out of its time limit")]
-    TimeLimit,
-
-    /// The source kept more than [`DEFAULT_MATCH_LIMIT`] query matches in
-    /// progress, so definitions would be missing.
-    #[error("outline ran out of its match limit")]
-    MatchLimit,
-}
 
 // Shared by every thread, because compiling one takes longer than outlining most
 // files.
@@ -85,6 +62,13 @@ fn compiled(config: &'static HighlightConfiguration, source: &str) -> Arc<Outlin
     let query = queries.entry(&config.language_name).or_insert_with(|| {
         let query = OutlineQuery::new(&config.language, source)
             .unwrap_or_else(|error| panic!("{} outline query: {error}", config.language_name));
+        // This crate's queries are its own, so an unknown kind is a typo.
+        let unknown: Vec<&str> = query.unknown_kinds().collect();
+        assert!(
+            unknown.is_empty(),
+            "{} outline query: no kind for {unknown:?}",
+            config.language_name
+        );
         Arc::new(query)
     });
     Arc::clone(query)

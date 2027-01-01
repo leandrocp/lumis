@@ -111,7 +111,8 @@ function utf8ByteLength(codePoint: number): number {
   return 4;
 }
 
-function buildUtf8OffsetMap(source: string): number[] {
+/** @internal */
+export function buildUtf8OffsetMap(source: string): number[] {
   const offsets = Array.from<number>({ length: source.length + 1 });
   offsets[0] = 0;
   let codeUnitOffset = 0;
@@ -475,7 +476,7 @@ function injectionLanguageName(
 /// Parsers live as long as the highlighter here, so without the reset the
 /// render after a stopped one continues the stopped document instead of
 /// parsing its own — under a fresh clock, so it is not bounded either.
-function parseWithin(
+export function parseWithin(
   language: WasmLoadedLanguage,
   source: string,
   budget: BudgetState,
@@ -1011,7 +1012,8 @@ interface Deadline {
   extend: (ms: number) => void;
 }
 
-function deadlineIn(timeLimitMs: number): Deadline {
+/** @internal */
+export function deadlineIn(timeLimitMs: number): Deadline {
   let at = Date.now() + timeLimitMs;
   const deadline: Deadline = {
     expired: false,
@@ -1026,8 +1028,11 @@ function deadlineIn(timeLimitMs: number): Deadline {
   return deadline;
 }
 
-/** What the walk has to report back about the limits it ran under. */
-interface BudgetState {
+/**
+ * What the walk has to report back about the limits it ran under.
+ * @internal
+ */
+export interface BudgetState {
   deadline?: Deadline;
   exceededMatchLimit: boolean;
 }

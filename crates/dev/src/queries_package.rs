@@ -51,6 +51,7 @@ pub(crate) fn language_queries(toml: &LanguagesToml) -> Result<BTreeMap<String, 
                 injections: language.injections,
                 locals: language.locals,
                 brackets: language.brackets,
+                outline: language.outline,
             };
             if entry.highlights.is_empty() {
                 bail!("'{id}' has no processed highlights query");
@@ -679,6 +680,8 @@ mod tests {
         assert_eq!(entry.injections, typescript.injections);
         assert_eq!(entry.locals, typescript.locals);
         assert_eq!(entry.brackets, typescript.brackets);
+        assert!(entry.outline.contains("@definition.function"));
+        assert_eq!(entry.outline, typescript.outline);
     }
 
     /// A parser package imports `@lumis-sh/queries/<id>`, and a browser can
@@ -794,6 +797,7 @@ mod tests {
             injections: String::new(),
             locals: String::new(),
             brackets: String::new(),
+            outline: String::new(),
         }
     }
 
