@@ -69,20 +69,21 @@ describe("lines", () => {
       options,
     );
 
+    const pieces = events.filter((event) => event.type === "source");
+    expect([...pieces.map((piece) => piece.start), Buffer.byteLength(source)]).toEqual([
+      0,
+      ...pieces.map((piece) => piece.end),
+    ]);
+
     const painted = Array.from<string>({ length: Buffer.byteLength(source) });
     const open: string[] = [];
-    let covered = 0;
     for (const event of events) {
       if (event.type === "start") open.push(`${event.scope}.${event.language}`);
       else if (event.type === "decorationStart") open.push(JSON.stringify(event.decoration));
       else if (event.type === "annotationStart") open.push("annotation");
-      else if (event.type === "source") {
-        expect(event.start).toBe(covered);
-        covered = event.end;
-        painted.fill(open.join(" "), event.start, event.end);
-      } else open.pop();
+      else if (event.type === "source") painted.fill(open.join(" "), event.start, event.end);
+      else open.pop();
     }
-    expect(covered).toBe(painted.length);
     return painted;
   }
 
