@@ -46,6 +46,7 @@ defmodule Lumis.MixProject do
       maintainers: ["Leandro Pereira"],
       licenses: ["MIT"],
       links: %{
+        "Agent skill": "https://docs.lumis.sh/installation#coding-agents",
         Changelog: "https://hexdocs.pm/lumis/changelog.html",
         GitHub: @source_url,
         Site: "https://lumis.sh"
