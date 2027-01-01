@@ -7,12 +7,13 @@ import { highlightHunks, highlightLines, loadParsers } from "./highlight.js";
 import type { HighlightedLines } from "./highlight.js";
 import { renderFrame, renderHeader, renderRoot } from "./html.js";
 import type { Colors, RenderOptions } from "./html.js";
+import { unchangedGaps } from "./hunks.js";
 import { lacksLines, loadFile } from "./load-files.js";
 import type { FileDiffContentsLoader } from "./load-files.js";
-import { hunkBlocks } from "./rows.js";
+import { gapBlock, hunkBlocks } from "./rows.js";
 import type { HighlightedFile } from "./rows.js";
 import type { FileContents, FileDiffMetadata } from "./types.js";
-import { foldItems, renderItems, viewItems } from "./view.js";
+import { foldItems, gapItems, renderItems, viewItems } from "./view.js";
 import type { DiffFold } from "./view.js";
 
 const NO_WORDS: ChangedWords = { deletions: [], additions: [], isTimedOut: false };
@@ -40,6 +41,12 @@ export interface RenderDiffOptions extends RenderOptions {
   annotations?: readonly DiffCodeAnnotation[];
   /** Lines to show as one closed row each, which opens without a script. */
   folds?: readonly DiffFold[];
+  /**
+   * Add the unchanged lines between hunks, each run of them as one closed row.
+   * The HTML then holds the whole file. A file from a patch has them only with
+   * `loadDiffFiles`, and is drawn as without this option otherwise.
+   */
+  expandUnchanged?: boolean;
 }
 
 /**
@@ -82,6 +89,7 @@ export async function renderDiff(
       file,
       marks: diffMarks(file, own, !isSplit),
       hasOldContext: isSplit && own.length > 0,
+      hasGaps: options.expandUnchanged === true && unchangedGaps(file).some((gap) => gap.lines > 0),
       folds: itemsOf(folds, file, files),
     };
   });
@@ -103,6 +111,8 @@ interface FileJob {
    * a split view show the new one.
    */
   hasOldContext: boolean;
+  /** Whether the unchanged lines between hunks have rows. */
+  hasGaps: boolean;
   folds: DiffFold[];
 }
 
@@ -110,7 +120,7 @@ interface FileJob {
  * The versions of a file that rows come from. An old one that lost no line and
  * has no rows of its own is not highlighted.
  */
-function shownVersions({ file, hasOldContext }: FileJob): {
+function shownVersions({ file, hasOldContext, hasGaps }: FileJob): {
   old: FileContents | null;
   new: FileContents | null;
 } {
@@ -121,9 +131,10 @@ function shownVersions({ file, hasOldContext }: FileJob): {
     old: isShown(hasOldContext ? "deletionCount" : "deletionLines")
       ? { name: file.prevName ?? file.name, contents: file.deletionLines.join(""), ...lang }
       : null,
-    new: isShown("additionCount")
-      ? { name: file.name, contents: file.additionLines.join(""), ...lang }
-      : null,
+    new:
+      isShown("additionCount") || hasGaps
+        ? { name: file.name, contents: file.additionLines.join(""), ...lang }
+        : null,
   };
 }
 
@@ -189,10 +200,16 @@ function renderFileDiff(
 ): string {
   const header = options.disableFileHeader === true ? "" : renderDiffHeader(file, lines.colors);
   const isSplit = options.diffStyle === "split";
+  const gaps = options.expandUnchanged === true ? unchangedGaps(file) : [];
+  const gapRows = gaps.map((gap) => gapItems(gapBlock(gap, lines), isSplit));
   const items = foldItems(
-    file.hunks
-      .flatMap((hunk) => hunkBlocks(hunk, lines))
-      .flatMap((block) => viewItems(block, isSplit)),
+    [
+      ...file.hunks.flatMap((hunk, index) => [
+        ...(gapRows[index] ?? []),
+        ...hunkBlocks(hunk, lines).flatMap((block) => viewItems(block, isSplit)),
+      ]),
+      ...(gapRows[file.hunks.length] ?? []),
+    ],
     folds,
   );
   const view = {
@@ -203,10 +220,15 @@ function renderFileDiff(
   return renderFrame({
     header,
     rowCount: items.length,
-    lastNumber: lastNumber(file),
+    lastNumber: gaps.length === 0 ? lastNumber(file) : lineTotal(file),
     colors: lines.colors,
     body: items.length === 0 ? "" : renderItems(items, view),
   });
+}
+
+/** The largest line number of a file that shows all of its lines. */
+function lineTotal({ deletionLines, additionLines }: FileDiffMetadata): number {
+  return Math.max(deletionLines.length, additionLines.length);
 }
 
 /** The largest line number in a file's rows. */

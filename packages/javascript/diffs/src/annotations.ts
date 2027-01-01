@@ -1,6 +1,7 @@
 import type { Annotation } from "@lumis-sh/lumis";
 import { escape } from "@lumis-sh/lumis/formatters/html";
 import type { Mark } from "./highlight.js";
+import { unchangedGaps } from "./hunks.js";
 import type { FileDiffMetadata } from "./types.js";
 
 /** The old file or the new one. */
@@ -173,7 +174,8 @@ function onLine({ range, data }: Annotation<Mark>, line: number): Annotation<Mar
 /** The index of each unchanged line of the old file, and its index in the new one. */
 function unchangedLines(file: FileDiffMetadata): Map<number, number> {
   const lines = new Map<number, number>();
-  for (const content of file.hunks.flatMap((hunk) => hunk.hunkContent)) {
+  const contents = [...file.hunks.flatMap((hunk) => hunk.hunkContent), ...unchangedGaps(file)];
+  for (const content of contents) {
     if (content.type !== "context") continue;
     for (let index = 0; index < content.lines; index++) {
       lines.set(content.deletionLineIndex + index, content.additionLineIndex + index);

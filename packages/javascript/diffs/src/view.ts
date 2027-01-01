@@ -19,9 +19,18 @@ export interface DiffFold {
 type Cells = readonly Row[];
 
 /** What a view shows from top to bottom. */
-export type Item =
-  | { type: "row"; cells: Cells }
-  | { type: "fold"; label: string; lineCount: number; items: Item[] };
+export type Item = { type: "row"; cells: Cells } | Fold;
+
+/** Rows that are closed at first. */
+interface Fold {
+  type: "fold";
+  /** What the closed row says, as trusted HTML. */
+  summary: string;
+  lineCount: number;
+  /** Whether the rows are unchanged lines between hunks, which another fold can be in. */
+  isGap: boolean;
+  items: Item[];
+}
 
 const EMPTY_ROW: Row = { kind: "empty", html: "" };
 
@@ -40,6 +49,14 @@ function blockCells(block: Block, isSplit: boolean): Cells[] {
     removed[index] ?? EMPTY_ROW,
     added[index] ?? EMPTY_ROW,
   ]);
+}
+
+/** Unchanged lines between hunks as one closed row, or nothing when there are none. */
+export function gapItems(block: Block, isSplit: boolean): Item[] {
+  const items = viewItems(block, isSplit);
+  if (items.length === 0) return [];
+  const summary = items.length === 1 ? "1 unchanged line" : `${items.length} unchanged lines`;
+  return [{ type: "fold", summary, lineCount: items.length, isGap: true, items }];
 }
 
 function oldRow(row: Row): Row {
@@ -61,21 +78,41 @@ export function foldItems(items: Item[], folds: readonly DiffFold[]): Item[] {
   return folds.reduce((current, fold) => foldLines(current, fold), items);
 }
 
-function foldLines(items: Item[], fold: DiffFold): Item[] {
-  const isInFold = items.map((item) => item.type === "row" && hasLine(item.cells, fold));
-  const first = isInFold.indexOf(true);
-  if (first === -1) return items;
-  const last = isInFold.lastIndexOf(true);
+function foldLines(items: readonly Item[], fold: DiffFold): Item[] {
+  const counts = items.map((item) => linesInFold(item, fold));
+  const isCovered = items.map((item, index) => counts[index] === lineCountOf(item));
+  const first = isCovered.indexOf(true);
+  const last = isCovered.lastIndexOf(true);
+  // A fold that ends inside unchanged lines between hunks continues in their row.
+  const outside = (item: Item, index: number): Item =>
+    item.type === "fold" && (counts[index] ?? 0) > 0
+      ? { ...item, items: foldLines(item.items, fold) }
+      : item;
+  if (first === -1) return items.map((item, index) => outside(item, index));
+  const lineCount = counts.slice(first, last + 1).reduce((sum, count) => sum + count, 0);
+  const lines = lineCount === 1 ? "1 line" : `${lineCount} lines`;
   return [
-    ...items.slice(0, first),
+    ...items.slice(0, first).map((item, index) => outside(item, index)),
     {
       type: "fold",
-      label: fold.label,
-      lineCount: isInFold.filter(Boolean).length,
+      summary: `<span class="ldf-label">${escape(fold.label)}</span> ${lines}`,
+      lineCount,
+      isGap: false,
       items: items.slice(first, last + 1),
     },
-    ...items.slice(last + 1),
+    ...items.slice(last + 1).map((item, index) => outside(item, last + 1 + index)),
   ];
+}
+
+/** The lines an item has to have in a fold to go into it as a whole. */
+function lineCountOf(item: Item): number {
+  return item.type === "row" ? 1 : item.lineCount;
+}
+
+function linesInFold(item: Item, fold: DiffFold): number {
+  if (item.type === "row") return hasLine(item.cells, fold) ? 1 : 0;
+  if (!item.isGap) return 0;
+  return item.items.reduce((sum, inner) => sum + linesInFold(inner, fold), 0);
 }
 
 function hasLine(cells: Cells, { side, lines: [first, last] }: DiffFold): boolean {
@@ -131,15 +168,14 @@ function renderLevel(
       continue;
     }
     flush();
-    html += renderFold(item.label, item.lineCount, renderLevel(item.items, rowsToHtml));
+    html += renderFold(item.summary, renderLevel(item.items, rowsToHtml));
   }
   flush();
   return html;
 }
 
-function renderFold(label: string, lineCount: number, body: string): string {
-  const lines = lineCount === 1 ? "1 line" : `${lineCount} lines`;
-  return `<details class="ldf-fold"><summary class="ldf-summary"><span class="ldf-label">${escape(label)}</span> ${lines}</summary>${body}</details>`;
+function renderFold(summary: string, body: string): string {
+  return `<details class="ldf-fold"><summary class="ldf-summary">${summary}</summary>${body}</details>`;
 }
 
 function rowsHtml({ isSplit, hasNumbers }: ViewOptions): (rows: readonly Cells[]) => string {

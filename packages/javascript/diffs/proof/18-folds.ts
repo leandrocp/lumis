@@ -12,13 +12,14 @@ const FOLDS: readonly DiffFold[] = [
 
 const CLOSED = "<details ";
 
-/** The page after the reader opened the last `count` folds. */
-function opened(html: string, count: number): string {
-  const parts = html.split(CLOSED);
-  const firstOpen = parts.length - count;
-  return parts.reduce(
-    (page, part, index) => `${page}${index >= firstOpen ? "<details open " : CLOSED}${part}`,
-  );
+/** The page after the reader opened some of its folds, by their index from the top. */
+export function opened(html: string, folds: readonly number[]): string {
+  return html
+    .split(CLOSED)
+    .reduce(
+      (page, part, index) =>
+        `${page}${folds.includes(index - 1) ? "<details open " : CLOSED}${part}`,
+    );
 }
 
 export async function foldedLines(): Promise<string> {
@@ -29,7 +30,7 @@ export async function foldedLines(): Promise<string> {
     "Folds open in place",
     "renderDiff with a fold on lines 3 to 5 and one on lines 59 to 63 of the new file. The page has no script.",
     `<style>${DIFF_CSS}</style>
-     <h2>The first fold closed and the second one open</h2>${opened(html, 1)}
-     <h2>Split view with both open</h2>${opened(split, 2)}`,
+     <h2>The first fold closed and the second one open</h2>${opened(html, [1])}
+     <h2>Split view with both open</h2>${opened(split, [0, 1])}`,
   );
 }

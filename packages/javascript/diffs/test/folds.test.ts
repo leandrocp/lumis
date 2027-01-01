@@ -1,7 +1,12 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from "vitest";
 import { diffFiles, parsePatch, renderDiff } from "../src/index.js";
-import type { DiffFold, FileDiffMetadata, RenderDiffOptions } from "../src/index.js";
+import type {
+  DiffCodeAnnotation,
+  DiffFold,
+  FileDiffMetadata,
+  RenderDiffOptions,
+} from "../src/index.js";
 
 const BEFORE = "a;\nb;\nc;\nd;\ne;\n";
 /** `b;` and `c;` become `X;`, and `d2;` is new. */
@@ -126,5 +131,168 @@ describe("folds", () => {
     await expect(
       renderDiff([change("a.ts"), change("b.ts")], { folds: [fold("additions", [1, 2])] }),
     ).rejects.toThrow(/need the name of their file/u);
+  });
+});
+
+/** Lines `1;` to `count;`, where `changes` replaces some of them. */
+function numbered(count: number, changes: Readonly<Record<number, string>> = {}): string {
+  return Array.from({ length: count }, (_, index) => changes[index + 1] ?? `${index + 1};\n`).join(
+    "",
+  );
+}
+
+/** Lines `from;` to `to;` as a reader sees them. */
+function codesOf(from: number, to: number): string[] {
+  return Array.from({ length: to - from + 1 }, (_, index) => `${from + index};`);
+}
+
+/** Line 10 is removed, and two lines are new behind line 24. */
+const GAPS = {
+  before: numbered(30),
+  after: numbered(30, { 10: "", 24: "24;\nX;\nY;\n" }),
+};
+
+function gaps(name = "a.ts"): FileDiffMetadata {
+  return diffFiles({ name, contents: GAPS.before }, { name, contents: GAPS.after });
+}
+
+/** The line numbers of each row in a fold. */
+function foldedNumbers(page: Element): string[] {
+  return [...page.querySelectorAll(".ldf-fold .ldf-row")].map((row) =>
+    [...row.querySelectorAll(".ldf-number")].map((cell) => cell.textContent).join(" "),
+  );
+}
+
+async function foldedGaps(...folds: readonly DiffFold[]): Promise<unknown[]> {
+  return outline(await render(gaps(), { expandUnchanged: true, disableFileHeader: true, folds }));
+}
+
+/** Marks the first two characters of a line. */
+function mark(side: DiffFold["side"], line: number): DiffCodeAnnotation {
+  return { side, start: { line, column: 0 }, end: { line, column: 2 } };
+}
+
+describe("expandUnchanged", () => {
+  const options = { expandUnchanged: true, disableFileHeader: true };
+
+  it("adds the lines before, between and after the hunks as closed rows", async () => {
+    const page = await render(gaps(), options);
+
+    expect(outline(page)).toEqual([
+      ["6 unchanged lines", ...codesOf(1, 6)],
+      "@@ -7,7 +7,6 @@",
+      ...codesOf(7, 13),
+      ["8 unchanged lines", ...codesOf(14, 21)],
+      "@@ -22,6 +21,8 @@",
+      ...codesOf(22, 24),
+      "X;",
+      "Y;",
+      ...codesOf(25, 27),
+      ["3 unchanged lines", ...codesOf(28, 30)],
+    ]);
+    expect(page.querySelectorAll("details[open]")).toHaveLength(0);
+    expect(rowCount(page)).toBe(20);
+  });
+
+  it("gives each line its number in both files", async () => {
+    const unified = foldedNumbers(await render(gaps(), options));
+
+    expect(unified.slice(0, 2)).toEqual(["1 1", "2 2"]);
+    expect(unified.slice(6, 8)).toEqual(["14 13", "15 14"]);
+    expect(unified.slice(-1)).toEqual(["30 31"]);
+
+    const split = await render(gaps(), { ...options, diffStyle: "split", overflow: "wrap" });
+    expect(foldedNumbers(split).slice(12, 14)).toEqual(["14", "13"]);
+  });
+
+  it("finds the lines around a hunk without context", async () => {
+    const before = "a;\nb;\nc;\nd;\n";
+    const patch = [
+      "--- a/a.ts",
+      "+++ b/a.ts",
+      "@@ -1,0 +2,1 @@",
+      "+new;",
+      "@@ -3,1 +3,0 @@",
+      "-c;",
+      "",
+    ].join("\n");
+    const page = await render(parsePatch(patch), {
+      ...options,
+      loadDiffFiles: async () => ({
+        oldFile: { name: "a.ts", contents: before },
+        newFile: { name: "a.ts", contents: "a;\nnew;\nb;\nd;\n" },
+      }),
+    });
+
+    expect(outline(page)).toEqual([
+      ["1 unchanged line", "a;"],
+      "@@ -1,0 +2 @@",
+      "new;",
+      ["1 unchanged line", "b;"],
+      "@@ -3 +3,0 @@",
+      "c;",
+      ["1 unchanged line", "d;"],
+    ]);
+  });
+
+  it("colors the lines from the whole file, also when the hunk only removes lines", async () => {
+    const before = `/*\n${numbered(8)}*/\nlast;\n`;
+    const file = diffFiles(
+      { name: "a.ts", contents: before },
+      { name: "a.ts", contents: before.replace("last;\n", "") },
+    );
+    const page = await render(file, options);
+
+    const [details] = page.querySelectorAll(".ldf-fold");
+    const rows = [...(details?.querySelectorAll(".ldf-row") ?? [])];
+    expect(rows).toHaveLength(7);
+    for (const row of rows) expect(row.querySelector(".ldf-t-comment")).not.toBeNull();
+  });
+
+  it("changes nothing for a patch alone, and for a new, deleted or unchanged file", async () => {
+    const file = { name: "a.ts", contents: BEFORE };
+    const empty = { name: "a.ts", contents: "" };
+    for (const input of [
+      parsePatch("--- a/a.ts\n+++ b/a.ts\n@@ -40,2 +50,2 @@\n one;\n-two;\n+TWO;\n"),
+      diffFiles(empty, file),
+      diffFiles(file, empty),
+      diffFiles(file, file),
+    ]) {
+      expect(await renderDiff(input, { expandUnchanged: true })).toBe(await renderDiff(input));
+    }
+  });
+
+  it("takes folds that cover a closed row, end in one or stay in one", async () => {
+    expect((await foldedGaps(fold("deletions", [1, 7]))).slice(0, 2)).toEqual([
+      ["x 7 lines", ["6 unchanged lines", ...codesOf(1, 6)], "@@ -7,7 +7,6 @@", "7;"],
+      "8;",
+    ]);
+    const crossing = await foldedGaps(fold("deletions", [13, 15]));
+    expect(crossing.slice(7, 10)).toEqual([
+      "12;",
+      ["x 1 line", "13;"],
+      ["8 unchanged lines", ["x 2 lines", "14;", "15;"], ...codesOf(16, 21)],
+    ]);
+    expect((await foldedGaps(fold("additions", [2, 3])))[0]).toEqual([
+      "6 unchanged lines",
+      "1;",
+      ["x 2 lines", "2;", "3;"],
+      ...codesOf(4, 6),
+    ]);
+  });
+
+  it("marks annotations of either side in them", async () => {
+    for (const diffStyle of ["unified", "split"] as const) {
+      const page = await render(gaps(), {
+        ...options,
+        diffStyle,
+        annotations: [mark("deletions", 15), mark("additions", 16)],
+      });
+      const marked = [...page.querySelectorAll(".ldf-fold .ldf-range")].map(
+        (range) => range.textContent,
+      );
+      // Line 16 of the new file is line 17 of the old one.
+      expect(marked).toEqual(["15", "17"]);
+    }
   });
 });

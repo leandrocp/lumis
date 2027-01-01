@@ -24,7 +24,12 @@ export function hunkBlocks(hunk: Hunk, lines: HighlightedFile): Block[] {
     { type: "shared", rows: [{ kind: "hunk", html: `${hunkRanges(hunk)}${context}` }] },
     ...hunk.hunkContent.map((content) =>
       content.type === "context"
-        ? contextBlock(content, hunk, lines, content === last)
+        ? contextBlock(
+            content,
+            numberOffsets(hunk),
+            lines,
+            content === last && hunk.noEOFCRAdditions,
+          )
         : changeBlock(content, hunk, lines, content === last),
     ),
   ];
@@ -48,14 +53,18 @@ function numberOffsets(hunk: Hunk): { deletions: number; additions: number } {
   };
 }
 
+/** Unchanged lines of a file that holds all of its lines. */
+export function gapBlock(gap: ContextContent, lines: HighlightedFile): Block {
+  return contextBlock(gap, { deletions: 1, additions: 1 }, lines, false);
+}
+
 function contextBlock(
   content: ContextContent,
-  hunk: Hunk,
+  offsets: { deletions: number; additions: number },
   { deletionLines, additionLines, hasOldContext }: HighlightedFile,
-  isLast: boolean,
+  endsWithoutNewline: boolean,
 ): Block {
   const { deletionLineIndex, additionLineIndex } = content;
-  const offsets = numberOffsets(hunk);
   const rows: Row[] = additionLines
     .slice(additionLineIndex, additionLineIndex + content.lines)
     .map((html, index) => ({
@@ -65,7 +74,7 @@ function contextBlock(
       html,
       deletionHtml: hasOldContext ? (deletionLines[deletionLineIndex + index] ?? html) : html,
     }));
-  if (isLast && hunk.noEOFCRAdditions) rows.push(NO_FINAL_NEWLINE);
+  if (endsWithoutNewline) rows.push(NO_FINAL_NEWLINE);
   return { type: "shared", rows };
 }
 

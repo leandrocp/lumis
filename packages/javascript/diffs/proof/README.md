@@ -203,3 +203,13 @@ pnpm --filter @lumis-sh/diffs run proof 18
 ```
 
 ![A diff with a closed and an open fold, above a split view with both open](./18-folds.png)
+
+## 19: unchanged lines between hunks open in place
+
+`expandUnchanged: true` adds the lines that the hunks leave out, each run of them as one closed row with its number of lines. In the first diff one run is open, and its line numbers lead up to the hunk below. The second diff is in split view.
+
+```bash
+pnpm --filter @lumis-sh/diffs run proof 19
+```
+
+![A diff with an open run of unchanged lines, above a split view with closed ones](./19-expand-unchanged.png)

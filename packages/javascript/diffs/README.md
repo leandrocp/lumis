@@ -81,6 +81,8 @@ const html = await renderDiff(file, {
 
 Folds of one side cannot overlap. In split view, the rows above, inside and below a fold scroll sideways on their own.
 
+`expandUnchanged: true` adds the unchanged lines between hunks in the same way, each run of them as one closed row. The HTML then holds the whole file. A patch does not have these lines, so a file from `parsePatch` also needs `loadDiffFiles`. A fold that ends inside such a run continues in its row, so it shows as two closed rows.
+
 ## Slow files
 
 Lumis stops highlighting a file after 5 seconds. That file is then drawn without colors, its header says so, and its element has `data-lumis-diffs-colors="none"`. The other files keep their colors. Change the limit with Lumis's `budget` option, in milliseconds:

@@ -1,5 +1,5 @@
 import type { StructuredPatchHunk } from "diff";
-import type { FileDiffMetadata, Hunk } from "./types.js";
+import type { ContextContent, FileDiffMetadata, Hunk } from "./types.js";
 
 /** The parts of a file diff that follow from its hunks. */
 type HunkLayout = Pick<FileDiffMetadata, "hunks" | "splitLineCount" | "unifiedLineCount">;
@@ -156,4 +156,32 @@ export function splitLines(text: string): string[] {
 
 export function characterCount(lines: readonly string[]): number {
   return lines.reduce((total, line) => total + line.length, 0);
+}
+
+/**
+ * The unchanged lines in front of each hunk and behind the last one, for a file
+ * that holds all of its lines. Without hunks, or from a patch, there are none.
+ */
+export function unchangedGaps({
+  isPartial,
+  hunks,
+  deletionLines,
+  additionLines,
+}: FileDiffMetadata): ContextContent[] {
+  if (isPartial || hunks.length === 0) return [];
+  const gaps: ContextContent[] = [];
+  let deletionLineIndex = 0;
+  let additionLineIndex = 0;
+  for (const hunk of hunks) {
+    // A hunk without lines on a side has the number of the line before it.
+    const lines = hunk.additionStart - (hunk.additionCount === 0 ? 0 : 1) - additionLineIndex;
+    gaps.push({ type: "context", lines, deletionLineIndex, additionLineIndex });
+    deletionLineIndex += lines + hunk.deletionCount;
+    additionLineIndex += lines + hunk.additionCount;
+  }
+  const lines = Math.min(
+    deletionLines.length - deletionLineIndex,
+    additionLines.length - additionLineIndex,
+  );
+  return [...gaps, { type: "context", lines, deletionLineIndex, additionLineIndex }];
 }
