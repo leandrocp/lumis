@@ -1145,8 +1145,10 @@ The `wasm-release` workflow publishes to npm and Hex:
    packages at the version the plan resolved as an artifact. When npm already
    has that version, **fetch** stages Hex from npm's tarball instead. Then
    **publish-npm** and **publish-hex** publish that artifact, in parallel, to
-   whichever registries need it. A parser that fails stops its own pipeline;
-   every other parser still publishes.
+   whichever registries need it. **publish-npm** skips a version npm already
+   lists with the same definition, and otherwise ends once npm lists the version
+   it published. A parser that fails stops its own pipeline; every other parser
+   still publishes.
 
 So two parsers missing from both registries is two pipelines of one build and
 two publish jobs each, and neither registry is ever published from a build the

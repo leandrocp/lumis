@@ -253,15 +253,41 @@ jobs:
       # A rejected exchange is logged only at `verbose` and the PUT then goes
       # out anonymously, so the console shows a bare E404. The reason is in
       # the debug log.
+      #
+      # npm lists a version a minute or two after it accepts it, and the next
+      # run plans from that list, so the job ends once the version is listed.
+      # That plan can still miss it, because npm's CDN caches the list for five
+      # minutes, so a version listed with this definition is not published
+      # again. The random query string keeps a cached list out of both checks.
       - name: Publish to npm
         run: |
+          set -euo pipefail
           cd -- "publish/$PARSER"
+          definition="$(jq -er .lumis.definitionHash package.json)"
+          listed() {
+            curl -fsS --max-time 60 "https://registry.npmjs.org/$NPM_PACKAGE?$RANDOM$RANDOM" |
+              jq -e --arg version "$VERSION" --arg definition "$definition" \
+                '.versions[$version].lumis.definitionHash == $definition' > /dev/null
+          }
+          if listed; then
+            echo "npm already lists $NPM_PACKAGE@$VERSION"
+            exit 0
+          fi
           npm publish --access public --provenance || {
               grep -h ' oidc ' ~/.npm/_logs/*-debug-0.log >&2 || true
               exit 1
           }
+          until listed; do
+            if [ "$SECONDS" -ge 900 ]; then
+              echo "::error::npm does not list $NPM_PACKAGE@$VERSION 15 minutes after publishing it"
+              exit 1
+            fi
+            sleep 15
+          done
         env:
           PARSER: ${{ inputs.parser }}
+          VERSION: ${{ inputs.version }}
+          NPM_PACKAGE: ${{ inputs.npm_package }}
 
   # In parallel with npm, not after it. If npm fails where Hex succeeds, the
   # next plan reads Hex's own release, finds the definition there, and hands
