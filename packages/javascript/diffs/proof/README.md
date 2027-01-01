@@ -627,3 +627,33 @@ pnpm --filter @lumis-sh/diffs run proof 54
 ```
 
 ![Two hunks with ByAge › Len and ByName › Len, above a table of three notes and a summary](./54-receiver.png)
+
+## 55: Alt selects a definition with its comment
+
+The mouse clicks the number of a comment line with Alt, and then one inside the other function. Both times the selection has the comment and the function. In the unified view, the removed first line above the new one is not part of it.
+
+```bash
+pnpm --filter @lumis-sh/diffs run proof 55
+```
+
+![A mouse with Alt selects a function from its comment, and another one from its code](./55-select-comment.gif)
+
+## 56: a fold closes the comment with the definition
+
+The fold has the path of `retry`. Its 11 lines are the 4 of the comment and the 7 of the function.
+
+```bash
+pnpm --filter @lumis-sh/diffs run proof 56
+```
+
+![The fold of a function closed, opened with its comment inside, and in split view](./56-fold-comment.png)
+
+## 57: a changed comment counts for its definition
+
+The comment of `sleep` changes and its code does not. The summary has both lines under the function.
+
+```bash
+pnpm --filter @lumis-sh/diffs run proof 57
+```
+
+![A diff with a changed comment above its summary, which counts two functions and no other lines](./57-summarize-comment.png)

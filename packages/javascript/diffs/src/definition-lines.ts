@@ -18,6 +18,7 @@ export type LineSpan = readonly [first: number, last: number];
 export interface DefinitionLines {
   name: string;
   kind: DefinitionKind;
+  /** With the comment directly above it. */
   lines: LineSpan;
   /** Index of the definition around it. None, or -1, when there is none. */
   parent?: number;

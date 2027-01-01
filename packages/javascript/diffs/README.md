@@ -59,6 +59,8 @@ Without `loadDiffFiles`, each hunk is highlighted on its own. Some lines then ge
 
 The header of a hunk names the definitions around its first changed line that is in one, such as `Store › load`, in place of the text that git has behind `@@`. The row has the same text in `data-lumis-diffs-symbol`. The names come from both versions of the file: from the new one when an added line is in a definition, and from the old one when only a removed line is. A method that is declared outside its type has the name of the type in front, such as `ByAge › Len` in Go.
 
+The comment directly above a definition is part of it here, for the header, `summarize`, a fold, an event and a selection. A blank line between them ends that. In Elixir, attributes such as `@doc` and `@spec` count as its comment.
+
 Elixir, Go, Java, JavaScript, Python, Rust, TSX and TypeScript have names. A hunk without a changed line in a definition keeps git's text. So does one whose first such line is in a definition with a syntax error, because that name would be a guess. A file without any names says why in `data-lumis-diffs-no-symbols`:
 
 | Value                                         | Meaning                                                                                                         |
@@ -137,7 +139,7 @@ const html = await renderDiff(files, {
 });
 ```
 
-The mark covers the whole definition and has the class `ldf-definition`, because a hunk often leaves out the line with the name. `part: "name"` marks only the name. `side` looks in one version, and `kind` tells a Rust `struct` from its `impl`, or a TypeScript `interface` from a variable with the same name. Pass the `kind` of `summarize` too, and fewer paths are ambiguous.
+The mark covers the whole definition without its comment and has the class `ldf-definition`, because a hunk often leaves out the line with the name. When the diff shows only the comment of a definition, the mark is on the comment. `part: "name"` marks only the name. `side` looks in one version, and `kind` tells a Rust `struct` from its `impl`, or a TypeScript `interface` from a variable with the same name. Pass the `kind` of `summarize` too, and fewer paths are ambiguous.
 
 The path of a Go method starts with its type: `["ByAge", "Len"]`. `["Len"]` means the same method as long as only one type has a `Len`. With a second type, also in the other version of the file, it is ambiguous. A function `Len` has the path `["Len"]` itself, so that path then means the function.
 
@@ -172,7 +174,7 @@ const html = await renderDiff(file, {
 });
 ```
 
-It closes both versions of the definition in one row, or in one row each when other code is between them, as after a move. The number counts the lines that the diff shows of each version: `18 → 10 lines` when the old one has 18 and the new one 10, and one number when both have the same.
+It closes both versions of the definition with their comments in one row, or in one row each when other code is between them, as after a move. The number counts the lines that the diff shows of each version: `18 → 10 lines` when the old one has 18 and the new one 10, and one number when both have the same.
 
 Folds of one side cannot overlap. In split view, the rows above, inside and below a fold scroll sideways on their own.
 
@@ -216,7 +218,7 @@ attach(element, {
 
 `scope` is Lumis's name for what the token is, such as `function.call`, and `language` is the language of the file, also for code in another language inside it. An unchanged line counts as a line of the new file, except on the left of a split view. `numberColumn` is true for a click on the line number. A mark inside a token, such as a changed word, cuts it into two tokens.
 
-`symbol` has the `path` and the `kind` of the innermost definition around the line, in the version that the line is of. It is null outside every definition, in one with a syntax error, with `disableSymbols`, and for a file [without names](#names-of-changed-definitions). The server finds the definitions and writes those of the shown lines into the HTML once per file, so no parser runs in the browser. They add 105 KB to the 5.1 MB of a diff of 11,704 lines, and 13 KB after Brotli.
+`symbol` has the `path` and the `kind` of the innermost definition around the line, in the version that the line is of. It is null outside every definition, in one with a syntax error, with `disableSymbols`, and for a file [without names](#names-of-changed-definitions). The server finds the definitions and writes those of the shown lines into the HTML once per file, so no parser runs in the browser. They add 114 KB to the 5.1 MB of a diff of 11,704 lines, and 14 KB after Brotli.
 
 A click that ends a text selection calls nothing, so a reader can mark code to copy it. Each event has one listener on `element`, whatever the size of the diff.
 
@@ -241,7 +243,7 @@ const diff = attach(element, {
 
 On the keyboard, Tab goes to one line number of the diff and arrow keys go from there. Enter and Space do what a click does, with the same extra keys. Shift and an arrow extend the range, and Escape takes the selection away. Each Enter or Space also calls `onLineClick`.
 
-A selected definition has the lines that the diff shows of it, in the version of the line under the mouse. In the unified view, a removed first line above the new one is then not part of it. Where there is no definition, Alt selects the line alone, see `symbol` in [Events](#events) for when that is.
+A selected definition has the lines that the diff shows of it and of its comment, in the version of the line under the mouse. In the unified view, a removed first line above the new one is then not part of it. Where there is no definition, Alt selects the line alone, see `symbol` in [Events](#events) for when that is.
 
 `range` is the one that changed last, or null, and `ranges` holds all of them. A range that starts on one side and ends on the other has an `endSide`. In split view, a range on one side selects only that half. `diff.setSelectedLines(ranges)` changes the selection from your code and calls nothing. Change the colors with the CSS variables `--lumis-diffs-selected` and `--lumis-diffs-selected-bg`.
 

@@ -47,7 +47,8 @@ export interface DiffPathAnnotation
   extends DefinitionReference, Omit<CodeAnnotation, "start" | "end"> {
   /**
    * What the mark covers. Defaults to `"definition"`, all of its lines, because a diff often
-   * leaves out the line with the name.
+   * leaves out the line with the name. The comment above it has the mark only when the diff
+   * shows nothing else of the definition.
    */
   part?: "definition" | "name";
 }
@@ -286,15 +287,22 @@ async function search(
   const versions = await versionsFor(item, file, outlines);
   const found = "reason" in versions ? versions : definitionsOf(item, versions);
   if ("reason" in found) return { places: [], problem: found, isShown: false, isRead };
-  const places = found.map(({ side, definition: { lines, name, whole } }): Place => {
-    const range = "part" in item && item.part === "name" ? name : whole;
-    return { side, lines, start: range.start, end: range.end };
-  });
-  const isShown = places.some(
-    ({ side, start, end }) =>
-      showsAll || file.hunks.some((hunk) => isInHunk(hunk, side, start.line, end.line)),
+  const placesOf = (part: "name" | "whole" | "comment"): Place[] =>
+    found.flatMap(({ side, definition }) => {
+      const range = definition[part];
+      const { lines } = definition;
+      return range == null ? [] : { side, lines, start: range.start, end: range.end };
+    });
+  const isName = "part" in item && item.part === "name";
+  // A change of its comment can be all that the diff shows of a definition.
+  const covered = isName ? [placesOf("name")] : [placesOf("whole"), placesOf("comment")];
+  const shown = covered.find((places) =>
+    places.some(
+      ({ side, start, end }) =>
+        showsAll || file.hunks.some((hunk) => isInHunk(hunk, side, start.line, end.line)),
+    ),
   );
-  return { places, problem: null, isShown, isRead };
+  return { places: shown ?? covered[0] ?? [], problem: null, isShown: shown != null, isRead };
 }
 
 /** One version of a file, with something of it. */

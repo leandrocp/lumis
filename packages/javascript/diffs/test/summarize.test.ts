@@ -136,6 +136,27 @@ describe("summarize", () => {
     ]);
   });
 
+  it("counts the comment directly above a definition for it", async () => {
+    const before = `// Of the file.
+
+/** One. */
+class A {
+  // One.
+  f() {}
+}
+
+const last = 1; // One.
+`;
+    const { files } = await summarize(
+      diff(before, before.replace("file", "module").replaceAll("One.", "Two.")),
+    );
+    expect(files.map((file) => definitionsOf(file))).toEqual([
+      ["class A +1 -1", "method A › f +1 -1", "variable last +1 -1"],
+    ]);
+    // A blank line is between the first comment and the class.
+    expect(files).toMatchObject([{ other: { additions: 1, deletions: 1 } }]);
+  });
+
   it("names nothing in a definition with a syntax error", async () => {
     const code = "class A {\n  ok() {\n    one;\n  }\n  bad() {\n    let = = ;\n  }\n}\n";
     const { files } = await summarize(diff(code, code.replace("one", "two")));

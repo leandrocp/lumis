@@ -578,6 +578,19 @@ describe("line selection", () => {
     }
   });
 
+  it("takes the comment above a definition with it, from either", async () => {
+    const before = "start();\n\n// One.\nfunction f() {\n  a();\n}\n";
+    const file = diffFiles(
+      { name: "a.ts", contents: before },
+      { name: "a.ts", contents: before.replace("a();", "b();") },
+    );
+    for (const text of ["// One.", "b();"]) {
+      const { page, calls } = await selectable({}, file);
+      clickNumber(page, text, { altKey: true });
+      expect(calls.at(-1)?.[0]).toEqual({ start: 3, side: "additions", end: 6, name: "a.ts" });
+    }
+  });
+
   it("takes the lines of a definition that the diff shows", async () => {
     const before = `function f() {\n  a();\n${"  b();\n".repeat(20)}}\n`;
     const file = diffFiles(

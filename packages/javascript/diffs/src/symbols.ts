@@ -56,10 +56,13 @@ export interface CodeRange {
 export interface FoundDefinition {
   /** The path, with the types that the other one can leave out. */
   path: readonly string[];
-  /** Its first and its last line, counted from 1. */
+  /** Its first and its last line, counted from 1, with the comment directly above it. */
   lines: readonly [first: number, last: number];
+  /** Without the comment. */
   whole: CodeRange;
   name: CodeRange;
+  /** The comment directly above it. */
+  comment: CodeRange | null;
   /** Whether it or one around it has a syntax error, which makes each of their names a guess. */
   hasError: boolean;
 }
@@ -72,6 +75,12 @@ function startsOf(lines: readonly string[]): number[] {
     start += encoder.encode(line).length;
     return current;
   });
+}
+
+/** Counts the comment directly above a definition as lines of it. */
+function withComment(definition: Definition): Definition {
+  const { docLines, lines } = definition;
+  return docLines == null ? definition : { ...definition, lines: [docLines[0], lines[1]] };
 }
 
 /** Indexes of definitions by the JSON of a path. */
@@ -88,7 +97,8 @@ export class Outline extends DefinitionIndex {
   /** The same by the paths without the types that definitions are outside of. */
   #byNames: PathMap | null = null;
 
-  constructor(definitions: readonly Definition[], source: readonly string[]) {
+  constructor(found: readonly Definition[], source: readonly string[]) {
+    const definitions = found.map((definition) => withComment(definition));
     super(definitions);
     this.#definitions = definitions;
     this.#lines = source;
@@ -127,9 +137,16 @@ export class Outline extends DefinitionIndex {
         lines: definition.lines,
         whole: this.#codeRange(definition.range),
         name: this.#codeRange(definition.nameRange),
+        comment: definition.docLines == null ? null : this.#textOf(definition.docLines),
         hasError: chain.some(({ hasError }) => hasError),
       };
     });
+  }
+
+  /** Lines without the space in front of the first one. */
+  #textOf([first, last]: LineSpan): CodeRange {
+    const column = this.#lines[first - 1]?.search(/\S/u) ?? 0;
+    return { start: { line: first, column }, end: { line: last + 1, column: 0 } };
   }
 
   /** UTF-8 offsets as lines and UTF-16 columns. */

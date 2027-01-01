@@ -163,6 +163,42 @@ describe("an annotation with a path", () => {
   });
 });
 
+/** A function below a comment of some lines. */
+const documented = (lines: number, first = "First."): string =>
+  `start();\n\n  // ${first}\n${"  // More.\n".repeat(lines - 1)}  function f() {\n    a();\n  }\n`;
+
+describe("an annotation of a definition with a comment", () => {
+  const annotations = [{ path: ["f"] }];
+
+  it("is on the definition alone", async () => {
+    const file = diff(documented(2), documented(2, "Changed."));
+    expect(marked(await render(file, { annotations }))).toEqual(["5 function f() {", "6     a();"]);
+  });
+
+  it("is on the comment when the diff shows nothing else of the definition", async () => {
+    const file = diff(documented(5), documented(5, "Changed."));
+    expect(marked(await render(file, { annotations }))).toEqual([
+      "-3 // First.",
+      "+3 // Changed.",
+      "4   // More.",
+      "5   // More.",
+      "6   // More.",
+    ]);
+    expect(await reasonFor(file, { path: ["f"], part: "name" })).toBe("not-shown null");
+  });
+
+  it("takes every definition that summarize returns", async () => {
+    const file = diff(documented(9), documented(9, "Changed."));
+    const { files } = await summarize(file);
+    const notes = files.flatMap(({ definitions }) =>
+      definitions.map(({ path, kind }) => ({ path, kind })),
+    );
+    expect(notes).toHaveLength(1);
+    const { unresolved } = await unresolvedIn(file, { annotations: notes });
+    expect(unresolved).toEqual([]);
+  });
+});
+
 const len = (type: string, value = 1): string =>
   `func (a *${type}) Len() int {\n\treturn ${value}\n}\n`;
 const FUNCTION = "func Len() int {\n\treturn 1\n}\n";
@@ -367,6 +403,19 @@ describe("a fold with a path", () => {
         expect(labels, diffStyle).toEqual([text]);
       }
     }
+  });
+
+  it("closes the comment with the definition", async () => {
+    const file = diff(documented(2), documented(2, "Changed."));
+    expect(await folded(file, [["f"]])).toEqual([
+      "1",
+      "2",
+      ["f 4 lines", "-3", "+3", "4", "5", "6"],
+    ]);
+    const long = diff(documented(5), documented(5, "Changed."));
+    expect(await folded(long, [["f"]], { diffStyle: "split" })).toContainEqual(
+      expect.arrayContaining(["f 4 lines"]),
+    );
   });
 
   it("is one for each version when something else is between them", async () => {

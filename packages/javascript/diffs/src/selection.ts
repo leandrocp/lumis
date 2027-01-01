@@ -21,7 +21,7 @@ export interface SelectionOptions {
   /**
    * Lets a reader select lines by their numbers, with a mouse or a keyboard.
    * Shift extends the last range, and Ctrl or ⌘ adds another one. Alt takes the
-   * whole definition that the line is in.
+   * whole definition that the line is in, with its comment.
    */
   enableLineSelection?: boolean;
   /** What is selected at first. Lines that the diff does not show are left out. */

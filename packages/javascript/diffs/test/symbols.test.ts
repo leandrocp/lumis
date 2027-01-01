@@ -206,6 +206,13 @@ describe("the symbol of a hunk", () => {
     expect(await headings(file, { wholeFileMaxLines: 0 })).toEqual([["f", "f"]]);
   });
 
+  it("is that of the definition when only its comment changes", async () => {
+    const before = "function one() {}\n\n// A.\n// B.\nfunction two() {}\n";
+    expect(await headings(diff(before, before.replace("A.", "C.")))).toEqual([["two", "two"]]);
+    const apart = before.replace("B.\n", "B.\n\n");
+    expect(await headings(diff(apart, apart.replace("A.", "C.")))).toEqual([[null, ""]]);
+  });
+
   it("has the type of a method that is outside of it", async () => {
     const before = "package a\n\nfunc (a ByAge) Len() int {\n\treturn 1\n}\n";
     expect(await headings(diff(before, before.replace("1", "2"), "a.go"))).toEqual([
