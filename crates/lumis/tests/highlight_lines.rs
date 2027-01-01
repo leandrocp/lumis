@@ -9,10 +9,12 @@ use lumis::{Annotation, HtmlLinkedBuilder};
 use std::ops::{Range, RangeInclusive};
 use std::path::PathBuf;
 
-/// The open scopes of every byte, outermost first.
+/// The open scopes of every byte, outermost first. The events must cover each
+/// byte once, in order, or a dropped one would read as plain.
 fn scopes(source: &str, language: Language, options: HighlightOptions<'_, '_>) -> Vec<String> {
     let mut painted = vec![String::new(); source.len()];
     let mut open = Vec::new();
+    let mut covered = 0;
     for event in highlight_events_with_options(source, language, options).unwrap() {
         match &event {
             HighlightEvent::Start { language, .. } => {
@@ -22,10 +24,15 @@ fn scopes(source: &str, language: Language, options: HighlightOptions<'_, '_>) -
             HighlightEvent::End | HighlightEvent::DecorationEnd => {
                 open.pop();
             }
-            HighlightEvent::Source { start, end } => painted[*start..*end].fill(open.join(" ")),
+            HighlightEvent::Source { start, end } => {
+                assert_eq!(*start, covered);
+                covered = *end;
+                painted[*start..*end].fill(open.join(" "));
+            }
             _ => {}
         }
     }
+    assert_eq!(covered, source.len());
     painted
 }
 
