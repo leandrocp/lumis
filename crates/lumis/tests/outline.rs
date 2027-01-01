@@ -102,6 +102,13 @@ fn outlines_match_the_fixture() {
 }
 
 #[test]
+fn a_long_list_of_go_names_stays_within_the_time_limit() {
+    let names: Vec<String> = (0..1200).map(|index| format!("x{index}")).collect();
+    let source = format!("package p\nvar {} int\n", names.join(", "));
+    assert_eq!(outline(&source, Language::Go), Ok(Vec::new()));
+}
+
+#[test]
 fn a_language_without_a_query_says_so() {
     for id in fixture().no_query {
         let language = Language::from_str(&id).expect("a language in the catalog");

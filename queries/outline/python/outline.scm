@@ -38,7 +38,11 @@
 (module
   (assignment
     left: (identifier) @name
-    right: (lambda)) @definition.function)
+    right: [
+      (lambda)
+      (parenthesized_expression
+        (lambda))
+    ]) @definition.function)
 
 (module
   (assignment

@@ -16,6 +16,7 @@
     .
     [
       (alias)
+      (atom)
       (dot)
     ] @name)
   (#eq? @_keyword "defprotocol")) @definition.interface
@@ -27,6 +28,7 @@
     .
     [
       (alias)
+      (atom)
       (dot)
     ] @name)
   (#eq? @_keyword "defimpl")) @definition.impl
@@ -88,7 +90,8 @@
             target: (identifier) @name)
         ]
         operator: "::")))
-  (#any-of? @_keyword "type" "typep" "opaque")) @definition.type
+  (#any-of? @_keyword "type" "typep" "opaque")
+  (#not-eq? @name "unquote")) @definition.type
 
 ; Module attributes, without those that Elixir, Mix or ExUnit read.
 (call
@@ -98,7 +101,8 @@
       operator: "@"
       operand: (call
         target: (identifier) @name
-        (arguments))
+        (arguments
+          (_)))
       (#not-any-of? @name
         "after_compile" "after_verify" "before_compile" "behaviour" "callback" "compile"
         "deprecated" "derive" "describetag" "dialyzer" "doc" "enforce_keys" "external_resource"

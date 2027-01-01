@@ -34,11 +34,13 @@
   (var_declaration
     [
       (var_spec
+        .
         name: (identifier) @name
         value: (expression_list
           (func_literal))) @definition.function
       (var_spec_list
         (var_spec
+          .
           name: (identifier) @name
           value: (expression_list
             (func_literal))) @definition.function)
