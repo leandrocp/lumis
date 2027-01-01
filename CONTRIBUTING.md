@@ -851,7 +851,7 @@ Bracket matching and rainbow brackets both read these queries. A query captures 
 
 `queries/outline/{name}/outline.scm` lists a language's named definitions for `outline`. There is no default: a language without a file reports that it has no outline query.
 
-- `@definition.<kind>` captures the whole definition and `@name` its name, as in Tree-sitter's `tags.scm`. Captured on several siblings, such as a method and its decorators, it covers all of them.
+- `@definition.<kind>` captures the whole definition and `@name` its name, as in Tree-sitter's `tags.scm`. Captured on several siblings, such as a method and its decorators, it covers all of them and takes the kind of the last one.
 - `<kind>` is one of the names `DefinitionKind` in `crates/lumis-wasm-runtime/src/outline.rs` lists, and the `lumis` crate's tests fail on any other. They follow the Language Server Protocol's `SymbolKind` where it has the idea: a Rust `trait` and an Elixir `defprotocol` are an `interface`, a Rust `union` is a `struct`, a macro is a `function`. They differ in four places: a constructor is a `method`, a namespace is a `module`, and `impl` and `type` have no `SymbolKind`.
 - Map a definition to an existing kind before adding one. A released runtime lists a kind it does not know as `unknown`. A new kind goes in `DefinitionKind`, in `DefinitionKind` and `KINDS` in `packages/javascript/lumis/src/`, and in `kinds` in `fixtures/outline.json`.
 - Leave out fields and enum members. Their lines belong to the type around them.
