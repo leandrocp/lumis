@@ -8,6 +8,7 @@ keywords:
   - bundles
   - loadLanguage
   - injected languages
+  - outline
 ---
 
 import { Tabs, Tab } from 'fumadocs-ui/components/tabs';
@@ -195,6 +196,67 @@ Useful for dropdowns, config validation, and docs tooling:
 - [`languages.loaded()`](https://github.com/leandrocp/lumis/blob/main/packages/javascript/lumis/src/languages.ts) — ids ready to highlight without a download
 - `themes.available()`, `themes.get(name)`, and `themes.closest(colors)` from `@lumis-sh/lumis/themes`
 - `sanitizeThemeName()` from `@lumis-sh/lumis/formatters/html`
+
+## Outline a file
+
+`outline()` lists the named functions, methods, classes, types and top-level
+variables in a source file. Use it to say which function a line is in, or which
+definitions a change touches.
+
+```ts
+import { outline } from "@lumis-sh/lumis";
+import typescript from "@lumis-sh/wasm-typescript";
+
+const source = `class Store {
+  load() {
+    return 1;
+  }
+}
+`;
+
+const definitions = await outline(source, typescript);
+// [
+//   { name: "Store", nameRange: { start: 6, end: 11 }, kind: "class",
+//     range: { start: 0, end: 44 }, lines: [1, 5], hasError: false },
+//   { name: "load", nameRange: { start: 16, end: 20 }, kind: "method",
+//     range: { start: 16, end: 42 }, lines: [2, 4], parent: 0, hasError: false },
+// ]
+```
+
+`range` covers the whole definition and `nameRange` its name, both in UTF-8
+bytes like every offset Lumis reports. `lines` holds the first and last line,
+counted from one. Definitions come in source order,
+each after the one around it, and `parent` is the index of that one. So the
+last definition that contains a line is the innermost one there:
+
+```ts
+const line = 3;
+const path: string[] = [];
+let found = definitions.findLast(
+  ({ lines: [first, last] }) => first <= line && line <= last,
+);
+while (found) {
+  path.unshift(found.name);
+  found = found.parent === undefined ? undefined : definitions[found.parent];
+}
+// ["Store", "load"]
+```
+
+`hl.outline(source, language)` on a highlighter does the same synchronously,
+for a language it already loaded.
+
+JavaScript, TypeScript and TSX have an outline query so far, which comes with
+`@lumis-sh/queries`. For any other language `outline()` throws an
+`OutlineError` whose `code` is `"no-query"`, so an empty list means the file
+has no named definitions. Variables declared by destructuring are left out.
+
+`kind` is `"unknown"` when `@lumis-sh/queries` is newer than `@lumis-sh/lumis`
+and names a kind this version does not have. Everything else about that
+definition is right, so its path is too.
+
+When `hasError` is true, the definition contains a syntax error and its range
+may be wrong. Skip its name if a wrong one is worse than none. Node and a
+browser can find different definitions in a file with syntax errors.
 
 ## Runtime notes
 

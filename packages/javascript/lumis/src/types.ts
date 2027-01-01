@@ -42,6 +42,70 @@ export interface HighlightRange {
   end: number;
 }
 
+/** What a {@link Definition} defines. */
+export type DefinitionKind =
+  | "class"
+  /**
+   * A value the language itself calls a constant, such as a Rust or Go `const`.
+   * A JavaScript `const` is a `"variable"`.
+   */
+  | "constant"
+  | "enum"
+  /** A function, or a macro that is called like one. */
+  | "function"
+  /**
+   * An implementation of a type or an interface, such as a Rust `impl` or an
+   * Elixir `defimpl`. Its name can repeat the name of what it implements.
+   */
+  | "impl"
+  /** An interface, a trait or a protocol. */
+  | "interface"
+  /** A function that belongs to a type, an implementation or an object. */
+  | "method"
+  /** A namespace or a module. */
+  | "module"
+  /** A struct or a union. */
+  | "struct"
+  /** A type alias, or a named type that no other kind describes. */
+  | "type"
+  /** A variable declared outside every function, whose value is not a function or a class. */
+  | "variable"
+  /**
+   * A kind this version of Lumis has no name for, from a newer
+   * `@lumis-sh/queries`. The definition's other fields are right.
+   */
+  | "unknown";
+
+/**
+ * One named definition. Returned by `outline`.
+ *
+ * ```ts
+ * // { name: "load", nameRange: { start: 16, end: 20 }, kind: "method",
+ * //   range: { start: 16, end: 42 }, lines: [2, 4], parent: 0, hasError: false }
+ * ```
+ */
+export interface Definition {
+  /** The name as the source spells it, such as `load`, `#secret` or `[Symbol.iterator]`. */
+  name: string;
+  /** The UTF-8 bytes the name covers, inside `range`. */
+  nameRange: HighlightRange;
+  kind: DefinitionKind;
+  /**
+   * The UTF-8 bytes the definition covers, from its first decorator or its own
+   * first word. An `export` before it is not part of it.
+   */
+  range: HighlightRange;
+  /** The first and last line the whole definition covers, one-based and inclusive. */
+  lines: [number, number];
+  /** The index of the innermost definition around this one. Absent at the top level. */
+  parent?: number;
+  /**
+   * Whether the definition contains a syntax error. Its range is then a guess,
+   * and so is what it appears to enclose.
+   */
+  hasError: boolean;
+}
+
 /** A zero-based source position with a UTF-8 byte column. */
 export interface Position {
   line: number;
@@ -347,6 +411,12 @@ export interface CompiledBracketConfig {
   rainbowExcludePatterns: boolean[];
 }
 
+export interface CompiledOutlineConfig {
+  query: Query;
+  /** The kind each `definition.*` capture stands for. */
+  kinds: ReadonlyMap<string, DefinitionKind>;
+}
+
 /** A parser-backed language, with all Wasm state initialized. */
 export interface WasmLoadedLanguage {
   readonly kind: "wasm";
@@ -355,6 +425,7 @@ export interface WasmLoadedLanguage {
   language: TSLanguage;
   config: CompiledHighlightConfig;
   brackets?: CompiledBracketConfig;
+  outline?: CompiledOutlineConfig;
 }
 
 /** Native parser state is owned by Rust, not by JavaScript. */

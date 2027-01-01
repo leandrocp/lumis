@@ -349,6 +349,45 @@ store parser (verified) -> exact-version CDN parser
          +-> persistent Wasmtime compiled cache
 ```
 
+### Outline queries
+
+`queries/outline/<language>/outline.scm` says which syntax nodes are named
+definitions, for `outline`. Lumis writes these queries itself. The grammars'
+`tags.scm`, nvim-treesitter's `locals.scm` and aerial.nvim's `aerial.scm` each
+miss definitions or the class around them, so none of them is fetched. The
+captures are those of `tags.scm`, `@definition.<kind>` and `@name`.
+
+They are built as bracket queries are: `dev preprocess-queries` writes
+`queries/processed/<language>/outline.scm`, and `crates/lumis/build.rs` compiles
+it in. Two things differ. There is no default query, because a guessed outline
+names the wrong function, and a language without a file makes `outline` fail
+with `OutlineError::NoQuery`. The compiled query is also shared by every thread,
+because compiling it takes longer than outlining most files.
+
+`lumis_wasm_runtime::outline` runs the query over a tree and owns the result
+types. `Runtime::outline` calls it for the runtimes that load parsers at run
+time, and today the Node addon is the one that does. The `web-tree-sitter`
+runtime ports it in `packages/javascript/lumis/src/outline.ts`, and
+`fixtures/outline.json` pins the two together. They can still differ on a source
+with syntax errors, because `web-tree-sitter` parses UTF-16 and Tree-sitter's
+error recovery then builds another tree than it does from UTF-8. Java links the
+Rust crate and needs only an export.
+
+Those runtimes read the query from an optional `outline` field beside
+`brackets` in `PackagedLanguage` and `QueriesEntry`:
+
+- An installed project gets it by updating Lumis and the queries package, with
+  no new parser, because an entry applies to any parser of its grammar revision.
+- Released runtimes ignore the field, so `QUERIES_FORMAT` stays as it is.
+- `definitionHash` covers the field only when it is present, so a language
+  without an outline query keeps the hash it was published under.
+- An entry without the field means no outline query, never an empty outline.
+- A query the parser rejects counts as none.
+- A query can name a kind the runtime does not know, because the queries package
+  is released on its own. The definition is still listed, with the kind
+  `unknown`, so paths stay right on a runtime older than its queries. The
+  `lumis` crate compiles its queries in and refuses such a kind.
+
 ### One rule, three declarations
 
 Every runtime has a set of languages it can use, and renders anything outside it

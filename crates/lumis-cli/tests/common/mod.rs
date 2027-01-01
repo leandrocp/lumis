@@ -97,6 +97,7 @@ fn build_language_fixtures() -> PathBuf {
                         injections: query("injections"),
                         locals: query("locals"),
                         brackets,
+                        outline: query("outline"),
                     },
                 )
             })

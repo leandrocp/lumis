@@ -8,6 +8,8 @@ import { availableThemes as listThemes, sanitizeThemeName as sanitizeName } from
 export { runtimeKind } from "./runtime/browser.js";
 export { highlightIter, highlightEvents } from "./core/highlighter.js";
 export { parseCodeFenceMeta } from "./code-fence.js";
+export { OutlineError } from "./outline.js";
+export type { OutlineErrorCode } from "./outline.js";
 export type { CodeFenceMeta, MetaAttribute } from "./code-fence.js";
 
 const highlighter = createHighlighterModule({
@@ -24,6 +26,11 @@ export function highlight(...args: Parameters<typeof highlighter.highlight>) {
   return highlighter.highlight(...args);
 }
 
+/** {@inheritDoc index.outline} */
+export function outline(...args: Parameters<typeof highlighter.outline>) {
+  return highlighter.outline(...args);
+}
+
 export type { CreateHighlighterOptions, Highlighter } from "./core/highlighter.js";
 export type { LoadLanguages } from "./core/load-languages.js";
 export type {
@@ -31,6 +38,8 @@ export type {
   AnnotationRange,
   Budget,
   Decoration,
+  Definition,
+  DefinitionKind,
   Formatter,
   HighlightEvent,
   HighlightIterFn,

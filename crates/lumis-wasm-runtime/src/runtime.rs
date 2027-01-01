@@ -14,9 +14,11 @@ use tree_sitter::{Language, ParseOptions, Parser, Query, Tree, WasmStore};
 use wasmtime::{Cache, CacheConfig, Config, Engine};
 
 use crate::brackets::{bracket_pairs_within, colorize_bracket_pairs, RainbowRange};
+use crate::outline::{definitions_within, Definition, OutlineError, OutlineQuery};
 use crate::store::{LanguageStore, StoreError};
 use crate::tree_sitter_highlight::{
-    Deadline, HighlightConfiguration, Highlighter, Interrupt, DEFAULT_MATCH_LIMIT, MAX_MATCH_LIMIT,
+    Deadline, HighlightConfiguration, Highlighter, Interrupt, DEFAULT_MATCH_LIMIT,
+    DEFAULT_TIME_LIMIT, MAX_MATCH_LIMIT,
 };
 
 /// Everything needed to register a parser and its highlighting queries.
@@ -30,6 +32,8 @@ pub struct LanguageSpec {
     pub injections: String,
     pub locals: String,
     pub brackets: String,
+    /// Empty when the language has no outline query.
+    pub outline: String,
 }
 
 /// Which queries a language loads with.
@@ -49,6 +53,7 @@ impl LanguageSpec {
         self.injections.clone_from(&queries.injections);
         self.locals.clone_from(&queries.locals);
         self.brackets.clone_from(&queries.brackets);
+        self.outline.clone_from(&queries.outline);
         self
     }
 }
@@ -60,6 +65,8 @@ struct LoadedLanguage {
     grammar_name: String,
     brackets_source: String,
     brackets: OnceLock<Option<Query>>,
+    outline_source: String,
+    outline: OnceLock<Option<OutlineQuery>>,
 }
 
 /// A parser module's grammar name and the SHA-256 of its bytes.
@@ -362,6 +369,8 @@ pub enum RuntimeError {
     ParseFailed(String),
     #[error("match limit {0} is outside 1..=65536")]
     InvalidMatchLimit(u32),
+    #[error(transparent)]
+    Outline(#[from] OutlineError),
 }
 
 impl Runtime {
@@ -670,6 +679,7 @@ impl Runtime {
             injections: definition.injections.clone(),
             locals: definition.locals.clone(),
             brackets: definition.brackets.clone(),
+            outline: definition.outline.clone(),
         };
         let newest = (queries == Queries::Newest)
             .then(|| store.queries(&package, resolved_id))
@@ -904,6 +914,8 @@ impl Runtime {
                 grammar_name: spec.grammar_name,
                 brackets_source: spec.brackets,
                 brackets: OnceLock::new(),
+                outline_source: spec.outline,
+                outline: OnceLock::new(),
             }),
         );
     }
@@ -954,7 +966,7 @@ impl Runtime {
         injections: &str,
         locals: &str,
     ) -> Result<(), RuntimeError> {
-        let (id, language, grammar_name, brackets_source) = {
+        let (id, language, grammar_name, brackets_source, outline_source) = {
             let catalog = self.catalog.read().expect("language catalog lock poisoned");
             let id = catalog
                 .aliases
@@ -970,6 +982,7 @@ impl Runtime {
                 loaded.highlight.language.clone(),
                 loaded.grammar_name.clone(),
                 loaded.brackets_source.clone(),
+                loaded.outline_source.clone(),
             )
         };
         let highlight = compile_highlight(language, &id, highlights, injections, locals)?;
@@ -985,6 +998,8 @@ impl Runtime {
                 grammar_name,
                 brackets_source,
                 brackets: OnceLock::new(),
+                outline_source,
+                outline: OnceLock::new(),
             }),
         );
         Ok(())
@@ -1030,6 +1045,48 @@ impl Runtime {
             parser.reset();
             RuntimeError::ParseFailed(name_or_alias.to_string())
         })
+    }
+
+    /// List the named definitions in `source`, as `lumis::outline` does.
+    ///
+    /// The language's outline query compiles on the first call. One its parser
+    /// rejects counts as none, as a brackets query does.
+    ///
+    /// # Errors
+    /// Fails when the language cannot be loaded, and with
+    /// [`RuntimeError::Outline`] when it loaded and there is no outline.
+    pub fn outline(
+        &self,
+        source: &str,
+        name_or_alias: &str,
+    ) -> Result<Vec<Definition>, RuntimeError> {
+        let loaded = self.load_through_store(name_or_alias)?;
+        let query = loaded
+            .outline
+            .get_or_init(|| compile_outline(&loaded))
+            .as_ref()
+            .ok_or_else(|| OutlineError::NoQuery(name_or_alias.to_string()))?;
+
+        let mut lease = self.workers.lease()?;
+        let deadline = Deadline::in_ms(DEFAULT_TIME_LIMIT);
+        let interrupt = Interrupt::none().deadline(&deadline);
+        let parser = lease.worker().highlighter.parser();
+        let tree =
+            parse_root(parser, &loaded, source, interrupt)?.ok_or(OutlineError::TimeLimit)?;
+        let found = definitions_within(
+            query,
+            tree.root_node(),
+            source,
+            DEFAULT_MATCH_LIMIT,
+            interrupt,
+        );
+        if interrupt.stopped().is_some() {
+            return Err(OutlineError::TimeLimit.into());
+        }
+        if found.exceeded_match_limit {
+            return Err(OutlineError::MatchLimit.into());
+        }
+        Ok(found.definitions)
     }
 
     /// Highlight, with control over injections and the parsed layers.
@@ -1215,6 +1272,12 @@ impl Runtime {
             budget,
         })
     }
+}
+
+fn compile_outline(language: &LoadedLanguage) -> Option<OutlineQuery> {
+    (!language.outline_source.is_empty())
+        .then(|| OutlineQuery::new(&language.highlight.language, &language.outline_source).ok())
+        .flatten()
 }
 
 /// Drain a highlight walk into the collector, and report a spent time budget.
@@ -1629,6 +1692,8 @@ mod tests {
                 grammar_name: "json".into(),
                 brackets_source: String::new(),
                 brackets: OnceLock::new(),
+                outline_source: String::new(),
+                outline: OnceLock::new(),
             }),
         );
     }
@@ -1690,6 +1755,7 @@ mod tests {
             injections: String::new(),
             locals: String::new(),
             brackets: String::new(),
+            outline: String::new(),
         };
 
         runtime.loader.lock().unwrap().modules.insert(
@@ -1717,6 +1783,7 @@ mod tests {
             injections: String::new(),
             locals: String::new(),
             brackets: String::new(),
+            outline: String::new(),
         };
 
         assert!(matches!(
@@ -1749,6 +1816,7 @@ mod tests {
             injections: String::new(),
             locals: String::new(),
             brackets: String::new(),
+            outline: String::new(),
         };
         let error = runtime.load_language(wrong_grammar.clone()).unwrap_err();
         assert!(matches!(
@@ -1784,6 +1852,7 @@ mod tests {
             injections: String::new(),
             locals: String::new(),
             brackets: String::new(),
+            outline: String::new(),
         };
 
         let first_error = runtime.load_language(spec.clone()).unwrap_err();
@@ -1869,6 +1938,7 @@ mod tests {
             injections: String::new(),
             locals: String::new(),
             brackets: String::new(),
+            outline: String::new(),
         };
         let broken = LanguageSpec {
             id: "batch-broken".into(),
@@ -2019,6 +2089,7 @@ mod tests {
                 injections: String::new(),
                 locals: String::new(),
                 brackets: String::new(),
+                outline: String::new(),
             }],
         };
         std::fs::create_dir_all(dir.join("queries")).unwrap();
@@ -2093,6 +2164,7 @@ mod tests {
             injections: String::new(),
             locals: String::new(),
             brackets: String::new(),
+            outline: String::new(),
         };
 
         let results = runtime.load_languages_or_else(
@@ -2291,6 +2363,7 @@ mod tests {
                 injections: String::new(),
                 locals: format!("(binary_operator left: [{alternatives}] operator: \"=\")"),
                 brackets: String::new(),
+                outline: String::new(),
             })
             .unwrap();
         let control = runtime.highlight("x = 1", "elixir", false).unwrap();
@@ -2553,6 +2626,7 @@ mod tests {
                 injections: String::new(),
                 locals: String::new(),
                 brackets: String::new(),
+                outline: String::new(),
             })
             .unwrap();
 
@@ -2578,6 +2652,7 @@ mod tests {
                 injections: String::new(),
                 locals: String::new(),
                 brackets: String::new(),
+                outline: String::new(),
             })
             .unwrap();
 
@@ -2631,6 +2706,7 @@ mod tests {
                 injections: String::new(),
                 locals: String::new(),
                 brackets: String::new(),
+                outline: String::new(),
             })
             .unwrap();
 

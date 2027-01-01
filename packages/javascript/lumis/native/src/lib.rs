@@ -14,6 +14,7 @@ use lumis_core::formatter::BudgetExhausted;
 use lumis_core::formatter::{Formatter as _, HtmlElement, HtmlInlineBuilder, HtmlLinkedBuilder};
 use lumis_core::languages::Language;
 use lumis_core::themes::{Appearance, Style, Theme};
+use lumis_wasm_runtime::outline::{Definition, OutlineError};
 use lumis_wasm_runtime::{
     catalog, store, Fetcher as _, HighlightOptions, InjectionResolution, Runtime, RuntimeError,
     DEFAULT_MATCH_LIMIT,
@@ -23,7 +24,7 @@ use napi::{Env, Error, Result, Status, Task};
 use napi_derive::napi;
 use serde::Deserialize;
 use std::collections::{BTreeMap, HashMap, HashSet};
-use std::ops::RangeInclusive;
+use std::ops::{Range, RangeInclusive};
 use std::path::PathBuf;
 use std::sync::{Arc, LazyLock, Mutex};
 
@@ -238,6 +239,75 @@ pub struct NativeHighlight {
     pub budget: Option<String>,
 }
 
+/// One named definition, as `Definition` in `src/types.ts`.
+#[napi(object)]
+pub struct NativeDefinition {
+    pub name: String,
+    pub name_range: NativeRange,
+    pub kind: String,
+    pub range: NativeRange,
+    /// The first and last line, one-based.
+    pub lines: Vec<u32>,
+    pub parent: Option<u32>,
+    pub has_error: bool,
+}
+
+#[napi(object)]
+pub struct NativeRange {
+    pub start: u32,
+    pub end: u32,
+}
+
+impl TryFrom<Range<usize>> for NativeRange {
+    type Error = std::num::TryFromIntError;
+
+    fn try_from(range: Range<usize>) -> std::result::Result<Self, Self::Error> {
+        Ok(Self {
+            start: range.start.try_into()?,
+            end: range.end.try_into()?,
+        })
+    }
+}
+
+impl TryFrom<Definition> for NativeDefinition {
+    type Error = std::num::TryFromIntError;
+
+    fn try_from(definition: Definition) -> std::result::Result<Self, Self::Error> {
+        Ok(Self {
+            name: definition.name,
+            name_range: definition.name_range.try_into()?,
+            kind: definition.kind.as_str().to_string(),
+            range: definition.range.try_into()?,
+            lines: vec![
+                (*definition.lines.start()).try_into()?,
+                (*definition.lines.end()).try_into()?,
+            ],
+            parent: definition.parent.map(u32::try_from).transpose()?,
+            has_error: definition.has_error,
+        })
+    }
+}
+
+/// An outline, or the `OutlineErrorCode` in `src/outline.ts` that says why
+/// there is none.
+#[napi(object)]
+pub struct NativeOutline {
+    pub definitions: Vec<NativeDefinition>,
+    pub failure: Option<String>,
+}
+
+fn outline_failure(error: RuntimeError) -> Result<&'static str> {
+    match error {
+        RuntimeError::ParseFailed(_) | RuntimeError::Outline(OutlineError::ParseFailed(_)) => {
+            Ok("parse-failed")
+        }
+        RuntimeError::Outline(OutlineError::NoQuery(_)) => Ok("no-query"),
+        RuntimeError::Outline(OutlineError::TimeLimit) => Ok("time-limit"),
+        RuntimeError::Outline(OutlineError::MatchLimit) => Ok("match-limit"),
+        error => Err(native_error(error)),
+    }
+}
+
 /// The addon takes milliseconds as a signed integer because that is what
 /// JavaScript numbers cross the boundary as; zero or less means no bound.
 fn time_limit_ms(time_limit: Option<i64>) -> Option<u64> {
@@ -259,6 +329,7 @@ pub struct NativeLanguageSpec {
     pub injections: Option<String>,
     pub locals: Option<String>,
     pub brackets: Option<String>,
+    pub outline: Option<String>,
 }
 
 struct FormatRequest {
@@ -1023,7 +1094,8 @@ fn definition_id(resolved: &str, spec: &lumis_wasm_runtime::LanguageSpec) -> Str
             + spec.injections.len()
             + spec.locals.len()
             + spec.brackets.len()
-            + 7 * std::mem::size_of::<u64>(),
+            + spec.outline.len()
+            + 8 * std::mem::size_of::<u64>(),
     );
     for field in [
         resolved.as_bytes(),
@@ -1033,6 +1105,7 @@ fn definition_id(resolved: &str, spec: &lumis_wasm_runtime::LanguageSpec) -> Str
         spec.injections.as_bytes(),
         spec.locals.as_bytes(),
         spec.brackets.as_bytes(),
+        spec.outline.as_bytes(),
     ] {
         append_identity_field(&mut identity, field);
     }
@@ -1183,6 +1256,7 @@ impl NativeRuntime {
             injections: definition.injections.clone(),
             locals: definition.locals.clone(),
             brackets: definition.brackets.clone(),
+            outline: definition.outline.clone(),
         };
         let runtime = self.private_runtime()?;
         self.load_definition(&runtime, id, resolved, &definition.aliases, spec)
@@ -1264,6 +1338,7 @@ impl NativeRuntime {
                     injections: definition.injections.clone(),
                     locals: definition.locals.clone(),
                     brackets: definition.brackets.clone(),
+                    outline: definition.outline.clone(),
                 },
             )
         })();
@@ -1333,6 +1408,7 @@ impl NativeRuntime {
                 injections: spec.injections.unwrap_or_default(),
                 locals: spec.locals.unwrap_or_default(),
                 brackets: spec.brackets.unwrap_or_default(),
+                outline: spec.outline.unwrap_or_default(),
             },
         )
     }
@@ -1427,6 +1503,26 @@ impl NativeRuntime {
                 .budget
                 .map(|exhausted| exhausted.as_str().to_string()),
         })
+    }
+
+    /// The named definitions of a document in a language this instance loaded.
+    #[napi]
+    pub fn outline(&self, env: Env, source: String, language: String) -> Result<NativeOutline> {
+        reject_reentrant_highlight(&env)?;
+        match self.current_runtime()?.outline(&source, &language) {
+            Ok(definitions) => Ok(NativeOutline {
+                definitions: definitions
+                    .into_iter()
+                    .map(NativeDefinition::try_from)
+                    .collect::<std::result::Result<_, _>>()
+                    .map_err(native_error)?,
+                failure: None,
+            }),
+            Err(error) => Ok(NativeOutline {
+                definitions: Vec::new(),
+                failure: Some(outline_failure(error)?.to_string()),
+            }),
+        }
     }
 
     /// Parse and render built-in formatters entirely in Rust, returning one string.

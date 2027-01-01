@@ -11,6 +11,7 @@ on:
     paths:
       - "fixtures/api.json"
       - "fixtures/language-lookup.json"
+      - "fixtures/outline.json"
       - ".cargo/config.toml"
       - ".gitattributes"
       - "Cargo.lock"
@@ -32,6 +33,7 @@ on:
     paths:
       - "fixtures/api.json"
       - "fixtures/language-lookup.json"
+      - "fixtures/outline.json"
       - ".cargo/config.toml"
       - ".gitattributes"
       - "Cargo.lock"

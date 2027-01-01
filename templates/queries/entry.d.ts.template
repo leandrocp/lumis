@@ -13,6 +13,7 @@ declare const queries: {
     injections?: string
     locals?: string
     brackets?: string
+    outline?: string
   }[]
 }
 

@@ -1,6 +1,8 @@
 import { createRequire } from "node:module";
+import type { OutlineErrorCode } from "./outline.js";
 import type {
   BBCodeScopedOptions,
+  Definition,
   HtmlInlineOptions,
   HtmlLinkedOptions,
   TerminalOptions,
@@ -84,6 +86,7 @@ export interface NativeLanguageSpec {
   injections?: string;
   locals?: string;
   brackets?: string;
+  outline?: string;
 }
 
 interface NativeRuntimeInstance {
@@ -111,6 +114,10 @@ interface NativeRuntimeInstance {
     packageResolver?: (packageName: string) => string | undefined,
     wasmResolver?: (language: string, wasmJson: string) => string | undefined,
   ): { events: Uint8Array; unresolved: string[]; budget?: "time" | "matches" };
+  outline(
+    source: string,
+    language: string,
+  ): { definitions: Definition[]; failure?: OutlineErrorCode };
   format(
     source: string,
     language: string,
@@ -188,6 +195,7 @@ function isNativeBinding(value: unknown): value is NativeBinding {
       "loadLanguageDefinition",
       "hasLanguage",
       "highlightEvents",
+      "outline",
       "format",
       "formatAsync",
     ])

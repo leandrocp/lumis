@@ -10,6 +10,7 @@ on:
     paths:
       - "fixtures/api.json"
       - "fixtures/language-lookup.json"
+      - "fixtures/outline.json"
       - "packages/javascript/lumis/**"
       - "packages/javascript/markdown-it-lumis/**"
       - "packages/javascript/rehype-lumis/**"
@@ -35,6 +36,7 @@ on:
     paths:
       - "fixtures/api.json"
       - "fixtures/language-lookup.json"
+      - "fixtures/outline.json"
       - "packages/javascript/lumis/**"
       - "packages/javascript/markdown-it-lumis/**"
       - "packages/javascript/rehype-lumis/**"

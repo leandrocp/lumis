@@ -16,7 +16,7 @@ To take a query update, update this package and build again.
 
 ## What it contains
 
-`queries/<language>.json` holds one language's highlights, injections, locals and brackets queries for the current revision of its grammar and, once that grammar has moved, for the revision before it. Each entry names the revision it was written for. `@lumis-sh/queries/<language>` is the same file as a module.
+`queries/<language>.json` holds one language's highlights, injections, locals, brackets and outline queries for the current revision of its grammar and, once that grammar has moved, for the revision before it. Each entry names the revision it was written for. `@lumis-sh/queries/<language>` is the same file as a module.
 
 Lumis uses the entry written for the revision the installed parser was built from. For a parser the file has no entry for, and for an entry the parser cannot compile, it uses the queries in the parser package.
 

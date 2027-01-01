@@ -836,7 +836,7 @@ Omit `{name}` to upgrade all queries at once.
 
 `mise run langs-update {name}` is the end-to-end command for a coordinated parser update. It fetches parsers first, syncs crate-backed Rust parser dependencies and Rust bundle features, then fetches and preprocesses queries, and regenerates `LANGUAGES.md` and the docs language catalog.
 
-Raw query sources live in `queries/upstream/`. First-class local bracket queries live in `queries/brackets/`. Preprocessed tracked outputs live in `queries/processed/` and should be committed whenever upstream queries, bracket queries, replacements, or append patches change.
+Raw query sources live in `queries/upstream/`. First-class local bracket and outline queries live in `queries/brackets/` and `queries/outline/`. Preprocessed tracked outputs live in `queries/processed/` and should be committed whenever upstream queries, local queries, replacements, or append patches change.
 
 #### Bracket queries
 
@@ -846,6 +846,21 @@ Upstream grammars and nvim-treesitter rarely ship a `brackets.scm`, so Lumis kee
 - `queries/brackets/{name}/brackets.scm`: a language-specific query for when the default doesn't fit the grammar
 
 Bracket matching and rainbow brackets both read these queries. A query captures `@open`/`@close` pairs; a pattern tagged with `(#set! rainbow.exclude)` still matches but is skipped during rainbow coloring, so string and template delimiters stay uncolored.
+
+#### Outline queries
+
+`queries/outline/{name}/outline.scm` lists a language's named definitions for `outline`. There is no default: a language without a file reports that it has no outline query.
+
+- `@definition.<kind>` captures the whole definition and `@name` its name, as in Tree-sitter's `tags.scm`. Captured on several siblings, such as a method and its decorators, it covers all of them.
+- `<kind>` is one of the names `DefinitionKind` in `crates/lumis-wasm-runtime/src/outline.rs` lists, and the `lumis` crate's tests fail on any other. They follow the Language Server Protocol's `SymbolKind` where it has the idea: a Rust `trait` and an Elixir `defprotocol` are an `interface`, a Rust `union` is a `struct`, a macro is a `function`. They differ in four places: a constructor is a `method`, a namespace is a `module`, and `impl` and `type` have no `SymbolKind`.
+- Map a definition to an existing kind before adding one. A released runtime lists a kind it does not know as `unknown`. A new kind goes in `DefinitionKind`, in `DefinitionKind` and `KINDS` in `packages/javascript/lumis/src/`, and in `kinds` in `fixtures/outline.json`.
+- Leave out fields and enum members. Their lines belong to the type around them.
+- When two patterns capture the same `@name`, the wider definition is kept, and the earlier pattern of two that cover the same source.
+- `@ignore` on a name leaves it out, whatever else captures it, as in Tree-sitter's tags.
+- `; inherits: {name}` on a line of its own brings in another language's query. JavaScript, TypeScript and TSX share `queries/outline/ecma/`, which is not a language itself.
+- Leave out a function that has no name. A wrong name is worse than none.
+
+Add cases to `fixtures/outline.json` for every language with a query. `crates/lumis/tests/outline.rs` fails for a query without one. The JavaScript suites run the same cases, so commit the language's parser to `fixtures/test-parsers/`. Take the expected definitions from the language's own compiler or from reading the source, not from what `outline` returns.
 
 #### Query replacements and append patches
 
@@ -1145,8 +1160,10 @@ The `wasm-release` workflow publishes to npm and Hex:
    packages at the version the plan resolved as an artifact. When npm already
    has that version, **fetch** stages Hex from npm's tarball instead. Then
    **publish-npm** and **publish-hex** publish that artifact, in parallel, to
-   whichever registries need it. A parser that fails stops its own pipeline;
-   every other parser still publishes.
+   whichever registries need it. **publish-npm** skips a version npm already
+   lists with the same definition, and otherwise ends once npm lists the version
+   it published. A parser that fails stops its own pipeline; every other parser
+   still publishes.
 
 So two parsers missing from both registries is two pipelines of one build and
 two publish jobs each, and neither registry is ever published from a build the
@@ -1264,6 +1281,15 @@ To try a staged package with the CLI, copy
 `tmp/wasm/queries/npm/queries` to `queries` inside the data directory. The CLI
 replaces a file there when it downloads that language's parser package, so
 stage the parser first, or copy the files after the download.
+To try one from another workspace package, stage it, point a published parser
+at it in `pnpm-workspace.yaml`, and run `pnpm install`:
+
+```yaml
+overrides:
+  '@lumis-sh/wasm-typescript>@lumis-sh/queries': link:tmp/wasm/queries/npm
+```
+
+Importing that parser then fails in a checkout that has not staged the package.
 
 The npm package also holds each file as `queries/<language>.js`, exported as
 `@lumis-sh/queries/<language>`. Every npm parser package imports its languages'

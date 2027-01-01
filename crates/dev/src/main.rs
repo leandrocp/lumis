@@ -1830,6 +1830,7 @@ fn query_names() -> Result<Vec<String>> {
     for dir in [
         "queries/upstream",
         "queries/brackets",
+        "queries/outline",
         "queries/override",
         "queries/append",
     ] {
@@ -2860,8 +2861,8 @@ fn resolve_and_preprocess(
         return parts.join("\n");
     }
 
-    let raw = if query_type == "brackets" {
-        fs::read_to_string(format!("queries/brackets/{lang}/brackets.scm")).unwrap_or_default()
+    let raw = if matches!(query_type, "brackets" | "outline") {
+        read_query_raw(&format!("queries/{query_type}"), lang, query_type)
     } else {
         read_query_raw(src_dir, lang, query_type)
     };
@@ -2938,7 +2939,7 @@ fn preprocess_queries(name: &str) -> Result<()> {
 
         fs::create_dir_all(format!("{dest}/{lang}"))?;
         let mut wrote = false;
-        for query_type in &["highlights", "injections", "locals", "brackets"] {
+        for query_type in &["highlights", "injections", "locals", "brackets", "outline"] {
             let mut seen = HashSet::new();
             let content =
                 resolve_and_preprocess(src, override_dir, append_dir, &lang, query_type, &mut seen);
@@ -4465,6 +4466,7 @@ fn packaged_languages(toml: &LanguagesToml, wasm_name: &str) -> Result<PackagedL
                 injections: query("injections"),
                 locals: query("locals"),
                 brackets,
+                outline: query("outline"),
             },
         );
     }
@@ -4513,6 +4515,11 @@ fn language_definition_hash(
         hash_definition_field(&mut digest, language.injections.as_bytes());
         hash_definition_field(&mut digest, language.locals.as_bytes());
         hash_definition_field(&mut digest, language.brackets.as_bytes());
+        // Most languages have none, and keep the hash they were published under.
+        if !language.outline.is_empty() {
+            hash_definition_field(&mut digest, b"outline");
+            hash_definition_field(&mut digest, language.outline.as_bytes());
+        }
 
         // Preserve published hashes for parsers that still use generation.
         if toml.parsers.get(id).and_then(|info| info.generate) == Some(false) {

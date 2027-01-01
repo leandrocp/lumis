@@ -2107,6 +2107,7 @@ mod tests {
             injections: String::new(),
             locals: String::new(),
             brackets: String::new(),
+            outline: String::new(),
         }
     }
 

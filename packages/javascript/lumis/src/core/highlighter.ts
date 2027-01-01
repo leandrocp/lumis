@@ -1,6 +1,7 @@
 import type {
   Budget,
   BudgetExhausted,
+  Definition,
   HighlightCallback,
   HighlightEvent,
   HighlightOptions,
@@ -50,6 +51,13 @@ export interface Highlighter {
     onToken: HighlightCallback,
     options?: HighlightOptions,
   ): void;
+  /**
+   * List the named definitions in `source` synchronously. The language must already be loaded.
+   *
+   * @throws {OutlineError} when the language has no outline query, or the source
+   * could not be outlined completely.
+   */
+  outline(source: string, language: LanguageRef): Definition[];
   /** Load a language by object, lazy handle, or string ID from the catalog or a registered bundle. No-op if already loaded. */
   loadLanguage(language: Language | LazyLanguage | string): Promise<void>;
   /** IDs of languages that have been loaded and are ready to highlight. */
@@ -725,6 +733,11 @@ export function createHighlighterModule(factory: HighlighterModuleFactory) {
             options,
           );
         },
+        outline: (source, language) =>
+          runtime.outline(
+            source,
+            resolveLoadedLanguage(runtime, detectLanguageRef(source, language)),
+          ),
         async loadLanguage(input) {
           await loadHighlighterLanguage(input, runtime, lazyRegistry);
         },
@@ -746,6 +759,13 @@ export function createHighlighterModule(factory: HighlighterModuleFactory) {
       const detectedRef = await prepareRuntimeHighlight(runtime, source, fmt.language);
 
       return runFormatterAsync(runtime, source, fmt, detectedRef, options);
+    },
+
+    async outline(source: string, language: LanguageRef): Promise<Definition[]> {
+      const runtime = factory.getDefaultRuntime();
+      const detectedRef = await prepareRuntimeHighlight(runtime, source, language);
+
+      return runtime.outline(source, resolveLoadedLanguage(runtime, detectedRef));
     },
   };
 }
