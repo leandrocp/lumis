@@ -176,7 +176,11 @@ describe("annotations on a diff", () => {
       { name: "a.ts", contents: `${lines}y` },
     );
     const annotations = [on("additions", 30_000)];
-    const page = await diff(slow, { annotations, budget: { timeLimit: 20 } });
+    const page = await diff(slow, {
+      annotations,
+      budget: { timeLimit: 20 },
+      wholeFileMaxLines: Infinity,
+    });
 
     expect(page.querySelectorAll("[data-lumis-diffs-colors='none']")).toHaveLength(1);
     expect(ranges(page)).toEqual(["30000:let"]);

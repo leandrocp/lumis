@@ -126,8 +126,6 @@ pnpm --filter @lumis-sh/diffs run proof 11
 
 Two diffs of microsoft/TypeScript, with `content-visibility: auto` as the package sets it and with `visible` for comparison. Each file says how many rows it has, and the page height before scrolling shows how close that comes to the real height. The pages have no script, and copying the larger one takes more memory than the 4 GB of the machine that measured them. Step 24 copies it with `attach`.
 
-The lower tables show what `renderDiff` costs in Node, from parsed data to HTML, with the files already in memory. "Full files" highlights both versions of every file, so its time follows the size of the files and not of the patch: the smaller diff touches 13 generated files of 1 MB each. "Patch only" has no `loadDiffFiles` and highlights each hunk on its own.
-
 ```bash
 pnpm --filter @lumis-sh/diffs run proof 12
 ```
@@ -138,13 +136,17 @@ The picture shows the numbers in `12-large-diffs.json`. Measure them again with 
 pnpm --filter @lumis-sh/diffs exec tsx proof/measure-large-diffs.ts /path/to/TypeScript
 ```
 
-The server numbers are in `12-server.json`, with every run. Each row comes from a process of its own, and all of them take about 15 minutes:
+![Tables of browser times with and without the property](./12-large-diffs.png)
+
+On the server, each row is `renderDiff` in Node with another `wholeFileMaxLines`, from parsed data to HTML, with the files already in memory. "Files by hunk" are the ones above the limit, and without `loadDiffFiles` all files but the new and the deleted ones. The time follows the megabytes that Lumis highlights. The smaller diff touches 13 generated files of 1 MB each, and the limit of 10,000 lines leaves them out.
+
+Each row comes from a process of its own, and all of them take about 30 minutes. `12-server.json` has every run:
 
 ```bash
 pnpm --filter @lumis-sh/diffs exec tsx proof/measure-server.ts /path/to/TypeScript
 ```
 
-![Tables of browser times with and without the property, and of server times and memory with full files and with the patch only](./12-large-diffs.png)
+![Tables of server times and memory for five limits in both runtimes](./12-server-cost.png)
 
 ## 13: a screen reader says what was added and removed
 

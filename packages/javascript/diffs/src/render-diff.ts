@@ -8,13 +8,15 @@ import type { HighlightedLines } from "./highlight.js";
 import { renderFrame, renderHeader, renderRoot } from "./html.js";
 import type { Colors, RenderOptions } from "./html.js";
 import { unchangedGaps } from "./hunks.js";
-import { lacksLines, loadFile } from "./load-files.js";
+import { keepHunkLines, lacksLines, loadFile } from "./load-files.js";
 import type { FileDiffContentsLoader } from "./load-files.js";
 import { gapBlock, hunkBlocks } from "./rows.js";
 import type { HighlightedFile } from "./rows.js";
 import type { FileContents, FileDiffMetadata } from "./types.js";
 import { foldItems, gapItems, renderItems, viewItems } from "./view.js";
 import type { DiffFold } from "./view.js";
+
+const WHOLE_FILE_MAX_LINES = 10_000;
 
 const NO_WORDS: ChangedWords = { deletions: [], additions: [], isTimedOut: false };
 
@@ -37,6 +39,14 @@ export interface RenderDiffOptions extends RenderOptions {
    * match the patch.
    */
   loadDiffFiles?: FileDiffContentsLoader;
+  /**
+   * The most lines that the longer version of a changed file can have to be
+   * highlighted in full. Each hunk of a longer file is highlighted on its own,
+   * as without `loadDiffFiles`. Does not apply to a file that is shown in full: a
+   * new or a deleted one, and every file with `expandUnchanged`. Defaults to
+   * 10,000, and `Infinity` sets no limit.
+   */
+  wholeFileMaxLines?: number;
   /** Characters to put in a `<span>`. One on a line that the diff does not show is left out. */
   annotations?: readonly DiffCodeAnnotation[];
   /** Lines to show as one closed row each, which opens without a script. */
@@ -57,9 +67,9 @@ export interface RenderDiffOptions extends RenderOptions {
  *
  * Each version of a file is highlighted in full. A changed file from
  * `parsePatch` holds only the lines its patch shows, so pass `loadDiffFiles` to
- * fetch the rest. Without it each hunk is highlighted on its own, which gives
- * some lines other colors, and the file's element gets
- * `data-lumis-diffs-colors="patch"`.
+ * fetch the rest. Without it, or above `wholeFileMaxLines`, each hunk is
+ * highlighted on its own, which gives some lines other colors, and the file's
+ * element gets `data-lumis-diffs-colors="patch"`.
  *
  * Throws for a language whose parser package is not installed.
  *
@@ -75,12 +85,8 @@ export async function renderDiff(
   input: FileDiffMetadata | readonly FileDiffMetadata[],
   options: RenderDiffOptions = {},
 ): Promise<string> {
-  const { loadDiffFiles } = options;
   const given = "hunks" in input ? [input] : input;
-  const files =
-    loadDiffFiles == null
-      ? given
-      : await Promise.all(given.map((file) => loadFile(file, loadDiffFiles)));
+  const files = await Promise.all(given.map((file) => fileToHighlight(file, options)));
   const { annotations = [], folds = [] } = options;
   const jobs = files.map((file): FileJob => {
     const own = itemsOf(annotations, file, files);
@@ -100,6 +106,19 @@ export async function renderDiff(
   let html = "";
   for (const job of jobs) html += renderFileDiff(job, await highlightFile(job, options), options);
   return renderRoot(html, options, options.diffStyle !== "split");
+}
+
+/** A file with all the lines that its colors come from. */
+async function fileToHighlight(
+  file: FileDiffMetadata,
+  {
+    loadDiffFiles,
+    wholeFileMaxLines = WHOLE_FILE_MAX_LINES,
+    expandUnchanged = false,
+  }: RenderDiffOptions,
+): Promise<FileDiffMetadata> {
+  const loaded = loadDiffFiles == null ? file : await loadFile(file, loadDiffFiles);
+  return expandUnchanged || lineTotal(loaded) <= wholeFileMaxLines ? loaded : keepHunkLines(loaded);
 }
 
 /** A file to render, and what to draw on it. */
@@ -235,7 +254,7 @@ function shownVersion({
   return { name, contents: lines.join(""), ...(lang == null ? {} : { lang }) };
 }
 
-/** The largest line number of a file that shows all of its lines. */
+/** Lines of the longer version, which is also the largest line number of a whole file. */
 function lineTotal({ deletionLines, additionLines }: FileDiffMetadata): number {
   return Math.max(deletionLines.length, additionLines.length);
 }

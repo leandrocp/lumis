@@ -47,7 +47,7 @@ const html = await renderDiff(parsePatch(patch), {
 });
 ```
 
-Without `loadDiffFiles`, each hunk is highlighted on its own. Some lines then get other colors, and the file's element has `data-lumis-diffs-colors="patch"`.
+Without `loadDiffFiles`, each hunk is highlighted on its own. Some lines then get other colors, and the file's element has `data-lumis-diffs-colors="patch"`. The same happens to a file of more than 10,000 lines, see [Large diffs](#large-diffs).
 
 ## Annotations
 
@@ -218,7 +218,17 @@ const html = await renderDiff(files, { budget: { timeLimit: 1000 } });
 
 ## Large diffs
 
-On the server, `renderDiff` highlights both versions of each file in full, so its time follows the size of the files and not of the patch. A diff of 11,704 lines takes 37 seconds and 2.1 GB of memory when its files hold 47.5 MB, and 0.8 seconds without `loadDiffFiles`. Leave out large generated files, or cache the HTML. [Step 12](./proof/README.md) has the numbers.
+On the server, `renderDiff` highlights both versions of each file in full, so its time follows the size of the files and not of the patch. A changed file with more than 10,000 lines in its longer version is the exception. Each of its hunks is highlighted on its own, as without `loadDiffFiles`, and its element has `data-lumis-diffs-colors="patch"`. `wholeFileMaxLines` moves the limit:
+
+```ts
+const html = await renderDiff(files, { loadDiffFiles, wholeFileMaxLines: 20_000 });
+```
+
+`Infinity` turns it off. A diff of 11,704 lines whose files hold 47.5 MB then takes 33 seconds and 2.0 GB of memory, instead of 4 seconds and 0.8 GB. [Step 12](./proof/README.md#12-two-large-diffs-in-the-browser-and-on-the-server) has the numbers.
+
+The limit does not apply where every line is shown: `renderFile`, a new or a deleted file, and `expandUnchanged`. Leave out large generated files there, or cache the HTML.
+
+`wholeFileMaxLines` takes the place of `tokenizeMaxLength` in `@pierre/diffs`. Both count the lines of the longer version. Above its limit, 100,000 by default, that library shows plain text, and this one still colors the hunks.
 
 Each file is a `<section>` with `content-visibility: auto`, so the browser lays out and draws only the files near the screen. Find, select all and copy still cover the whole diff. Without `attach`, Chromium needs more than 4 GB of memory to copy a diff of 70,614 lines at once, and the tab ends when there is no more. With `attach`, the same copy takes 0.4 seconds. In Firefox, a screen reader gets the code of a file only once the file is near the screen.
 
