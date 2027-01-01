@@ -5,7 +5,7 @@ import { parsersFor, type OutlineFixture } from "../outline-fixture.ts";
 import { importedLanguage } from "./imported-language.ts";
 
 export interface OutlineOutcome {
-  /** One per fixture case, in order. */
+  /** One per fixture case, in order, then the one for `unknown_kind`. */
   cases?: Definition[][];
   /** The error code for each language in the fixture's `no_query`. */
   noQuery?: string[];
@@ -23,8 +23,15 @@ try {
   const hl = await createHighlighter({
     languages: await Promise.all(parsersFor(fixture).map((id) => importedLanguage(id))),
   });
+  const unknown = fixture.unknown_kind;
+  const newer = await createHighlighter({
+    languages: [await importedLanguage(unknown.language, undefined, [], unknown.query)],
+  });
   window.lumisOutline = {
-    cases: fixture.cases.map(({ source, language }) => hl.outline(source, language)),
+    cases: [
+      ...fixture.cases.map(({ source, language }) => hl.outline(source, language)),
+      newer.outline(unknown.source, unknown.language),
+    ],
     noQuery: fixture.no_query.map((id) => {
       try {
         return `${hl.outline("{}", id).length} definitions`;

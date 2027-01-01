@@ -216,13 +216,16 @@ const source = `class Store {
 
 const definitions = await outline(source, typescript);
 // [
-//   { name: "Store", kind: "class", range: { start: 0, end: 44 }, lines: [1, 5], hasError: false },
-//   { name: "load", kind: "method", range: { start: 16, end: 42 }, lines: [2, 4], parent: 0, hasError: false },
+//   { name: "Store", nameRange: { start: 6, end: 11 }, kind: "class",
+//     range: { start: 0, end: 44 }, lines: [1, 5], hasError: false },
+//   { name: "load", nameRange: { start: 16, end: 20 }, kind: "method",
+//     range: { start: 16, end: 42 }, lines: [2, 4], parent: 0, hasError: false },
 // ]
 ```
 
-`range` is in UTF-8 bytes, like every offset Lumis reports, and `lines` holds
-the first and last line, counted from one. Definitions come in source order,
+`range` covers the whole definition and `nameRange` its name, both in UTF-8
+bytes like every offset Lumis reports. `lines` holds the first and last line,
+counted from one. Definitions come in source order,
 each after the one around it, and `parent` is the index of that one. So the
 last definition that contains a line is the innermost one there:
 
@@ -246,6 +249,10 @@ JavaScript, TypeScript and TSX have an outline query so far, which comes with
 `@lumis-sh/queries`. For any other language `outline()` throws an
 `OutlineError` whose `code` is `"no-query"`, so an empty list means the file
 has no named definitions. Variables declared by destructuring are left out.
+
+`kind` is `"unknown"` when `@lumis-sh/queries` is newer than `@lumis-sh/lumis`
+and names a kind this version does not have. Everything else about that
+definition is right, so its path is too.
 
 When `hasError` is true, the definition contains a syntax error and its range
 may be wrong. Skip its name if a wrong one is worse than none. Node and a

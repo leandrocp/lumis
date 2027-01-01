@@ -101,6 +101,13 @@ fn compiled(config: &'static HighlightConfiguration, source: &str) -> Arc<Outlin
     let query = queries.entry(&config.language_name).or_insert_with(|| {
         let query = OutlineQuery::new(&config.language, source)
             .unwrap_or_else(|error| panic!("{} outline query: {error}", config.language_name));
+        // This crate's queries are its own, so an unknown kind is a typo.
+        let unknown: Vec<&str> = query.unknown_kinds().collect();
+        assert!(
+            unknown.is_empty(),
+            "{} outline query: no kind for {unknown:?}",
+            config.language_name
+        );
         Arc::new(query)
     });
     Arc::clone(query)

@@ -45,28 +45,50 @@ export interface HighlightRange {
 /** What a {@link Definition} defines. */
 export type DefinitionKind =
   | "class"
+  /**
+   * A value the language itself calls a constant, such as a Rust or Go `const`.
+   * A JavaScript `const` is a `"variable"`.
+   */
+  | "constant"
   | "enum"
+  /** A function, or a macro that is called like one. */
   | "function"
+  /**
+   * An implementation of a type or an interface, such as a Rust `impl` or an
+   * Elixir `defimpl`. Its name can repeat the name of what it implements.
+   */
+  | "impl"
+  /** An interface, a trait or a protocol. */
   | "interface"
-  /** A function that belongs to a class, an interface or an object. */
+  /** A function that belongs to a type, an implementation or an object. */
   | "method"
   /** A namespace or a module. */
   | "module"
-  /** A type alias. */
+  /** A struct or a union. */
+  | "struct"
+  /** A type alias, or a named type that no other kind describes. */
   | "type"
   /** A variable declared outside every function, whose value is not a function or a class. */
-  | "variable";
+  | "variable"
+  /**
+   * A kind this version of Lumis has no name for, from a newer
+   * `@lumis-sh/queries`. The definition's other fields are right.
+   */
+  | "unknown";
 
 /**
  * One named definition. Returned by `outline`.
  *
  * ```ts
- * // { name: "load", kind: "method", range: { start: 16, end: 42 }, lines: [2, 4], parent: 0, hasError: false }
+ * // { name: "load", nameRange: { start: 16, end: 20 }, kind: "method",
+ * //   range: { start: 16, end: 42 }, lines: [2, 4], parent: 0, hasError: false }
  * ```
  */
 export interface Definition {
   /** The name as the source spells it, such as `load`, `#secret` or `[Symbol.iterator]`. */
   name: string;
+  /** The UTF-8 bytes the name covers, inside `range`. */
+  nameRange: HighlightRange;
   kind: DefinitionKind;
   /**
    * The UTF-8 bytes the definition covers, from its first decorator or its own

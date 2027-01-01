@@ -378,9 +378,11 @@ Those runtimes read the query from an optional `outline` field beside
 - `definitionHash` covers the field only when it is present, so a language
   without an outline query keeps the hash it was published under.
 - An entry without the field means no outline query, never an empty outline.
-- A query the parser rejects, or one with a kind the runtime does not know,
-  counts as none. Adding a kind to a language that already has a query
-  therefore takes its outline away from older runtimes until they update.
+- A query the parser rejects counts as none.
+- A query can name a kind the runtime does not know, because the queries package
+  is released on its own. The definition is still listed, with the kind
+  `unknown`, so paths stay right on a runtime older than its queries. The
+  `lumis` crate compiles its queries in and refuses such a kind.
 
 ### One rule, three declarations
 

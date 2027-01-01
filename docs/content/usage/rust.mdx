@@ -206,8 +206,9 @@ These events don't include themes, rainbow brackets or annotations. Use
 ## [Outline a file](https://docs.rs/lumis/latest/lumis/outline/fn.outline.html)
 
 `outline()` lists the named functions, methods, classes, types and top-level
-variables in a source file, each with its kind, byte range and line range. Use
-it to say which function a line is in, or which definitions a change touches.
+variables in a source file, each with its kind, its byte and line range, and the
+byte range of its name. Use it to say which function a line is in, or which
+definitions a change touches.
 
 ```rust
 use lumis::{languages::Language, outline::outline};

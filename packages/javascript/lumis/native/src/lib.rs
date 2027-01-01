@@ -24,7 +24,7 @@ use napi::{Env, Error, Result, Status, Task};
 use napi_derive::napi;
 use serde::Deserialize;
 use std::collections::{BTreeMap, HashMap, HashSet};
-use std::ops::RangeInclusive;
+use std::ops::{Range, RangeInclusive};
 use std::path::PathBuf;
 use std::sync::{Arc, LazyLock, Mutex};
 
@@ -243,6 +243,7 @@ pub struct NativeHighlight {
 #[napi(object)]
 pub struct NativeDefinition {
     pub name: String,
+    pub name_range: NativeRange,
     pub kind: String,
     pub range: NativeRange,
     /// The first and last line, one-based.
@@ -257,17 +258,26 @@ pub struct NativeRange {
     pub end: u32,
 }
 
+impl TryFrom<Range<usize>> for NativeRange {
+    type Error = std::num::TryFromIntError;
+
+    fn try_from(range: Range<usize>) -> std::result::Result<Self, Self::Error> {
+        Ok(Self {
+            start: range.start.try_into()?,
+            end: range.end.try_into()?,
+        })
+    }
+}
+
 impl TryFrom<Definition> for NativeDefinition {
     type Error = std::num::TryFromIntError;
 
     fn try_from(definition: Definition) -> std::result::Result<Self, Self::Error> {
         Ok(Self {
             name: definition.name,
+            name_range: definition.name_range.try_into()?,
             kind: definition.kind.as_str().to_string(),
-            range: NativeRange {
-                start: definition.range.start.try_into()?,
-                end: definition.range.end.try_into()?,
-            },
+            range: definition.range.try_into()?,
             lines: vec![
                 (*definition.lines.start()).try_into()?,
                 (*definition.lines.end()).try_into()?,

@@ -42,11 +42,14 @@ export class OutlineError extends Error {
 
 const KINDS: ReadonlySet<string> = new Set<DefinitionKind>([
   "class",
+  "constant",
   "enum",
   "function",
+  "impl",
   "interface",
   "method",
   "module",
+  "struct",
   "type",
   "variable",
 ]);
@@ -58,8 +61,9 @@ function isDefinitionKind(kind: string): kind is DefinitionKind {
 const DEFINITION_CAPTURE = "definition.";
 
 /**
- * The compiled outline query, or nothing when the parser rejects it or it names
- * a kind this runtime does not know. Both count as having no query.
+ * The compiled outline query, or nothing when the parser rejects it, which
+ * counts as having no query. A kind this runtime does not know is `"unknown"`,
+ * because the installed `@lumis-sh/queries` can be newer than this package.
  *
  * @internal
  */
@@ -79,17 +83,12 @@ export function compileOutlineConfig(
   for (const capture of query.captureNames) {
     if (!capture.startsWith(DEFINITION_CAPTURE)) continue;
     const kind = capture.slice(DEFINITION_CAPTURE.length);
-    if (!isDefinitionKind(kind)) {
-      query.delete();
-      return undefined;
-    }
-    kinds.set(capture, kind);
+    kinds.set(capture, isDefinitionKind(kind) ? kind : "unknown");
   }
   return { query, kinds };
 }
 
 interface FoundDefinition extends Definition {
-  nameStart: number;
   pattern: number;
 }
 
@@ -109,11 +108,11 @@ function definitionOf(
 
   return {
     name: source.slice(name.startIndex, name.endIndex),
+    nameRange: { start: utf8Offsets[name.startIndex]!, end: utf8Offsets[name.endIndex]! },
     kind,
     range: { start: utf8Offsets[first.startIndex]!, end: utf8Offsets[last.node.endIndex]! },
     lines: [first.startPosition.row + 1, last.node.endPosition.row + 1],
     hasError: parts.some(({ node }) => node.hasError),
-    nameStart: name.startIndex,
     pattern: match.patternIndex,
   };
 }
@@ -130,7 +129,7 @@ function outranks(next: FoundDefinition, kept: FoundDefinition): boolean {
 function nest(found: FoundDefinition[]): Definition[] {
   found.sort((a, b) => a.range.start - b.range.start || b.range.end - a.range.end);
   const open: number[] = [];
-  return found.map(({ nameStart: _nameStart, pattern: _pattern, ...definition }, index) => {
+  return found.map(({ pattern: _pattern, ...definition }, index) => {
     while (open.length > 0 && found[open.at(-1)!]!.range.end < definition.range.end) open.pop();
     const parent = open.at(-1);
     open.push(index);
@@ -149,12 +148,13 @@ function collect(
   const ignored = new Set<number>();
   for (const match of matches) {
     const ignore = match.captures.find(({ name }) => name === "ignore");
-    if (ignore) ignored.add(ignore.node.startIndex);
+    if (ignore) ignored.add(utf8Offsets[ignore.node.startIndex]!);
 
     const found = definitionOf(match, kinds, source, utf8Offsets);
     if (!found) continue;
-    const kept = byName.get(found.nameStart);
-    if (!kept || outranks(found, kept)) byName.set(found.nameStart, found);
+    const nameStart = found.nameRange.start;
+    const kept = byName.get(nameStart);
+    if (!kept || outranks(found, kept)) byName.set(nameStart, found);
   }
   for (const nameStart of ignored) byName.delete(nameStart);
   return [...byName.values()];

@@ -6,6 +6,7 @@ interface OutlineCase {
   source: string;
   definitions: {
     name: string;
+    name_range: [number, number];
     kind: string;
     range: [number, number];
     lines: [number, number];
@@ -19,7 +20,24 @@ interface OutlineCase {
 /** `fixtures/outline.json`, which every runtime that offers `outline` reads. */
 export interface OutlineFixture {
   no_query: string[];
+  /** Every kind a query can name. */
+  kinds: string[];
+  /** A query that names a kind no runtime knows. */
+  unknown_kind: OutlineCase & { query: string };
   cases: OutlineCase[];
+}
+
+/** A json query and source that define one thing of each of `kinds`, named after its kind. */
+export function oneOfEach(kinds: string[]): { query: string; source: string } {
+  return {
+    query: kinds
+      .map(
+        (kind) =>
+          `((pair key: (string (string_content) @name)) @definition.${kind} (#eq? @name "${kind}"))`,
+      )
+      .join("\n"),
+    source: JSON.stringify(Object.fromEntries(kinds.map((kind) => [kind, 1]))),
+  };
 }
 
 /** Every language the fixture names that has a parser. */
@@ -31,8 +49,9 @@ export function parsersFor({ cases, no_query }: OutlineFixture): string[] {
 
 /** `definitions` as the fixture spells them. */
 export function asFixture(definitions: Definition[]): OutlineCase["definitions"] {
-  return definitions.map(({ name, kind, range, lines, parent, hasError }) => ({
+  return definitions.map(({ name, nameRange, kind, range, lines, parent, hasError }) => ({
     name,
+    name_range: [nameRange.start, nameRange.end],
     kind,
     range: [range.start, range.end],
     lines,

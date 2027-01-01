@@ -31,6 +31,7 @@ struct Case {
 #[derive(Debug, Deserialize, PartialEq)]
 struct Expected {
     name: String,
+    name_range: (usize, usize),
     kind: String,
     range: (usize, usize),
     lines: (usize, usize),
@@ -42,6 +43,7 @@ impl From<&Definition> for Expected {
     fn from(definition: &Definition) -> Self {
         Self {
             name: definition.name.clone(),
+            name_range: (definition.name_range.start, definition.name_range.end),
             kind: definition.kind.as_str().to_string(),
             range: (definition.range.start, definition.range.end),
             lines: (*definition.lines.start(), *definition.lines.end()),

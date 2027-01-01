@@ -13,8 +13,9 @@ test("outline matches the fixture every runtime reads", async ({ page }) => {
   const outcome: OutlineOutcome | undefined = await page.evaluate(() => window.lumisOutline);
 
   expect(outcome?.error).toBeUndefined();
-  expect(outcome?.cases).toHaveLength(fixture.cases.length);
-  for (const [index, expected] of fixture.cases.entries()) {
+  const cases = [...fixture.cases, fixture.unknown_kind];
+  expect(outcome?.cases).toHaveLength(cases.length);
+  for (const [index, expected] of cases.entries()) {
     const definitions = outcome?.cases?.[index] ?? [];
     expect(asFixture(definitions), expected.name).toEqual(expected.definitions);
     expect(pathsOf(definitions, expected.source), expected.name).toEqual(expected.paths);

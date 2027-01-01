@@ -23,6 +23,7 @@ export async function importedLanguage(
   id: string,
   requires?: Language[],
   aliases: string[] = [],
+  outline = query(id, "outline"),
 ): Promise<Language> {
   const entry = Object.entries(parsers).find(([path]) => path.endsWith(`/tree-sitter-${id}.wasm`));
   if (!entry) throw new Error(`no committed parser fixture for ${id}`);
@@ -47,7 +48,7 @@ export async function importedLanguage(
           highlights: query(id, "highlights") ?? "",
           injections: query(id, "injections"),
           locals: query(id, "locals"),
-          outline: query(id, "outline"),
+          outline,
         },
       },
     },

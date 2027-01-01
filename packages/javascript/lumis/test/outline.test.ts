@@ -10,7 +10,13 @@ import { readFileSync } from "node:fs";
 import { beforeAll, describe, expect, it } from "vitest";
 import { createHighlighter, outline, OutlineError, type Highlighter } from "../src/index.js";
 import * as languages from "../src/languages.js";
-import { asFixture, parsersFor, pathsOf, type OutlineFixture } from "./outline-fixture.js";
+import {
+  asFixture,
+  oneOfEach,
+  parsersFor,
+  pathsOf,
+  type OutlineFixture,
+} from "./outline-fixture.js";
 import {
   configureLocalWasmResolver,
   localLanguagePackageResolver,
@@ -67,6 +73,7 @@ describe("outline", () => {
     expect(await outline(source, "js")).toEqual([
       {
         name: "é",
+        nameRange: { start: 6, end: 8 },
         kind: "function",
         range: { start: 6, end: 19 },
         lines: [1, 1],
@@ -74,6 +81,7 @@ describe("outline", () => {
       },
       {
         name: "f",
+        nameRange: { start: 30, end: 31 },
         kind: "function",
         range: { start: 21, end: 36 },
         lines: [2, 2],
@@ -83,11 +91,28 @@ describe("outline", () => {
     await expect(outline("text", "plaintext")).rejects.toMatchObject({ code: "no-query" });
   });
 
-  it.each([
-    ["its parser rejects", "(not_a_json_node) @definition.class"],
-    ["that names a kind this runtime does not know", "(pair key: (_) @name) @definition.gizmo"],
-  ])("counts a query %s as none", async (_, query) => {
+  it("keeps a definition whose kind it does not know", async () => {
+    const { query, source, definitions, paths } = fixture.unknown_kind;
     const language = jsonWithOutline(query);
+    const custom = await createHighlighter({ languages: [language] });
+
+    const found = custom.outline(source, language);
+    expect(asFixture(found)).toEqual(definitions);
+    expect(pathsOf(found, source)).toEqual(paths);
+  });
+
+  it("knows every kind", async () => {
+    const { query, source } = oneOfEach(fixture.kinds);
+    const language = jsonWithOutline(query);
+    const custom = await createHighlighter({ languages: [language] });
+
+    const found = custom.outline(source, language);
+    expect(found.map(({ name }) => name)).toEqual(fixture.kinds);
+    expect(found.map(({ kind }) => kind)).toEqual(fixture.kinds);
+  });
+
+  it("counts a query its parser rejects as none", async () => {
+    const language = jsonWithOutline("(not_a_json_node) @definition.class");
     const custom = await createHighlighter({ languages: [language] });
 
     expect(() => custom.outline('{"a": 1}', language)).toThrow(
