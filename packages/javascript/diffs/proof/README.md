@@ -657,3 +657,11 @@ pnpm --filter @lumis-sh/diffs run proof 57
 ```
 
 ![A diff with a changed comment above its summary, which counts two functions and no other lines](./57-summarize-comment.png)
+
+## 58: a hunk in an ExUnit test has the name of the test
+
+```bash
+pnpm --filter @lumis-sh/diffs run proof 58
+```
+
+![Two hunks of an Elixir test file, each with its module, its describe and its test](./58-exunit.png)

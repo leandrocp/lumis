@@ -54,6 +54,7 @@ import { pierreAnnotations } from "./51-pierre.js";
 import { selectedDefinitions } from "./52-select-definition.js";
 import { receivers } from "./54-receiver.js";
 import { countedComments, foldedComments, selectedComments } from "./55-comments.js";
+import { exunit } from "./58-exunit.js";
 
 const STEPS: Readonly<Record<string, () => string | Promise<string>>> = {
   "01-check": check,
@@ -109,6 +110,7 @@ const STEPS: Readonly<Record<string, () => string | Promise<string>>> = {
   "54-receiver": receivers,
   "56-fold-comment": foldedComments,
   "57-summarize-comment": countedComments,
+  "58-exunit": exunit,
 };
 
 /** Steps that need a moving mouse. Each writes a GIF and returns its size in bytes. */
