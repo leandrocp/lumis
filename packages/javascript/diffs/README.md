@@ -49,6 +49,26 @@ const html = await renderDiff(parsePatch(patch), {
 
 Without `loadDiffFiles`, each hunk is highlighted on its own. Some lines then get other colors, and the file's element has `data-lumis-diffs-colors="patch"`.
 
+## Annotations
+
+`annotations` puts a `<span>` around characters, such as the range of a compiler error. Lines count from 1 and columns from 0 in UTF-16 code units, and `end` is behind the last character. A language server counts lines from 0, so add 1 to its lines:
+
+```ts
+const html = await renderDiff(file, {
+  annotations: [
+    {
+      side: "additions",
+      start: { line: 12, column: 4 },
+      end: { line: 12, column: 9 },
+      class: "error",
+      data: { code: "TS2304" },
+    },
+  ],
+});
+```
+
+Each span has the class `ldf-range`, which draws an underline, and your `class` and `data-` values. Put your CSS behind the CSS of `buildDiffCss` to change its look. In a diff of several files, each annotation also needs the `name` of its file. `renderFile` takes the same annotations without `side` and `name`.
+
 ## Slow files
 
 Lumis stops highlighting a file after 5 seconds. That file is then drawn without colors, its header says so, and its element has `data-lumis-diffs-colors="none"`. The other files keep their colors. Change the limit with Lumis's `budget` option, in milliseconds:

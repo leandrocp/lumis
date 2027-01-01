@@ -97,6 +97,8 @@ const LAYOUT = `.lumis-diffs, [class^="ldf-"] {
   padding-inline-start: calc(var(--lumis-diffs-columns) * var(--lumis-diffs-number) + var(--lumis-diffs-sign));
 }
 .ldf-line > .ldf-code { padding-inline-start: 12px; }
+.ldf-range { text-decoration: underline 2px var(--lumis-diffs-muted); text-underline-offset: 3px; }
+.ldf-range:empty::before { content: " "; }
 .ldf-added { background-color: var(--lumis-diffs-added-bg); }
 .ldf-removed { background-color: var(--lumis-diffs-removed-bg); }
 .ldf-hunk, .ldf-empty { background-color: var(--lumis-diffs-header-bg); }

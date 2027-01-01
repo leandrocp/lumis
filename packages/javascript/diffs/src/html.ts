@@ -23,6 +23,8 @@ export interface Row {
   additionNumber?: number;
   /** Trusted HTML. */
   html: string;
+  /** The same line on the left of a split view, when it can differ. */
+  deletionHtml?: string;
 }
 
 /**

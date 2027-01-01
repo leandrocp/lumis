@@ -2,6 +2,7 @@ import { highlight } from "@lumis-sh/lumis";
 import type { Annotation, Budget, HighlightEvent } from "@lumis-sh/lumis";
 import type { Formatter } from "@lumis-sh/lumis/formatters";
 import { diff } from "@lumis-sh/wasm-diff";
+import type { Mark } from "./highlight.js";
 import type { FileDiffMetadata } from "./types.js";
 
 /** The side of a diff a changed word is on, as Lumis names it. */
@@ -9,8 +10,8 @@ export type WordKind = "removed" | "added";
 
 /** Changed words in the lines of both sides, for the highlight of each side. */
 export interface ChangedWords {
-  deletions: Annotation<WordKind>[];
-  additions: Annotation<WordKind>[];
+  deletions: Annotation<Mark>[];
+  additions: Annotation<Mark>[];
   /** Whether the comparison reached its time limit and found nothing. */
   isTimedOut: boolean;
 }
@@ -115,7 +116,7 @@ function addWords(words: ChangedWords, rows: readonly Row[], ranges: readonly Wo
         start: { line, column: start - lineStart },
         end: { line, column: end - lineStart },
       },
-      data: kind,
+      data: { type: "word", kind },
     });
   }
 }

@@ -6,6 +6,8 @@ import type { ChangeContent, ContextContent, Hunk } from "./types.js";
 export interface HighlightedFile {
   deletionLines: readonly string[];
   additionLines: readonly string[];
+  /** Whether unchanged lines have HTML of their own on the old side. */
+  hasOldContext: boolean;
 }
 
 /** Rows that both versions share, or the two sides of a change. */
@@ -49,7 +51,7 @@ function numberOffsets(hunk: Hunk): { deletions: number; additions: number } {
 function contextBlock(
   content: ContextContent,
   hunk: Hunk,
-  { additionLines }: HighlightedFile,
+  { deletionLines, additionLines, hasOldContext }: HighlightedFile,
   isLast: boolean,
 ): Block {
   const { deletionLineIndex, additionLineIndex } = content;
@@ -61,6 +63,7 @@ function contextBlock(
       deletionNumber: deletionLineIndex + index + offsets.deletions,
       additionNumber: additionLineIndex + index + offsets.additions,
       html,
+      deletionHtml: hasOldContext ? (deletionLines[deletionLineIndex + index] ?? html) : html,
     }));
   if (isLast && hunk.noEOFCRAdditions) rows.push(NO_FINAL_NEWLINE);
   return { type: "shared", rows };

@@ -1,4 +1,6 @@
 import type { Budget } from "@lumis-sh/lumis";
+import { diffMarks, itemsOf } from "./annotations.js";
+import type { DiffCodeAnnotation, SideMarks } from "./annotations.js";
 import { findChangedWords } from "./changed-words.js";
 import type { ChangedWords } from "./changed-words.js";
 import { highlightHunks, highlightLines, loadParsers } from "./highlight.js";
@@ -34,6 +36,8 @@ export interface RenderDiffOptions extends RenderOptions {
    * match the patch.
    */
   loadDiffFiles?: FileDiffContentsLoader;
+  /** Characters to put in a `<span>`. One on a line that the diff does not show is left out. */
+  annotations?: readonly DiffCodeAnnotation[];
 }
 
 /**
@@ -68,31 +72,50 @@ export async function renderDiff(
     loadDiffFiles == null
       ? given
       : await Promise.all(given.map((file) => loadFile(file, loadDiffFiles)));
+  const { annotations = [] } = options;
+  const jobs = files.map((file): FileJob => {
+    const own = itemsOf(annotations, file, files);
+    const isSplit = options.diffStyle === "split";
+    return {
+      file,
+      marks: diffMarks(file, own, !isSplit),
+      hasOldContext: isSplit && own.length > 0,
+    };
+  });
   await loadParsers(
-    files
-      .flatMap((file) => Object.values(shownVersions(file)))
-      .filter((version) => version != null),
+    jobs.flatMap((job) => Object.values(shownVersions(job))).filter((version) => version != null),
   );
 
   let html = "";
-  for (const file of files)
-    html += renderFileDiff(file, await highlightFile(file, options), options);
+  for (const job of jobs)
+    html += renderFileDiff(job.file, await highlightFile(job, options), options);
   return renderRoot(html, options, options.diffStyle !== "split");
 }
 
+/** A file to render, and what to draw on it. */
+interface FileJob {
+  file: FileDiffMetadata;
+  marks: SideMarks;
+  /**
+   * Whether an unchanged line comes from both versions. Otherwise both sides of
+   * a split view show the new one.
+   */
+  hasOldContext: boolean;
+}
+
 /**
- * The versions of a file that rows come from. Context lines come from the new
- * one, so an old one that lost no line is not highlighted.
+ * The versions of a file that rows come from. An old one that lost no line and
+ * has no rows of its own is not highlighted.
  */
-function shownVersions(file: FileDiffMetadata): {
+function shownVersions({ file, hasOldContext }: FileJob): {
   old: FileContents | null;
   new: FileContents | null;
 } {
   const lang = file.lang == null ? {} : { lang: file.lang };
-  const isShown = (count: "deletionLines" | "additionCount"): boolean =>
+  const isShown = (count: "deletionLines" | "deletionCount" | "additionCount"): boolean =>
     file.hunks.some((hunk) => hunk[count] > 0);
   return {
-    old: isShown("deletionLines")
+    old: isShown(hasOldContext ? "deletionCount" : "deletionLines")
       ? { name: file.prevName ?? file.name, contents: file.deletionLines.join(""), ...lang }
       : null,
     new: isShown("additionCount")
@@ -106,44 +129,39 @@ function shownVersions(file: FileDiffMetadata): {
  * time limit, the whole file loses its colors, so they never cover one side only.
  */
 async function highlightFile(
-  file: FileDiffMetadata,
+  job: FileJob,
   { lineDiffType = "word", budget = {} }: RenderDiffOptions,
 ): Promise<HighlightedFile & { colors: Colors }> {
+  const { file } = job;
   const words = lineDiffType === "word" ? await findChangedWords(file, budget) : NO_WORDS;
-  const highlighted = await highlightVersions(file, budget, words);
+  // The first mark is the outermost one.
+  const marks = {
+    deletions: [...job.marks.deletions, ...words.deletions],
+    additions: [...job.marks.additions, ...words.additions],
+  };
+  const highlighted = await highlightVersions({ ...job, marks }, budget);
   if (words.isTimedOut || highlighted.isTimedOut) {
-    const plain = await highlightVersions({ ...file, lang: "plaintext" }, budget, words);
-    return { ...plain, colors: "none" };
+    const plain = { ...job, marks, file: { ...file, lang: "plaintext" } };
+    return { ...(await highlightVersions(plain, budget)), colors: "none" };
   }
   return { ...highlighted, colors: lacksLines(file) ? "patch" : "file" };
 }
 
 async function highlightVersions(
-  file: FileDiffMetadata,
+  job: FileJob,
   budget: Budget,
-  words: ChangedWords,
 ): Promise<HighlightedFile & { isTimedOut: boolean }> {
-  const versions = shownVersions(file);
+  const { file, marks, hasOldContext } = job;
+  const versions = shownVersions(job);
   const deletionCounts = file.hunks.map((hunk) => hunk.deletionCount);
   const additionCounts = file.hunks.map((hunk) => hunk.additionCount);
-  const deletions = await highlightVersion(
-    file,
-    versions.old,
-    deletionCounts,
-    budget,
-    words.deletions,
-  );
-  const additions = await highlightVersion(
-    file,
-    versions.new,
-    additionCounts,
-    budget,
-    words.additions,
-  );
+  const old = await highlightVersion(file, versions.old, deletionCounts, budget, marks.deletions);
+  const now = await highlightVersion(file, versions.new, additionCounts, budget, marks.additions);
   return {
-    deletionLines: deletions.lines,
-    additionLines: additions.lines,
-    isTimedOut: deletions.isTimedOut || additions.isTimedOut,
+    deletionLines: old.lines,
+    additionLines: now.lines,
+    hasOldContext,
+    isTimedOut: old.isTimedOut || now.isTimedOut,
   };
 }
 
@@ -153,12 +171,12 @@ async function highlightVersion(
   version: FileContents | null,
   counts: readonly number[],
   budget: Budget,
-  words: ChangedWords["deletions"],
+  marks: SideMarks["deletions"],
 ): Promise<HighlightedLines> {
   if (version == null) return { lines: [], isTimedOut: false };
   return lacksLines(file)
-    ? highlightHunks(version, counts, budget, words)
-    : highlightLines(version, budget, words);
+    ? highlightHunks(version, counts, budget, marks)
+    : highlightLines(version, budget, marks);
 }
 
 function renderFileDiff(
@@ -212,7 +230,10 @@ function renderBlocks(blocks: readonly Block[], options: RenderDiffOptions): str
 /** The rows of a block side by side, with an empty one where a side is shorter. */
 function splitRows(block: Block): [Row, Row][] {
   if (block.type === "shared") {
-    return block.rows.map((row) => [row, row.kind === "hunk" ? { kind: "hunk", html: "" } : row]);
+    return block.rows.map((row) => [
+      { ...row, html: row.deletionHtml ?? row.html },
+      row.kind === "hunk" ? { kind: "hunk", html: "" } : row,
+    ]);
   }
   const { removed, added } = block;
   return Array.from({ length: Math.max(removed.length, added.length) }, (_, index) => [

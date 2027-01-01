@@ -1,7 +1,9 @@
-import type { Budget } from "@lumis-sh/lumis";
+import { annotationMarks } from "./annotations.js";
+import type { CodeAnnotation } from "./annotations.js";
 import { highlightLines } from "./highlight.js";
 import { renderFrame, renderHeader, renderRoot, renderRow, scrollable } from "./html.js";
 import type { Colors, RenderOptions, Row } from "./html.js";
+import { splitLines } from "./hunks.js";
 import type { FileContents } from "./types.js";
 
 /** Options for {@link renderFile}. */
@@ -12,6 +14,8 @@ export interface RenderFileOptions extends RenderOptions {
    * that holds no line of the file throws.
    */
   lines?: readonly [first: number, last: number];
+  /** Characters to put in a `<span>`. */
+  annotations?: readonly CodeAnnotation[];
 }
 
 /**
@@ -28,7 +32,7 @@ export async function renderFile(
   file: FileContents,
   options: RenderFileOptions = {},
 ): Promise<string> {
-  const { lines, colors } = await highlightFile(file, options.budget);
+  const { lines, colors } = await highlightFile(file, options);
   const [first, last] = options.lines ?? [1, lines.length];
   if (options.lines != null) checkRange(file.name, options.lines, lines.length);
   const rows = lines
@@ -49,10 +53,12 @@ export async function renderFile(
 
 async function highlightFile(
   file: FileContents,
-  budget?: Budget,
+  { annotations = [], budget }: RenderFileOptions,
 ): Promise<{ lines: string[]; colors: Colors }> {
   if (file.contents === "") return { lines: [], colors: "file" };
-  const { lines, isTimedOut } = await highlightLines(file, budget);
+  const source = splitLines(file.contents);
+  const marks = annotations.flatMap((annotation) => annotationMarks(annotation, source));
+  const { lines, isTimedOut } = await highlightLines(file, budget, marks);
   return { lines, colors: isTimedOut ? "none" : "file" };
 }
 

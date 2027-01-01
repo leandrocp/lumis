@@ -1,5 +1,11 @@
 /** Diff and code rendering on top of Lumis. */
 
+export type {
+  AnnotationSide,
+  CodeAnnotation,
+  CodePosition,
+  DiffCodeAnnotation,
+} from "./annotations.js";
 export { diffFiles } from "./diff-files.js";
 export { buildDiffCss } from "./css.js";
 export type { DiffThemes } from "./css.js";

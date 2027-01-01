@@ -44,6 +44,12 @@ export async function loadParsers(files: readonly FileContents[]): Promise<void>
   }
 }
 
+/** What to draw around some characters: a changed word, or a span with the caller's attributes. */
+export type Mark = { type: "word"; kind: WordKind } | { type: "range"; attributes: string };
+
+/** Starts the scope that stands for a range. No scope of a grammar has this character. */
+const RANGE_SCOPE = "\0";
+
 /** Lines of HTML, and whether the time limit left them without colors. */
 export interface HighlightedLines {
   lines: string[];
@@ -53,31 +59,31 @@ export interface HighlightedLines {
 /**
  * Highlights a whole file and returns the HTML of each line, without its line
  * ending. A token that spans lines is closed at the end of each one and opened
- * again on the next, so every line stands alone. Each range in `words` gets a
- * span with the class of Lumis's changed words.
+ * again on the next, so every line stands alone. Each of `marks` gets a span,
+ * which is split and nested like a token when it crosses tokens or lines.
  */
 export async function highlightLines(
   file: FileContents,
   budget: Budget = {},
-  words: readonly Annotation<WordKind>[] = [],
+  marks: readonly Annotation<Mark>[] = [],
 ): Promise<HighlightedLines> {
   await loadParsers([file]);
 
   let lines: string[] = [];
   let isTimedOut = false;
-  const formatter: Formatter<WordKind> = {
+  const formatter: Formatter<Mark> = {
     language: languageOf(file),
     render(source, events, exhausted) {
       isTimedOut = exhausted === "time";
-      lines = renderLinesFromEvents(
-        source,
-        events.map((event) => wordEvent(event)),
-        (scope) => `class="${tokenClass(scope)}"`,
+      lines = renderLinesFromEvents(source, markEvents(events), (scope) =>
+        scope.startsWith(RANGE_SCOPE)
+          ? scope.slice(RANGE_SCOPE.length)
+          : `class="${tokenClass(scope)}"`,
       );
       return "";
     },
   };
-  await highlight(file.contents, formatter, { annotations: words, budget });
+  await highlight(file.contents, formatter, { annotations: marks, budget });
   return { lines, isTimedOut };
 }
 
@@ -89,7 +95,7 @@ export async function highlightHunks(
   file: FileContents,
   counts: readonly number[],
   budget: Budget,
-  words: readonly Annotation<WordKind>[],
+  marks: readonly Annotation<Mark>[],
 ): Promise<HighlightedLines> {
   const lang = languageOf(file);
   const lines = splitLines(file.contents);
@@ -99,31 +105,42 @@ export async function highlightHunks(
     const start = end;
     end += count;
     const contents = lines.slice(start, end).join("");
-    const hunkWords = words.flatMap((word) => moveWord(word, start, count));
+    const hunkMarks = marks.flatMap((mark) => moveMark(mark, start, count));
     if (count === 0) continue;
-    const hunk = await highlightLines({ ...file, contents, lang }, budget, hunkWords);
+    const hunk = await highlightLines({ ...file, contents, lang }, budget, hunkMarks);
     html.lines.push(...hunk.lines);
     html.isTimedOut ||= hunk.isTimedOut;
   }
   return html;
 }
 
-/** A word counted from the first line of its hunk, or nothing when it is in another hunk. */
-function moveWord(
-  { range, data }: Annotation<WordKind>,
+/** A mark counted from the first line of its hunk, or nothing when it is in another hunk. */
+function moveMark(
+  { range, data }: Annotation<Mark>,
   start: number,
   count: number,
-): Annotation<WordKind>[] {
+): Annotation<Mark>[] {
   if (range.type !== "position") return [];
   if (range.start.line < start || range.start.line >= start + count) return [];
   const move = ({ line, column }: Position): Position => ({ line: line - start, column });
   return [{ range: { ...range, start: move(range.start), end: move(range.end) }, data }];
 }
 
-/** Lumis renders its own word marks and skips annotations, so each one becomes a word mark. */
-function wordEvent(event: HighlightEvent<WordKind>): HighlightEvent {
-  if (event.type === "annotationStart") {
-    return { type: "decorationStart", decoration: { type: "diffWord", kind: event.data } };
-  }
-  return event.type === "annotationEnd" ? { type: "decorationEnd" } : event;
+/**
+ * Lumis renders its own word marks and scopes and skips annotations, so each
+ * annotation becomes one of them.
+ */
+function markEvents(events: readonly HighlightEvent<Mark>[]): HighlightEvent[] {
+  const ends: HighlightEvent[] = [];
+  return events.map((event): HighlightEvent => {
+    if (event.type === "annotationEnd") return ends.pop() ?? { type: "end" };
+    if (event.type !== "annotationStart") return event;
+    const { data } = event;
+    if (data.type === "word") {
+      ends.push({ type: "decorationEnd" });
+      return { type: "decorationStart", decoration: { type: "diffWord", kind: data.kind } };
+    }
+    ends.push({ type: "end" });
+    return { type: "start", scope: `${RANGE_SCOPE}${data.attributes}`, language: "plaintext" };
+  });
 }

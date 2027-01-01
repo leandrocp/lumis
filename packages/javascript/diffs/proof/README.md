@@ -183,3 +183,13 @@ pnpm --filter @lumis-sh/diffs exec tsx proof/measure-html-size.ts /path/to/TypeS
 ```
 
 ![Two tables of bytes before and after, by part, raw and compressed](./16-html-size.png)
+
+## 17: annotations mark exact characters
+
+Four ranges, each with a class and a `data-severity`: a string with an operator and an identifier on each side, one from inside a string across two line breaks and a blank line, and a name behind an emoji. Below them is the HTML of the line with the emoji. The colors of the ranges come from the page's own CSS, which is behind the package's.
+
+```bash
+pnpm --filter @lumis-sh/diffs run proof 17
+```
+
+![A diff with colored boxes around ranges of characters, above the HTML of one line](./17-annotations.png)
