@@ -98,8 +98,20 @@ export interface Definition {
   range: HighlightRange;
   /** The first and last line the whole definition covers, one-based and inclusive. */
   lines: [number, number];
+  /**
+   * The first and last of the lines directly above `lines` that hold only the
+   * definition's comments, or the attributes an Elixir definition has. Neither
+   * `lines` nor `range` contains them. Absent when there are none.
+   */
+  docLines?: [number, number];
   /** The index of the innermost definition around this one. Absent at the top level. */
   parent?: number;
+  /**
+   * The name of the type this definition belongs to, when the source declares
+   * it outside that type: `ByAge` for the Go method `func (a *ByAge) Len()`.
+   * The type can be in another file.
+   */
+  container?: string;
   /**
    * Whether the definition contains a syntax error. Its range is then a guess,
    * and so is what it appears to enclose.

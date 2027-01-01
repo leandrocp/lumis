@@ -47,3 +47,6 @@
 (module
   (assignment
     left: (identifier) @name) @definition.variable)
+
+; What stands on the lines above a definition and is about it.
+(comment) @doc
