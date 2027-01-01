@@ -18,6 +18,7 @@ packages/java/lumis/src/test/resources/sh/lumis/*.approved.* linguist-generated
 packages/javascript/lumis/bundles/*.ts linguist-generated
 packages/javascript/lumis/src/highlights.ts linguist-generated
 packages/javascript/lumis/src/generated/** linguist-generated
+packages/javascript/queries/** linguist-generated
 packages/javascript/themes/themes/*.ts linguist-generated
 packages/javascript/wasm-bundle-*/README.md linguist-generated
 packages/javascript/wasm-bundle-*/index.d.ts linguist-generated

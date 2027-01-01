@@ -49,6 +49,7 @@
     "check": "pnpm run typecheck && pnpm run fmt:check && pnpm run lint && pnpm run test",
     "proof": "tsx proof/run.ts",
     "demo": "tsx demo/build.ts",
+    "queries": "sh scripts/queries.sh",
     "prepack": "pnpm run build"
   },
   "dependencies": {
