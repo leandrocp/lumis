@@ -497,3 +497,9 @@ pnpm --filter @lumis-sh/diffs run proof 42
 ```
 
 ![Four files, three with a note about control characters in the header and a red edge on the left](./42-control-notice.png)
+
+## 43: the same attack in `@pierre/diffs`
+
+`@pierre/diffs` 1.7.3, this package before step 41, and this package now draw the same two versions of one file. The first two show the lines in an order that the code does not have. `run proof` does not make this picture, because the package does not depend on that library: version 1.7.3 was installed from npm in a folder outside the repository, `preloadDiffHTML` from `@pierre/diffs/ssr` rendered `BEFORE` and `AFTER` of `test/trojan-source.ts` with the themes `github-light` and `github-dark`, and a Playwright script put its HTML and both versions of ours into one page in Chromium, each in a shadow root.
+
+![Two diffs in which a comment reads as a check for isAdmin, above one that names the control characters in it](./43-trojan-source.png)
