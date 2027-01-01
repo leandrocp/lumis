@@ -36,8 +36,8 @@ async function hunkColors(): Promise<{ whole: string[]; alone: string[] }> {
   const end = start + hunk.additionCount;
   const text = contents.split("\n").slice(start, end).join("\n");
   return {
-    whole: (await highlightLines({ name: NAME, contents })).slice(start, end),
-    alone: await highlightLines({ name: NAME, contents: text }),
+    whole: (await highlightLines({ name: NAME, contents })).lines.slice(start, end),
+    alone: (await highlightLines({ name: NAME, contents: text })).lines,
   };
 }
 

@@ -1,5 +1,5 @@
 import { highlight } from "@lumis-sh/lumis";
-import type { Annotation, HighlightEvent } from "@lumis-sh/lumis";
+import type { Annotation, Budget, HighlightEvent } from "@lumis-sh/lumis";
 import type { Formatter } from "@lumis-sh/lumis/formatters";
 import { diff } from "@lumis-sh/wasm-diff";
 import type { FileDiffMetadata } from "./types.js";
@@ -11,6 +11,8 @@ export type WordKind = "removed" | "added";
 export interface ChangedWords {
   deletions: Annotation<WordKind>[];
   additions: Annotation<WordKind>[];
+  /** Whether the comparison reached its time limit and found nothing. */
+  isTimedOut: boolean;
 }
 
 /** A row of the diff that Lumis compares. */
@@ -35,19 +37,26 @@ interface WordRange {
  * keeps the runs of changes apart. The markers are `<` and `>`, because `-` in
  * front of a removed `-- comment` would read as a file header.
  */
-export async function findChangedWords(file: FileDiffMetadata): Promise<ChangedWords> {
-  const words: ChangedWords = { deletions: [], additions: [] };
+export async function findChangedWords(
+  file: FileDiffMetadata,
+  budget: Budget,
+): Promise<ChangedWords> {
+  const words: ChangedWords = { deletions: [], additions: [], isTimedOut: false };
   const rows = changedRows(file);
   if (rows.length === 0) return words;
 
   const formatter: Formatter = {
     language: diff,
-    render(_source, events) {
+    render(_source, events, exhausted) {
+      words.isTimedOut = exhausted === "time";
       addWords(words, rows, wordRanges(events));
       return "";
     },
   };
-  await highlight(rows.map((row) => `${row.text}\n`).join(""), formatter, { wordDiff: true });
+  await highlight(rows.map((row) => `${row.text}\n`).join(""), formatter, {
+    wordDiff: true,
+    budget,
+  });
   return words;
 }
 

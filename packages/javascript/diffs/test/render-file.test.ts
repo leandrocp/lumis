@@ -102,6 +102,17 @@ describe("renderFile", () => {
     }
   });
 
+  it("draws a file without colors when it reaches the time limit", async () => {
+    const contents = "let x = f(1);\n".repeat(30_000);
+    const options = { budget: { timeLimit: 20 }, lines: [1, 2] } as const;
+    const page = await render({ name: "slow.rs", contents }, options);
+
+    expect(page.querySelectorAll("[data-lumis-diffs-colors='none']")).toHaveLength(1);
+    expect(texts(page, ".lumis-diffs-header")).toEqual(["slow.rsnot highlighted: time limit"]);
+    expect(texts(page, ".lumis-diffs-code")).toEqual(["let x = f(1);\n", "let x = f(1);\n"]);
+    expect(page.querySelectorAll("[class^='lumis-diffs-t-']")).toHaveLength(0);
+  });
+
   it("renders an empty file and escapes its name", async () => {
     const page = await render({ name: "<b>.txt", contents: "" });
 

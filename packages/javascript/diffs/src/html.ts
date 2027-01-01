@@ -1,3 +1,4 @@
+import type { Budget } from "@lumis-sh/lumis";
 import { escape } from "@lumis-sh/lumis/formatters/html";
 
 /** Options that every view takes. */
@@ -8,6 +9,12 @@ export interface RenderOptions {
   disableLineNumbers?: boolean;
   /** What a line wider than the page does. Defaults to `"scroll"`. */
   overflow?: "scroll" | "wrap";
+  /**
+   * Limits for each highlight, as in Lumis, whose defaults apply. A file that
+   * reaches the time limit is drawn without colors, says so in its header, and
+   * has `data-lumis-diffs-colors="none"` on its element.
+   */
+  budget?: Budget;
 }
 
 export interface Row {
@@ -59,9 +66,17 @@ export function scrollable(rows: readonly string[]): string {
   return `<div class="lumis-diffs-scroll"><div class="lumis-diffs-lines">${rows.join("")}</div></div>`;
 }
 
+/**
+ * Where the colors of a file come from: all of its code, the lines of a patch,
+ * or nowhere because the highlight reached its time limit.
+ */
+export type Colors = "file" | "patch" | "none";
+
 /** The bar above a file. `counts` is trusted HTML. */
-export function renderHeader(name: string, counts = ""): string {
-  return `<div class="lumis-diffs-header"><span class="lumis-diffs-name">${escape(name)}</span>${counts}</div>`;
+export function renderHeader(name: string, colors: Colors, counts = ""): string {
+  const notice =
+    colors === "none" ? '<span class="lumis-diffs-notice">not highlighted: time limit</span>' : "";
+  return `<div class="lumis-diffs-header"><span class="lumis-diffs-name">${escape(name)}</span>${notice}${counts}</div>`;
 }
 
 /** Powers of two whose sums give every row count up to a million. */
@@ -78,16 +93,15 @@ export interface Frame {
   rowCount: number;
   /** The largest line number, which sets the width of the number columns. */
   lastNumber: number;
-  /** Whether the colors come from the lines of a patch and not from the whole file. */
-  isFromPatch?: boolean;
+  colors: Colors;
   /** The rows, as trusted HTML. */
   body: string;
 }
 
 export function renderFrame(frame: Frame): string {
-  const { header, rowCount, lastNumber, isFromPatch = false, body } = frame;
+  const { header, rowCount, lastNumber, colors, body } = frame;
   const height = rowCountClasses(rowCount + (header === "" ? 0 : HEADER_ROWS));
-  const mark = isFromPatch ? ' data-lumis-diffs-colors="patch"' : "";
+  const mark = colors === "file" ? "" : ` data-lumis-diffs-colors="${colors}"`;
   return `<section class="lumis-diffs-file lumis-diffs-digits-${String(lastNumber).length}${height}"${mark}>${header}${body}</section>`;
 }
 

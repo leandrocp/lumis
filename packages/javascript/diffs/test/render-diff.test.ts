@@ -237,6 +237,36 @@ async function loadDiffFiles({ name }: FileDiffMetadata): Promise<FileDiffLoaded
   };
 }
 
+/** A change on the last of 30,000 lines, which no machine highlights in 20 ms. */
+function slowDiff(): FileDiffMetadata {
+  const lines = "let x = f(1);\n".repeat(30_000);
+  return diff(`${lines}let old = 1;\n`, `${lines}let new_one = 1;\n`, "slow.rs");
+}
+
+describe("the time limit", () => {
+  it("takes the colors of the file that reaches it, and of no other file", async () => {
+    const files = [slowDiff(), diff("let a = 1;\n", "let a = 2;\n", "fast.rs")];
+    const page = await render(files, { budget: { timeLimit: 20 } });
+    const [slow, fast] = page.querySelectorAll<HTMLElement>(".lumis-diffs-file");
+    if (slow == null || fast == null) throw new Error("A file is missing");
+
+    expect(slow.dataset.lumisDiffsColors).toBe("none");
+    expect(texts(slow, ".lumis-diffs-notice")).toEqual(["not highlighted: time limit"]);
+    expect(rowTexts(slow).slice(-2)).toEqual(["30001||-let old = 1;", "|30001|+let new_one = 1;"]);
+    expect(texts(slow, "[class^='lumis-diffs-t-']")).toEqual(["old", "new_one"]);
+
+    expect(fast.dataset.lumisDiffsColors).toBeUndefined();
+    expect(texts(fast, ".lumis-diffs-notice")).toEqual([]);
+    expect(texts(fast, ".lumis-diffs-t-keyword")).toEqual(["let", "let"]);
+  });
+
+  it("rejects a limit that Lumis rejects", async () => {
+    await expect(renderDiff(diff("a\n", "b\n"), { budget: { timeLimit: -1 } })).rejects.toThrow(
+      /budget\.timeLimit/u,
+    );
+  });
+});
+
 describe("a diff from a patch", () => {
   it("renders as diffFiles data does when both versions are loaded", async () => {
     const files = parsePatch(commitPatch);

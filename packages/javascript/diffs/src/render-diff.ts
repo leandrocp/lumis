@@ -1,13 +1,17 @@
+import type { Budget } from "@lumis-sh/lumis";
 import { findChangedWords } from "./changed-words.js";
 import type { ChangedWords } from "./changed-words.js";
 import { highlightHunks, highlightLines, loadParsers } from "./highlight.js";
+import type { HighlightedLines } from "./highlight.js";
 import { renderFrame, renderHeader, renderRoot, renderRow, scrollable } from "./html.js";
-import type { NumberColumn, RenderOptions, Row } from "./html.js";
+import type { Colors, NumberColumn, RenderOptions, Row } from "./html.js";
 import { lacksLines, loadFile } from "./load-files.js";
 import type { FileDiffContentsLoader } from "./load-files.js";
 import { hunkBlocks } from "./rows.js";
 import type { Block, HighlightedFile } from "./rows.js";
 import type { FileContents, FileDiffMetadata } from "./types.js";
+
+const NO_WORDS: ChangedWords = { deletions: [], additions: [], isTimedOut: false };
 
 const EMPTY_ROW: Row = { kind: "empty", html: "" };
 
@@ -64,7 +68,11 @@ export async function renderDiff(
     loadDiffFiles == null
       ? given
       : await Promise.all(given.map((file) => loadFile(file, loadDiffFiles)));
-  await loadParsers(files.flatMap((file) => Object.values(shownVersions(file))));
+  await loadParsers(
+    files
+      .flatMap((file) => Object.values(shownVersions(file)))
+      .filter((version) => version != null),
+  );
 
   let html = "";
   for (const file of files)
@@ -76,64 +84,95 @@ export async function renderDiff(
  * The versions of a file that rows come from. Context lines come from the new
  * one, so an old one that lost no line is not highlighted.
  */
-function shownVersions(file: FileDiffMetadata): { old?: FileContents; new?: FileContents } {
+function shownVersions(file: FileDiffMetadata): {
+  old: FileContents | null;
+  new: FileContents | null;
+} {
   const lang = file.lang == null ? {} : { lang: file.lang };
-  const old = {
-    name: file.prevName ?? file.name,
-    contents: file.deletionLines.join(""),
-    ...lang,
-  };
+  const isShown = (count: "deletionLines" | "additionCount"): boolean =>
+    file.hunks.some((hunk) => hunk[count] > 0);
   return {
-    ...(file.hunks.some((hunk) => hunk.deletionLines > 0) ? { old } : {}),
-    ...(file.hunks.some((hunk) => hunk.additionCount > 0)
-      ? { new: { name: file.name, contents: file.additionLines.join(""), ...lang } }
-      : {}),
+    old: isShown("deletionLines")
+      ? { name: file.prevName ?? file.name, contents: file.deletionLines.join(""), ...lang }
+      : null,
+    new: isShown("additionCount")
+      ? { name: file.name, contents: file.additionLines.join(""), ...lang }
+      : null,
   };
 }
 
+/**
+ * Highlights what the rows of a file show. When any part of that reaches the
+ * time limit, the whole file loses its colors, so they never cover one side only.
+ */
 async function highlightFile(
   file: FileDiffMetadata,
-  { lineDiffType = "word" }: RenderDiffOptions,
-): Promise<HighlightedFile> {
+  { lineDiffType = "word", budget = {} }: RenderDiffOptions,
+): Promise<HighlightedFile & { colors: Colors }> {
+  const words = lineDiffType === "word" ? await findChangedWords(file, budget) : NO_WORDS;
+  const highlighted = await highlightVersions(file, budget, words);
+  if (words.isTimedOut || highlighted.isTimedOut) {
+    const plain = await highlightVersions({ ...file, lang: "plaintext" }, budget, words);
+    return { ...plain, colors: "none" };
+  }
+  return { ...highlighted, colors: lacksLines(file) ? "patch" : "file" };
+}
+
+async function highlightVersions(
+  file: FileDiffMetadata,
+  budget: Budget,
+  words: ChangedWords,
+): Promise<HighlightedFile & { isTimedOut: boolean }> {
   const versions = shownVersions(file);
-  const words =
-    lineDiffType === "word" ? await findChangedWords(file) : { deletions: [], additions: [] };
   const deletionCounts = file.hunks.map((hunk) => hunk.deletionCount);
   const additionCounts = file.hunks.map((hunk) => hunk.additionCount);
+  const deletions = await highlightVersion(
+    file,
+    versions.old,
+    deletionCounts,
+    budget,
+    words.deletions,
+  );
+  const additions = await highlightVersion(
+    file,
+    versions.new,
+    additionCounts,
+    budget,
+    words.additions,
+  );
   return {
-    deletionLines:
-      versions.old == null
-        ? []
-        : await highlightVersion(file, versions.old, deletionCounts, words.deletions),
-    additionLines:
-      versions.new == null
-        ? []
-        : await highlightVersion(file, versions.new, additionCounts, words.additions),
+    deletionLines: deletions.lines,
+    additionLines: additions.lines,
+    isTimedOut: deletions.isTimedOut || additions.isTimedOut,
   };
 }
 
 /** Colors one version from all of its code, or hunk by hunk when a patch is all there is. */
 async function highlightVersion(
   file: FileDiffMetadata,
-  version: FileContents,
+  version: FileContents | null,
   counts: readonly number[],
+  budget: Budget,
   words: ChangedWords["deletions"],
-): Promise<string[]> {
-  return lacksLines(file) ? highlightHunks(version, counts, words) : highlightLines(version, words);
+): Promise<HighlightedLines> {
+  if (version == null) return { lines: [], isTimedOut: false };
+  return lacksLines(file)
+    ? highlightHunks(version, counts, budget, words)
+    : highlightLines(version, budget, words);
 }
 
 function renderFileDiff(
   file: FileDiffMetadata,
-  lines: HighlightedFile,
+  lines: HighlightedFile & { colors: Colors },
   options: RenderDiffOptions,
 ): string {
-  const header = options.disableFileHeader === true ? "" : renderDiffHeader(file);
+  const header = options.disableFileHeader === true ? "" : renderDiffHeader(file, lines.colors);
   const blocks = file.hunks.flatMap((hunk) => hunkBlocks(hunk, lines));
   return renderFrame({
     header,
     rowCount: blocks.reduce((count, block) => count + blockHeight(block, options), 0),
     lastNumber: lastNumber(file),
-    isFromPatch: lacksLines(file),
+    colors: lines.colors,
     body: blocks.length === 0 ? "" : renderBlocks(blocks, options),
   });
 }
@@ -191,7 +230,7 @@ function lastNumber(file: FileDiffMetadata): number {
   return Math.max(...ends, 1);
 }
 
-function renderDiffHeader(file: FileDiffMetadata): string {
+function renderDiffHeader(file: FileDiffMetadata, colors: Colors): string {
   const name = file.prevName == null ? file.name : `${file.prevName} → ${file.name}`;
   let added = 0;
   let removed = 0;
@@ -201,6 +240,7 @@ function renderDiffHeader(file: FileDiffMetadata): string {
   }
   return renderHeader(
     name,
+    colors,
     `<span class="lumis-diffs-count-added">+${added}</span><span class="lumis-diffs-count-removed">-${removed}</span>`,
   );
 }

@@ -1,5 +1,5 @@
 import { highlight } from "@lumis-sh/lumis";
-import type { Annotation, HighlightEvent, Position } from "@lumis-sh/lumis";
+import type { Annotation, Budget, HighlightEvent, Position } from "@lumis-sh/lumis";
 import type { Formatter } from "@lumis-sh/lumis/formatters";
 import { renderLinesFromEvents } from "@lumis-sh/lumis/formatters/html";
 import { get, guess, load, loaded } from "@lumis-sh/lumis/languages";
@@ -44,6 +44,12 @@ export async function loadParsers(files: readonly FileContents[]): Promise<void>
   }
 }
 
+/** Lines of HTML, and whether the time limit left them without colors. */
+export interface HighlightedLines {
+  lines: string[];
+  isTimedOut: boolean;
+}
+
 /**
  * Highlights a whole file and returns the HTML of each line, without its line
  * ending. A token that spans lines is closed at the end of each one and opened
@@ -52,14 +58,17 @@ export async function loadParsers(files: readonly FileContents[]): Promise<void>
  */
 export async function highlightLines(
   file: FileContents,
+  budget: Budget = {},
   words: readonly Annotation<WordKind>[] = [],
-): Promise<string[]> {
+): Promise<HighlightedLines> {
   await loadParsers([file]);
 
   let lines: string[] = [];
+  let isTimedOut = false;
   const formatter: Formatter<WordKind> = {
     language: languageOf(file),
-    render(source, events) {
+    render(source, events, exhausted) {
+      isTimedOut = exhausted === "time";
       lines = renderLinesFromEvents(
         source,
         events.map((event) => wordEvent(event)),
@@ -68,8 +77,8 @@ export async function highlightLines(
       return "";
     },
   };
-  await highlight(file.contents, formatter, { annotations: words });
-  return lines;
+  await highlight(file.contents, formatter, { annotations: words, budget });
+  return { lines, isTimedOut };
 }
 
 /**
@@ -79,18 +88,22 @@ export async function highlightLines(
 export async function highlightHunks(
   file: FileContents,
   counts: readonly number[],
+  budget: Budget,
   words: readonly Annotation<WordKind>[],
-): Promise<string[]> {
+): Promise<HighlightedLines> {
   const lang = languageOf(file);
   const lines = splitLines(file.contents);
-  const html: string[] = [];
+  const html: HighlightedLines = { lines: [], isTimedOut: false };
   let end = 0;
   for (const count of counts) {
     const start = end;
     end += count;
     const contents = lines.slice(start, end).join("");
     const hunkWords = words.flatMap((word) => moveWord(word, start, count));
-    if (count > 0) html.push(...(await highlightLines({ ...file, contents, lang }, hunkWords)));
+    if (count === 0) continue;
+    const hunk = await highlightLines({ ...file, contents, lang }, budget, hunkWords);
+    html.lines.push(...hunk.lines);
+    html.isTimedOut ||= hunk.isTimedOut;
   }
   return html;
 }

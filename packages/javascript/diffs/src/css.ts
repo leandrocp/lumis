@@ -66,6 +66,7 @@ const LAYOUT = `[class^="lumis-diffs"] {
   background-color: var(--lumis-diffs-header-bg);
 }
 .lumis-diffs-name { flex: 1; overflow-wrap: anywhere; font-weight: bold; }
+.lumis-diffs-notice { color: var(--lumis-diffs-muted); }
 .lumis-diffs-scroll { overflow-x: auto; }
 .lumis-diffs-header + * { border-top: 1px solid var(--lumis-diffs-border); }
 .lumis-diffs-lines { width: max-content; min-width: 100%; }

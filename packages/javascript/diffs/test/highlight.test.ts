@@ -18,7 +18,7 @@ describe("highlightLines", () => {
         htmlLinked({ language: guess(name), structure: "inline" }),
       );
 
-      expect(await highlightLines({ name, contents }), name).toEqual(
+      expect((await highlightLines({ name, contents })).lines, name).toEqual(
         html.replaceAll('class="l-', 'class="lumis-diffs-t-').split("\n"),
       );
     }
@@ -27,14 +27,14 @@ describe("highlightLines", () => {
   it("closes a token at the end of each line it spans", async () => {
     const contents = "/* one\n   two */\nlet x = 1;\n";
 
-    expect((await highlightLines({ name: "a.rs", contents })).slice(0, 2)).toEqual([
+    expect((await highlightLines({ name: "a.rs", contents })).lines.slice(0, 2)).toEqual([
       '<span class="lumis-diffs-t-comment">/* one</span>',
       '<span class="lumis-diffs-t-comment">   two */</span>',
     ]);
   });
 
   it("returns one entry per line, without line endings", async () => {
-    expect(await highlightLines({ name: "a.unknown", contents: "a\r\n\n<b>" })).toEqual([
+    expect((await highlightLines({ name: "a.unknown", contents: "a\r\n\n<b>" })).lines).toEqual([
       "a",
       "",
       "&lt;b&gt;",

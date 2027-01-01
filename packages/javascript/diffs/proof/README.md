@@ -157,3 +157,13 @@ pnpm --filter @lumis-sh/diffs run proof 14
 ```
 
 ![Lines 3 to 7 of a file above the same lines rendered alone with wrong colors](./14-file-lines.png)
+
+## 15: a slow file loses its colors and the rest of the diff keeps them
+
+Two files in one call with a time limit of 20 ms. The one with 100,001 lines reaches it, so it is drawn as plain text with its changed words, and its header says why. The command fails unless exactly one file reaches the limit.
+
+```bash
+pnpm --filter @lumis-sh/diffs run proof 15
+```
+
+![A diff without colors that says it is not highlighted, above one with colors](./15-time-limit.png)
