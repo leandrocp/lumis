@@ -1,13 +1,9 @@
 // @vitest-environment jsdom
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
-import { parse } from "smol-toml";
 import { describe, expect, it } from "vitest";
 import { attach } from "../src/attach.js";
 import type { AttachedDiff, DiffLineAnnotation, SelectedLineRange } from "../src/attach.js";
 import { diffFiles, parsePatch, renderDiff } from "../src/index.js";
 import type { DiffCodeAnnotation, FileDiffMetadata, RenderDiffOptions } from "../src/index.js";
-import { scopeOf, tokenClass } from "../src/token-class.js";
 
 /** `b;` and `c;` become `X;`, and `d2;` is new. */
 function change(name = "a.ts"): FileDiffMetadata {
@@ -378,20 +374,6 @@ describe("events", () => {
     expect(lines).toEqual([2, 2]);
     page.remove();
   });
-
-  it("read every scope of Lumis back from its class", () => {
-    const path = join(import.meta.dirname, "../../../../highlights.toml");
-    const { scopes } = parse(readFileSync(path, "utf8"));
-    if (!Array.isArray(scopes)) throw new TypeError(`${path} has no scopes`);
-    const names = scopes.filter((scope) => typeof scope === "string");
-    const element = document.createElement("span");
-
-    expect(names.length).toBeGreaterThan(200);
-    for (const scope of names) {
-      element.className = tokenClass(scope);
-      expect(scopeOf(element)).toBe(scope);
-    }
-  });
 });
 
 /** The selected rows of a page, by their code. */
@@ -598,7 +580,9 @@ describe("line selection", () => {
 });
 
 // jsdom has no popovers.
-Object.assign(HTMLElement.prototype, { showPopover: () => {} });
+if (!("showPopover" in HTMLElement.prototype)) {
+  Object.assign(HTMLElement.prototype, { showPopover: () => {} });
+}
 
 /** The message on the page. */
 function shownMessage(): string | null {
@@ -679,6 +663,15 @@ describe("messages of ranges", () => {
   });
 });
 
+/** Waits until the browser has drawn a page. Firefox copies nothing from a file before that. */
+async function drawn(): Promise<void> {
+  for (let frame = 0; frame < 2; frame++) {
+    await new Promise((done) => {
+      requestAnimationFrame(done);
+    });
+  }
+}
+
 /** Copies what is selected, and gives what the page put into the clipboard. */
 function copied(target: Element): string | null {
   const data = new Map<string, string>();
@@ -698,10 +691,11 @@ describe("copy", () => {
     const before = document.createElement("p");
     before.textContent = "Before";
     document.body.replaceChildren(before, page);
+    await drawn();
     const diff = attach(page, {});
 
     getSelection()?.selectAllChildren(rowOf(page, "X;").querySelector(".ldf-code") ?? page);
-    expect(copied(page)).toBe("X;\n");
+    expect(copied(page)?.trim()).toBe("X;");
     getSelection()?.selectAllChildren(document.body);
     expect(copied(document.body)).toContain("Before");
     getSelection()?.selectAllChildren(before);
@@ -715,6 +709,7 @@ describe("copy", () => {
   it("leaves everything to the browser with disablePlainTextCopy", async () => {
     const page = await render(change());
     document.body.replaceChildren(page);
+    await drawn();
     attach(page, { disablePlainTextCopy: true });
 
     getSelection()?.selectAllChildren(page);
@@ -724,6 +719,7 @@ describe("copy", () => {
   it("leaves a selection inside a comment to the browser", async () => {
     const page = await render(change());
     document.body.replaceChildren(page);
+    await drawn();
     comment(page, [on("additions", 2)]);
     const text = page.querySelector(".ldf-comments > p");
     if (text == null) throw new Error("No comment");

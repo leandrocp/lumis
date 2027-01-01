@@ -235,9 +235,15 @@ Types, formatting, lint and tests run as one command. No CI job runs them for th
 pnpm --filter @lumis-sh/diffs run check
 ```
 
+The tests of `attach` and the React component also run in Chromium, Firefox and WebKit:
+
+```bash
+pnpm --filter @lumis-sh/diffs exec playwright install --with-deps
+pnpm --filter @lumis-sh/diffs run test:browsers
+```
+
 The proof pictures need Chromium:
 
 ```bash
-pnpm --filter @lumis-sh/diffs exec playwright install chromium
 pnpm --filter @lumis-sh/diffs run proof
 ```

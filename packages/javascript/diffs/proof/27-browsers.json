@@ -1,0 +1,71 @@
+[
+  {
+    "browser": "chromium 161.0.8219.4",
+    "mouse": "additions 2 4, additions 7 7",
+    "keys": "deletions 3 4, then nothing",
+    "copy": "text/plain: for (let attempt = 1; attempt <= times; attempt++) {",
+    "message": "on top: Cannot find name 'sleep'.",
+    "colors": "rgb(255, 255, 255) and rgb(13, 17, 23)",
+    "find": "closed, open",
+    "large": [
+      {
+        "lines": 11704,
+        "auto": 211,
+        "visible": 980,
+        "selected": 10953
+      },
+      {
+        "lines": 70614,
+        "auto": 990,
+        "visible": 6560,
+        "selected": 66826
+      }
+    ]
+  },
+  {
+    "browser": "firefox 162.0.1",
+    "mouse": "additions 2 4, additions 7 7",
+    "keys": "deletions 3 4, then nothing",
+    "copy": "text/plain: for (let attempt = 1; attempt <= times; attempt++) {",
+    "message": "on top: Cannot find name 'sleep'.",
+    "colors": "rgb(255, 255, 255) and rgb(13, 17, 23)",
+    "find": "closed, open",
+    "large": [
+      {
+        "lines": 11704,
+        "auto": 829,
+        "visible": 1333,
+        "selected": 10826
+      },
+      {
+        "lines": 70614,
+        "auto": 4404,
+        "visible": 7626,
+        "selected": 66331
+      }
+    ]
+  },
+  {
+    "browser": "webkit 27.2",
+    "mouse": "additions 2 4, additions 7 7",
+    "keys": "deletions 3 4, then nothing",
+    "copy": "text/plain: for (let attempt = 1; attempt <= times; attempt++) {",
+    "message": "on top: Cannot find name 'sleep'.",
+    "colors": "rgb(255, 255, 255) and rgb(13, 17, 23)",
+    "find": "closed, open",
+    "large": [
+      {
+        "lines": 11704,
+        "auto": 1016,
+        "visible": 1744,
+        "selected": 10953
+      },
+      {
+        "lines": 70614,
+        "auto": 5255,
+        "visible": 9517,
+        "selected": 66826
+      }
+    ]
+  }
+]

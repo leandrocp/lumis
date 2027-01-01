@@ -27,6 +27,7 @@ import { rangeMessages } from "./23-messages.js";
 import { plainText } from "./24-copy.js";
 import { copySwitch } from "./25-copy-switch.js";
 import { reactComments } from "./26-react.js";
+import { browsers } from "./27-browsers.js";
 
 const STEPS: Readonly<Record<string, () => string | Promise<string>>> = {
   "01-check": check,
@@ -55,6 +56,7 @@ const STEPS: Readonly<Record<string, () => string | Promise<string>>> = {
   "17-annotations": annotatedRanges,
   "18-folds": foldedLines,
   "19-expand-unchanged": expandedLines,
+  "27-browsers": browsers,
 };
 
 /** Steps that need a moving mouse. Each writes a GIF and returns its size in bytes. */

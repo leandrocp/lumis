@@ -43,6 +43,7 @@
     "fmt:check": "oxfmt -c ../../../.oxfmtrc.json --check .",
     "lint": "oxlint -c ../../../.oxlintrc.json --type-aware --deny-warnings --report-unused-disable-directives .",
     "test": "vitest run",
+    "test:browsers": "vitest run --config vitest.browsers.config.ts",
     "check": "pnpm run typecheck && pnpm run fmt:check && pnpm run lint && pnpm run test",
     "proof": "tsx proof/run.ts",
     "prepack": "pnpm run build"
@@ -68,6 +69,7 @@
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
+    "@vitest/browser-playwright": "^5.1.2",
     "esbuild": "^0.28.2",
     "jsdom": "^31.3.0",
     "oxfmt": "^0.84.0",

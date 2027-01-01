@@ -291,3 +291,19 @@ pnpm --filter @lumis-sh/diffs run proof 26
 ```
 
 ![A mouse opens a comment form under a line, and the typed text stays while other comments appear](./26-react.gif)
+
+## 27: the same events in three browsers
+
+The same mouse and key events go to Chromium, Firefox and WebKit, and the table shows what each page answered. All three give the same answers. Firefox counts fewer selected lines because it puts the name and the counts of each file header on one line. WebKit here is Playwright's build for Linux, which is not Safari.
+
+```bash
+pnpm --filter @lumis-sh/diffs run proof 27
+```
+
+The table shows the numbers in `27-browsers.json`. Measure them again with the clone of step 12, on Linux with `xvfb`, `openbox` and `xdotool` for the find bar:
+
+```bash
+xvfb-run -a bash -c 'openbox & pnpm --filter @lumis-sh/diffs exec tsx proof/measure-browsers.ts /path/to/TypeScript'
+```
+
+![A table of what three browsers do with the same events, and their times for two large diffs](./27-browsers.png)
