@@ -1,0 +1,251 @@
+// @vitest-environment jsdom
+import { describe, expect, it } from "vitest";
+import { buildDiffCss, diffFiles, parsePatch, renderDiff } from "../src/index.js";
+import type { FileDiffMetadata, RenderDiffOptions } from "../src/index.js";
+import { commitFile, commitPatch } from "./fixture.js";
+
+async function render(
+  input: FileDiffMetadata | readonly FileDiffMetadata[],
+  options?: RenderDiffOptions,
+): Promise<HTMLElement> {
+  const page = document.createElement("div");
+  page.innerHTML = await renderDiff(input, options);
+  return page;
+}
+
+function diff(before: string, after: string, name = "a.rs"): FileDiffMetadata {
+  return diffFiles({ name, contents: before }, { name, contents: after });
+}
+
+function texts(parent: Element, selector: string): string[] {
+  return [...parent.querySelectorAll(selector)].map((element) => element.textContent);
+}
+
+/** Each row as a patch writes it, with its two line numbers in front. */
+function rowTexts(page: Element): string[] {
+  return [...page.querySelectorAll(".lumis-diffs-row")].map((row) => {
+    const [oldNumber, newNumber] = texts(row, ".lumis-diffs-number");
+    const [sign] = texts(row, ".lumis-diffs-sign");
+    const [code] = texts(row, ".lumis-diffs-code");
+    return `${oldNumber}|${newNumber}|${sign}${code?.trimEnd()}`;
+  });
+}
+
+function commitDiffs(): FileDiffMetadata[] {
+  return parsePatch(commitPatch).map(({ name }) =>
+    diffFiles(
+      { name, contents: commitFile("before", name) },
+      { name, contents: commitFile("after", name) },
+    ),
+  );
+}
+
+/** The lines of a patch below its file headers, with the line numbers git's `@@` lines give. */
+function patchRows(patch: string): string[] {
+  const rows: string[] = [];
+  let oldNumber = 0;
+  let newNumber = 0;
+  let inHunk = false;
+  for (const line of patch.trimEnd().split("\n")) {
+    const header = /^@@ -(\d+)\S* \+(\d+)\S* @@/u.exec(line);
+    if (header != null) {
+      oldNumber = Number(header[1]);
+      newNumber = Number(header[2]);
+      inHunk = true;
+      rows.push(`|| ${header[0]}`);
+    } else if (line.startsWith("diff --git")) {
+      inHunk = false;
+    } else if (line.startsWith("\\")) {
+      rows.push("|| No newline at end of file");
+    } else if (inHunk) {
+      const isOld = !line.startsWith("+");
+      const isNew = !line.startsWith("-");
+      const text = `${line.slice(0, 1)}${line.slice(1).trimEnd()}`;
+      rows.push(`${isOld ? oldNumber : ""}|${isNew ? newNumber : ""}|${text}`);
+      oldNumber += Number(isOld);
+      newNumber += Number(isNew);
+    }
+  }
+  return rows;
+}
+
+describe("renderDiff", () => {
+  it("writes the rows of git's patch for every file of a real commit", async () => {
+    const expected = patchRows(commitPatch);
+    expect(expected.length).toBeGreaterThan(300);
+
+    const page = await render(commitDiffs());
+
+    expect(rowTexts(page)).toEqual(expected);
+    expect(page.querySelectorAll(".lumis-diffs-file")).toHaveLength(17);
+  });
+
+  it("writes no style attribute, no style element and no script", async () => {
+    const page = await render(commitDiffs());
+    expect(page.querySelectorAll("[style], style, script, template")).toHaveLength(0);
+
+    const unstyled = commitDiffs().filter(
+      (file) => ![...file.deletionLines, ...file.additionLines].join("").includes("style="),
+    );
+    expect(unstyled.length).toBeGreaterThan(3);
+    expect(await renderDiff(unstyled)).not.toContain("style=");
+  });
+
+  it("starts every class with the package prefix", async () => {
+    const page = await render(commitDiffs(), { overflow: "wrap" });
+    const classes = [...page.querySelectorAll("*")].flatMap((element) =>
+      Array.from(element.classList),
+    );
+
+    expect(classes.length).toBeGreaterThan(1000);
+    expect(classes.filter((name) => !name.startsWith("lumis-diffs"))).toEqual([]);
+  });
+
+  it("colors a hunk from the code around it", async () => {
+    const body = Array.from({ length: 9 }, (_, index) => `line ${index}\n`).join("");
+    const page = await render(diff(`/*\n${body}let x;\n*/\n`, `/*\n${body}let y;\n*/\n`));
+
+    expect(texts(page, ".lumis-diffs-removed .lumis-diffs-t-comment")).toEqual(["let x;"]);
+    expect(texts(page, ".lumis-diffs-added .lumis-diffs-t-comment")).toEqual(["let y;"]);
+    expect(page.querySelectorAll(".lumis-diffs-t-keyword")).toHaveLength(0);
+  });
+
+  it("highlights the old side as the language of its old name", async () => {
+    const file = diffFiles(
+      { name: "a.rs", contents: "fn a() {}\n" },
+      { name: "a.css", contents: "a { color: red }\n" },
+    );
+    const page = await render(file);
+
+    expect(texts(page, ".lumis-diffs-name")).toEqual(["a.rs → a.css"]);
+    expect(texts(page, ".lumis-diffs-removed .lumis-diffs-t-keyword-function")).toEqual(["fn"]);
+    expect(texts(page, ".lumis-diffs-added .lumis-diffs-t-property")).toEqual(["color"]);
+  });
+
+  it("says which side has no final newline", async () => {
+    const note = "|| No newline at end of file";
+
+    expect(rowTexts(await render(diff("a", "a\n")))).toEqual([
+      "|| @@ -1 +1 @@",
+      "1||-a",
+      note,
+      "|1|+a",
+    ]);
+    expect(rowTexts(await render(diff("a\n", "a")))).toEqual([
+      "|| @@ -1 +1 @@",
+      "1||-a",
+      "|1|+a",
+      note,
+    ]);
+    expect(rowTexts(await render(diff("a\nz", "b\nz")))).toEqual([
+      "|| @@ -1,2 +1,2 @@",
+      "1||-a",
+      "|1|+b",
+      "2|2| z",
+      note,
+    ]);
+  });
+
+  it("renders new, deleted and unchanged files", async () => {
+    const added = await render(diff("", "a\nb\n"));
+    expect(rowTexts(added)).toEqual(["|| @@ -0,0 +1,2 @@", "|1|+a", "|2|+b"]);
+
+    const deleted = await render(diff("a\nb\n", ""));
+    expect(rowTexts(deleted)).toEqual(["|| @@ -1,2 +0,0 @@", "1||-a", "2||-b"]);
+
+    const same = await render(diff("a\n", "a\n"));
+    expect(texts(same, ".lumis-diffs-file")).toEqual(["a.rs+0-0"]);
+    expect(await renderDiff([])).toBe('<div class="lumis-diffs"></div>');
+  });
+
+  it("escapes file names and code", async () => {
+    const page = await render(diff("", '<img src="x">\n', "<b>&.unknown"));
+
+    expect(page.querySelectorAll("img, b")).toHaveLength(0);
+    expect(texts(page, ".lumis-diffs-name")).toEqual(["<b>&.unknown"]);
+    expect(texts(page, ".lumis-diffs-added .lumis-diffs-code")).toEqual(['<img src="x">\n']);
+  });
+
+  it("leaves out the file header and the line numbers on request", async () => {
+    const file = diff("a\n", "b\n");
+    const page = await render(file, { disableFileHeader: true, disableLineNumbers: true });
+
+    expect(page.querySelectorAll(".lumis-diffs-header, .lumis-diffs-number")).toHaveLength(0);
+    expect(texts(page, ".lumis-diffs-row")).toEqual([" @@ -1 +1 @@\n", "-a\n", "+b\n"]);
+  });
+
+  it("gives the number columns room for the longest number", async () => {
+    const lines = "x\n".repeat(98);
+
+    const upTo99 = await render(diff(`${lines}a\n`, `${lines}b\n`));
+    expect(upTo99.querySelectorAll(".lumis-diffs-digits-2")).toHaveLength(1);
+    const upTo100 = await render(diff(`${lines}a\n`, `${lines}a\nb\n`));
+    expect(upTo100.querySelectorAll(".lumis-diffs-digits-3")).toHaveLength(1);
+  });
+
+  it("writes the line a patch gives after the ranges of a hunk", async () => {
+    const file = diff("a\n", "b\n");
+    for (const hunk of file.hunks) hunk.hunkContext = "fn max<T>()";
+
+    expect(rowTexts(await render(file))[0]).toBe("|| @@ -1 +1 @@ fn max<T>()");
+  });
+
+  it("rejects a patch and a language with no parser", async () => {
+    await expect(renderDiff(parsePatch(commitPatch))).rejects.toThrow(
+      /holds only the lines of a patch.*diffFiles/u,
+    );
+    await expect(
+      renderDiff([diff("a\n", "b\n", "a.py"), diff("a\n", "b\n", "a.go")]),
+    ).rejects.toThrow(/@lumis-sh\/wasm-python for a\.py\n.*@lumis-sh\/wasm-go for a\.go/u);
+  });
+});
+
+describe("buildDiffCss", () => {
+  const light = { name: "l", appearance: "light", highlights: {} } as const;
+  const dark = { name: "d", appearance: "dark", highlights: {} } as const;
+
+  it("switches a token's color, and keeps the light one for older browsers", () => {
+    const css = buildDiffCss({
+      light: { ...light, highlights: { keyword: { fg: "#111111" }, comment: { fg: "#222222" } } },
+      dark: { ...dark, highlights: { keyword: { fg: "#eeeeee" }, comment: { fg: "#222222" } } },
+    });
+
+    expect(css).toContain(
+      ".lumis-diffs-t-keyword { color: #111111; color: light-dark(#111111, #eeeeee); }",
+    );
+    expect(css).toContain(".lumis-diffs-t-comment { color: #222222; }");
+  });
+
+  it("gives a scope that one theme lacks the style of its parent scope", () => {
+    const css = buildDiffCss({
+      light: { ...light, highlights: { string: { fg: "#111111" } } },
+      dark: { ...dark, highlights: { "string.regexp": { fg: "#eeeeee" } } },
+    });
+
+    expect(css).toContain(
+      ".lumis-diffs-t-string-regexp { color: #111111; color: light-dark(#111111, #eeeeee); }",
+    );
+    expect(css).toContain(
+      ".lumis-diffs-t-string { color: #111111; color: light-dark(#111111, currentcolor); }",
+    );
+  });
+
+  it("applies bold and italic only when both themes agree", () => {
+    const css = buildDiffCss({
+      light: { ...light, highlights: { type: { bold: true, italic: true } } },
+      dark: { ...dark, highlights: { type: { bold: true } } },
+    });
+
+    expect(css).toContain(".lumis-diffs-t-type { font-weight: bold; }");
+  });
+
+  it("uses the theme's background for a change that has no text color", () => {
+    const highlights = { "diff.plus": { bg: "#00ff00" }, "diff.minus": { fg: "#ff0000" } };
+    const css = buildDiffCss({ light: { ...light, highlights }, dark: { ...dark, highlights } });
+
+    expect(css).toContain("--lumis-diffs-added-bg: #00ff00;");
+    expect(css).toContain(
+      "--lumis-diffs-removed-bg: color-mix(in srgb, #ff0000 15%, transparent);",
+    );
+  });
+});

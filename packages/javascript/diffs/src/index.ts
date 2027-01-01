@@ -1,7 +1,11 @@
 /** Diff and code rendering on top of Lumis. */
 
 export { diffFiles } from "./diff-files.js";
+export { buildDiffCss } from "./css.js";
+export type { DiffThemes } from "./css.js";
 export { parsePatch } from "./parse-patch.js";
+export { renderDiff } from "./render-diff.js";
+export type { RenderDiffOptions } from "./render-diff.js";
 export type {
   ChangeContent,
   ChangeTypes,

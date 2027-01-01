@@ -1,7 +1,10 @@
 import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+
+const FIXTURES = join(import.meta.dirname, "fixtures");
 
 function read(path: string): string {
-  return readFileSync(new URL(`fixtures/${path}`, import.meta.url), "utf8");
+  return readFileSync(join(FIXTURES, path), "utf8");
 }
 
 /** `git diff` over one file of each kind: new, renamed, binary, quoted and so on. */
@@ -17,6 +20,6 @@ export const commitPatch = read("605f3b65d/patch.diff");
  */
 export function commitFile(version: "before" | "after", name: string): string {
   const path = `605f3b65d/${version}/${name}.txt`;
-  const isAdded = version === "before" && !existsSync(new URL(`fixtures/${path}`, import.meta.url));
+  const isAdded = version === "before" && !existsSync(join(FIXTURES, path));
   return isAdded ? "" : read(path);
 }

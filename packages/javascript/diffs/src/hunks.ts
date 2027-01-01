@@ -7,9 +7,9 @@ type HunkLayout = Pick<FileDiffMetadata, "hunks" | "splitLineCount" | "unifiedLi
 const HUNK_HEADER = /^(@@ -\S+ \+\S+ @@)(?: (.*))?$/u;
 
 /**
- * Places hunks in a file. `headers` holds the `@@` line of each hunk. Line
- * indexes point into the lines of the whole file, or, when `isPartial`, into
- * the lines the hunks show.
+ * Places hunks in a file. `headers` holds the `@@` line of each hunk, when a
+ * patch gives one. Line indexes point into the lines of the whole file, or, when
+ * `isPartial`, into the lines the hunks show.
  */
 export function layoutHunks(
   sources: readonly StructuredPatchHunk[],
@@ -25,7 +25,8 @@ export function layoutHunks(
     const hunk = isPartial
       ? readHunk(source, deletionLineIndex, additionLineIndex)
       : readHunk(source, source.oldStart - 1, source.newStart - 1);
-    Object.assign(hunk, readHeader(headers[index] ?? ""));
+    const header = headers[index];
+    Object.assign(hunk, header == null ? { hunkSpecs: hunkRanges(hunk) } : readHeader(header));
     hunk.collapsedBefore = Math.max(source.newStart - 1 - previousEnd, 0);
     hunk.splitLineStart = layout.splitLineCount + hunk.collapsedBefore;
     hunk.unifiedLineStart = layout.unifiedLineCount + hunk.collapsedBefore;
@@ -47,6 +48,16 @@ function readHeader(header: string): Pick<Hunk, "hunkSpecs" | "hunkContext"> {
     ...(hunkSpecs == null ? {} : { hunkSpecs }),
     ...(hunkContext == null ? {} : { hunkContext }),
   };
+}
+
+/** The `@@ … @@` git writes for a hunk. It leaves out a count of 1. */
+export function hunkRanges(hunk: Hunk): string {
+  const deletions = headerRange(hunk.deletionStart, hunk.deletionCount);
+  return `@@ -${deletions} +${headerRange(hunk.additionStart, hunk.additionCount)} @@`;
+}
+
+function headerRange(start: number, count: number): string {
+  return count === 1 ? String(start) : `${start},${count}`;
 }
 
 /** `diff` counts an empty side from the line after the hunk; headers name the line before. */

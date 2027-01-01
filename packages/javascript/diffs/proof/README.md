@@ -41,3 +41,23 @@ pnpm --filter @lumis-sh/diffs run proof 04
 ```
 
 ![Two columns of the same code, with the lines that lose their classes marked in yellow, above an HTML string and an error](./04-highlight-lines.png)
+
+## 05: `renderDiff` draws a unified diff
+
+Three files of the same commit: one with a single long line and no final newline, a new one, and one with three hunks. The page has a strict Content Security Policy, and its own CSS gives every `span` a red dashed border, which the diff ignores. A blocked style fails the command.
+
+```bash
+pnpm --filter @lumis-sh/diffs run proof 05
+```
+
+With `color-scheme: light`:
+
+![Unified diff of three files in the GitHub light theme, with line numbers and hunk headers](./05-render-diff-light.png)
+
+The same HTML and CSS with `color-scheme: dark`:
+
+![The same diff in the GitHub dark theme](./05-render-diff-dark.png)
+
+Without file headers and line numbers, and with long lines wrapped:
+
+![The same diff with no file names and no line numbers, and the long line wrapped over several rows](./05-render-diff-options.png)

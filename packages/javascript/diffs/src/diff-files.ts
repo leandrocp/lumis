@@ -1,4 +1,4 @@
-import { structuredPatch, type StructuredPatchHunk } from "diff";
+import { structuredPatch } from "diff";
 import { characterCount, layoutHunks, splitLines } from "./hunks.js";
 import type { ChangeTypes, FileContents, FileDiffMetadata } from "./types.js";
 
@@ -32,11 +32,7 @@ export function diffFiles(oldFile: FileContents, newFile: FileContents): FileDif
   );
   const deletionLines = splitLines(oldFile.contents);
   const additionLines = splitLines(newFile.contents);
-  const layout = layoutHunks(
-    hunks,
-    hunks.map((hunk) => hunkHeader(hunk)),
-    false,
-  );
+  const layout = layoutHunks(hunks, [], false);
 
   const last = layout.hunks.at(-1);
   const linesAfter =
@@ -67,14 +63,4 @@ function changeType(oldFile: FileContents, newFile: FileContents): ChangeTypes {
   if (oldFile.contents === "") return "new";
   if (newFile.contents === "") return "deleted";
   return oldFile.name === newFile.name ? "change" : "rename-changed";
-}
-
-/** The `@@` line git writes for a hunk. It leaves out a count of 1. */
-function hunkHeader({ oldStart, oldLines, newStart, newLines }: StructuredPatchHunk): string {
-  return `@@ -${headerRange(oldStart, oldLines)} +${headerRange(newStart, newLines)} @@`;
-}
-
-function headerRange(start: number, count: number): string {
-  if (count === 1) return String(start);
-  return `${count === 0 ? start - 1 : start},${count}`;
 }
