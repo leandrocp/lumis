@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { expect, it } from "vitest";
 import { attach } from "../src/attach.js";
-import { parsePatch, renderDiff, summarize } from "../src/index.js";
+import { diffFiles, parsePatch, renderDiff, summarize } from "../src/index.js";
 import type { FileDiffLoadedFiles, FileDiffMetadata } from "../src/index.js";
 import { commitFile, patchOf } from "./fixture.js";
 
@@ -35,4 +35,21 @@ it("names what summarize counts for every changed line of a real commit", async 
     for (const row of page.querySelectorAll<HTMLElement>(".ldf-added, .ldf-removed")) row.click();
     expect(Object.fromEntries(clicked)).toEqual(Object.fromEntries(counted ?? []));
   }
+});
+
+it("has the type of a method that is outside of it", async () => {
+  const before = "package a\n\nfunc (a *ByAge) Len() int {\n\treturn 1\n}\n";
+  const page = document.createElement("div");
+  page.innerHTML = await renderDiff(
+    diffFiles(
+      { name: "a.go", contents: before },
+      { name: "a.go", contents: before.replace("1", "2") },
+    ),
+  );
+  const symbols: unknown[] = [];
+  attach(page, { onLineClick: ({ symbol }) => void symbols.push(symbol) });
+  for (const row of page.querySelectorAll<HTMLElement>(".ldf-added, .ldf-removed")) row.click();
+
+  const method = { path: ["ByAge", "Len"], kind: "method" };
+  expect(symbols).toEqual([method, method]);
 });

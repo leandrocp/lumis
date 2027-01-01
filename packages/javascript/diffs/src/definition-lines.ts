@@ -3,7 +3,10 @@ import type { AnnotationSide } from "./annotations.js";
 
 /** A definition by the names around it. */
 export interface CodeSymbol {
-  /** Its name and the names around it, from the outside in. */
+  /**
+   * Its name and the names around it, from the outside in. A method that is declared
+   * outside its type has the name of the type in front of its own.
+   */
   path: string[];
   kind: DefinitionKind;
 }
@@ -18,8 +21,15 @@ export interface DefinitionLines {
   lines: LineSpan;
   /** Index of the definition around it. None, or -1, when there is none. */
   parent?: number;
+  /** The type that it belongs to, when it is declared outside of it. */
+  container?: string | null;
   /** Whether it has a syntax error, which makes its name a guess. */
   hasError: boolean;
+}
+
+/** The path of a definition, from it and the ones around it. */
+export function pathOf(chain: readonly DefinitionLines[]): string[] {
+  return chain.flatMap(({ container, name }) => (container == null ? [name] : [container, name]));
 }
 
 /**
@@ -61,7 +71,7 @@ export class DefinitionIndex {
     const definition = chain.at(-1);
     if (definition == null || chain.some(({ hasError }) => hasError)) return null;
     const { kind, lines } = definition;
-    return { symbol: { path: chain.map(({ name }) => name), kind }, lines };
+    return { symbol: { path: pathOf(chain), kind }, lines };
   }
 
   /** A definition and the ones around it, from the outside in. */
@@ -86,6 +96,7 @@ export type DefinitionEntry = readonly [
   parent: number,
   kind?: DefinitionKind,
   name?: string,
+  container?: string,
 ];
 
 export type DefinitionData = Partial<Record<AnnotationSide, DefinitionEntry[]>>;
@@ -97,12 +108,13 @@ export function definitionEntries(
 ): DefinitionEntry[] {
   const indexes = new Map<number, number>();
   const entries: DefinitionEntry[] = [];
-  for (const [index, { name, kind, lines, parent, hasError }] of definitions.entries()) {
+  for (const [index, { name, kind, lines, parent, container, hasError }] of definitions.entries()) {
     if (!spans.some(([first, last]) => first <= lines[1] && last >= lines[0])) continue;
     indexes.set(index, entries.length);
     // Each definition is behind the one around it, which has all of its lines.
     const around = parent == null ? -1 : (indexes.get(parent) ?? -1);
-    entries.push(hasError ? [...lines, around] : [...lines, around, kind, name]);
+    const names = container == null ? ([name] as const) : ([name, container] as const);
+    entries.push(hasError ? [...lines, around] : [...lines, around, kind, ...names]);
   }
   return entries;
 }
@@ -114,18 +126,19 @@ export function readDefinitions(json: string): DefinitionIndex {
     throw new TypeError("The definitions of a file are not from renderDiff");
   }
   return new DefinitionIndex(
-    entries.map(([first, last, parent, kind = "unknown", name = null]) => ({
+    entries.map(([first, last, parent, kind = "unknown", name = null, container = null]) => ({
       name: name ?? "",
       kind,
       lines: [first, last],
       parent,
+      container,
       hasError: name == null,
     })),
   );
 }
 
 function isEntry(value: unknown): value is DefinitionEntry {
-  if (!Array.isArray(value) || (value.length !== 3 && value.length !== 5)) return false;
+  if (!Array.isArray(value) || ![3, 5, 6].includes(value.length)) return false;
   return value.every((item, index) =>
     index < 3 ? Number.isInteger(item) : typeof item === "string",
   );

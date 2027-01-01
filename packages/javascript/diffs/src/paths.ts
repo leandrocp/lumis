@@ -18,6 +18,7 @@ import type {
   FoundDefinition,
   HunkSymbols,
   NoSymbolsReason,
+  Outline,
   Outlines,
   ShownLines,
 } from "./symbols.js";
@@ -26,7 +27,12 @@ import type { DiffFold, PlacedFold } from "./view.js";
 
 /** A definition in a diff. `path` and `kind` are what `summarize` returns for it. */
 export interface DefinitionReference {
-  /** Its name and the names around it, from the outside in. */
+  /**
+   * Its name and the names around it, from the outside in. A method that is declared
+   * outside its type has the name of the type in front of its own: `["ByAge", "Len"]`.
+   * `["Len"]` means it too, unless a definition has just that path or several types have
+   * a `Len`.
+   */
   path: readonly string[];
   /** Tells a `struct` from its `impl`, or an `interface` from a variable with its name. */
   kind?: DefinitionKind;
@@ -57,7 +63,8 @@ export interface DiffPathFold extends DefinitionReference {
  *
  * - `"no-file"`: the diff has no file with its `name`.
  * - `"no-definition"`: the file has no definition with its path, kind and side.
- * - `"ambiguous"`: one version has several.
+ * - `"ambiguous"`: one version has several, or a path without the type of a method
+ *   means another type in each version.
  * - `"syntax-error"`: the definition or one around it has one, so the name is a guess.
  * - `"not-shown"`: the diff leaves out every line of it.
  * - `"disabled"`: `disableSymbols` is on.
@@ -276,15 +283,13 @@ async function search(
   showsAll: boolean,
 ): Promise<Search> {
   const isRead = file.hunks.length > 0;
-  const places: Place[] = [];
-  for (const side of item.side == null ? VERSIONS : [item.side]) {
-    if (!hasVersion(file, side)) continue;
-    const found = await definitionIn(item, outlines, side);
-    if (found == null) continue;
-    if ("reason" in found) return { places: [], problem: found, isShown: false, isRead };
-    const range = "part" in item && item.part === "name" ? found.name : found.whole;
-    places.push({ side, lines: found.lines, start: range.start, end: range.end });
-  }
+  const versions = await versionsFor(item, file, outlines);
+  const found = "reason" in versions ? versions : definitionsOf(item, versions);
+  if ("reason" in found) return { places: [], problem: found, isShown: false, isRead };
+  const places = found.map(({ side, definition: { lines, name, whole } }): Place => {
+    const range = "part" in item && item.part === "name" ? name : whole;
+    return { side, lines, start: range.start, end: range.end };
+  });
   const isShown = places.some(
     ({ side, start, end }) =>
       showsAll || file.hunks.some((hunk) => isInHunk(hunk, side, start.line, end.line)),
@@ -292,17 +297,46 @@ async function search(
   return { places, problem: null, isShown, isRead };
 }
 
-async function definitionIn(
-  { path, kind }: DefinitionReference,
+/** One version of a file, with something of it. */
+type OfVersion<T> = T & { side: AnnotationSide };
+
+/** The definitions of each version that an item is about, or why one has none. */
+async function versionsFor(
+  item: DefinitionReference,
+  file: FileDiffMetadata,
   outlines: Outlines,
-  side: AnnotationSide,
-): Promise<FoundDefinition | Problem | null> {
-  const outline = await outlines(side);
-  if (typeof outline === "string") return { reason: outline, side };
-  const [definition, ...others] = outline.withPath(path, kind ?? null);
-  if (others.length > 0) return { reason: "ambiguous", side };
-  if (definition?.hasError === true) return { reason: "syntax-error", side };
-  return definition ?? null;
+): Promise<OfVersion<{ outline: Outline }>[] | Problem> {
+  const versions: OfVersion<{ outline: Outline }>[] = [];
+  for (const side of item.side == null ? VERSIONS : [item.side]) {
+    if (!hasVersion(file, side)) continue;
+    const outline = await outlines(side);
+    if (typeof outline === "string") return { reason: outline, side };
+    versions.push({ side, outline });
+  }
+  return versions;
+}
+
+/**
+ * The definition that a path means in each version that has it. Only when no version
+ * has the path, it can leave out the types that definitions are outside of.
+ */
+function definitionsOf(
+  { path, kind }: DefinitionReference,
+  versions: readonly OfVersion<{ outline: Outline }>[],
+): OfVersion<{ definition: FoundDefinition }>[] | Problem {
+  const find = (by: "withPath" | "withNames"): OfVersion<{ definition: FoundDefinition }>[] =>
+    versions.flatMap(({ side, outline }) =>
+      outline[by](path, kind ?? null).map((definition) => ({ side, definition })),
+    );
+  const exact = find("withPath");
+  const found = exact.length > 0 ? exact : find("withNames");
+
+  const twice = found.find(({ side }, index) => found[index + 1]?.side === side);
+  if (twice != null) return { reason: "ambiguous", side: twice.side };
+  const paths = new Set(found.map(({ definition }) => JSON.stringify(definition.path)));
+  if (paths.size > 1) return { reason: "ambiguous", side: null };
+  const broken = found.find(({ definition }) => definition.hasError);
+  return broken == null ? found : { reason: "syntax-error", side: broken.side };
 }
 
 /**

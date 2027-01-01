@@ -57,7 +57,7 @@ Without `loadDiffFiles`, each hunk is highlighted on its own. Some lines then ge
 
 ## Names of changed definitions
 
-The header of a hunk names the definitions around its first changed line that is in one, such as `Store › load`, in place of the text that git has behind `@@`. The row has the same text in `data-lumis-diffs-symbol`. The names come from both versions of the file: from the new one when an added line is in a definition, and from the old one when only a removed line is.
+The header of a hunk names the definitions around its first changed line that is in one, such as `Store › load`, in place of the text that git has behind `@@`. The row has the same text in `data-lumis-diffs-symbol`. The names come from both versions of the file: from the new one when an added line is in a definition, and from the old one when only a removed line is. A method that is declared outside its type has the name of the type in front, such as `ByAge › Len` in Go.
 
 Elixir, Go, Java, JavaScript, Python, Rust, TSX and TypeScript have names. A hunk without a changed line in a definition keeps git's text. So does one whose first such line is in a definition with a syntax error, because that name would be a guess. A file without any names says why in `data-lumis-diffs-no-symbols`:
 
@@ -139,13 +139,15 @@ const html = await renderDiff(files, {
 
 The mark covers the whole definition and has the class `ldf-definition`, because a hunk often leaves out the line with the name. `part: "name"` marks only the name. `side` looks in one version, and `kind` tells a Rust `struct` from its `impl`, or a TypeScript `interface` from a variable with the same name. Pass the `kind` of `summarize` too, and fewer paths are ambiguous.
 
+The path of a Go method starts with its type: `["ByAge", "Len"]`. `["Len"]` means the same method as long as only one type has a `Len`. With a second type, also in the other version of the file, it is ambiguous. A function `Len` has the path `["Len"]` itself, so that path then means the function.
+
 A path that names nothing to draw is never left out in silence. `onUnresolvedPaths` gets all of them in one call, and the rest of the diff is drawn. Without it, `renderDiff` throws an `UnresolvedPathError`, which has the same list in `unresolved`. `item` is the object that you passed, `side` is the version that the reason is about, or null, and `reason` is one of these, or a value from [Names of changed definitions](#names-of-changed-definitions):
 
 | Reason          | Meaning                                                                     |
 | --------------- | --------------------------------------------------------------------------- |
 | `no-file`       | The diff has no file with this `name`.                                      |
 | `no-definition` | The file has no definition with this path, `kind` and `side`.               |
-| `ambiguous`     | One version has more than one. Add `kind` or `side`.                        |
+| `ambiguous`     | It means more than one. Add `kind`, `side` or the type of the method.       |
 | `syntax-error`  | The definition or one around it has a syntax error, so its name is a guess. |
 | `not-shown`     | The diff leaves out every line that the mark would cover.                   |
 | `disabled`      | `disableSymbols` is on.                                                     |

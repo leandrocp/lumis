@@ -163,6 +163,60 @@ describe("an annotation with a path", () => {
   });
 });
 
+const len = (type: string, value = 1): string =>
+  `func (a *${type}) Len() int {\n\treturn ${value}\n}\n`;
+const FUNCTION = "func Len() int {\n\treturn 1\n}\n";
+
+/** The lines that a note marks between two versions of a Go file, or why it marks none. */
+async function goNote(
+  before: string,
+  after: string,
+  item: DiffPathAnnotation,
+): Promise<string[] | string> {
+  const file = diff(`package a\n${before}`, `package a\n${after}`, "a.go");
+  const { page, unresolved } = await unresolvedIn(file, { annotations: [item] });
+  const [problem] = unresolved;
+  return problem == null
+    ? marked(page).map((row) => row.split(" ", 1)[0] ?? "")
+    : `${problem.reason} ${problem.side}`;
+}
+
+describe("the path of a method outside its type", () => {
+  const both = len("ByAge") + len("ByName");
+  const changed = len("ByAge") + len("ByName", 2);
+
+  it("has the type in front", async () => {
+    const note = { path: ["ByName", "Len"] };
+    expect(await goNote(both, changed, note)).toEqual(["5", "-6", "+6", "7"]);
+    expect(await goNote(both, changed, { path: ["Other", "Len"] })).toBe("no-definition null");
+  });
+
+  it("can leave the type out when that means one definition", async () => {
+    const note = { path: ["Len"] };
+    expect(await goNote(len("ByAge"), len("ByAge", 2), note)).toEqual(["2", "-3", "+3", "4"]);
+    expect(await goNote(both, changed, note)).toBe("ambiguous deletions");
+    expect(await goNote(len("ByAge"), both, note)).toBe("ambiguous additions");
+  });
+
+  it("does not mean another type in each version", async () => {
+    const note = { path: ["Len"] };
+    const [before, after] = [len("ByAge"), len("ByName")];
+    expect(await goNote(before, after, note)).toBe("ambiguous null");
+    expect(await goNote(before, after, { ...note, side: "additions" })).toEqual(["+2", "3", "4"]);
+  });
+
+  it("is not meant by the path of a function, also when only one version has that", async () => {
+    const note = { path: ["Len"] };
+    expect(await goNote(FUNCTION, FUNCTION + len("ByAge"), note)).toEqual(["2", "3", "4"]);
+    expect(await goNote(FUNCTION, len("ByAge"), note)).toEqual(["-2", "3", "4"]);
+    expect(await goNote(FUNCTION, len("ByAge"), { ...note, kind: "method" })).toEqual([
+      "+2",
+      "3",
+      "4",
+    ]);
+  });
+});
+
 const RUST = "struct A;\nimpl A {\n  fn new() {}\n}\n";
 
 describe("a path that names nothing to draw", () => {

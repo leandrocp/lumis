@@ -52,6 +52,7 @@ import { summarized, summaryData } from "./48-summarize.js";
 import { pathAnnotations, pathFolds } from "./49-paths.js";
 import { pierreAnnotations } from "./51-pierre.js";
 import { selectedDefinitions } from "./52-select-definition.js";
+import { receivers } from "./54-receiver.js";
 
 const STEPS: Readonly<Record<string, () => string | Promise<string>>> = {
   "01-check": check,
@@ -104,6 +105,7 @@ const STEPS: Readonly<Record<string, () => string | Promise<string>>> = {
   "50-path-folds": pathFolds,
   "51-pierre": pierreAnnotations,
   "53-review-agent": reviewAgent,
+  "54-receiver": receivers,
 };
 
 /** Steps that need a moving mouse. Each writes a GIF and returns its size in bytes. */

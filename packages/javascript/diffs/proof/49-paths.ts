@@ -31,10 +31,10 @@ export const loadDiffFiles: FileDiffContentsLoader = async ({ name }) => ({
 
 const NOTES: readonly DiffPathAnnotation[] = [
   { path: ["test"], message: "A new type." },
-  { path: ["runTests"], message: "Takes a *testing.T now." },
+  { path: ["runTests"], kind: "function", message: "Takes a *testing.T now." },
   { path: ["runner"], part: "name", class: "gone", message: "No longer needed." },
-  { path: ["Run"], message: "Uses the new type." },
-  { path: ["Run"], kind: "function", part: "name", message: "Uses the new type." },
+  { path: ["Run"], part: "name", message: "Uses the new type." },
+  { path: ["Suite", "Run"], message: "Stays as it is." },
   { path: ["runBenchmarks"], message: "Look at this one." },
 ];
 
@@ -68,7 +68,7 @@ export async function pathAnnotations(): Promise<string> {
   ]);
   return proofPage(
     "Annotations find definitions by path",
-    "Six notes for two hunks of a Go file, and what onUnresolvedPaths says about two of them. Run is a function and a method. A note covers the whole definition, or only the name.",
+    "Six notes for two hunks of a Go file, and what onUnresolvedPaths says about one of them. Run is a function, and Suite › Run a method. A note covers the whole definition, or only the name.",
     `<style>${DIFF_CSS}${STYLE}</style>${table(["path", "kind", "part", "message", "outcome"], rows)}${html}`,
   );
 }

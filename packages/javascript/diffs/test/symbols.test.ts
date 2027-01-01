@@ -206,6 +206,28 @@ describe("the symbol of a hunk", () => {
     expect(await headings(file, { wholeFileMaxLines: 0 })).toEqual([["f", "f"]]);
   });
 
+  it("has the type of a method that is outside of it", async () => {
+    const before = "package a\n\nfunc (a ByAge) Len() int {\n\treturn 1\n}\n";
+    expect(await headings(diff(before, before.replace("1", "2"), "a.go"))).toEqual([
+      ["ByAge › Len", "ByAge › Len"],
+    ]);
+  });
+
+  it("has the names of a test and of its group", async () => {
+    const before = `defmodule MyApp.StoreTest do
+  describe "load/1" do
+    test "loads a user" do
+      assert load(7) == 1
+    end
+  end
+end
+`;
+    const path = "MyApp.StoreTest › load/1 › loads a user";
+    expect(await headings(diff(before, before.replace("== 1", "== 2"), "store_test.exs"))).toEqual([
+      [path, path],
+    ]);
+  });
+
   it("stays text in the header and in the attribute", async () => {
     const name = `"><img src=x onerror=alert(1)>`;
     const code = (value: number): string => `class A {\n  '${name}'() {\n    ${value};\n  }\n}\n`;

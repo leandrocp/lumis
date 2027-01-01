@@ -1,8 +1,14 @@
 import { outline, OutlineError } from "@lumis-sh/lumis";
 import type { Definition, DefinitionKind, OutlineErrorCode } from "@lumis-sh/lumis";
 import type { AnnotationSide, CodePosition } from "./annotations.js";
-import { definitionEntries, DefinitionIndex } from "./definition-lines.js";
-import type { CodeSymbol, DefinitionData, DefinitionEntry, LineSpan } from "./definition-lines.js";
+import { definitionEntries, DefinitionIndex, pathOf } from "./definition-lines.js";
+import type {
+  CodeSymbol,
+  DefinitionData,
+  DefinitionEntry,
+  DefinitionLines,
+  LineSpan,
+} from "./definition-lines.js";
 import { languageOf } from "./highlight.js";
 import { splitLines } from "./hunks.js";
 import { lacksLines, versionOf } from "./load-files.js";
@@ -48,6 +54,8 @@ export interface CodeRange {
 
 /** A definition that has the path someone looks for. */
 export interface FoundDefinition {
+  /** The path, with the types that the other one can leave out. */
+  path: readonly string[];
   /** Its first and its last line, counted from 1. */
   lines: readonly [first: number, last: number];
   whole: CodeRange;
@@ -66,6 +74,9 @@ function startsOf(lines: readonly string[]): number[] {
   });
 }
 
+/** Indexes of definitions by the JSON of a path. */
+type PathMap = ReadonlyMap<string, readonly number[]>;
+
 /** The definitions of one version of a file, by line and by path. */
 export class Outline extends DefinitionIndex {
   readonly #definitions: readonly Definition[];
@@ -73,7 +84,9 @@ export class Outline extends DefinitionIndex {
   /** The UTF-8 bytes in front of each line. */
   #lineStarts: readonly number[] | null = null;
   /** The definitions of each path, by its JSON. */
-  #byPath: ReadonlyMap<string | null, readonly Definition[]> | null = null;
+  #byPath: PathMap | null = null;
+  /** The same by the paths without the types that definitions are outside of. */
+  #byNames: PathMap | null = null;
 
   constructor(definitions: readonly Definition[], source: readonly string[]) {
     super(definitions);
@@ -88,20 +101,35 @@ export class Outline extends DefinitionIndex {
 
   /** The definitions with a path, and with a kind when there is one. */
   withPath(path: readonly string[], kind: DefinitionKind | null): FoundDefinition[] {
-    this.#byPath ??= Map.groupBy(this.#definitions, (_, index) =>
-      JSON.stringify(this.chain(index).map(({ name }) => name)),
+    this.#byPath ??= this.#groupBy((chain) => pathOf(chain));
+    return this.#found(this.#byPath, path, kind);
+  }
+
+  /** The same for a path that leaves out the types that definitions are outside of. */
+  withNames(names: readonly string[], kind: DefinitionKind | null): FoundDefinition[] {
+    this.#byNames ??= this.#groupBy((chain) => chain.map(({ name }) => name));
+    return this.#found(this.#byNames, names, kind);
+  }
+
+  #groupBy(keyOf: (chain: readonly DefinitionLines[]) => string[]): PathMap {
+    return Map.groupBy(this.#definitions.keys(), (index) =>
+      JSON.stringify(keyOf(this.chain(index))),
     );
-    const found = this.#byPath.get(JSON.stringify(path)) ?? [];
-    return found
-      .filter((definition) => kind == null || definition.kind === kind)
-      .map((definition) => ({
+  }
+
+  #found(map: PathMap, path: readonly string[], kind: DefinitionKind | null): FoundDefinition[] {
+    return (map.get(JSON.stringify(path)) ?? []).flatMap((index) => {
+      const definition = this.#definitions[index];
+      if (definition == null || (kind != null && definition.kind !== kind)) return [];
+      const chain = this.chain(index);
+      return {
+        path: pathOf(chain),
         lines: definition.lines,
         whole: this.#codeRange(definition.range),
         name: this.#codeRange(definition.nameRange),
-        hasError: this.chain(this.#definitions.indexOf(definition)).some(
-          ({ hasError }) => hasError,
-        ),
-      }));
+        hasError: chain.some(({ hasError }) => hasError),
+      };
+    });
   }
 
   /** UTF-8 offsets as lines and UTF-16 columns. */

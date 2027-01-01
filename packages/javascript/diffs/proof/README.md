@@ -570,13 +570,13 @@ pnpm --filter @lumis-sh/diffs run proof 48
 
 ## 49: annotations find a definition by its path
 
-Each note names a definition as `summarize` does. The mark covers all of it or only its name, in both versions. `onUnresolvedPaths` says why two notes are not drawn. `test/paths.test.ts` has a case for each reason.
+Each note names a definition as `summarize` does. The mark covers all of it or only its name, in both versions. `onUnresolvedPaths` says why one note is not drawn. `test/paths.test.ts` has a case for each reason.
 
 ```bash
 pnpm --filter @lumis-sh/diffs run proof 49
 ```
 
-![A table of six notes with their outcomes, above a Go diff with the marks of four](./49-path-annotations.png)
+![A table of six notes with their outcomes, above a Go diff with the marks of five](./49-path-annotations.png)
 
 ## 50: folds find a definition by its path
 
@@ -617,3 +617,13 @@ pnpm --filter @lumis-sh/diffs run proof 53
 ```
 
 ![A summary of five changes and one ambiguous note, above a list of three notes and the diff with their marks](./53-review-agent.png)
+
+## 54: a method that is declared outside its type has the type in its path
+
+Two Go types have a method `Len`. Their hunks, their notes and their lines in the summary are apart. A note on `Len` alone is ambiguous, and one on `Reset` alone is drawn, because one type has it.
+
+```bash
+pnpm --filter @lumis-sh/diffs run proof 54
+```
+
+![Two hunks with ByAge › Len and ByName › Len, above a table of three notes and a summary](./54-receiver.png)

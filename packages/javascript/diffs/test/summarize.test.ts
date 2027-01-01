@@ -125,6 +125,17 @@ describe("summarize", () => {
     ]);
   });
 
+  it("tells methods of one name by the type that they are for", async () => {
+    const code = ["ByAge", "ByName"]
+      .map((type) => `func (a ${type}) Len() int {\n\treturn 1\n}\n`)
+      .join("");
+    const before = `package a\n${code}`;
+    const { files } = await summarize(diff(before, before.replaceAll("1", "2"), "a.go"));
+    expect(files.map((file) => definitionsOf(file))).toEqual([
+      ["method ByAge › Len +1 -1", "method ByName › Len +1 -1"],
+    ]);
+  });
+
   it("names nothing in a definition with a syntax error", async () => {
     const code = "class A {\n  ok() {\n    one;\n  }\n  bad() {\n    let = = ;\n  }\n}\n";
     const { files } = await summarize(diff(code, code.replace("one", "two")));
