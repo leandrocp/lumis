@@ -39,7 +39,7 @@
   },
   "scripts": {
     "build": "node -e \"fs.rmSync('dist', { recursive: true, force: true })\" && tsc --project tsconfig.build.json",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && vue-tsc --noEmit -p examples/vue && svelte-check --tsconfig examples/svelte/tsconfig.json --fail-on-warnings",
     "fmt:check": "oxfmt -c ../../../.oxfmtrc.json --check .",
     "lint": "oxlint -c ../../../.oxlintrc.json --type-aware --deny-warnings --report-unused-disable-directives .",
     "test": "vitest run",
@@ -67,9 +67,11 @@
     "@lumis-sh/wasm-typescript": "0.26.7",
     "@lumis-sh/wasm-xml": "0.26.7",
     "@playwright/test": "1.66.1",
+    "@sveltejs/vite-plugin-svelte": "^7.4.0",
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-vue": "^6.1.2",
     "@vitest/browser-playwright": "^5.1.2",
     "esbuild": "^0.28.2",
     "jsdom": "^31.3.0",
@@ -79,9 +81,14 @@
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "smol-toml": "^1.9.1",
+    "svelte": "^5.64.0",
+    "svelte-check": "^4.8.2",
     "tsx": "^4.23.16",
     "typescript": "^6.0.3",
-    "vitest": "^5.1.2"
+    "vite": "^8.4.5",
+    "vitest": "^5.1.2",
+    "vue": "^3.5.48",
+    "vue-tsc": "^3.4.5"
   },
   "peerDependencies": {
     "@lumis-sh/lumis": "workspace:^",

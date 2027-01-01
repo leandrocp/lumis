@@ -32,6 +32,7 @@ import { browsers } from "./27-browsers.js";
 import { demoPage } from "./28-demo.js";
 import { parsedHistory } from "./29-history.js";
 import { examples } from "./30-examples.js";
+import { frameworkComments } from "./31-vue-svelte.js";
 
 const STEPS: Readonly<Record<string, () => string | Promise<string>>> = {
   "01-check": check,
@@ -76,6 +77,7 @@ const RECORDINGS: Readonly<Record<string, (browser: Browser, path: string) => Pr
   "25-copy-switch": copySwitch,
   "26-react": reactComments,
   "28-demo": demoPage,
+  "31-vue-svelte": frameworkComments,
 };
 
 /** The branch keeps every version of every picture, so each one stays small. */

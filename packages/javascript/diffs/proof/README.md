@@ -375,3 +375,13 @@ pnpm --filter @lumis-sh/diffs run proof 30
 ```
 
 ![The page of the Node server with its policy above the static page of a commit in split view](./30-examples.png)
+
+## 31: comment rows in Vue and Svelte
+
+Each example shows the HTML with `v-html` or `{@html}` and calls `attach` when it is mounted. A click on a line opens a field that the framework draws, and text in one field stays when the next one opens. `test:browsers` runs both examples in Chromium, Firefox and WebKit, and checks that an unmount takes the rows and the listeners away.
+
+```bash
+pnpm --filter @lumis-sh/diffs run proof 31
+```
+
+![A mouse opens two comment fields in the Vue example and then two in the Svelte example](./31-vue-svelte.gif)

@@ -212,6 +212,10 @@ The server's HTML has the diff but no comments. They come when React starts in t
 
 For the Next.js App Router, [page.tsx](./examples/next-app-router/app/page.tsx) renders the diff in a server component and [review.tsx](./examples/next-app-router/app/review.tsx) shows it in a client component. Its [next.config.mjs](./examples/next-app-router/next.config.mjs) keeps Lumis's native addon out of the server bundle.
 
+## Vue and Svelte
+
+Both show the HTML themselves, so they need only `attach`. [DiffReview.vue](./examples/vue/DiffReview.vue) and [DiffReview.svelte](./examples/svelte/DiffReview.svelte) open a comment under a line that a reader clicks, and call `cleanUp` when they leave the page.
+
 ## Slow files
 
 Lumis stops highlighting a file after 5 seconds. That file is then drawn without colors, its header says so, and its element has `data-lumis-diffs-colors="none"`. The other files keep their colors. Change the limit with Lumis's `budget` option, in milliseconds:
@@ -251,7 +255,7 @@ Types, formatting, lint and tests run as one command. No CI job runs them for th
 pnpm --filter @lumis-sh/diffs run check
 ```
 
-The tests of `attach` and the React component also run in Chromium, Firefox and WebKit:
+The tests of `attach` and the React component, and those of the Vue and Svelte examples, run in Chromium, Firefox and WebKit:
 
 ```bash
 pnpm --filter @lumis-sh/diffs exec playwright install --with-deps
