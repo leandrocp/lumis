@@ -64,12 +64,12 @@
       "files": 64,
       "byHunk": 59,
       "source": 0.9,
-      "first": 1568,
-      "times": [1036, 748, 935],
-      "median": 935,
+      "first": 1005,
+      "times": [602, 594, 598],
+      "median": 598,
       "uncolored": 0,
-      "before": 234,
-      "peak": 357
+      "before": 216,
+      "peak": 329
     },
     {
       "runtime": "wasm",
