@@ -1,6 +1,5 @@
 import { escape } from "@lumis-sh/lumis/formatters/html";
 import { highlightLines, loadParsers } from "./highlight.js";
-import { hunkRanges } from "./hunks.js";
 import type {
   ChangeContent,
   ContextContent,
@@ -160,6 +159,16 @@ function hunkRows(hunk: Hunk, lines: HighlightedFile): Row[] {
         : changeRows(content, hunk, lines, content === last),
     ),
   ];
+}
+
+/** The `@@ … @@` git writes for a hunk. It leaves out a count of 1. */
+function hunkRanges(hunk: Hunk): string {
+  const deletions = headerRange(hunk.deletionStart, hunk.deletionCount);
+  return `@@ -${deletions} +${headerRange(hunk.additionStart, hunk.additionCount)} @@`;
+}
+
+function headerRange(start: number, count: number): string {
+  return count === 1 ? String(start) : `${start},${count}`;
 }
 
 /** What to add to an index into a file's lines to get the number of that line. */

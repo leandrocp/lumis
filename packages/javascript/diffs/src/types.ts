@@ -47,7 +47,10 @@ export interface Hunk {
   additionCount: number;
   /** Lines the hunk adds. */
   additionLines: number;
-  /** Index of the hunk's first line in {@link FileDiffMetadata.additionLines}. */
+  /**
+   * Index of the hunk's first line in {@link FileDiffMetadata.additionLines}. In
+   * a deleted file compared in full, which has no such line, -1.
+   */
   additionLineIndex: number;
   /** First line in the old file, 1-based. When `deletionCount` is 0, the line before the hunk. */
   deletionStart: number;
@@ -55,12 +58,15 @@ export interface Hunk {
   deletionCount: number;
   /** Lines the hunk removes. */
   deletionLines: number;
-  /** Index of the hunk's first line in {@link FileDiffMetadata.deletionLines}. */
+  /**
+   * Index of the hunk's first line in {@link FileDiffMetadata.deletionLines}. In
+   * a new file compared in full, which has no such line, -1.
+   */
   deletionLineIndex: number;
   hunkContent: (ContextContent | ChangeContent)[];
   /** The text git prints after the second `@@`, usually a line above the hunk. */
   hunkContext?: string;
-  /** The ranges as written, such as `@@ -1,5 +1,7 @@`. */
+  /** The whole header line with its newline, such as `@@ -1,5 +1,7 @@ fn main() {\n`. */
   hunkSpecs?: string;
   /** Row of the hunk in a split view of the whole file, 0-based. */
   splitLineStart: number;

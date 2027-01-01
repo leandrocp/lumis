@@ -5,6 +5,7 @@ import { parsedPatches } from "./02-parse-patch.js";
 import { diffedFiles } from "./03-diff-files.js";
 import { highlightedLines } from "./04-highlight-lines.js";
 import { renderedDiff } from "./05-render-diff.js";
+import { pierreData } from "./06-pierre-data.js";
 
 const STEPS: Readonly<Record<string, () => string | Promise<string>>> = {
   "01-check": check,
@@ -15,6 +16,7 @@ const STEPS: Readonly<Record<string, () => string | Promise<string>>> = {
   "05-render-diff-dark": () => renderedDiff("dark"),
   "05-render-diff-options": () =>
     renderedDiff("light", { disableFileHeader: true, disableLineNumbers: true, overflow: "wrap" }),
+  "06-pierre-data": pierreData,
 };
 
 const wanted = process.argv.slice(2);

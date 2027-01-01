@@ -17,7 +17,7 @@ const CONTEXT_LINES = 3;
  *   { name: "math.ts", contents: "const a = 1\n" },
  *   { name: "math.ts", contents: "const a = 2\n" },
  * )
- * file.hunks[0].hunkSpecs  // "@@ -1 +1 @@"
+ * file.hunks[0].hunkSpecs  // "@@ -1,1 +1,1 @@\n"
  * ```
  */
 export function diffFiles(oldFile: FileContents, newFile: FileContents): FileDiffMetadata {
@@ -36,7 +36,9 @@ export function diffFiles(oldFile: FileContents, newFile: FileContents): FileDif
 
   const last = layout.hunks.at(-1);
   const linesAfter =
-    last == null ? 0 : additionLines.length - last.additionLineIndex - last.additionCount;
+    last == null
+      ? 0
+      : additionLines.length - Math.max(last.additionLineIndex, 0) - last.additionCount;
   const type = changeType(oldFile, newFile);
   const lang = newFile.lang ?? oldFile.lang;
 

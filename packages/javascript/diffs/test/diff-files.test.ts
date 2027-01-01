@@ -1,9 +1,18 @@
 import { describe, expect, it } from "vitest";
 import { diffFiles, parsePatch } from "../src/index.js";
+import type { Hunk } from "../src/index.js";
 import { commitFile, commitPatch } from "./fixture.js";
 
 const numbered = (count: number): string[] =>
   Array.from({ length: count }, (_, index) => `line ${index + 1}\n`);
+
+const hunkPlace = (hunk: Hunk): number[] => [
+  hunk.deletionStart,
+  hunk.deletionCount,
+  hunk.additionStart,
+  hunk.additionCount,
+  hunk.collapsedBefore,
+];
 
 const text = (contents: string) => ({ name: "a.txt", contents });
 
@@ -19,10 +28,8 @@ describe("diffFiles", () => {
       );
 
       expect(file.type).toBe(git.type);
-      expect(
-        file.hunks.map(({ hunkSpecs, collapsedBefore }) => ({ hunkSpecs, collapsedBefore })),
-      ).toEqual(
-        git.hunks.map(({ hunkSpecs, collapsedBefore }) => ({ hunkSpecs, collapsedBefore })),
+      expect(file.hunks.map((hunk) => hunkPlace(hunk))).toEqual(
+        git.hunks.map((hunk) => hunkPlace(hunk)),
       );
     }
   });
@@ -47,7 +54,7 @@ describe("diffFiles", () => {
         collapsedBefore: 6,
         deletionLineIndex: 6,
         additionLineIndex: 6,
-        hunkSpecs: "@@ -7,7 +7,8 @@",
+        hunkSpecs: "@@ -7,7 +7,8 @@\n",
         hunkContent: [
           { type: "context", lines: 3, deletionLineIndex: 6, additionLineIndex: 6 },
           {
@@ -70,12 +77,12 @@ describe("diffFiles", () => {
     expect(diffFiles(empty, full)).toMatchObject({
       type: "new",
       deletionLines: [],
-      hunks: [{ hunkSpecs: "@@ -0,0 +1,2 @@", deletionStart: 0, deletionLineIndex: 0 }],
+      hunks: [{ hunkSpecs: "@@ -0,0 +1,2 @@\n", deletionStart: 0, deletionLineIndex: -1 }],
     });
     expect(diffFiles(full, empty)).toMatchObject({
       type: "deleted",
       additionLines: [],
-      hunks: [{ hunkSpecs: "@@ -1,2 +0,0 @@", additionStart: 0, additionLineIndex: 0 }],
+      hunks: [{ hunkSpecs: "@@ -1,2 +0,0 @@\n", additionStart: 0, additionLineIndex: -1 }],
     });
   });
 

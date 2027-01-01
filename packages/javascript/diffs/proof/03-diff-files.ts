@@ -1,5 +1,5 @@
 import { diffFiles, parsePatch } from "../src/index.js";
-import type { FileDiffMetadata } from "../src/index.js";
+import type { FileDiffMetadata, Hunk } from "../src/index.js";
 import { commitFile, commitPatch } from "../test/fixture.js";
 import { diffStat, fileTable } from "./02-parse-patch.js";
 import { pre, proofPage, table } from "./page.js";
@@ -14,17 +14,21 @@ export function commitDiffs(): FileDiffMetadata[] {
   );
 }
 
+function ranges(hunk: Hunk): string {
+  const { deletionStart, deletionCount, additionStart, additionCount } = hunk;
+  return `@@ -${deletionStart},${deletionCount} +${additionStart},${additionCount} @@`;
+}
+
 /** The hunks of each file with more than one, as `diffFiles` and git place them. */
 function hunkTable(files: readonly FileDiffMetadata[]): string {
   const fromGit = parsePatch(commitPatch);
   const rows = files.flatMap((file, fileIndex) =>
     file.hunks.length === 1
       ? []
-      : file.hunks.map((hunk, index) => [
-          file.name,
-          hunk.hunkSpecs ?? "",
-          fromGit[fileIndex]?.hunks[index]?.hunkSpecs ?? "",
-        ]),
+      : file.hunks.map((hunk, index) => {
+          const gitHunk = fromGit[fileIndex]?.hunks[index];
+          return [file.name, ranges(hunk), gitHunk == null ? "" : ranges(gitHunk)];
+        }),
   );
   return table(["name", "diffFiles", "git's patch"], rows);
 }

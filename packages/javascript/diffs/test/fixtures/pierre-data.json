@@ -1,0 +1,3311 @@
+{
+  "note": "Data returned by @pierre/diffs 1.7.3: parseDiffFromFile(oldFile, newFile, { context: 3, disableLineMatching: true }) for each entry of files, and parsePatchFiles(patch, { disableLineMatching: true }) for the patches git-cases.diff and 605f3b65d/patch.diff in this directory. It is output only. None of that library's code is here.",
+  "files": [
+    {
+      "oldFile": {
+        "name": "packages/javascript/lumis/src/core/light-dark.ts",
+        "contents": ""
+      },
+      "newFile": {
+        "name": "packages/javascript/lumis/src/core/light-dark.ts",
+        "contents": "/**\n * A `light-dark()` declaration after a plain one holding the light color, which\n * a browser without the function keeps when it drops the second. The light color\n * is also what `light-dark()` gives on a page that sets no `color-scheme`.\n */\nexport function lightDark(property: string, light: string, dark: string): string {\n  return `${property}: ${light}; ${property}: light-dark(${light}, ${dark});`;\n}\n"
+      },
+      "result": {
+        "name": "packages/javascript/lumis/src/core/light-dark.ts",
+        "type": "new",
+        "hunks": [
+          {
+            "collapsedBefore": 0,
+            "splitLineCount": 8,
+            "splitLineStart": 0,
+            "unifiedLineCount": 8,
+            "unifiedLineStart": 0,
+            "additionCount": 8,
+            "additionStart": 1,
+            "additionLines": 8,
+            "deletionCount": 0,
+            "deletionStart": 0,
+            "deletionLines": 0,
+            "deletionLineIndex": -1,
+            "additionLineIndex": 0,
+            "hunkContent": [
+              {
+                "type": "change",
+                "additions": 8,
+                "deletions": 0,
+                "additionLineIndex": 0,
+                "deletionLineIndex": -1
+              }
+            ],
+            "hunkSpecs": "@@ -0,0 +1,8 @@\n",
+            "noEOFCRAdditions": false,
+            "noEOFCRDeletions": false
+          }
+        ],
+        "splitLineCount": 8,
+        "unifiedLineCount": 8,
+        "isPartial": false,
+        "additionLines": [
+          "/**\n",
+          " * A `light-dark()` declaration after a plain one holding the light color, which\n",
+          " * a browser without the function keeps when it drops the second. The light color\n",
+          " * is also what `light-dark()` gives on a page that sets no `color-scheme`.\n",
+          " */\n",
+          "export function lightDark(property: string, light: string, dark: string): string {\n",
+          "  return `${property}: ${light}; ${property}: light-dark(${light}, ${dark});`;\n",
+          "}\n"
+        ],
+        "deletionLines": [],
+        "additionCharacterCount": 411,
+        "deletionCharacterCount": 0
+      }
+    },
+    {
+      "oldFile": {
+        "name": "packages/javascript/lumis/src/formatter/html-multi-themes.ts",
+        "contents": "import { mergeAttrs } from \"../core/attr-merge.js\";\nimport type {\n  BudgetExhausted,\n  HighlightEvent,\n  HighlightSpan,\n  HtmlMultiThemesFormatter,\n} from \"../types.js\";\nimport {\n  budgetAttrs,\n  type HtmlAttrs,\n  closingTags,\n  formatHtmlLines,\n  getThemeStyle,\n  openCodeTag,\n  openMultiThemesPreTag,\n  openSpanTag,\n  spanMultiThemesAttrs,\n  styleToCss,\n  wrapWithHeader,\n} from \"./html.js\";\nimport { formatHtmlSpans, isInlineStructure } from \"./html-structure.js\";\n\nfunction spanAttrs(span: HighlightSpan, formatter: HtmlMultiThemesFormatter): HtmlAttrs {\n  return spanMultiThemesAttrs({\n    language: span.language,\n    scope: span.scope,\n    themes: formatter.themes,\n    defaultTheme: formatter.defaultTheme,\n    cssVariablePrefix: formatter.cssVariablePrefix,\n    italic: formatter.italic,\n    includeHighlights: formatter.includeHighlights,\n  });\n}\n\nfunction highlightLineStyle(formatter: HtmlMultiThemesFormatter): string | undefined {\n  const highlightLines = formatter.highlightLines;\n\n  // Explicit `null` opts out of the inline style entirely, leaving the class to\n  // do the highlighting. Absent still means the theme's `highlighted` style.\n  if (highlightLines?.style === null) return undefined;\n  if (highlightLines?.style && highlightLines.style !== \"theme\") return highlightLines.style;\n\n  return themeHighlightStyle(formatter);\n}\n\nfunction themeHighlightStyle(formatter: HtmlMultiThemesFormatter): string | undefined {\n  if (!formatter.defaultTheme) return undefined;\n  if (formatter.defaultTheme === \"light-dark()\") return lightDarkHighlightStyle(formatter);\n\n  const style = getThemeStyle(formatter.themes[formatter.defaultTheme], \"highlighted\");\n  return styleToCss(style, { italic: formatter.italic }) || undefined;\n}\n\nfunction lightDarkHighlightStyle(formatter: HtmlMultiThemesFormatter): string | undefined {\n  const light = getThemeStyle(formatter.themes.light, \"highlighted\");\n  const dark = getThemeStyle(formatter.themes.dark, \"highlighted\");\n  if (!light?.bg || !dark?.bg) {\n    return undefined;\n  }\n\n  return `background-color: light-dark(${light.bg}, ${dark.bg});`;\n}\n\nfunction lineNumberAttrs(formatter: HtmlMultiThemesFormatter, highlighted: boolean): HtmlAttrs {\n  return mergeAttrs(\n    { style: \"-webkit-user-select: none; user-select: none;\" },\n    spanMultiThemesAttrs({\n      scope: highlighted ? \"line_number.highlighted\" : \"line_number\",\n      themes: formatter.themes,\n      defaultTheme: formatter.defaultTheme,\n      cssVariablePrefix: formatter.cssVariablePrefix,\n      italic: formatter.italic,\n    }),\n  );\n}\n\nexport function formatHtmlMultiThemes(\n  source: string,\n  events: readonly HighlightEvent[],\n  formatter: HtmlMultiThemesFormatter,\n  budget?: BudgetExhausted,\n): string {\n  const theme = formatter.defaultTheme ? formatter.themes[formatter.defaultTheme] : undefined;\n  const openSpan = (span: HighlightSpan): string => openSpanTag(spanAttrs(span, formatter));\n  if (isInlineStructure(formatter.structure)) {\n    return formatHtmlSpans(source, events, {\n      language: formatter.language,\n      theme,\n      openSpan,\n    });\n  }\n\n  const lineLayout = \"display: inline-block; width: 100%; min-height: 1lh; vertical-align: top;\";\n  const highlightStyle = highlightLineStyle(formatter);\n  const body = formatHtmlLines(source, events, {\n    language: formatter.language,\n    theme,\n    lines: formatter.highlightLines?.lines,\n    lineNumbers: formatter.lineNumbers,\n    lineNumberAttrs: {\n      regular: lineNumberAttrs(formatter, false),\n      highlighted: lineNumberAttrs(formatter, true),\n    },\n    highlightedAttrs: {\n      className: formatter.highlightLines?.class,\n      style: `${lineLayout}${highlightStyle ? ` ${highlightStyle}` : \"\"}`,\n    },\n    emptyStyle: lineLayout,\n    openSpan,\n  });\n\n  const pre = openMultiThemesPreTag({\n    preClass: formatter.preClass,\n    themes: formatter.themes,\n    defaultTheme: formatter.defaultTheme,\n    cssVariablePrefix: formatter.cssVariablePrefix,\n    attrs: budgetAttrs(formatter.preAttrs, budget),\n  });\n  const attrs = formatter.highlightLines\n    ? mergeAttrs(\n        { style: \"display: block; width: fit-content; min-width: 100%; overflow-wrap: anywhere;\" },\n        formatter.codeAttrs,\n      )\n    : formatter.codeAttrs;\n  const code = openCodeTag(formatter.language, attrs);\n\n  return wrapWithHeader(`${pre}${code}${body}${closingTags()}`, formatter.header);\n}\n"
+      },
+      "newFile": {
+        "name": "packages/javascript/lumis/src/formatter/html-multi-themes.ts",
+        "contents": "import { mergeAttrs } from \"../core/attr-merge.js\";\nimport { lightDark } from \"../core/light-dark.js\";\nimport type {\n  BudgetExhausted,\n  HighlightEvent,\n  HighlightSpan,\n  HtmlMultiThemesFormatter,\n} from \"../types.js\";\nimport {\n  budgetAttrs,\n  type HtmlAttrs,\n  closingTags,\n  formatHtmlLines,\n  getThemeStyle,\n  openCodeTag,\n  openMultiThemesPreTag,\n  openSpanTag,\n  spanMultiThemesAttrs,\n  styleToCss,\n  wrapWithHeader,\n} from \"./html.js\";\nimport { formatHtmlSpans, isInlineStructure } from \"./html-structure.js\";\n\nfunction spanAttrs(span: HighlightSpan, formatter: HtmlMultiThemesFormatter): HtmlAttrs {\n  return spanMultiThemesAttrs({\n    language: span.language,\n    scope: span.scope,\n    themes: formatter.themes,\n    defaultTheme: formatter.defaultTheme,\n    cssVariablePrefix: formatter.cssVariablePrefix,\n    italic: formatter.italic,\n    includeHighlights: formatter.includeHighlights,\n  });\n}\n\nfunction highlightLineStyle(formatter: HtmlMultiThemesFormatter): string | undefined {\n  const highlightLines = formatter.highlightLines;\n\n  // Explicit `null` opts out of the inline style entirely, leaving the class to\n  // do the highlighting. Absent still means the theme's `highlighted` style.\n  if (highlightLines?.style === null) return undefined;\n  if (highlightLines?.style && highlightLines.style !== \"theme\") return highlightLines.style;\n\n  return themeHighlightStyle(formatter);\n}\n\nfunction themeHighlightStyle(formatter: HtmlMultiThemesFormatter): string | undefined {\n  if (!formatter.defaultTheme) return undefined;\n  if (formatter.defaultTheme === \"light-dark()\") return lightDarkHighlightStyle(formatter);\n\n  const style = getThemeStyle(formatter.themes[formatter.defaultTheme], \"highlighted\");\n  return styleToCss(style, { italic: formatter.italic }) || undefined;\n}\n\nfunction lightDarkHighlightStyle(formatter: HtmlMultiThemesFormatter): string | undefined {\n  const light = getThemeStyle(formatter.themes.light, \"highlighted\");\n  const dark = getThemeStyle(formatter.themes.dark, \"highlighted\");\n  if (!light?.bg || !dark?.bg) {\n    return undefined;\n  }\n\n  return lightDark(\"background-color\", light.bg, dark.bg);\n}\n\nfunction lineNumberAttrs(formatter: HtmlMultiThemesFormatter, highlighted: boolean): HtmlAttrs {\n  return mergeAttrs(\n    { style: \"-webkit-user-select: none; user-select: none;\" },\n    spanMultiThemesAttrs({\n      scope: highlighted ? \"line_number.highlighted\" : \"line_number\",\n      themes: formatter.themes,\n      defaultTheme: formatter.defaultTheme,\n      cssVariablePrefix: formatter.cssVariablePrefix,\n      italic: formatter.italic,\n    }),\n  );\n}\n\nexport function formatHtmlMultiThemes(\n  source: string,\n  events: readonly HighlightEvent[],\n  formatter: HtmlMultiThemesFormatter,\n  budget?: BudgetExhausted,\n): string {\n  const theme = formatter.defaultTheme ? formatter.themes[formatter.defaultTheme] : undefined;\n  const openSpan = (span: HighlightSpan): string => openSpanTag(spanAttrs(span, formatter));\n  if (isInlineStructure(formatter.structure)) {\n    return formatHtmlSpans(source, events, {\n      language: formatter.language,\n      theme,\n      openSpan,\n    });\n  }\n\n  const lineLayout = \"display: inline-block; width: 100%; min-height: 1lh; vertical-align: top;\";\n  const highlightStyle = highlightLineStyle(formatter);\n  const body = formatHtmlLines(source, events, {\n    language: formatter.language,\n    theme,\n    lines: formatter.highlightLines?.lines,\n    lineNumbers: formatter.lineNumbers,\n    lineNumberAttrs: {\n      regular: lineNumberAttrs(formatter, false),\n      highlighted: lineNumberAttrs(formatter, true),\n    },\n    highlightedAttrs: {\n      className: formatter.highlightLines?.class,\n      style: `${lineLayout}${highlightStyle ? ` ${highlightStyle}` : \"\"}`,\n    },\n    emptyStyle: lineLayout,\n    openSpan,\n  });\n\n  const pre = openMultiThemesPreTag({\n    preClass: formatter.preClass,\n    themes: formatter.themes,\n    defaultTheme: formatter.defaultTheme,\n    cssVariablePrefix: formatter.cssVariablePrefix,\n    attrs: budgetAttrs(formatter.preAttrs, budget),\n  });\n  const attrs = formatter.highlightLines\n    ? mergeAttrs(\n        { style: \"display: block; width: fit-content; min-width: 100%; overflow-wrap: anywhere;\" },\n        formatter.codeAttrs,\n      )\n    : formatter.codeAttrs;\n  const code = openCodeTag(formatter.language, attrs);\n\n  return wrapWithHeader(`${pre}${code}${body}${closingTags()}`, formatter.header);\n}\n"
+      },
+      "result": {
+        "name": "packages/javascript/lumis/src/formatter/html-multi-themes.ts",
+        "type": "change",
+        "hunks": [
+          {
+            "collapsedBefore": 0,
+            "splitLineCount": 5,
+            "splitLineStart": 0,
+            "unifiedLineCount": 5,
+            "unifiedLineStart": 0,
+            "additionCount": 5,
+            "additionStart": 1,
+            "additionLines": 1,
+            "deletionCount": 4,
+            "deletionStart": 1,
+            "deletionLines": 0,
+            "deletionLineIndex": 0,
+            "additionLineIndex": 0,
+            "hunkContent": [
+              {
+                "type": "context",
+                "lines": 1,
+                "additionLineIndex": 0,
+                "deletionLineIndex": 0
+              },
+              {
+                "type": "change",
+                "additions": 1,
+                "deletions": 0,
+                "additionLineIndex": 1,
+                "deletionLineIndex": 1
+              },
+              {
+                "type": "context",
+                "lines": 3,
+                "additionLineIndex": 2,
+                "deletionLineIndex": 1
+              }
+            ],
+            "hunkSpecs": "@@ -1,4 +1,5 @@\n",
+            "noEOFCRAdditions": false,
+            "noEOFCRDeletions": false
+          },
+          {
+            "collapsedBefore": 53,
+            "splitLineCount": 7,
+            "splitLineStart": 58,
+            "unifiedLineCount": 8,
+            "unifiedLineStart": 58,
+            "additionCount": 7,
+            "additionStart": 59,
+            "additionLines": 1,
+            "deletionCount": 7,
+            "deletionStart": 58,
+            "deletionLines": 1,
+            "deletionLineIndex": 57,
+            "additionLineIndex": 58,
+            "hunkContent": [
+              {
+                "type": "context",
+                "lines": 3,
+                "additionLineIndex": 58,
+                "deletionLineIndex": 57
+              },
+              {
+                "type": "change",
+                "additions": 1,
+                "deletions": 1,
+                "additionLineIndex": 61,
+                "deletionLineIndex": 60
+              },
+              {
+                "type": "context",
+                "lines": 3,
+                "additionLineIndex": 62,
+                "deletionLineIndex": 61
+              }
+            ],
+            "hunkSpecs": "@@ -58,7 +59,7 @@\n",
+            "noEOFCRAdditions": false,
+            "noEOFCRDeletions": false
+          }
+        ],
+        "splitLineCount": 129,
+        "unifiedLineCount": 130,
+        "isPartial": false,
+        "additionLines": [
+          "import { mergeAttrs } from \"../core/attr-merge.js\";\n",
+          "import { lightDark } from \"../core/light-dark.js\";\n",
+          "import type {\n",
+          "  BudgetExhausted,\n",
+          "  HighlightEvent,\n",
+          "  HighlightSpan,\n",
+          "  HtmlMultiThemesFormatter,\n",
+          "} from \"../types.js\";\n",
+          "import {\n",
+          "  budgetAttrs,\n",
+          "  type HtmlAttrs,\n",
+          "  closingTags,\n",
+          "  formatHtmlLines,\n",
+          "  getThemeStyle,\n",
+          "  openCodeTag,\n",
+          "  openMultiThemesPreTag,\n",
+          "  openSpanTag,\n",
+          "  spanMultiThemesAttrs,\n",
+          "  styleToCss,\n",
+          "  wrapWithHeader,\n",
+          "} from \"./html.js\";\n",
+          "import { formatHtmlSpans, isInlineStructure } from \"./html-structure.js\";\n",
+          "\n",
+          "function spanAttrs(span: HighlightSpan, formatter: HtmlMultiThemesFormatter): HtmlAttrs {\n",
+          "  return spanMultiThemesAttrs({\n",
+          "    language: span.language,\n",
+          "    scope: span.scope,\n",
+          "    themes: formatter.themes,\n",
+          "    defaultTheme: formatter.defaultTheme,\n",
+          "    cssVariablePrefix: formatter.cssVariablePrefix,\n",
+          "    italic: formatter.italic,\n",
+          "    includeHighlights: formatter.includeHighlights,\n",
+          "  });\n",
+          "}\n",
+          "\n",
+          "function highlightLineStyle(formatter: HtmlMultiThemesFormatter): string | undefined {\n",
+          "  const highlightLines = formatter.highlightLines;\n",
+          "\n",
+          "  // Explicit `null` opts out of the inline style entirely, leaving the class to\n",
+          "  // do the highlighting. Absent still means the theme's `highlighted` style.\n",
+          "  if (highlightLines?.style === null) return undefined;\n",
+          "  if (highlightLines?.style && highlightLines.style !== \"theme\") return highlightLines.style;\n",
+          "\n",
+          "  return themeHighlightStyle(formatter);\n",
+          "}\n",
+          "\n",
+          "function themeHighlightStyle(formatter: HtmlMultiThemesFormatter): string | undefined {\n",
+          "  if (!formatter.defaultTheme) return undefined;\n",
+          "  if (formatter.defaultTheme === \"light-dark()\") return lightDarkHighlightStyle(formatter);\n",
+          "\n",
+          "  const style = getThemeStyle(formatter.themes[formatter.defaultTheme], \"highlighted\");\n",
+          "  return styleToCss(style, { italic: formatter.italic }) || undefined;\n",
+          "}\n",
+          "\n",
+          "function lightDarkHighlightStyle(formatter: HtmlMultiThemesFormatter): string | undefined {\n",
+          "  const light = getThemeStyle(formatter.themes.light, \"highlighted\");\n",
+          "  const dark = getThemeStyle(formatter.themes.dark, \"highlighted\");\n",
+          "  if (!light?.bg || !dark?.bg) {\n",
+          "    return undefined;\n",
+          "  }\n",
+          "\n",
+          "  return lightDark(\"background-color\", light.bg, dark.bg);\n",
+          "}\n",
+          "\n",
+          "function lineNumberAttrs(formatter: HtmlMultiThemesFormatter, highlighted: boolean): HtmlAttrs {\n",
+          "  return mergeAttrs(\n",
+          "    { style: \"-webkit-user-select: none; user-select: none;\" },\n",
+          "    spanMultiThemesAttrs({\n",
+          "      scope: highlighted ? \"line_number.highlighted\" : \"line_number\",\n",
+          "      themes: formatter.themes,\n",
+          "      defaultTheme: formatter.defaultTheme,\n",
+          "      cssVariablePrefix: formatter.cssVariablePrefix,\n",
+          "      italic: formatter.italic,\n",
+          "    }),\n",
+          "  );\n",
+          "}\n",
+          "\n",
+          "export function formatHtmlMultiThemes(\n",
+          "  source: string,\n",
+          "  events: readonly HighlightEvent[],\n",
+          "  formatter: HtmlMultiThemesFormatter,\n",
+          "  budget?: BudgetExhausted,\n",
+          "): string {\n",
+          "  const theme = formatter.defaultTheme ? formatter.themes[formatter.defaultTheme] : undefined;\n",
+          "  const openSpan = (span: HighlightSpan): string => openSpanTag(spanAttrs(span, formatter));\n",
+          "  if (isInlineStructure(formatter.structure)) {\n",
+          "    return formatHtmlSpans(source, events, {\n",
+          "      language: formatter.language,\n",
+          "      theme,\n",
+          "      openSpan,\n",
+          "    });\n",
+          "  }\n",
+          "\n",
+          "  const lineLayout = \"display: inline-block; width: 100%; min-height: 1lh; vertical-align: top;\";\n",
+          "  const highlightStyle = highlightLineStyle(formatter);\n",
+          "  const body = formatHtmlLines(source, events, {\n",
+          "    language: formatter.language,\n",
+          "    theme,\n",
+          "    lines: formatter.highlightLines?.lines,\n",
+          "    lineNumbers: formatter.lineNumbers,\n",
+          "    lineNumberAttrs: {\n",
+          "      regular: lineNumberAttrs(formatter, false),\n",
+          "      highlighted: lineNumberAttrs(formatter, true),\n",
+          "    },\n",
+          "    highlightedAttrs: {\n",
+          "      className: formatter.highlightLines?.class,\n",
+          "      style: `${lineLayout}${highlightStyle ? ` ${highlightStyle}` : \"\"}`,\n",
+          "    },\n",
+          "    emptyStyle: lineLayout,\n",
+          "    openSpan,\n",
+          "  });\n",
+          "\n",
+          "  const pre = openMultiThemesPreTag({\n",
+          "    preClass: formatter.preClass,\n",
+          "    themes: formatter.themes,\n",
+          "    defaultTheme: formatter.defaultTheme,\n",
+          "    cssVariablePrefix: formatter.cssVariablePrefix,\n",
+          "    attrs: budgetAttrs(formatter.preAttrs, budget),\n",
+          "  });\n",
+          "  const attrs = formatter.highlightLines\n",
+          "    ? mergeAttrs(\n",
+          "        { style: \"display: block; width: fit-content; min-width: 100%; overflow-wrap: anywhere;\" },\n",
+          "        formatter.codeAttrs,\n",
+          "      )\n",
+          "    : formatter.codeAttrs;\n",
+          "  const code = openCodeTag(formatter.language, attrs);\n",
+          "\n",
+          "  return wrapWithHeader(`${pre}${code}${body}${closingTags()}`, formatter.header);\n",
+          "}\n"
+        ],
+        "deletionLines": [
+          "import { mergeAttrs } from \"../core/attr-merge.js\";\n",
+          "import type {\n",
+          "  BudgetExhausted,\n",
+          "  HighlightEvent,\n",
+          "  HighlightSpan,\n",
+          "  HtmlMultiThemesFormatter,\n",
+          "} from \"../types.js\";\n",
+          "import {\n",
+          "  budgetAttrs,\n",
+          "  type HtmlAttrs,\n",
+          "  closingTags,\n",
+          "  formatHtmlLines,\n",
+          "  getThemeStyle,\n",
+          "  openCodeTag,\n",
+          "  openMultiThemesPreTag,\n",
+          "  openSpanTag,\n",
+          "  spanMultiThemesAttrs,\n",
+          "  styleToCss,\n",
+          "  wrapWithHeader,\n",
+          "} from \"./html.js\";\n",
+          "import { formatHtmlSpans, isInlineStructure } from \"./html-structure.js\";\n",
+          "\n",
+          "function spanAttrs(span: HighlightSpan, formatter: HtmlMultiThemesFormatter): HtmlAttrs {\n",
+          "  return spanMultiThemesAttrs({\n",
+          "    language: span.language,\n",
+          "    scope: span.scope,\n",
+          "    themes: formatter.themes,\n",
+          "    defaultTheme: formatter.defaultTheme,\n",
+          "    cssVariablePrefix: formatter.cssVariablePrefix,\n",
+          "    italic: formatter.italic,\n",
+          "    includeHighlights: formatter.includeHighlights,\n",
+          "  });\n",
+          "}\n",
+          "\n",
+          "function highlightLineStyle(formatter: HtmlMultiThemesFormatter): string | undefined {\n",
+          "  const highlightLines = formatter.highlightLines;\n",
+          "\n",
+          "  // Explicit `null` opts out of the inline style entirely, leaving the class to\n",
+          "  // do the highlighting. Absent still means the theme's `highlighted` style.\n",
+          "  if (highlightLines?.style === null) return undefined;\n",
+          "  if (highlightLines?.style && highlightLines.style !== \"theme\") return highlightLines.style;\n",
+          "\n",
+          "  return themeHighlightStyle(formatter);\n",
+          "}\n",
+          "\n",
+          "function themeHighlightStyle(formatter: HtmlMultiThemesFormatter): string | undefined {\n",
+          "  if (!formatter.defaultTheme) return undefined;\n",
+          "  if (formatter.defaultTheme === \"light-dark()\") return lightDarkHighlightStyle(formatter);\n",
+          "\n",
+          "  const style = getThemeStyle(formatter.themes[formatter.defaultTheme], \"highlighted\");\n",
+          "  return styleToCss(style, { italic: formatter.italic }) || undefined;\n",
+          "}\n",
+          "\n",
+          "function lightDarkHighlightStyle(formatter: HtmlMultiThemesFormatter): string | undefined {\n",
+          "  const light = getThemeStyle(formatter.themes.light, \"highlighted\");\n",
+          "  const dark = getThemeStyle(formatter.themes.dark, \"highlighted\");\n",
+          "  if (!light?.bg || !dark?.bg) {\n",
+          "    return undefined;\n",
+          "  }\n",
+          "\n",
+          "  return `background-color: light-dark(${light.bg}, ${dark.bg});`;\n",
+          "}\n",
+          "\n",
+          "function lineNumberAttrs(formatter: HtmlMultiThemesFormatter, highlighted: boolean): HtmlAttrs {\n",
+          "  return mergeAttrs(\n",
+          "    { style: \"-webkit-user-select: none; user-select: none;\" },\n",
+          "    spanMultiThemesAttrs({\n",
+          "      scope: highlighted ? \"line_number.highlighted\" : \"line_number\",\n",
+          "      themes: formatter.themes,\n",
+          "      defaultTheme: formatter.defaultTheme,\n",
+          "      cssVariablePrefix: formatter.cssVariablePrefix,\n",
+          "      italic: formatter.italic,\n",
+          "    }),\n",
+          "  );\n",
+          "}\n",
+          "\n",
+          "export function formatHtmlMultiThemes(\n",
+          "  source: string,\n",
+          "  events: readonly HighlightEvent[],\n",
+          "  formatter: HtmlMultiThemesFormatter,\n",
+          "  budget?: BudgetExhausted,\n",
+          "): string {\n",
+          "  const theme = formatter.defaultTheme ? formatter.themes[formatter.defaultTheme] : undefined;\n",
+          "  const openSpan = (span: HighlightSpan): string => openSpanTag(spanAttrs(span, formatter));\n",
+          "  if (isInlineStructure(formatter.structure)) {\n",
+          "    return formatHtmlSpans(source, events, {\n",
+          "      language: formatter.language,\n",
+          "      theme,\n",
+          "      openSpan,\n",
+          "    });\n",
+          "  }\n",
+          "\n",
+          "  const lineLayout = \"display: inline-block; width: 100%; min-height: 1lh; vertical-align: top;\";\n",
+          "  const highlightStyle = highlightLineStyle(formatter);\n",
+          "  const body = formatHtmlLines(source, events, {\n",
+          "    language: formatter.language,\n",
+          "    theme,\n",
+          "    lines: formatter.highlightLines?.lines,\n",
+          "    lineNumbers: formatter.lineNumbers,\n",
+          "    lineNumberAttrs: {\n",
+          "      regular: lineNumberAttrs(formatter, false),\n",
+          "      highlighted: lineNumberAttrs(formatter, true),\n",
+          "    },\n",
+          "    highlightedAttrs: {\n",
+          "      className: formatter.highlightLines?.class,\n",
+          "      style: `${lineLayout}${highlightStyle ? ` ${highlightStyle}` : \"\"}`,\n",
+          "    },\n",
+          "    emptyStyle: lineLayout,\n",
+          "    openSpan,\n",
+          "  });\n",
+          "\n",
+          "  const pre = openMultiThemesPreTag({\n",
+          "    preClass: formatter.preClass,\n",
+          "    themes: formatter.themes,\n",
+          "    defaultTheme: formatter.defaultTheme,\n",
+          "    cssVariablePrefix: formatter.cssVariablePrefix,\n",
+          "    attrs: budgetAttrs(formatter.preAttrs, budget),\n",
+          "  });\n",
+          "  const attrs = formatter.highlightLines\n",
+          "    ? mergeAttrs(\n",
+          "        { style: \"display: block; width: fit-content; min-width: 100%; overflow-wrap: anywhere;\" },\n",
+          "        formatter.codeAttrs,\n",
+          "      )\n",
+          "    : formatter.codeAttrs;\n",
+          "  const code = openCodeTag(formatter.language, attrs);\n",
+          "\n",
+          "  return wrapWithHeader(`${pre}${code}${body}${closingTags()}`, formatter.header);\n",
+          "}\n"
+        ],
+        "additionCharacterCount": 4423,
+        "deletionCharacterCount": 4380
+      }
+    },
+    {
+      "oldFile": {
+        "name": "fixtures/conformance/json-basic/html-multi-themes.html",
+        "contents": "<pre class=\"lumis lumis-themes conformance_dark conformance_light\" style=\"color: light-dark(#111111, #eeeeee); background-color: light-dark(#ffffff, #000000);\"><code class=\"language-json\" translate=\"no\" tabindex=\"0\" style=\"display: block; width: fit-content; min-width: 100%; overflow-wrap: anywhere;\"><span class=\"l-line\" style=\"display: inline-block; width: 100%; min-height: 1lh; vertical-align: top; background-color: light-dark(#e9ebf1, #2a2b3c);\" data-line=\"1\"><span style=\"color: light-dark(#222222, #dddddd); font-weight: bold;\">{</span><span style=\"color: light-dark(#333333, #cccccc); --lumis-dark-text-decoration:none; --lumis-light-text-decoration:underline;\">&quot;a&quot;</span><span style=\"color: light-dark(#444444, #bbbbbb);\">:</span><span style=\"color: light-dark(#555555, #aaaaaa); font-style: italic;\">1</span><span style=\"color: light-dark(#222222, #dddddd); font-weight: bold;\">}</span></span></code></pre>"
+      },
+      "newFile": {
+        "name": "fixtures/conformance/json-basic/html-multi-themes.html",
+        "contents": "<pre class=\"lumis lumis-themes conformance_dark conformance_light\" style=\"color: #111111; color: light-dark(#111111, #eeeeee); background-color: #ffffff; background-color: light-dark(#ffffff, #000000);\"><code class=\"language-json\" translate=\"no\" tabindex=\"0\" style=\"display: block; width: fit-content; min-width: 100%; overflow-wrap: anywhere;\"><span class=\"l-line\" style=\"display: inline-block; width: 100%; min-height: 1lh; vertical-align: top; background-color: #e9ebf1; background-color: light-dark(#e9ebf1, #2a2b3c);\" data-line=\"1\"><span style=\"color: #222222; color: light-dark(#222222, #dddddd); font-weight: bold;\">{</span><span style=\"color: #333333; color: light-dark(#333333, #cccccc); --lumis-dark-text-decoration:none; --lumis-light-text-decoration:underline;\">&quot;a&quot;</span><span style=\"color: #444444; color: light-dark(#444444, #bbbbbb);\">:</span><span style=\"color: #555555; color: light-dark(#555555, #aaaaaa); font-style: italic;\">1</span><span style=\"color: #222222; color: light-dark(#222222, #dddddd); font-weight: bold;\">}</span></span></code></pre>"
+      },
+      "result": {
+        "name": "fixtures/conformance/json-basic/html-multi-themes.html",
+        "type": "change",
+        "hunks": [
+          {
+            "collapsedBefore": 0,
+            "splitLineCount": 1,
+            "splitLineStart": 0,
+            "unifiedLineCount": 2,
+            "unifiedLineStart": 0,
+            "additionCount": 1,
+            "additionStart": 1,
+            "additionLines": 1,
+            "deletionCount": 1,
+            "deletionStart": 1,
+            "deletionLines": 1,
+            "deletionLineIndex": 0,
+            "additionLineIndex": 0,
+            "hunkContent": [
+              {
+                "type": "change",
+                "additions": 1,
+                "deletions": 1,
+                "additionLineIndex": 0,
+                "deletionLineIndex": 0
+              }
+            ],
+            "hunkSpecs": "@@ -1,1 +1,1 @@\n",
+            "noEOFCRAdditions": true,
+            "noEOFCRDeletions": true
+          }
+        ],
+        "splitLineCount": 1,
+        "unifiedLineCount": 2,
+        "isPartial": false,
+        "additionLines": [
+          "<pre class=\"lumis lumis-themes conformance_dark conformance_light\" style=\"color: #111111; color: light-dark(#111111, #eeeeee); background-color: #ffffff; background-color: light-dark(#ffffff, #000000);\"><code class=\"language-json\" translate=\"no\" tabindex=\"0\" style=\"display: block; width: fit-content; min-width: 100%; overflow-wrap: anywhere;\"><span class=\"l-line\" style=\"display: inline-block; width: 100%; min-height: 1lh; vertical-align: top; background-color: #e9ebf1; background-color: light-dark(#e9ebf1, #2a2b3c);\" data-line=\"1\"><span style=\"color: #222222; color: light-dark(#222222, #dddddd); font-weight: bold;\">{</span><span style=\"color: #333333; color: light-dark(#333333, #cccccc); --lumis-dark-text-decoration:none; --lumis-light-text-decoration:underline;\">&quot;a&quot;</span><span style=\"color: #444444; color: light-dark(#444444, #bbbbbb);\">:</span><span style=\"color: #555555; color: light-dark(#555555, #aaaaaa); font-style: italic;\">1</span><span style=\"color: #222222; color: light-dark(#222222, #dddddd); font-weight: bold;\">}</span></span></code></pre>"
+        ],
+        "deletionLines": [
+          "<pre class=\"lumis lumis-themes conformance_dark conformance_light\" style=\"color: light-dark(#111111, #eeeeee); background-color: light-dark(#ffffff, #000000);\"><code class=\"language-json\" translate=\"no\" tabindex=\"0\" style=\"display: block; width: fit-content; min-width: 100%; overflow-wrap: anywhere;\"><span class=\"l-line\" style=\"display: inline-block; width: 100%; min-height: 1lh; vertical-align: top; background-color: light-dark(#e9ebf1, #2a2b3c);\" data-line=\"1\"><span style=\"color: light-dark(#222222, #dddddd); font-weight: bold;\">{</span><span style=\"color: light-dark(#333333, #cccccc); --lumis-dark-text-decoration:none; --lumis-light-text-decoration:underline;\">&quot;a&quot;</span><span style=\"color: light-dark(#444444, #bbbbbb);\">:</span><span style=\"color: light-dark(#555555, #aaaaaa); font-style: italic;\">1</span><span style=\"color: light-dark(#222222, #dddddd); font-weight: bold;\">}</span></span></code></pre>"
+        ],
+        "additionCharacterCount": 1078,
+        "deletionCharacterCount": 928
+      }
+    },
+    {
+      "oldFile": {
+        "name": "gone.rs",
+        "contents": "fn a() {}\n\nfn b() {}\n"
+      },
+      "newFile": {
+        "name": "gone.rs",
+        "contents": ""
+      },
+      "result": {
+        "name": "gone.rs",
+        "type": "deleted",
+        "hunks": [
+          {
+            "collapsedBefore": 0,
+            "splitLineCount": 3,
+            "splitLineStart": 0,
+            "unifiedLineCount": 3,
+            "unifiedLineStart": 0,
+            "additionCount": 0,
+            "additionStart": 0,
+            "additionLines": 0,
+            "deletionCount": 3,
+            "deletionStart": 1,
+            "deletionLines": 3,
+            "deletionLineIndex": 0,
+            "additionLineIndex": -1,
+            "hunkContent": [
+              {
+                "type": "change",
+                "additions": 0,
+                "deletions": 3,
+                "additionLineIndex": -1,
+                "deletionLineIndex": 0
+              }
+            ],
+            "hunkSpecs": "@@ -1,3 +0,0 @@\n",
+            "noEOFCRAdditions": false,
+            "noEOFCRDeletions": false
+          }
+        ],
+        "splitLineCount": 3,
+        "unifiedLineCount": 3,
+        "isPartial": false,
+        "additionLines": [],
+        "deletionLines": ["fn a() {}\n", "\n", "fn b() {}\n"],
+        "additionCharacterCount": 0,
+        "deletionCharacterCount": 21
+      }
+    },
+    {
+      "oldFile": {
+        "name": "old.rs",
+        "contents": "fn a() {}\nfn b() {}\n"
+      },
+      "newFile": {
+        "name": "new.rs",
+        "contents": "fn a() {}\nfn c() {}\n"
+      },
+      "result": {
+        "name": "new.rs",
+        "type": "rename-changed",
+        "hunks": [
+          {
+            "collapsedBefore": 0,
+            "splitLineCount": 2,
+            "splitLineStart": 0,
+            "unifiedLineCount": 3,
+            "unifiedLineStart": 0,
+            "additionCount": 2,
+            "additionStart": 1,
+            "additionLines": 1,
+            "deletionCount": 2,
+            "deletionStart": 1,
+            "deletionLines": 1,
+            "deletionLineIndex": 0,
+            "additionLineIndex": 0,
+            "hunkContent": [
+              {
+                "type": "context",
+                "lines": 1,
+                "additionLineIndex": 0,
+                "deletionLineIndex": 0
+              },
+              {
+                "type": "change",
+                "additions": 1,
+                "deletions": 1,
+                "additionLineIndex": 1,
+                "deletionLineIndex": 1
+              }
+            ],
+            "hunkSpecs": "@@ -1,2 +1,2 @@\n",
+            "noEOFCRAdditions": false,
+            "noEOFCRDeletions": false
+          }
+        ],
+        "splitLineCount": 2,
+        "unifiedLineCount": 3,
+        "isPartial": false,
+        "additionLines": ["fn a() {}\n", "fn c() {}\n"],
+        "deletionLines": ["fn a() {}\n", "fn b() {}\n"],
+        "additionCharacterCount": 20,
+        "deletionCharacterCount": 20,
+        "prevName": "old.rs"
+      }
+    },
+    {
+      "oldFile": {
+        "name": "moved.rs",
+        "contents": "fn a() {}\n"
+      },
+      "newFile": {
+        "name": "moved-here.rs",
+        "contents": "fn a() {}\n"
+      },
+      "result": {
+        "name": "moved-here.rs",
+        "type": "rename-pure",
+        "hunks": [],
+        "splitLineCount": 0,
+        "unifiedLineCount": 0,
+        "isPartial": false,
+        "additionLines": ["fn a() {}\n"],
+        "deletionLines": ["fn a() {}\n"],
+        "additionCharacterCount": 10,
+        "deletionCharacterCount": 10,
+        "prevName": "moved.rs"
+      }
+    },
+    {
+      "oldFile": {
+        "name": "crlf.js",
+        "contents": "a()\r\nb()\r\n"
+      },
+      "newFile": {
+        "name": "crlf.js",
+        "contents": "a()\r\nc()\r\n"
+      },
+      "result": {
+        "name": "crlf.js",
+        "type": "change",
+        "hunks": [
+          {
+            "collapsedBefore": 0,
+            "splitLineCount": 2,
+            "splitLineStart": 0,
+            "unifiedLineCount": 3,
+            "unifiedLineStart": 0,
+            "additionCount": 2,
+            "additionStart": 1,
+            "additionLines": 1,
+            "deletionCount": 2,
+            "deletionStart": 1,
+            "deletionLines": 1,
+            "deletionLineIndex": 0,
+            "additionLineIndex": 0,
+            "hunkContent": [
+              {
+                "type": "context",
+                "lines": 1,
+                "additionLineIndex": 0,
+                "deletionLineIndex": 0
+              },
+              {
+                "type": "change",
+                "additions": 1,
+                "deletions": 1,
+                "additionLineIndex": 1,
+                "deletionLineIndex": 1
+              }
+            ],
+            "hunkSpecs": "@@ -1,2 +1,2 @@\n",
+            "noEOFCRAdditions": false,
+            "noEOFCRDeletions": false
+          }
+        ],
+        "splitLineCount": 2,
+        "unifiedLineCount": 3,
+        "isPartial": false,
+        "additionLines": ["a()\r\n", "c()\r\n"],
+        "deletionLines": ["a()\r\n", "b()\r\n"],
+        "additionCharacterCount": 10,
+        "deletionCharacterCount": 10
+      }
+    },
+    {
+      "oldFile": {
+        "name": "same.js",
+        "contents": "a()\n"
+      },
+      "newFile": {
+        "name": "same.js",
+        "contents": "a()\n"
+      },
+      "result": {
+        "name": "same.js",
+        "type": "change",
+        "hunks": [],
+        "splitLineCount": 0,
+        "unifiedLineCount": 0,
+        "isPartial": false,
+        "additionLines": ["a()\n"],
+        "deletionLines": ["a()\n"],
+        "additionCharacterCount": 4,
+        "deletionCharacterCount": 4
+      }
+    }
+  ],
+  "patches": {
+    "gitCases": [
+      {
+        "name": "added.txt",
+        "type": "new",
+        "hunks": [
+          {
+            "collapsedBefore": 0,
+            "splitLineCount": 2,
+            "splitLineStart": 0,
+            "unifiedLineCount": 2,
+            "unifiedLineStart": 0,
+            "additionCount": 2,
+            "additionStart": 1,
+            "additionLines": 2,
+            "deletionCount": 0,
+            "deletionStart": 0,
+            "deletionLines": 0,
+            "deletionLineIndex": 0,
+            "additionLineIndex": 0,
+            "hunkContent": [
+              {
+                "type": "change",
+                "additions": 2,
+                "deletions": 0,
+                "additionLineIndex": 0,
+                "deletionLineIndex": 0
+              }
+            ],
+            "hunkSpecs": "@@ -0,0 +1,2 @@\n",
+            "noEOFCRAdditions": false,
+            "noEOFCRDeletions": false
+          }
+        ],
+        "splitLineCount": 2,
+        "unifiedLineCount": 2,
+        "isPartial": true,
+        "additionLines": ["first\n", "++ second\n"],
+        "deletionLines": [],
+        "additionCharacterCount": 16,
+        "deletionCharacterCount": 0,
+        "mode": "100644",
+        "prevObjectId": "000000000",
+        "newObjectId": "92a1a4727"
+      },
+      {
+        "name": "bin/run.sh",
+        "type": "change",
+        "hunks": [],
+        "splitLineCount": 0,
+        "unifiedLineCount": 0,
+        "isPartial": true,
+        "additionLines": [],
+        "deletionLines": [],
+        "additionCharacterCount": 0,
+        "deletionCharacterCount": 0,
+        "prevMode": "100644",
+        "mode": "100755"
+      },
+      {
+        "name": "crlf.js",
+        "type": "change",
+        "hunks": [
+          {
+            "collapsedBefore": 0,
+            "splitLineCount": 2,
+            "splitLineStart": 0,
+            "unifiedLineCount": 3,
+            "unifiedLineStart": 0,
+            "additionCount": 2,
+            "additionStart": 1,
+            "additionLines": 1,
+            "deletionCount": 2,
+            "deletionStart": 1,
+            "deletionLines": 1,
+            "deletionLineIndex": 0,
+            "additionLineIndex": 0,
+            "hunkContent": [
+              {
+                "type": "context",
+                "lines": 1,
+                "additionLineIndex": 0,
+                "deletionLineIndex": 0
+              },
+              {
+                "type": "change",
+                "additions": 1,
+                "deletions": 1,
+                "additionLineIndex": 1,
+                "deletionLineIndex": 1
+              }
+            ],
+            "hunkSpecs": "@@ -1,2 +1,2 @@\n",
+            "noEOFCRAdditions": false,
+            "noEOFCRDeletions": false
+          }
+        ],
+        "splitLineCount": 2,
+        "unifiedLineCount": 3,
+        "isPartial": true,
+        "additionLines": ["const a = 1;\r\n", "const b = 3;\r\n"],
+        "deletionLines": ["const a = 1;\r\n", "const b = 2;\r\n"],
+        "additionCharacterCount": 28,
+        "deletionCharacterCount": 28,
+        "prevObjectId": "6c702540c",
+        "newObjectId": "6227da73c",
+        "mode": "100644"
+      },
+      {
+        "name": "deleted.sql",
+        "type": "deleted",
+        "hunks": [
+          {
+            "collapsedBefore": 0,
+            "splitLineCount": 2,
+            "splitLineStart": 0,
+            "unifiedLineCount": 2,
+            "unifiedLineStart": 0,
+            "additionCount": 0,
+            "additionStart": 0,
+            "additionLines": 0,
+            "deletionCount": 2,
+            "deletionStart": 1,
+            "deletionLines": 2,
+            "deletionLineIndex": 0,
+            "additionLineIndex": 0,
+            "hunkContent": [
+              {
+                "type": "change",
+                "additions": 0,
+                "deletions": 2,
+                "additionLineIndex": 0,
+                "deletionLineIndex": 0
+              }
+            ],
+            "hunkSpecs": "@@ -1,2 +0,0 @@\n",
+            "noEOFCRAdditions": false,
+            "noEOFCRDeletions": false
+          }
+        ],
+        "splitLineCount": 2,
+        "unifiedLineCount": 2,
+        "isPartial": true,
+        "additionLines": [],
+        "deletionLines": ["gone 1\n", "-- gone 2\n"],
+        "additionCharacterCount": 0,
+        "deletionCharacterCount": 17,
+        "mode": "100644",
+        "prevObjectId": "a811d887e",
+        "newObjectId": "000000000"
+      },
+      {
+        "name": "docs/moved-here.txt",
+        "type": "rename-pure",
+        "hunks": [],
+        "splitLineCount": 0,
+        "unifiedLineCount": 0,
+        "isPartial": true,
+        "additionLines": [],
+        "deletionLines": [],
+        "additionCharacterCount": 0,
+        "deletionCharacterCount": 0,
+        "prevName": "docs/moved.txt"
+      },
+      {
+        "name": "empty.txt",
+        "type": "new",
+        "hunks": [],
+        "splitLineCount": 0,
+        "unifiedLineCount": 0,
+        "isPartial": true,
+        "additionLines": [],
+        "deletionLines": [],
+        "additionCharacterCount": 0,
+        "deletionCharacterCount": 0,
+        "mode": "100644",
+        "prevObjectId": "000000000",
+        "newObjectId": "e69de29bb"
+      },
+      {
+        "name": "logo.bin",
+        "type": "change",
+        "hunks": [],
+        "splitLineCount": 0,
+        "unifiedLineCount": 0,
+        "isPartial": true,
+        "additionLines": [],
+        "deletionLines": [],
+        "additionCharacterCount": 0,
+        "deletionCharacterCount": 0,
+        "prevObjectId": "bdc955b7b",
+        "newObjectId": "883570859",
+        "mode": "100644"
+      },
+      {
+        "name": "no-newline.txt",
+        "type": "change",
+        "hunks": [
+          {
+            "collapsedBefore": 0,
+            "splitLineCount": 2,
+            "splitLineStart": 0,
+            "unifiedLineCount": 3,
+            "unifiedLineStart": 0,
+            "additionCount": 2,
+            "additionStart": 1,
+            "additionLines": 1,
+            "deletionCount": 2,
+            "deletionStart": 1,
+            "deletionLines": 1,
+            "deletionLineIndex": 0,
+            "additionLineIndex": 0,
+            "hunkContent": [
+              {
+                "type": "context",
+                "lines": 1,
+                "additionLineIndex": 0,
+                "deletionLineIndex": 0
+              },
+              {
+                "type": "change",
+                "additions": 1,
+                "deletions": 1,
+                "additionLineIndex": 1,
+                "deletionLineIndex": 1
+              }
+            ],
+            "hunkSpecs": "@@ -1,2 +1,2 @@\n",
+            "noEOFCRAdditions": false,
+            "noEOFCRDeletions": true
+          }
+        ],
+        "splitLineCount": 2,
+        "unifiedLineCount": 3,
+        "isPartial": true,
+        "additionLines": ["a\n", "b\n"],
+        "deletionLines": ["a\n", "b"],
+        "additionCharacterCount": 4,
+        "deletionCharacterCount": 3,
+        "prevObjectId": "0a207c060",
+        "newObjectId": "422c2b7ab",
+        "mode": "100644"
+      },
+      {
+        "name": "src/has space.txt",
+        "type": "change",
+        "hunks": [
+          {
+            "collapsedBefore": 0,
+            "splitLineCount": 1,
+            "splitLineStart": 0,
+            "unifiedLineCount": 2,
+            "unifiedLineStart": 0,
+            "additionCount": 1,
+            "additionStart": 1,
+            "additionLines": 1,
+            "deletionCount": 1,
+            "deletionStart": 1,
+            "deletionLines": 1,
+            "deletionLineIndex": 0,
+            "additionLineIndex": 0,
+            "hunkContent": [
+              {
+                "type": "change",
+                "additions": 1,
+                "deletions": 1,
+                "additionLineIndex": 0,
+                "deletionLineIndex": 0
+              }
+            ],
+            "hunkSpecs": "@@ -1 +1 @@\n",
+            "noEOFCRAdditions": false,
+            "noEOFCRDeletions": false
+          }
+        ],
+        "splitLineCount": 1,
+        "unifiedLineCount": 2,
+        "isPartial": true,
+        "additionLines": ["y\n"],
+        "deletionLines": ["x\n"],
+        "additionCharacterCount": 2,
+        "deletionCharacterCount": 2,
+        "prevObjectId": "587be6b4c",
+        "newObjectId": "975fbec82",
+        "mode": "100644"
+      },
+      {
+        "name": "src/hunks.rs",
+        "type": "change",
+        "hunks": [
+          {
+            "collapsedBefore": 6,
+            "splitLineCount": 7,
+            "splitLineStart": 6,
+            "unifiedLineCount": 8,
+            "unifiedLineStart": 6,
+            "additionCount": 7,
+            "additionStart": 7,
+            "additionLines": 1,
+            "deletionCount": 7,
+            "deletionStart": 7,
+            "deletionLines": 1,
+            "deletionLineIndex": 0,
+            "additionLineIndex": 0,
+            "hunkContent": [
+              {
+                "type": "context",
+                "lines": 3,
+                "additionLineIndex": 0,
+                "deletionLineIndex": 0
+              },
+              {
+                "type": "change",
+                "additions": 1,
+                "deletions": 1,
+                "additionLineIndex": 3,
+                "deletionLineIndex": 3
+              },
+              {
+                "type": "context",
+                "lines": 3,
+                "additionLineIndex": 4,
+                "deletionLineIndex": 4
+              }
+            ],
+            "hunkContext": "fn two() {",
+            "hunkSpecs": "@@ -7,7 +7,7 @@ fn two() {\n",
+            "noEOFCRAdditions": false,
+            "noEOFCRDeletions": false
+          },
+          {
+            "collapsedBefore": 1,
+            "splitLineCount": 6,
+            "splitLineStart": 14,
+            "unifiedLineCount": 7,
+            "unifiedLineStart": 15,
+            "additionCount": 6,
+            "additionStart": 15,
+            "additionLines": 2,
+            "deletionCount": 5,
+            "deletionStart": 15,
+            "deletionLines": 1,
+            "deletionLineIndex": 7,
+            "additionLineIndex": 7,
+            "hunkContent": [
+              {
+                "type": "context",
+                "lines": 3,
+                "additionLineIndex": 7,
+                "deletionLineIndex": 7
+              },
+              {
+                "type": "change",
+                "additions": 2,
+                "deletions": 1,
+                "additionLineIndex": 10,
+                "deletionLineIndex": 10
+              },
+              {
+                "type": "context",
+                "lines": 1,
+                "additionLineIndex": 12,
+                "deletionLineIndex": 11
+              }
+            ],
+            "hunkContext": "fn three() {",
+            "hunkSpecs": "@@ -15,5 +15,6 @@ fn three() {\n",
+            "noEOFCRAdditions": false,
+            "noEOFCRDeletions": false
+          }
+        ],
+        "splitLineCount": 20,
+        "unifiedLineCount": 22,
+        "isPartial": true,
+        "additionLines": [
+          "    let b = 2;\n",
+          "    let c = 3;\n",
+          "    let d = 4;\n",
+          "    a * b * c * d\n",
+          "}\n",
+          "\n",
+          "fn three() {\n",
+          "    let b = 2;\n",
+          "    let c = 3;\n",
+          "    let d = 4;\n",
+          "    a - b\n",
+          "        - c\n",
+          "}\n"
+        ],
+        "deletionLines": [
+          "    let b = 2;\n",
+          "    let c = 3;\n",
+          "    let d = 4;\n",
+          "    a + b + c + d\n",
+          "}\n",
+          "\n",
+          "fn three() {\n",
+          "    let b = 2;\n",
+          "    let c = 3;\n",
+          "    let d = 4;\n",
+          "    a + b + c + d\n",
+          "}\n"
+        ],
+        "additionCharacterCount": 148,
+        "deletionCharacterCount": 144,
+        "prevObjectId": "569e371fd",
+        "newObjectId": "d3fb8ffbe",
+        "mode": "100644"
+      },
+      {
+        "name": "src/olá.txt",
+        "type": "change",
+        "hunks": [
+          {
+            "collapsedBefore": 0,
+            "splitLineCount": 1,
+            "splitLineStart": 0,
+            "unifiedLineCount": 2,
+            "unifiedLineStart": 0,
+            "additionCount": 1,
+            "additionStart": 1,
+            "additionLines": 1,
+            "deletionCount": 1,
+            "deletionStart": 1,
+            "deletionLines": 1,
+            "deletionLineIndex": 0,
+            "additionLineIndex": 0,
+            "hunkContent": [
+              {
+                "type": "change",
+                "additions": 1,
+                "deletions": 1,
+                "additionLineIndex": 0,
+                "deletionLineIndex": 0
+              }
+            ],
+            "hunkSpecs": "@@ -1 +1 @@\n",
+            "noEOFCRAdditions": false,
+            "noEOFCRDeletions": false
+          }
+        ],
+        "splitLineCount": 1,
+        "unifiedLineCount": 2,
+        "isPartial": true,
+        "additionLines": ["y\n"],
+        "deletionLines": ["x\n"],
+        "additionCharacterCount": 2,
+        "deletionCharacterCount": 2,
+        "prevObjectId": "587be6b4c",
+        "newObjectId": "975fbec82",
+        "mode": "100644"
+      },
+      {
+        "name": "src/renamed-new.txt",
+        "type": "rename-changed",
+        "hunks": [
+          {
+            "collapsedBefore": 0,
+            "splitLineCount": 7,
+            "splitLineStart": 0,
+            "unifiedLineCount": 8,
+            "unifiedLineStart": 0,
+            "additionCount": 7,
+            "additionStart": 1,
+            "additionLines": 1,
+            "deletionCount": 7,
+            "deletionStart": 1,
+            "deletionLines": 1,
+            "deletionLineIndex": 0,
+            "additionLineIndex": 0,
+            "hunkContent": [
+              {
+                "type": "context",
+                "lines": 3,
+                "additionLineIndex": 0,
+                "deletionLineIndex": 0
+              },
+              {
+                "type": "change",
+                "additions": 1,
+                "deletions": 1,
+                "additionLineIndex": 3,
+                "deletionLineIndex": 3
+              },
+              {
+                "type": "context",
+                "lines": 3,
+                "additionLineIndex": 4,
+                "deletionLineIndex": 4
+              }
+            ],
+            "hunkSpecs": "@@ -1,7 +1,7 @@\n",
+            "noEOFCRAdditions": false,
+            "noEOFCRDeletions": false
+          }
+        ],
+        "splitLineCount": 7,
+        "unifiedLineCount": 8,
+        "isPartial": true,
+        "additionLines": ["one\n", "two\n", "three\n", "FOUR\n", "five\n", "six\n", "seven\n"],
+        "deletionLines": ["one\n", "two\n", "three\n", "four\n", "five\n", "six\n", "seven\n"],
+        "additionCharacterCount": 34,
+        "deletionCharacterCount": 34,
+        "prevName": "src/renamed-old.txt",
+        "prevObjectId": "b00a0f1b6",
+        "newObjectId": "683021861",
+        "mode": "100644"
+      }
+    ],
+    "commit": [
+      {
+        "name": "crates/lumis-core/src/formatter/html.rs",
+        "type": "change",
+        "hunks": [
+          {
+            "collapsedBefore": 248,
+            "splitLineCount": 13,
+            "splitLineStart": 248,
+            "unifiedLineCount": 13,
+            "unifiedLineStart": 248,
+            "additionCount": 13,
+            "additionStart": 249,
+            "additionLines": 7,
+            "deletionCount": 6,
+            "deletionStart": 249,
+            "deletionLines": 0,
+            "deletionLineIndex": 0,
+            "additionLineIndex": 0,
+            "hunkContent": [
+              {
+                "type": "context",
+                "lines": 3,
+                "additionLineIndex": 0,
+                "deletionLineIndex": 0
+              },
+              {
+                "type": "change",
+                "additions": 7,
+                "deletions": 0,
+                "additionLineIndex": 3,
+                "deletionLineIndex": 3
+              },
+              {
+                "type": "context",
+                "lines": 3,
+                "additionLineIndex": 10,
+                "deletionLineIndex": 3
+              }
+            ],
+            "hunkContext": "fn light_dark_properties<'a>(",
+            "hunkSpecs": "@@ -249,6 +249,13 @@ fn light_dark_properties<'a>(\n",
+            "noEOFCRAdditions": false,
+            "noEOFCRDeletions": false
+          },
+          {
+            "collapsedBefore": 16,
+            "splitLineCount": 12,
+            "splitLineStart": 277,
+            "unifiedLineCount": 14,
+            "unifiedLineStart": 277,
+            "additionCount": 10,
+            "additionStart": 278,
+            "additionLines": 2,
+            "deletionCount": 12,
+            "deletionStart": 271,
+            "deletionLines": 4,
+            "deletionLineIndex": 6,
+            "additionLineIndex": 13,
+            "hunkContent": [
+              {
+                "type": "context",
+                "lines": 3,
+                "additionLineIndex": 13,
+                "deletionLineIndex": 6
+              },
+              {
+                "type": "change",
+                "additions": 1,
+                "deletions": 1,
+                "additionLineIndex": 16,
+                "deletionLineIndex": 9
+              },
+              {
+                "type": "context",
+                "lines": 2,
+                "additionLineIndex": 17,
+                "deletionLineIndex": 10
+              },
+              {
+                "type": "change",
+                "additions": 1,
+                "deletions": 3,
+                "additionLineIndex": 19,
+                "deletionLineIndex": 12
+              },
+              {
+                "type": "context",
+                "lines": 3,
+                "additionLineIndex": 20,
+                "deletionLineIndex": 15
+              }
+            ],
+            "hunkContext": "fn push_light_dark_inline_styles(",
+            "hunkSpecs": "@@ -271,12 +278,10 @@ fn push_light_dark_inline_styles(\n",
+            "noEOFCRAdditions": false,
+            "noEOFCRDeletions": false
+          },
+          {
+            "collapsedBefore": 795,
+            "splitLineCount": 10,
+            "splitLineStart": 1084,
+            "unifiedLineCount": 12,
+            "unifiedLineStart": 1086,
+            "additionCount": 8,
+            "additionStart": 1083,
+            "additionLines": 2,
+            "deletionCount": 10,
+            "deletionStart": 1078,
+            "deletionLines": 4,
+            "deletionLineIndex": 18,
+            "additionLineIndex": 23,
+            "hunkContent": [
+              {
+                "type": "context",
+                "lines": 3,
+                "additionLineIndex": 23,
+                "deletionLineIndex": 18
+              },
+              {
+                "type": "change",
+                "additions": 2,
+                "deletions": 4,
+                "additionLineIndex": 26,
+                "deletionLineIndex": 21
+              },
+              {
+                "type": "context",
+                "lines": 3,
+                "additionLineIndex": 28,
+                "deletionLineIndex": 25
+              }
+            ],
+            "hunkContext": "fn multi_themes_pre_style(",
+            "hunkSpecs": "@@ -1078,10 +1083,8 @@ fn multi_themes_pre_style(\n",
+            "noEOFCRAdditions": false,
+            "noEOFCRDeletions": false
+          },
+          {
+            "collapsedBefore": 1325,
+            "splitLineCount": 7,
+            "splitLineStart": 2419,
+            "unifiedLineCount": 8,
+            "unifiedLineStart": 2423,
+            "additionCount": 7,
+            "additionStart": 2416,
+            "additionLines": 1,
+            "deletionCount": 7,
+            "deletionStart": 2413,
+            "deletionLines": 1,
+            "deletionLineIndex": 28,
+            "additionLineIndex": 31,
+            "hunkContent": [
+              {
+                "type": "context",
+                "lines": 3,
+                "additionLineIndex": 31,
+                "deletionLineIndex": 28
+              },
+              {
+                "type": "change",
+                "additions": 1,
+                "deletions": 1,
+                "additionLineIndex": 34,
+                "deletionLineIndex": 31
+              },
+              {
+                "type": "context",
+                "lines": 3,
+                "additionLineIndex": 35,
+                "deletionLineIndex": 32
+              }
+            ],
+            "hunkContext": "mod tests {",
+            "hunkSpecs": "@@ -2413,7 +2416,7 @@ mod tests {\n",
+            "noEOFCRAdditions": false,
+            "noEOFCRDeletions": false
+          },
+          {
+            "collapsedBefore": 1,
+            "splitLineCount": 7,
+            "splitLineStart": 2427,
+            "unifiedLineCount": 8,
+            "unifiedLineStart": 2432,
+            "additionCount": 7,
+            "additionStart": 2424,
+            "additionLines": 1,
+            "deletionCount": 7,
+            "deletionStart": 2421,
+            "deletionLines": 1,
+            "deletionLineIndex": 35,
+            "additionLineIndex": 38,
+            "hunkContent": [
+              {
+                "type": "context",
+                "lines": 3,
+                "additionLineIndex": 38,
+                "deletionLineIndex": 35
+              },
+              {
+                "type": "change",
+                "additions": 1,
+                "deletions": 1,
+                "additionLineIndex": 41,
+                "deletionLineIndex": 38
+              },
+              {
+                "type": "context",
+                "lines": 3,
+                "additionLineIndex": 42,
+                "deletionLineIndex": 39
+              }
+            ],
+            "hunkContext": "mod tests {",
+            "hunkSpecs": "@@ -2421,7 +2424,7 @@ mod tests {\n",
+            "noEOFCRAdditions": false,
+            "noEOFCRDeletions": false
+          },
+          {
+            "collapsedBefore": 4,
+            "splitLineCount": 12,
+            "splitLineStart": 2438,
+            "unifiedLineCount": 14,
+            "unifiedLineStart": 2444,
+            "additionCount": 12,
+            "additionStart": 2435,
+            "additionLines": 2,
+            "deletionCount": 12,
+            "deletionStart": 2432,
+            "deletionLines": 2,
+            "deletionLineIndex": 42,
+            "additionLineIndex": 45,
+            "hunkContent": [
+              {
+                "type": "context",
+                "lines": 3,
+                "additionLineIndex": 45,
+                "deletionLineIndex": 42
+              },
+              {
+                "type": "change",
+                "additions": 1,
+                "deletions": 1,
+                "additionLineIndex": 48,
+                "deletionLineIndex": 45
+              },
+              {
+                "type": "context",
+                "lines": 4,
+                "additionLineIndex": 49,
+                "deletionLineIndex": 46
+              },
+              {
+                "type": "change",
+                "additions": 1,
+                "deletions": 1,
+                "additionLineIndex": 53,
+                "deletionLineIndex": 50
+              },
+              {
+                "type": "context",
+                "lines": 3,
+                "additionLineIndex": 54,
+                "deletionLineIndex": 51
+              }
+            ],
+            "hunkContext": "mod tests {",
+            "hunkSpecs": "@@ -2432,12 +2435,12 @@ mod tests {\n",
+            "noEOFCRAdditions": false,
+            "noEOFCRDeletions": false
+          },
+          {
+            "collapsedBefore": 91,
+            "splitLineCount": 7,
+            "splitLineStart": 2541,
+            "unifiedLineCount": 8,
+            "unifiedLineStart": 2549,
+            "additionCount": 7,
+            "additionStart": 2538,
+            "additionLines": 1,
+            "deletionCount": 7,
+            "deletionStart": 2535,
+            "deletionLines": 1,
+            "deletionLineIndex": 54,
+            "additionLineIndex": 57,
+            "hunkContent": [
+              {
+                "type": "context",
+                "lines": 3,
+                "additionLineIndex": 57,
+                "deletionLineIndex": 54
+              },
+              {
+                "type": "change",
+                "additions": 1,
+                "deletions": 1,
+                "additionLineIndex": 60,
+                "deletionLineIndex": 57
+              },
+              {
+                "type": "context",
+                "lines": 3,
+                "additionLineIndex": 61,
+                "deletionLineIndex": 58
+              }
+            ],
+            "hunkContext": "mod tests {",
+            "hunkSpecs": "@@ -2535,7 +2538,7 @@ mod tests {\n",
+            "noEOFCRAdditions": false,
+            "noEOFCRDeletions": false
+          }
+        ],
+        "splitLineCount": 2548,
+        "unifiedLineCount": 2557,
+        "isPartial": true,
+        "additionLines": [
+          "    ]\n",
+          "}\n",
+          "\n",
+          "/// A `light-dark()` declaration after a plain one holding the light color, which\n",
+          "/// a browser without the function keeps when it drops the second. The light color\n",
+          "/// is also what `light-dark()` gives on a page that sets no `color-scheme`.\n",
+          "pub(crate) fn light_dark(property: &str, light: &str, dark: &str) -> String {\n",
+          "    format!(\"{property}: {light}; {property}: light-dark({light}, {dark});\")\n",
+          "}\n",
+          "\n",
+          "/// [CSS Color 5][spec] defines `light-dark()` over colors, so only `color` and\n",
+          "/// `background-color` can use it; browsers drop `font-weight: light-dark(...)`\n",
+          "/// and its siblings as invalid.\n",
+          "    dark_style: &Style,\n",
+          ") {\n",
+          "    if let (Some(light_fg), Some(dark_fg)) = (&light_style.fg, &dark_style.fg) {\n",
+          "        inline_styles.push(light_dark(\"color\", light_fg, dark_fg));\n",
+          "    }\n",
+          "    if let (Some(light_bg), Some(dark_bg)) = (&light_style.bg, &dark_style.bg) {\n",
+          "        inline_styles.push(light_dark(\"background-color\", light_bg, dark_bg));\n",
+          "    }\n",
+          "\n",
+          "    let properties = light_dark_properties(light_style, dark_style);\n",
+          "                let dark_fg = dark.fg().unwrap_or(\"#ffffff\");\n",
+          "                let dark_bg = dark.bg().unwrap_or(\"#000000\");\n",
+          "\n",
+          "                styles.push(light_dark(\"color\", light_fg, dark_fg));\n",
+          "                styles.push(light_dark(\"background-color\", light_bg, dark_bg));\n",
+          "            }\n",
+          "        }\n",
+          "        Some(default_name) => {\n",
+          "    fn light_dark_writes_a_shared_non_color_property_as_a_plain_declaration() {\n",
+          "        assert_str_eq!(\n",
+          "            light_dark_style(\"keyword\"),\n",
+          "            \"color: #d73a49; color: light-dark(#d73a49, #ff7b72); font-weight: bold;\"\n",
+          "        );\n",
+          "    }\n",
+          "\n",
+          "    fn light_dark_drops_a_non_color_property_both_themes_leave_at_its_initial_value() {\n",
+          "        assert_str_eq!(\n",
+          "            light_dark_style(\"normal\"),\n",
+          "            \"color: #111111; color: light-dark(#111111, #eeeeee); background-color: #ffffff; background-color: light-dark(#ffffff, #000000);\"\n",
+          "        );\n",
+          "    }\n",
+          "\n",
+          "    fn light_dark_leaves_a_disputed_non_color_property_to_variables_alone() {\n",
+          "        assert_str_eq!(\n",
+          "            light_dark_style(\"comment\"),\n",
+          "            \"color: #6a737d; color: light-dark(#6a737d, #8b949e); \\\n",
+          "             --lumis-dark-font-style:normal; --lumis-light-font-style:italic;\"\n",
+          "        );\n",
+          "        assert_str_eq!(\n",
+          "            light_dark_style(\"string\"),\n",
+          "            \"color: #032f62; color: light-dark(#032f62, #a5d6ff); \\\n",
+          "             --lumis-dark-text-decoration:line-through; --lumis-light-text-decoration:underline;\"\n",
+          "        );\n",
+          "    }\n",
+          "        );\n",
+          "        assert_eq!(\n",
+          "            attr_value(&html, \"style\"),\n",
+          "            \"color: #4c4f69; color: light-dark(#4c4f69, #cdd6f4); background-color: #eff1f5; background-color: light-dark(#eff1f5, #1e1e2e);\"\n",
+          "        );\n",
+          "    }\n",
+          "}\n"
+        ],
+        "deletionLines": [
+          "    ]\n",
+          "}\n",
+          "\n",
+          "/// [CSS Color 5][spec] defines `light-dark()` over colors, so only `color` and\n",
+          "/// `background-color` can use it; browsers drop `font-weight: light-dark(...)`\n",
+          "/// and its siblings as invalid.\n",
+          "    dark_style: &Style,\n",
+          ") {\n",
+          "    if let (Some(light_fg), Some(dark_fg)) = (&light_style.fg, &dark_style.fg) {\n",
+          "        inline_styles.push(format!(\"color: light-dark({light_fg}, {dark_fg});\"));\n",
+          "    }\n",
+          "    if let (Some(light_bg), Some(dark_bg)) = (&light_style.bg, &dark_style.bg) {\n",
+          "        inline_styles.push(format!(\n",
+          "            \"background-color: light-dark({light_bg}, {dark_bg});\"\n",
+          "        ));\n",
+          "    }\n",
+          "\n",
+          "    let properties = light_dark_properties(light_style, dark_style);\n",
+          "                let dark_fg = dark.fg().unwrap_or(\"#ffffff\");\n",
+          "                let dark_bg = dark.bg().unwrap_or(\"#000000\");\n",
+          "\n",
+          "                styles.push(format!(\"color: light-dark({light_fg}, {dark_fg});\"));\n",
+          "                styles.push(format!(\n",
+          "                    \"background-color: light-dark({light_bg}, {dark_bg});\"\n",
+          "                ));\n",
+          "            }\n",
+          "        }\n",
+          "        Some(default_name) => {\n",
+          "    fn light_dark_writes_a_shared_non_color_property_as_a_plain_declaration() {\n",
+          "        assert_str_eq!(\n",
+          "            light_dark_style(\"keyword\"),\n",
+          "            \"color: light-dark(#d73a49, #ff7b72); font-weight: bold;\"\n",
+          "        );\n",
+          "    }\n",
+          "\n",
+          "    fn light_dark_drops_a_non_color_property_both_themes_leave_at_its_initial_value() {\n",
+          "        assert_str_eq!(\n",
+          "            light_dark_style(\"normal\"),\n",
+          "            \"color: light-dark(#111111, #eeeeee); background-color: light-dark(#ffffff, #000000);\"\n",
+          "        );\n",
+          "    }\n",
+          "\n",
+          "    fn light_dark_leaves_a_disputed_non_color_property_to_variables_alone() {\n",
+          "        assert_str_eq!(\n",
+          "            light_dark_style(\"comment\"),\n",
+          "            \"color: light-dark(#6a737d, #8b949e); \\\n",
+          "             --lumis-dark-font-style:normal; --lumis-light-font-style:italic;\"\n",
+          "        );\n",
+          "        assert_str_eq!(\n",
+          "            light_dark_style(\"string\"),\n",
+          "            \"color: light-dark(#032f62, #a5d6ff); \\\n",
+          "             --lumis-dark-text-decoration:line-through; --lumis-light-text-decoration:underline;\"\n",
+          "        );\n",
+          "    }\n",
+          "        );\n",
+          "        assert_eq!(\n",
+          "            attr_value(&html, \"style\"),\n",
+          "            \"color: light-dark(#4c4f69, #cdd6f4); background-color: light-dark(#eff1f5, #1e1e2e);\"\n",
+          "        );\n",
+          "    }\n",
+          "}\n"
+        ],
+        "additionCharacterCount": 2692,
+        "deletionCharacterCount": 2274,
+        "prevObjectId": "fbf9bd7af",
+        "newObjectId": "77f38044c",
+        "mode": "100644"
+      },
+      {
+        "name": "crates/lumis-core/src/formatter/html_multi_themes.rs",
+        "type": "change",
+        "hunks": [
+          {
+            "collapsedBefore": 318,
+            "splitLineCount": 10,
+            "splitLineStart": 318,
+            "unifiedLineCount": 12,
+            "unifiedLineStart": 318,
+            "additionCount": 10,
+            "additionStart": 319,
+            "additionLines": 4,
+            "deletionCount": 8,
+            "deletionStart": 319,
+            "deletionLines": 2,
+            "deletionLineIndex": 0,
+            "additionLineIndex": 0,
+            "hunkContent": [
+              {
+                "type": "context",
+                "lines": 3,
+                "additionLineIndex": 0,
+                "deletionLineIndex": 0
+              },
+              {
+                "type": "change",
+                "additions": 4,
+                "deletions": 2,
+                "additionLineIndex": 3,
+                "deletionLineIndex": 3
+              },
+              {
+                "type": "context",
+                "lines": 3,
+                "additionLineIndex": 7,
+                "deletionLineIndex": 5
+              }
+            ],
+            "hunkContext": "impl HtmlMultiThemes {",
+            "hunkSpecs": "@@ -319,8 +319,10 @@ impl HtmlMultiThemes {\n",
+            "noEOFCRAdditions": false,
+            "noEOFCRDeletions": false
+          },
+          {
+            "collapsedBefore": 199,
+            "splitLineCount": 7,
+            "splitLineStart": 527,
+            "unifiedLineCount": 8,
+            "unifiedLineStart": 529,
+            "additionCount": 7,
+            "additionStart": 528,
+            "additionLines": 1,
+            "deletionCount": 7,
+            "deletionStart": 526,
+            "deletionLines": 1,
+            "deletionLineIndex": 8,
+            "additionLineIndex": 10,
+            "hunkContent": [
+              {
+                "type": "context",
+                "lines": 3,
+                "additionLineIndex": 10,
+                "deletionLineIndex": 8
+              },
+              {
+                "type": "change",
+                "additions": 1,
+                "deletions": 1,
+                "additionLineIndex": 13,
+                "deletionLineIndex": 11
+              },
+              {
+                "type": "context",
+                "lines": 3,
+                "additionLineIndex": 14,
+                "deletionLineIndex": 12
+              }
+            ],
+            "hunkContext": "mod tests {",
+            "hunkSpecs": "@@ -526,7 +528,7 @@ mod tests {\n",
+            "noEOFCRAdditions": false,
+            "noEOFCRDeletions": false
+          },
+          {
+            "collapsedBefore": 58,
+            "splitLineCount": 7,
+            "splitLineStart": 592,
+            "unifiedLineCount": 8,
+            "unifiedLineStart": 595,
+            "additionCount": 7,
+            "additionStart": 593,
+            "additionLines": 1,
+            "deletionCount": 7,
+            "deletionStart": 591,
+            "deletionLines": 1,
+            "deletionLineIndex": 15,
+            "additionLineIndex": 17,
+            "hunkContent": [
+              {
+                "type": "context",
+                "lines": 3,
+                "additionLineIndex": 17,
+                "deletionLineIndex": 15
+              },
+              {
+                "type": "change",
+                "additions": 1,
+                "deletions": 1,
+                "additionLineIndex": 20,
+                "deletionLineIndex": 18
+              },
+              {
+                "type": "context",
+                "lines": 3,
+                "additionLineIndex": 21,
+                "deletionLineIndex": 19
+              }
+            ],
+            "hunkContext": "mod tests {",
+            "hunkSpecs": "@@ -591,7 +593,7 @@ mod tests {\n",
+            "noEOFCRAdditions": false,
+            "noEOFCRDeletions": false
+          }
+        ],
+        "splitLineCount": 599,
+        "unifiedLineCount": 603,
+        "isPartial": true,
+        "additionLines": [
+          "        let light_bg = light.bg.as_ref()?;\n",
+          "        let dark_bg = dark.bg.as_ref()?;\n",
+          "\n",
+          "        Some(crate::formatter::html::light_dark(\n",
+          "            \"background-color\",\n",
+          "            light_bg,\n",
+          "            dark_bg,\n",
+          "        ))\n",
+          "    }\n",
+          "\n",
+          "        );\n",
+          "        assert_eq!(\n",
+          "            attr_value(pre_tag, \"style\"),\n",
+          "            \"color: #4c4f69; color: light-dark(#4c4f69, #cdd6f4); background-color: #eff1f5; background-color: light-dark(#eff1f5, #1e1e2e);\"\n",
+          "        );\n",
+          "    }\n",
+          "\n",
+          "            render_highlighted_line(DefaultTheme::LightDark, Some(\"#e9ebf1\"), Some(\"#2a2b3c\"));\n",
+          "        assert_eq!(\n",
+          "            attr_value(&line_tag, \"style\"),\n",
+          "            \"display: inline-block; width: 100%; min-height: 1lh; vertical-align: top; background-color: #e9ebf1; background-color: light-dark(#e9ebf1, #2a2b3c);\"\n",
+          "        );\n",
+          "    }\n",
+          "\n"
+        ],
+        "deletionLines": [
+          "        let light_bg = light.bg.as_ref()?;\n",
+          "        let dark_bg = dark.bg.as_ref()?;\n",
+          "\n",
+          "        Some(format!(\n",
+          "            \"background-color: light-dark({light_bg}, {dark_bg});\"\n",
+          "        ))\n",
+          "    }\n",
+          "\n",
+          "        );\n",
+          "        assert_eq!(\n",
+          "            attr_value(pre_tag, \"style\"),\n",
+          "            \"color: light-dark(#4c4f69, #cdd6f4); background-color: light-dark(#eff1f5, #1e1e2e);\"\n",
+          "        );\n",
+          "    }\n",
+          "\n",
+          "            render_highlighted_line(DefaultTheme::LightDark, Some(\"#e9ebf1\"), Some(\"#2a2b3c\"));\n",
+          "        assert_eq!(\n",
+          "            attr_value(&line_tag, \"style\"),\n",
+          "            \"display: inline-block; width: 100%; min-height: 1lh; vertical-align: top; background-color: light-dark(#e9ebf1, #2a2b3c);\"\n",
+          "        );\n",
+          "    }\n",
+          "\n"
+        ],
+        "additionCharacterCount": 801,
+        "deletionCharacterCount": 696,
+        "prevObjectId": "254d07317",
+        "newObjectId": "96c786fc1",
+        "mode": "100644"
+      },
+      {
+        "name": "crates/lumis-core/tests/html_structure.rs",
+        "type": "change",
+        "hunks": [
+          {
+            "collapsedBefore": 175,
+            "splitLineCount": 7,
+            "splitLineStart": 175,
+            "unifiedLineCount": 8,
+            "unifiedLineStart": 175,
+            "additionCount": 7,
+            "additionStart": 176,
+            "additionLines": 1,
+            "deletionCount": 7,
+            "deletionStart": 176,
+            "deletionLines": 1,
+            "deletionLineIndex": 0,
+            "additionLineIndex": 0,
+            "hunkContent": [
+              {
+                "type": "context",
+                "lines": 3,
+                "additionLineIndex": 0,
+                "deletionLineIndex": 0
+              },
+              {
+                "type": "change",
+                "additions": 1,
+                "deletions": 1,
+                "additionLineIndex": 3,
+                "deletionLineIndex": 3
+              },
+              {
+                "type": "context",
+                "lines": 3,
+                "additionLineIndex": 4,
+                "deletionLineIndex": 4
+              }
+            ],
+            "hunkContext": "fn inline_structure_writes_only_the_spans() {",
+            "hunkSpecs": "@@ -176,7 +176,7 @@ fn inline_structure_writes_only_the_spans() {\n",
+            "noEOFCRAdditions": false,
+            "noEOFCRDeletions": false
+          }
+        ],
+        "splitLineCount": 182,
+        "unifiedLineCount": 183,
+        "isPartial": true,
+        "additionLines": [
+          "    );\n",
+          "    assert_eq!(\n",
+          "        render(&html_multi_themes(false)),\n",
+          "        \"<span style=\\\"color: #0a3069; color: light-dark(#0a3069, #a5d6ff);\\\">&quot;a</span>\\n<span style=\\\"color: #0a3069; color: light-dark(#0a3069, #a5d6ff);\\\">b&quot;</span>\"\n",
+          "    );\n",
+          "}\n",
+          "\n"
+        ],
+        "deletionLines": [
+          "    );\n",
+          "    assert_eq!(\n",
+          "        render(&html_multi_themes(false)),\n",
+          "        \"<span style=\\\"color: light-dark(#0a3069, #a5d6ff);\\\">&quot;a</span>\\n<span style=\\\"color: light-dark(#0a3069, #a5d6ff);\\\">b&quot;</span>\"\n",
+          "    );\n",
+          "}\n",
+          "\n"
+        ],
+        "additionCharacterCount": 255,
+        "deletionCharacterCount": 223,
+        "prevObjectId": "9d53f063a",
+        "newObjectId": "e965b746b",
+        "mode": "100644"
+      },
+      {
+        "name": "crates/lumis/examples/html_multi_themes_light_dark.rs",
+        "type": "change",
+        "hunks": [
+          {
+            "collapsedBefore": 6,
+            "splitLineCount": 8,
+            "splitLineStart": 6,
+            "unifiedLineCount": 9,
+            "unifiedLineStart": 6,
+            "additionCount": 8,
+            "additionStart": 7,
+            "additionLines": 2,
+            "deletionCount": 7,
+            "deletionStart": 7,
+            "deletionLines": 1,
+            "deletionLineIndex": 0,
+            "additionLineIndex": 0,
+            "hunkContent": [
+              {
+                "type": "context",
+                "lines": 3,
+                "additionLineIndex": 0,
+                "deletionLineIndex": 0
+              },
+              {
+                "type": "change",
+                "additions": 2,
+                "deletions": 1,
+                "additionLineIndex": 3,
+                "deletionLineIndex": 3
+              },
+              {
+                "type": "context",
+                "lines": 3,
+                "additionLineIndex": 5,
+                "deletionLineIndex": 4
+              }
+            ],
+            "hunkSpecs": "@@ -7,7 +7,8 @@\n",
+            "noEOFCRAdditions": false,
+            "noEOFCRDeletions": false
+          }
+        ],
+        "splitLineCount": 14,
+        "unifiedLineCount": 15,
+        "isPartial": true,
+        "additionLines": [
+          "//! Set `default_theme(\"light-dark()\")` to generate inline styles that use\n",
+          "//! `light-dark(light_color, dark_color)` for each token.\n",
+          "//!\n",
+          "//! Note: Browsers without `light-dark()` (before Chrome 123, Safari 17.5 and\n",
+          "//! Firefox 120) always show the light colors.\n",
+          "\n",
+          "use lumis::{languages::Language, themes, HtmlMultiThemesBuilder};\n",
+          "use std::collections::HashMap;\n"
+        ],
+        "deletionLines": [
+          "//! Set `default_theme(\"light-dark()\")` to generate inline styles that use\n",
+          "//! `light-dark(light_color, dark_color)` for each token.\n",
+          "//!\n",
+          "//! Note: Requires browser support for `light-dark()` (Chrome 123+, Firefox 120+).\n",
+          "\n",
+          "use lumis::{languages::Language, themes, HtmlMultiThemesBuilder};\n",
+          "use std::collections::HashMap;\n"
+        ],
+        "additionCharacterCount": 360,
+        "deletionCharacterCount": 318,
+        "prevObjectId": "77a111323",
+        "newObjectId": "7397bbdaa",
+        "mode": "100644"
+      },
+      {
+        "name": "crates/lumis/src/formatter/html_multi_themes.rs",
+        "type": "change",
+        "hunks": [
+          {
+            "collapsedBefore": 104,
+            "splitLineCount": 12,
+            "splitLineStart": 104,
+            "unifiedLineCount": 15,
+            "unifiedLineStart": 104,
+            "additionCount": 12,
+            "additionStart": 105,
+            "additionLines": 4,
+            "deletionCount": 11,
+            "deletionStart": 105,
+            "deletionLines": 3,
+            "deletionLineIndex": 0,
+            "additionLineIndex": 0,
+            "hunkContent": [
+              {
+                "type": "context",
+                "lines": 3,
+                "additionLineIndex": 0,
+                "deletionLineIndex": 0
+              },
+              {
+                "type": "change",
+                "additions": 2,
+                "deletions": 1,
+                "additionLineIndex": 3,
+                "deletionLineIndex": 3
+              },
+              {
+                "type": "context",
+                "lines": 2,
+                "additionLineIndex": 5,
+                "deletionLineIndex": 4
+              },
+              {
+                "type": "change",
+                "additions": 2,
+                "deletions": 2,
+                "additionLineIndex": 7,
+                "deletionLineIndex": 6
+              },
+              {
+                "type": "context",
+                "lines": 3,
+                "additionLineIndex": 9,
+                "deletionLineIndex": 8
+              }
+            ],
+            "hunkSpecs": "@@ -105,11 +105,12 @@\n",
+            "noEOFCRAdditions": false,
+            "noEOFCRDeletions": false
+          },
+          {
+            "collapsedBefore": 43,
+            "splitLineCount": 9,
+            "splitLineStart": 159,
+            "unifiedLineCount": 11,
+            "unifiedLineStart": 162,
+            "additionCount": 9,
+            "additionStart": 160,
+            "additionLines": 3,
+            "deletionCount": 8,
+            "deletionStart": 159,
+            "deletionLines": 2,
+            "deletionLineIndex": 11,
+            "additionLineIndex": 12,
+            "hunkContent": [
+              {
+                "type": "context",
+                "lines": 3,
+                "additionLineIndex": 12,
+                "deletionLineIndex": 11
+              },
+              {
+                "type": "change",
+                "additions": 3,
+                "deletions": 2,
+                "additionLineIndex": 15,
+                "deletionLineIndex": 14
+              },
+              {
+                "type": "context",
+                "lines": 3,
+                "additionLineIndex": 18,
+                "deletionLineIndex": 16
+              }
+            ],
+            "hunkSpecs": "@@ -159,8 +160,9 @@\n",
+            "noEOFCRAdditions": false,
+            "noEOFCRDeletions": false
+          }
+        ],
+        "splitLineCount": 168,
+        "unifiedLineCount": 173,
+        "isPartial": true,
+        "additionLines": [
+          "//! lumis::write_highlight(&mut output, \"fn main() {}\", formatter).unwrap();\n",
+          "//! ```\n",
+          "//!\n",
+          "//! This generates HTML using the native `light-dark()` CSS function, after the light\n",
+          "//! color on its own for browsers that do not support it:\n",
+          "//!\n",
+          "//! ```html\n",
+          "//! <span style=\"color: #d73a49; color: light-dark(#d73a49, #ff7b72); font-weight: bold;\">keyword</span>\n",
+          "//! <span style=\"color: #6a737d; color: light-dark(#6a737d, #8b949e); --lumis-dark-font-style:normal; --lumis-light-font-style:italic;\">comment</span>\n",
+          "//! ```\n",
+          "//!\n",
+          "//! Lumis leaves `color-scheme` unset so it inherits from the page. Set\n",
+          "//! neither theme styled, the variable was never set, the declaration drops out, and\n",
+          "//! whatever your page says is what renders.\n",
+          "//!\n",
+          "//! **Note**: Requires themes named exactly \"light\" and \"dark\". Browsers without the CSS\n",
+          "//! `light-dark()` function (before Chrome 123, Safari 17.5 and Firefox 120) always show\n",
+          "//! the light colors.\n",
+          "//!\n",
+          "//! See [html_multi_themes_light_dark.rs](https://github.com/leandrocp/lumis/blob/main/crates/lumis/examples/html_multi_themes_light_dark.rs),\n",
+          "//! [html_multi_themes_manual.rs](https://github.com/leandrocp/lumis/blob/main/crates/lumis/examples/html_multi_themes_manual.rs),\n"
+        ],
+        "deletionLines": [
+          "//! lumis::write_highlight(&mut output, \"fn main() {}\", formatter).unwrap();\n",
+          "//! ```\n",
+          "//!\n",
+          "//! This generates HTML using the native `light-dark()` CSS function:\n",
+          "//!\n",
+          "//! ```html\n",
+          "//! <span style=\"color: light-dark(#d73a49, #ff7b72); font-weight: bold;\">keyword</span>\n",
+          "//! <span style=\"color: light-dark(#6a737d, #8b949e); --lumis-dark-font-style:normal; --lumis-light-font-style:italic;\">comment</span>\n",
+          "//! ```\n",
+          "//!\n",
+          "//! Lumis leaves `color-scheme` unset so it inherits from the page. Set\n",
+          "//! neither theme styled, the variable was never set, the declaration drops out, and\n",
+          "//! whatever your page says is what renders.\n",
+          "//!\n",
+          "//! **Note**: Requires themes named exactly \"light\" and \"dark\". Only works in browsers\n",
+          "//! supporting the CSS `light-dark()` function (Chrome 123+, Safari 17.5+, Firefox 120+).\n",
+          "//!\n",
+          "//! See [html_multi_themes_light_dark.rs](https://github.com/leandrocp/lumis/blob/main/crates/lumis/examples/html_multi_themes_light_dark.rs),\n",
+          "//! [html_multi_themes_manual.rs](https://github.com/leandrocp/lumis/blob/main/crates/lumis/examples/html_multi_themes_manual.rs),\n"
+        ],
+        "additionCharacterCount": 1201,
+        "deletionCharacterCount": 1072,
+        "prevObjectId": "c7fd24023",
+        "newObjectId": "3fce67d33",
+        "mode": "100644"
+      },
+      {
+        "name": "docs/content/formatters/html-multi-themes.mdx",
+        "type": "change",
+        "hunks": [
+          {
+            "collapsedBefore": 195,
+            "splitLineCount": 7,
+            "splitLineStart": 195,
+            "unifiedLineCount": 8,
+            "unifiedLineStart": 195,
+            "additionCount": 7,
+            "additionStart": 196,
+            "additionLines": 1,
+            "deletionCount": 7,
+            "deletionStart": 196,
+            "deletionLines": 1,
+            "deletionLineIndex": 0,
+            "additionLineIndex": 0,
+            "hunkContent": [
+              {
+                "type": "context",
+                "lines": 3,
+                "additionLineIndex": 0,
+                "deletionLineIndex": 0
+              },
+              {
+                "type": "change",
+                "additions": 1,
+                "deletions": 1,
+                "additionLineIndex": 3,
+                "deletionLineIndex": 3
+              },
+              {
+                "type": "context",
+                "lines": 3,
+                "additionLineIndex": 4,
+                "deletionLineIndex": 4
+              }
+            ],
+            "hunkContext": "Controls what color values appear inline (not just as CSS variables):",
+            "hunkSpecs": "@@ -196,7 +196,7 @@ Controls what color values appear inline (not just as CSS variables):\n",
+            "noEOFCRAdditions": false,
+            "noEOFCRDeletions": false
+          }
+        ],
+        "splitLineCount": 202,
+        "unifiedLineCount": 203,
+        "isPartial": true,
+        "additionLines": [
+          "| --- | --- |\n",
+          "| omitted / `null` | CSS variables only, no inline colors |\n",
+          "| `\"light\"` | Inline colors from the `light` theme, CSS variables for all themes |\n",
+          "| `\"light-dark()\"` | Uses CSS `light-dark()` to select colors from the element's `color-scheme`. Browsers without the function show the `light` theme |\n",
+          "\n",
+          "Lumis leaves `color-scheme` unset so the output follows the page's theme. Use `light dark` on the page to follow the OS, or `light` / `dark` to select one scheme. To opt just a block into OS switching, set `preAttrs: {style: 'color-scheme: light dark;'}`; this overrides an inherited light-only or dark-only choice. See [Light/Dark Mode](/recipes/light-dark) for all runtimes and inline code.\n",
+          "\n"
+        ],
+        "deletionLines": [
+          "| --- | --- |\n",
+          "| omitted / `null` | CSS variables only, no inline colors |\n",
+          "| `\"light\"` | Inline colors from the `light` theme, CSS variables for all themes |\n",
+          "| `\"light-dark()\"` | Uses CSS `light-dark()` to select colors from the element's `color-scheme` |\n",
+          "\n",
+          "Lumis leaves `color-scheme` unset so the output follows the page's theme. Use `light dark` on the page to follow the OS, or `light` / `dark` to select one scheme. To opt just a block into OS switching, set `preAttrs: {style: 'color-scheme: light dark;'}`; this overrides an inherited light-only or dark-only choice. See [Light/Dark Mode](/recipes/light-dark) for all runtimes and inline code.\n",
+          "\n"
+        ],
+        "additionCharacterCount": 704,
+        "deletionCharacterCount": 650,
+        "prevObjectId": "f054c14ff",
+        "newObjectId": "0c724a880",
+        "mode": "100644"
+      },
+      {
+        "name": "docs/content/recipes/light-dark.mdx",
+        "type": "change",
+        "hunks": [
+          {
+            "collapsedBefore": 39,
+            "splitLineCount": 14,
+            "splitLineStart": 39,
+            "unifiedLineCount": 14,
+            "unifiedLineStart": 39,
+            "additionCount": 14,
+            "additionStart": 40,
+            "additionLines": 8,
+            "deletionCount": 6,
+            "deletionStart": 40,
+            "deletionLines": 0,
+            "deletionLineIndex": 0,
+            "additionLineIndex": 0,
+            "hunkContent": [
+              {
+                "type": "context",
+                "lines": 3,
+                "additionLineIndex": 0,
+                "deletionLineIndex": 0
+              },
+              {
+                "type": "change",
+                "additions": 8,
+                "deletions": 0,
+                "additionLineIndex": 3,
+                "deletionLineIndex": 3
+              },
+              {
+                "type": "context",
+                "lines": 3,
+                "additionLineIndex": 11,
+                "deletionLineIndex": 3
+              }
+            ],
+            "hunkContext": "For a manual toggle, set `color-scheme: light` or `color-scheme: dark` on the pa",
+            "hunkSpecs": "@@ -40,6 +40,14 @@ For a manual toggle, set `color-scheme: light` or `color-scheme: dark` on the pa\n",
+            "noEOFCRAdditions": false,
+            "noEOFCRDeletions": false
+          },
+          {
+            "collapsedBefore": 132,
+            "splitLineCount": 7,
+            "splitLineStart": 185,
+            "unifiedLineCount": 8,
+            "unifiedLineStart": 185,
+            "additionCount": 7,
+            "additionStart": 186,
+            "additionLines": 1,
+            "deletionCount": 7,
+            "deletionStart": 178,
+            "deletionLines": 1,
+            "deletionLineIndex": 6,
+            "additionLineIndex": 14,
+            "hunkContent": [
+              {
+                "type": "context",
+                "lines": 3,
+                "additionLineIndex": 14,
+                "deletionLineIndex": 6
+              },
+              {
+                "type": "change",
+                "additions": 1,
+                "deletions": 1,
+                "additionLineIndex": 17,
+                "deletionLineIndex": 9
+              },
+              {
+                "type": "context",
+                "lines": 3,
+                "additionLineIndex": 18,
+                "deletionLineIndex": 10
+              }
+            ],
+            "hunkContext": "Setting the scheme does not add the theme's text or background color to your ele",
+            "hunkSpecs": "@@ -178,7 +186,7 @@ Setting the scheme does not add the theme's text or background color to your ele\n",
+            "noEOFCRAdditions": false,
+            "noEOFCRDeletions": false
+          }
+        ],
+        "splitLineCount": 192,
+        "unifiedLineCount": 193,
+        "isPartial": true,
+        "additionLines": [
+          "\n",
+          "A page-wide rule is optional. To follow the OS preference for one code block, use the [block attributes below](#opt-a-block-into-os-switching). A local `color-scheme: light dark` makes that block follow the OS even when its parent selects only light or dark, so omit it when the block should follow the page's toggle.\n",
+          "\n",
+          "Each `light-dark()` color follows the same property set to the light color:\n",
+          "\n",
+          "```css\n",
+          "color: #1f2328; color: light-dark(#1f2328, #e6edf3);\n",
+          "```\n",
+          "\n",
+          "Browsers without `light-dark()` (before Chrome 123, Safari 17.5 and Firefox 120) ignore the second declaration and show the light theme, whatever the `color-scheme`. To give those browsers a dark theme too, use one of the other two approaches.\n",
+          "\n",
+          "This switches `color` and `background-color` on every runtime that supports HTML Multi-Themes output. The Java package does not support this formatter, and the CLI generates HTML for a browser to render.\n",
+          "\n",
+          "`light-dark()` is a [color function](https://drafts.csswg.org/css-color-5/#light-dark), so those two properties are all it covers. `font-weight`, `font-style` and `text-decoration` are handled by whether your two themes agree:\n",
+          "\n",
+          "## 2. `@media (prefers-color-scheme)` with CSS variables\n",
+          "\n",
+          "Use this when you need more control than `light-dark()` provides, or when browsers that don't support it yet have to show the dark theme too. The inline styles render the light theme by default, and a media query overrides with dark theme variables.\n",
+          "\n",
+          "Required CSS for the rendered HTML output:\n",
+          "\n"
+        ],
+        "deletionLines": [
+          "\n",
+          "A page-wide rule is optional. To follow the OS preference for one code block, use the [block attributes below](#opt-a-block-into-os-switching). A local `color-scheme: light dark` makes that block follow the OS even when its parent selects only light or dark, so omit it when the block should follow the page's toggle.\n",
+          "\n",
+          "This switches `color` and `background-color` on every runtime that supports HTML Multi-Themes output. The Java package does not support this formatter, and the CLI generates HTML for a browser to render.\n",
+          "\n",
+          "`light-dark()` is a [color function](https://drafts.csswg.org/css-color-5/#light-dark), so those two properties are all it covers. `font-weight`, `font-style` and `text-decoration` are handled by whether your two themes agree:\n",
+          "\n",
+          "## 2. `@media (prefers-color-scheme)` with CSS variables\n",
+          "\n",
+          "Use this when you need more control than `light-dark()` provides, or when targeting browsers that don't support it yet. The inline styles render the light theme by default, and a media query overrides with dark theme variables.\n",
+          "\n",
+          "Required CSS for the rendered HTML output:\n",
+          "\n"
+        ],
+        "additionCharacterCount": 1493,
+        "deletionCharacterCount": 1084,
+        "prevObjectId": "b04916aaf",
+        "newObjectId": "ef275c285",
+        "mode": "100644"
+      },
+      {
+        "name": "fixtures/conformance/diff-word-diff-light-dark/html-multi-themes.html",
+        "type": "change",
+        "hunks": [
+          {
+            "collapsedBefore": 0,
+            "splitLineCount": 5,
+            "splitLineStart": 0,
+            "unifiedLineCount": 7,
+            "unifiedLineStart": 0,
+            "additionCount": 5,
+            "additionStart": 1,
+            "additionLines": 2,
+            "deletionCount": 5,
+            "deletionStart": 1,
+            "deletionLines": 2,
+            "deletionLineIndex": 0,
+            "additionLineIndex": 0,
+            "hunkContent": [
+              {
+                "type": "context",
+                "lines": 2,
+                "additionLineIndex": 0,
+                "deletionLineIndex": 0
+              },
+              {
+                "type": "change",
+                "additions": 2,
+                "deletions": 2,
+                "additionLineIndex": 2,
+                "deletionLineIndex": 2
+              },
+              {
+                "type": "context",
+                "lines": 1,
+                "additionLineIndex": 4,
+                "deletionLineIndex": 4
+              }
+            ],
+            "hunkSpecs": "@@ -1,5 +1,5 @@\n",
+            "noEOFCRAdditions": true,
+            "noEOFCRDeletions": true
+          }
+        ],
+        "splitLineCount": 5,
+        "unifiedLineCount": 7,
+        "isPartial": true,
+        "additionLines": [
+          "<span>@@ -1,3 +1,3 @@</span>\n",
+          " fn main() {\n",
+          "<span style=\"color: #82071e; color: light-dark(#82071e, #ff7b72); background-color: #ffebe9; background-color: light-dark(#ffebe9, #3c1618);\"><span>-</span>    let total = price + tax;</span>\n",
+          "<span style=\"color: #116329; color: light-dark(#116329, #7ee787); background-color: #dafbe1; background-color: light-dark(#dafbe1, #12261e);\"><span>+</span>    let total = price + tax<span style=\"background-color: #a9e1b0; background-color: light-dark(#a9e1b0, #0b4716);\"> + shipping</span>;</span>\n",
+          " }"
+        ],
+        "deletionLines": [
+          "<span>@@ -1,3 +1,3 @@</span>\n",
+          " fn main() {\n",
+          "<span style=\"color: light-dark(#82071e, #ff7b72); background-color: light-dark(#ffebe9, #3c1618);\"><span>-</span>    let total = price + tax;</span>\n",
+          "<span style=\"color: light-dark(#116329, #7ee787); background-color: light-dark(#dafbe1, #12261e);\"><span>+</span>    let total = price + tax<span style=\"background-color: light-dark(#a9e1b0, #0b4716);\"> + shipping</span>;</span>\n",
+          " }"
+        ],
+        "additionCharacterCount": 535,
+        "deletionCharacterCount": 422,
+        "prevObjectId": "1a7baa349",
+        "newObjectId": "bf0f7ac7e",
+        "mode": "100644"
+      },
+      {
+        "name": "fixtures/conformance/javascript-inline-structure/html-multi-themes.html",
+        "type": "change",
+        "hunks": [
+          {
+            "collapsedBefore": 0,
+            "splitLineCount": 6,
+            "splitLineStart": 0,
+            "unifiedLineCount": 10,
+            "unifiedLineStart": 0,
+            "additionCount": 6,
+            "additionStart": 1,
+            "additionLines": 4,
+            "deletionCount": 6,
+            "deletionStart": 1,
+            "deletionLines": 4,
+            "deletionLineIndex": 0,
+            "additionLineIndex": 0,
+            "hunkContent": [
+              {
+                "type": "change",
+                "additions": 1,
+                "deletions": 1,
+                "additionLineIndex": 0,
+                "deletionLineIndex": 0
+              },
+              {
+                "type": "context",
+                "lines": 1,
+                "additionLineIndex": 1,
+                "deletionLineIndex": 1
+              },
+              {
+                "type": "change",
+                "additions": 2,
+                "deletions": 2,
+                "additionLineIndex": 2,
+                "deletionLineIndex": 2
+              },
+              {
+                "type": "context",
+                "lines": 1,
+                "additionLineIndex": 4,
+                "deletionLineIndex": 4
+              },
+              {
+                "type": "change",
+                "additions": 1,
+                "deletions": 1,
+                "additionLineIndex": 5,
+                "deletionLineIndex": 5
+              }
+            ],
+            "hunkSpecs": "@@ -1,6 +1,6 @@\n",
+            "noEOFCRAdditions": true,
+            "noEOFCRDeletions": true
+          }
+        ],
+        "splitLineCount": 6,
+        "unifiedLineCount": 10,
+        "isPartial": true,
+        "additionLines": [
+          "<span>const</span> <span>greet</span> <span>=</span> <span style=\"color: #222222; color: light-dark(#222222, #dddddd); font-weight: bold;\"><span style=\"color: #e06c75; color: light-dark(#e06c75, #e06c75);\">(</span></span><span>name</span><span style=\"color: #222222; color: light-dark(#222222, #dddddd); font-weight: bold;\"><span style=\"color: #e06c75; color: light-dark(#e06c75, #e06c75);\">)</span></span> <span style=\"color: #444444; color: light-dark(#444444, #bbbbbb);\">=&gt;</span> <span style=\"color: #222222; color: light-dark(#222222, #dddddd); font-weight: bold;\"><span style=\"color: #e06c75; color: light-dark(#e06c75, #e06c75);\">{</span></span>\n",
+          "  <span>return</span> <span>`Hello, <span>${</span><span>name</span><span>}</span> &amp; &lt;friends&gt;,</span>\n",
+          "<span>welcome`</span><span style=\"color: #444444; color: light-dark(#444444, #bbbbbb);\">;</span>\n",
+          "<span style=\"color: #222222; color: light-dark(#222222, #dddddd); font-weight: bold;\"><span style=\"color: #e06c75; color: light-dark(#e06c75, #e06c75);\">}</span></span><span style=\"color: #444444; color: light-dark(#444444, #bbbbbb);\">;</span>\n",
+          "\n",
+          "<span>const</span> <span>nested</span> <span>=</span> <span style=\"color: #222222; color: light-dark(#222222, #dddddd); font-weight: bold;\"><span style=\"color: #e06c75; color: light-dark(#e06c75, #e06c75);\">[</span><span style=\"color: #e5c07b; color: light-dark(#e5c07b, #e5c07b);\">[</span></span><span style=\"color: #555555; color: light-dark(#555555, #aaaaaa); font-style: italic;\">1</span><span style=\"color: #444444; color: light-dark(#444444, #bbbbbb);\">,</span> <span style=\"color: #555555; color: light-dark(#555555, #aaaaaa); font-style: italic;\">2</span><span style=\"color: #222222; color: light-dark(#222222, #dddddd); font-weight: bold;\"><span style=\"color: #e5c07b; color: light-dark(#e5c07b, #e5c07b);\">]</span></span><span style=\"color: #444444; color: light-dark(#444444, #bbbbbb);\">,</span> <span style=\"color: #222222; color: light-dark(#222222, #dddddd); font-weight: bold;\"><span style=\"color: #e5c07b; color: light-dark(#e5c07b, #e5c07b);\">{</span></span> <span>a</span><span style=\"color: #444444; color: light-dark(#444444, #bbbbbb);\">:</span> <span style=\"color: #222222; color: light-dark(#222222, #dddddd); font-weight: bold;\"><span style=\"color: #61afef; color: light-dark(#61afef, #61afef);\">(</span></span><span style=\"color: #555555; color: light-dark(#555555, #aaaaaa); font-style: italic;\">3</span><span style=\"color: #222222; color: light-dark(#222222, #dddddd); font-weight: bold;\"><span style=\"color: #61afef; color: light-dark(#61afef, #61afef);\">)</span></span> <span style=\"color: #222222; color: light-dark(#222222, #dddddd); font-weight: bold;\"><span style=\"color: #e5c07b; color: light-dark(#e5c07b, #e5c07b);\">}</span><span style=\"color: #e06c75; color: light-dark(#e06c75, #e06c75);\">]</span></span><span style=\"color: #444444; color: light-dark(#444444, #bbbbbb);\">;</span>"
+        ],
+        "deletionLines": [
+          "<span>const</span> <span>greet</span> <span>=</span> <span style=\"color: light-dark(#222222, #dddddd); font-weight: bold;\"><span style=\"color: light-dark(#e06c75, #e06c75);\">(</span></span><span>name</span><span style=\"color: light-dark(#222222, #dddddd); font-weight: bold;\"><span style=\"color: light-dark(#e06c75, #e06c75);\">)</span></span> <span style=\"color: light-dark(#444444, #bbbbbb);\">=&gt;</span> <span style=\"color: light-dark(#222222, #dddddd); font-weight: bold;\"><span style=\"color: light-dark(#e06c75, #e06c75);\">{</span></span>\n",
+          "  <span>return</span> <span>`Hello, <span>${</span><span>name</span><span>}</span> &amp; &lt;friends&gt;,</span>\n",
+          "<span>welcome`</span><span style=\"color: light-dark(#444444, #bbbbbb);\">;</span>\n",
+          "<span style=\"color: light-dark(#222222, #dddddd); font-weight: bold;\"><span style=\"color: light-dark(#e06c75, #e06c75);\">}</span></span><span style=\"color: light-dark(#444444, #bbbbbb);\">;</span>\n",
+          "\n",
+          "<span>const</span> <span>nested</span> <span>=</span> <span style=\"color: light-dark(#222222, #dddddd); font-weight: bold;\"><span style=\"color: light-dark(#e06c75, #e06c75);\">[</span><span style=\"color: light-dark(#e5c07b, #e5c07b);\">[</span></span><span style=\"color: light-dark(#555555, #aaaaaa); font-style: italic;\">1</span><span style=\"color: light-dark(#444444, #bbbbbb);\">,</span> <span style=\"color: light-dark(#555555, #aaaaaa); font-style: italic;\">2</span><span style=\"color: light-dark(#222222, #dddddd); font-weight: bold;\"><span style=\"color: light-dark(#e5c07b, #e5c07b);\">]</span></span><span style=\"color: light-dark(#444444, #bbbbbb);\">,</span> <span style=\"color: light-dark(#222222, #dddddd); font-weight: bold;\"><span style=\"color: light-dark(#e5c07b, #e5c07b);\">{</span></span> <span>a</span><span style=\"color: light-dark(#444444, #bbbbbb);\">:</span> <span style=\"color: light-dark(#222222, #dddddd); font-weight: bold;\"><span style=\"color: light-dark(#61afef, #61afef);\">(</span></span><span style=\"color: light-dark(#555555, #aaaaaa); font-style: italic;\">3</span><span style=\"color: light-dark(#222222, #dddddd); font-weight: bold;\"><span style=\"color: light-dark(#61afef, #61afef);\">)</span></span> <span style=\"color: light-dark(#222222, #dddddd); font-weight: bold;\"><span style=\"color: light-dark(#e5c07b, #e5c07b);\">}</span><span style=\"color: light-dark(#e06c75, #e06c75);\">]</span></span><span style=\"color: light-dark(#444444, #bbbbbb);\">;</span>"
+        ],
+        "additionCharacterCount": 2927,
+        "deletionCharacterCount": 2415,
+        "prevObjectId": "48f790adf",
+        "newObjectId": "c648b00ae",
+        "mode": "100644"
+      },
+      {
+        "name": "fixtures/conformance/json-basic/html-multi-themes.html",
+        "type": "change",
+        "hunks": [
+          {
+            "collapsedBefore": 0,
+            "splitLineCount": 1,
+            "splitLineStart": 0,
+            "unifiedLineCount": 2,
+            "unifiedLineStart": 0,
+            "additionCount": 1,
+            "additionStart": 1,
+            "additionLines": 1,
+            "deletionCount": 1,
+            "deletionStart": 1,
+            "deletionLines": 1,
+            "deletionLineIndex": 0,
+            "additionLineIndex": 0,
+            "hunkContent": [
+              {
+                "type": "change",
+                "additions": 1,
+                "deletions": 1,
+                "additionLineIndex": 0,
+                "deletionLineIndex": 0
+              }
+            ],
+            "hunkSpecs": "@@ -1 +1 @@\n",
+            "noEOFCRAdditions": true,
+            "noEOFCRDeletions": true
+          }
+        ],
+        "splitLineCount": 1,
+        "unifiedLineCount": 2,
+        "isPartial": true,
+        "additionLines": [
+          "<pre class=\"lumis lumis-themes conformance_dark conformance_light\" style=\"color: #111111; color: light-dark(#111111, #eeeeee); background-color: #ffffff; background-color: light-dark(#ffffff, #000000);\"><code class=\"language-json\" translate=\"no\" tabindex=\"0\" style=\"display: block; width: fit-content; min-width: 100%; overflow-wrap: anywhere;\"><span class=\"l-line\" style=\"display: inline-block; width: 100%; min-height: 1lh; vertical-align: top; background-color: #e9ebf1; background-color: light-dark(#e9ebf1, #2a2b3c);\" data-line=\"1\"><span style=\"color: #222222; color: light-dark(#222222, #dddddd); font-weight: bold;\">{</span><span style=\"color: #333333; color: light-dark(#333333, #cccccc); --lumis-dark-text-decoration:none; --lumis-light-text-decoration:underline;\">&quot;a&quot;</span><span style=\"color: #444444; color: light-dark(#444444, #bbbbbb);\">:</span><span style=\"color: #555555; color: light-dark(#555555, #aaaaaa); font-style: italic;\">1</span><span style=\"color: #222222; color: light-dark(#222222, #dddddd); font-weight: bold;\">}</span></span></code></pre>"
+        ],
+        "deletionLines": [
+          "<pre class=\"lumis lumis-themes conformance_dark conformance_light\" style=\"color: light-dark(#111111, #eeeeee); background-color: light-dark(#ffffff, #000000);\"><code class=\"language-json\" translate=\"no\" tabindex=\"0\" style=\"display: block; width: fit-content; min-width: 100%; overflow-wrap: anywhere;\"><span class=\"l-line\" style=\"display: inline-block; width: 100%; min-height: 1lh; vertical-align: top; background-color: light-dark(#e9ebf1, #2a2b3c);\" data-line=\"1\"><span style=\"color: light-dark(#222222, #dddddd); font-weight: bold;\">{</span><span style=\"color: light-dark(#333333, #cccccc); --lumis-dark-text-decoration:none; --lumis-light-text-decoration:underline;\">&quot;a&quot;</span><span style=\"color: light-dark(#444444, #bbbbbb);\">:</span><span style=\"color: light-dark(#555555, #aaaaaa); font-style: italic;\">1</span><span style=\"color: light-dark(#222222, #dddddd); font-weight: bold;\">}</span></span></code></pre>"
+        ],
+        "additionCharacterCount": 1078,
+        "deletionCharacterCount": 928,
+        "prevObjectId": "719490fa9",
+        "newObjectId": "e56c7ee13",
+        "mode": "100644"
+      },
+      {
+        "name": "packages/elixir/lumis/test/lumis_test.exs",
+        "type": "change",
+        "hunks": [
+          {
+            "collapsedBefore": 770,
+            "splitLineCount": 7,
+            "splitLineStart": 770,
+            "unifiedLineCount": 8,
+            "unifiedLineStart": 770,
+            "additionCount": 7,
+            "additionStart": 771,
+            "additionLines": 1,
+            "deletionCount": 7,
+            "deletionStart": 771,
+            "deletionLines": 1,
+            "deletionLineIndex": 0,
+            "additionLineIndex": 0,
+            "hunkContent": [
+              {
+                "type": "context",
+                "lines": 3,
+                "additionLineIndex": 0,
+                "deletionLineIndex": 0
+              },
+              {
+                "type": "change",
+                "additions": 1,
+                "deletions": 1,
+                "additionLineIndex": 3,
+                "deletionLineIndex": 3
+              },
+              {
+                "type": "context",
+                "lines": 3,
+                "additionLineIndex": 4,
+                "deletionLineIndex": 4
+              }
+            ],
+            "hunkContext": "defmodule Lumis.LumisTest do",
+            "hunkSpecs": "@@ -771,7 +771,7 @@ defmodule Lumis.LumisTest do\n",
+            "noEOFCRAdditions": false,
+            "noEOFCRDeletions": false
+          }
+        ],
+        "splitLineCount": 777,
+        "unifiedLineCount": 778,
+        "isPartial": true,
+        "additionLines": [
+          "    test \"with light-dark() function\" do\n",
+          "      assert_contains(\n",
+          "        \"test\",\n",
+          "        ~s|style=\"color: #1f2328; color: light-dark(#1f2328, #e6edf3); background-color: #ffffff; background-color: light-dark(#ffffff, #0d1117)|,\n",
+          "        formatter:\n",
+          "          {:html_multi_themes,\n",
+          "           language: \"elixir\",\n"
+        ],
+        "deletionLines": [
+          "    test \"with light-dark() function\" do\n",
+          "      assert_contains(\n",
+          "        \"test\",\n",
+          "        ~s|style=\"color: light-dark(#1f2328, #e6edf3); background-color: light-dark(#ffffff, #0d1117)|,\n",
+          "        formatter:\n",
+          "          {:html_multi_themes,\n",
+          "           language: \"elixir\",\n"
+        ],
+        "additionCharacterCount": 308,
+        "deletionCharacterCount": 265,
+        "prevObjectId": "7f06ecf3d",
+        "newObjectId": "89842bcf9",
+        "mode": "100644"
+      },
+      {
+        "name": "packages/elixir/lumis/usage-rules.md",
+        "type": "change",
+        "hunks": [
+          {
+            "collapsedBefore": 296,
+            "splitLineCount": 7,
+            "splitLineStart": 296,
+            "unifiedLineCount": 8,
+            "unifiedLineStart": 296,
+            "additionCount": 7,
+            "additionStart": 297,
+            "additionLines": 1,
+            "deletionCount": 7,
+            "deletionStart": 297,
+            "deletionLines": 1,
+            "deletionLineIndex": 0,
+            "additionLineIndex": 0,
+            "hunkContent": [
+              {
+                "type": "context",
+                "lines": 3,
+                "additionLineIndex": 0,
+                "deletionLineIndex": 0
+              },
+              {
+                "type": "change",
+                "additions": 1,
+                "deletions": 1,
+                "additionLineIndex": 3,
+                "deletionLineIndex": 3
+              },
+              {
+                "type": "context",
+                "lines": 3,
+                "additionLineIndex": 4,
+                "deletionLineIndex": 4
+              }
+            ],
+            "hunkContext": "Lumis.highlight!(code,",
+            "hunkSpecs": "@@ -297,7 +297,7 @@ Lumis.highlight!(code,\n",
+            "noEOFCRAdditions": false,
+            "noEOFCRDeletions": false
+          }
+        ],
+        "splitLineCount": 303,
+        "unifiedLineCount": 304,
+        "isPartial": true,
+        "additionLines": [
+          "- The `default_theme` option controls inline color rendering:\n",
+          "  - `nil` (default): Only CSS variables, no inline colors\n",
+          "  - A theme identifier (e.g., `\"light\"`): Renders inline colors for that theme plus CSS variables for all themes\n",
+          "  - `\"light-dark()\"`: Uses CSS light-dark() function for automatic theme switching. The light color is written before each `light-dark()` color, so browsers without the function show the light theme\n",
+          "- `light-dark()` is a color function, so it switches `color` and `background-color` only. For `font-weight`, `font-style` and `text-decoration`, a value both themes share is an ordinary declaration, and a value they disagree on is `--lumis-light-*` and `--lumis-dark-*` variables with nothing inline. Switching a disputed one needs the rules below; leaving it out of the style attribute is what keeps them from needing `!important`\n",
+          "\n",
+          "**CSS Integration Examples:**\n"
+        ],
+        "deletionLines": [
+          "- The `default_theme` option controls inline color rendering:\n",
+          "  - `nil` (default): Only CSS variables, no inline colors\n",
+          "  - A theme identifier (e.g., `\"light\"`): Renders inline colors for that theme plus CSS variables for all themes\n",
+          "  - `\"light-dark()\"`: Uses CSS light-dark() function for automatic theme switching\n",
+          "- `light-dark()` is a color function, so it switches `color` and `background-color` only. For `font-weight`, `font-style` and `text-decoration`, a value both themes share is an ordinary declaration, and a value they disagree on is `--lumis-light-*` and `--lumis-dark-*` variables with nothing inline. Switching a disputed one needs the rules below; leaving it out of the style attribute is what keeps them from needing `!important`\n",
+          "\n",
+          "**CSS Integration Examples:**\n"
+        ],
+        "additionCharacterCount": 895,
+        "deletionCharacterCount": 779,
+        "prevObjectId": "979fdb65e",
+        "newObjectId": "26c5d004f",
+        "mode": "100644"
+      },
+      {
+        "name": "packages/javascript/lumis/src/core/light-dark.ts",
+        "type": "new",
+        "hunks": [
+          {
+            "collapsedBefore": 0,
+            "splitLineCount": 8,
+            "splitLineStart": 0,
+            "unifiedLineCount": 8,
+            "unifiedLineStart": 0,
+            "additionCount": 8,
+            "additionStart": 1,
+            "additionLines": 8,
+            "deletionCount": 0,
+            "deletionStart": 0,
+            "deletionLines": 0,
+            "deletionLineIndex": 0,
+            "additionLineIndex": 0,
+            "hunkContent": [
+              {
+                "type": "change",
+                "additions": 8,
+                "deletions": 0,
+                "additionLineIndex": 0,
+                "deletionLineIndex": 0
+              }
+            ],
+            "hunkSpecs": "@@ -0,0 +1,8 @@\n",
+            "noEOFCRAdditions": false,
+            "noEOFCRDeletions": false
+          }
+        ],
+        "splitLineCount": 8,
+        "unifiedLineCount": 8,
+        "isPartial": true,
+        "additionLines": [
+          "/**\n",
+          " * A `light-dark()` declaration after a plain one holding the light color, which\n",
+          " * a browser without the function keeps when it drops the second. The light color\n",
+          " * is also what `light-dark()` gives on a page that sets no `color-scheme`.\n",
+          " */\n",
+          "export function lightDark(property: string, light: string, dark: string): string {\n",
+          "  return `${property}: ${light}; ${property}: light-dark(${light}, ${dark});`;\n",
+          "}\n"
+        ],
+        "deletionLines": [],
+        "additionCharacterCount": 411,
+        "deletionCharacterCount": 0,
+        "mode": "100644",
+        "prevObjectId": "000000000",
+        "newObjectId": "8f9544e03"
+      },
+      {
+        "name": "packages/javascript/lumis/src/formatter/html-multi-themes.ts",
+        "type": "change",
+        "hunks": [
+          {
+            "collapsedBefore": 0,
+            "splitLineCount": 5,
+            "splitLineStart": 0,
+            "unifiedLineCount": 5,
+            "unifiedLineStart": 0,
+            "additionCount": 5,
+            "additionStart": 1,
+            "additionLines": 1,
+            "deletionCount": 4,
+            "deletionStart": 1,
+            "deletionLines": 0,
+            "deletionLineIndex": 0,
+            "additionLineIndex": 0,
+            "hunkContent": [
+              {
+                "type": "context",
+                "lines": 1,
+                "additionLineIndex": 0,
+                "deletionLineIndex": 0
+              },
+              {
+                "type": "change",
+                "additions": 1,
+                "deletions": 0,
+                "additionLineIndex": 1,
+                "deletionLineIndex": 1
+              },
+              {
+                "type": "context",
+                "lines": 3,
+                "additionLineIndex": 2,
+                "deletionLineIndex": 1
+              }
+            ],
+            "hunkSpecs": "@@ -1,4 +1,5 @@\n",
+            "noEOFCRAdditions": false,
+            "noEOFCRDeletions": false
+          },
+          {
+            "collapsedBefore": 53,
+            "splitLineCount": 7,
+            "splitLineStart": 58,
+            "unifiedLineCount": 8,
+            "unifiedLineStart": 58,
+            "additionCount": 7,
+            "additionStart": 59,
+            "additionLines": 1,
+            "deletionCount": 7,
+            "deletionStart": 58,
+            "deletionLines": 1,
+            "deletionLineIndex": 4,
+            "additionLineIndex": 5,
+            "hunkContent": [
+              {
+                "type": "context",
+                "lines": 3,
+                "additionLineIndex": 5,
+                "deletionLineIndex": 4
+              },
+              {
+                "type": "change",
+                "additions": 1,
+                "deletions": 1,
+                "additionLineIndex": 8,
+                "deletionLineIndex": 7
+              },
+              {
+                "type": "context",
+                "lines": 3,
+                "additionLineIndex": 9,
+                "deletionLineIndex": 8
+              }
+            ],
+            "hunkContext": "function lightDarkHighlightStyle(formatter: HtmlMultiThemesFormatter): string |",
+            "hunkSpecs": "@@ -58,7 +59,7 @@ function lightDarkHighlightStyle(formatter: HtmlMultiThemesFormatter): string |\n",
+            "noEOFCRAdditions": false,
+            "noEOFCRDeletions": false
+          }
+        ],
+        "splitLineCount": 65,
+        "unifiedLineCount": 66,
+        "isPartial": true,
+        "additionLines": [
+          "import { mergeAttrs } from \"../core/attr-merge.js\";\n",
+          "import { lightDark } from \"../core/light-dark.js\";\n",
+          "import type {\n",
+          "  BudgetExhausted,\n",
+          "  HighlightEvent,\n",
+          "    return undefined;\n",
+          "  }\n",
+          "\n",
+          "  return lightDark(\"background-color\", light.bg, dark.bg);\n",
+          "}\n",
+          "\n",
+          "function lineNumberAttrs(formatter: HtmlMultiThemesFormatter, highlighted: boolean): HtmlAttrs {\n"
+        ],
+        "deletionLines": [
+          "import { mergeAttrs } from \"../core/attr-merge.js\";\n",
+          "import type {\n",
+          "  BudgetExhausted,\n",
+          "  HighlightEvent,\n",
+          "    return undefined;\n",
+          "  }\n",
+          "\n",
+          "  return `background-color: light-dark(${light.bg}, ${dark.bg});`;\n",
+          "}\n",
+          "\n",
+          "function lineNumberAttrs(formatter: HtmlMultiThemesFormatter, highlighted: boolean): HtmlAttrs {\n"
+        ],
+        "additionCharacterCount": 340,
+        "deletionCharacterCount": 297,
+        "prevObjectId": "526efe047",
+        "newObjectId": "106ba7f8b",
+        "mode": "100644"
+      },
+      {
+        "name": "packages/javascript/lumis/src/formatter/html.ts",
+        "type": "change",
+        "hunks": [
+          {
+            "collapsedBefore": 15,
+            "splitLineCount": 7,
+            "splitLineStart": 15,
+            "unifiedLineCount": 7,
+            "unifiedLineStart": 15,
+            "additionCount": 7,
+            "additionStart": 16,
+            "additionLines": 1,
+            "deletionCount": 6,
+            "deletionStart": 16,
+            "deletionLines": 0,
+            "deletionLineIndex": 0,
+            "additionLineIndex": 0,
+            "hunkContent": [
+              {
+                "type": "context",
+                "lines": 3,
+                "additionLineIndex": 0,
+                "deletionLineIndex": 0
+              },
+              {
+                "type": "change",
+                "additions": 1,
+                "deletions": 0,
+                "additionLineIndex": 3,
+                "deletionLineIndex": 3
+              },
+              {
+                "type": "context",
+                "lines": 3,
+                "additionLineIndex": 4,
+                "deletionLineIndex": 3
+              }
+            ],
+            "hunkContext": "import { LineSelection, composeLineDecorations, decorationScope } from \"../decor",
+            "hunkSpecs": "@@ -16,6 +16,7 @@ import { LineSelection, composeLineDecorations, decorationScope } from \"../decor\n",
+            "noEOFCRAdditions": false,
+            "noEOFCRDeletions": false
+          },
+          {
+            "collapsedBefore": 845,
+            "splitLineCount": 10,
+            "splitLineStart": 867,
+            "unifiedLineCount": 12,
+            "unifiedLineStart": 867,
+            "additionCount": 10,
+            "additionStart": 868,
+            "additionLines": 2,
+            "deletionCount": 10,
+            "deletionStart": 867,
+            "deletionLines": 2,
+            "deletionLineIndex": 6,
+            "additionLineIndex": 7,
+            "hunkContent": [
+              {
+                "type": "context",
+                "lines": 3,
+                "additionLineIndex": 7,
+                "deletionLineIndex": 6
+              },
+              {
+                "type": "change",
+                "additions": 1,
+                "deletions": 1,
+                "additionLineIndex": 10,
+                "deletionLineIndex": 9
+              },
+              {
+                "type": "context",
+                "lines": 2,
+                "additionLineIndex": 11,
+                "deletionLineIndex": 10
+              },
+              {
+                "type": "change",
+                "additions": 1,
+                "deletions": 1,
+                "additionLineIndex": 13,
+                "deletionLineIndex": 12
+              },
+              {
+                "type": "context",
+                "lines": 3,
+                "additionLineIndex": 14,
+                "deletionLineIndex": 13
+              }
+            ],
+            "hunkContext": "function appendLightDarkStyles(",
+            "hunkSpecs": "@@ -867,10 +868,10 @@ function appendLightDarkStyles(\n",
+            "noEOFCRAdditions": false,
+            "noEOFCRDeletions": false
+          },
+          {
+            "collapsedBefore": 184,
+            "splitLineCount": 10,
+            "splitLineStart": 1061,
+            "unifiedLineCount": 11,
+            "unifiedLineStart": 1063,
+            "additionCount": 7,
+            "additionStart": 1062,
+            "additionLines": 1,
+            "deletionCount": 10,
+            "deletionStart": 1061,
+            "deletionLines": 4,
+            "deletionLineIndex": 16,
+            "additionLineIndex": 17,
+            "hunkContent": [
+              {
+                "type": "context",
+                "lines": 3,
+                "additionLineIndex": 17,
+                "deletionLineIndex": 16
+              },
+              {
+                "type": "change",
+                "additions": 1,
+                "deletions": 4,
+                "additionLineIndex": 20,
+                "deletionLineIndex": 19
+              },
+              {
+                "type": "context",
+                "lines": 3,
+                "additionLineIndex": 21,
+                "deletionLineIndex": 23
+              }
+            ],
+            "hunkContext": "function lightDarkPreStyles(themes: Record<string, Theme>): string[] {",
+            "hunkSpecs": "@@ -1061,10 +1062,7 @@ function lightDarkPreStyles(themes: Record<string, Theme>): string[] {\n",
+            "noEOFCRAdditions": false,
+            "noEOFCRDeletions": false
+          }
+        ],
+        "splitLineCount": 1071,
+        "unifiedLineCount": 1074,
+        "isPartial": true,
+        "additionLines": [
+          "import { HIGHLIGHT_NAMES } from \"../highlights.js\";\n",
+          "import { sanitizeThemeName } from \"../themes.js\";\n",
+          "import { mergeAttrs, mergeClasses } from \"../core/attr-merge.js\";\n",
+          "import { lightDark } from \"../core/light-dark.js\";\n",
+          "\n",
+          "// Rust exposes this from `lumis::formatters::html`, so the helper modules line up.\n",
+          "export { sanitizeThemeName } from \"../themes.js\";\n",
+          "  italic?: boolean,\n",
+          "): void {\n",
+          "  if (lightStyle.fg && darkStyle.fg) {\n",
+          "    inlineStyles.push(lightDark(\"color\", lightStyle.fg, darkStyle.fg));\n",
+          "  }\n",
+          "  if (lightStyle.bg && darkStyle.bg) {\n",
+          "    inlineStyles.push(lightDark(\"background-color\", lightStyle.bg, darkStyle.bg));\n",
+          "  }\n",
+          "\n",
+          "  const properties = lightDarkProperties(lightStyle, darkStyle, italic);\n",
+          "  const darkFg = darkNormal?.fg ?? \"#ffffff\";\n",
+          "  const darkBg = darkNormal?.bg ?? \"#000000\";\n",
+          "\n",
+          "  return [lightDark(\"color\", lightFg, darkFg), lightDark(\"background-color\", lightBg, darkBg)];\n",
+          "}\n",
+          "\n",
+          "function multiThemesPreStyle(options: {\n"
+        ],
+        "deletionLines": [
+          "import { HIGHLIGHT_NAMES } from \"../highlights.js\";\n",
+          "import { sanitizeThemeName } from \"../themes.js\";\n",
+          "import { mergeAttrs, mergeClasses } from \"../core/attr-merge.js\";\n",
+          "\n",
+          "// Rust exposes this from `lumis::formatters::html`, so the helper modules line up.\n",
+          "export { sanitizeThemeName } from \"../themes.js\";\n",
+          "  italic?: boolean,\n",
+          "): void {\n",
+          "  if (lightStyle.fg && darkStyle.fg) {\n",
+          "    inlineStyles.push(`color: light-dark(${lightStyle.fg}, ${darkStyle.fg});`);\n",
+          "  }\n",
+          "  if (lightStyle.bg && darkStyle.bg) {\n",
+          "    inlineStyles.push(`background-color: light-dark(${lightStyle.bg}, ${darkStyle.bg});`);\n",
+          "  }\n",
+          "\n",
+          "  const properties = lightDarkProperties(lightStyle, darkStyle, italic);\n",
+          "  const darkFg = darkNormal?.fg ?? \"#ffffff\";\n",
+          "  const darkBg = darkNormal?.bg ?? \"#000000\";\n",
+          "\n",
+          "  return [\n",
+          "    `color: light-dark(${lightFg}, ${darkFg});`,\n",
+          "    `background-color: light-dark(${lightBg}, ${darkBg});`,\n",
+          "  ];\n",
+          "}\n",
+          "\n",
+          "function multiThemesPreStyle(options: {\n"
+        ],
+        "additionCharacterCount": 931,
+        "deletionCharacterCount": 925,
+        "prevObjectId": "20fd10da2",
+        "newObjectId": "92de33a6d",
+        "mode": "100644"
+      },
+      {
+        "name": "packages/javascript/lumis/test/highlighter.test.ts",
+        "type": "change",
+        "hunks": [
+          {
+            "collapsedBefore": 1125,
+            "splitLineCount": 7,
+            "splitLineStart": 1125,
+            "unifiedLineCount": 8,
+            "unifiedLineStart": 1125,
+            "additionCount": 7,
+            "additionStart": 1126,
+            "additionLines": 1,
+            "deletionCount": 7,
+            "deletionStart": 1126,
+            "deletionLines": 1,
+            "deletionLineIndex": 0,
+            "additionLineIndex": 0,
+            "hunkContent": [
+              {
+                "type": "context",
+                "lines": 3,
+                "additionLineIndex": 0,
+                "deletionLineIndex": 0
+              },
+              {
+                "type": "change",
+                "additions": 1,
+                "deletions": 1,
+                "additionLineIndex": 3,
+                "deletionLineIndex": 3
+              },
+              {
+                "type": "context",
+                "lines": 3,
+                "additionLineIndex": 4,
+                "deletionLineIndex": 4
+              }
+            ],
+            "hunkContext": "describe(\"htmlMultiThemes\", () => {",
+            "hunkSpecs": "@@ -1126,7 +1126,7 @@ describe(\"htmlMultiThemes\", () => {\n",
+            "noEOFCRAdditions": false,
+            "noEOFCRDeletions": false
+          }
+        ],
+        "splitLineCount": 1132,
+        "unifiedLineCount": 1133,
+        "isPartial": true,
+        "additionLines": [
+          "    const html = renderLightDarkHighlightedLine(\"#2f334d\", \"#44475a\");\n",
+          "\n",
+          "    expect(html).toContain(\n",
+          "      'style=\"display: inline-block; width: 100%; min-height: 1lh; vertical-align: top; background-color: #2f334d; background-color: light-dark(#2f334d, #44475a);\"',\n",
+          "    );\n",
+          "  });\n",
+          "\n"
+        ],
+        "deletionLines": [
+          "    const html = renderLightDarkHighlightedLine(\"#2f334d\", \"#44475a\");\n",
+          "\n",
+          "    expect(html).toContain(\n",
+          "      'style=\"display: inline-block; width: 100%; min-height: 1lh; vertical-align: top; background-color: light-dark(#2f334d, #44475a);\"',\n",
+          "    );\n",
+          "  });\n",
+          "\n"
+        ],
+        "additionCharacterCount": 280,
+        "deletionCharacterCount": 253,
+        "prevObjectId": "d8c57904d",
+        "newObjectId": "8fd528f84",
+        "mode": "100644"
+      },
+      {
+        "name": "packages/javascript/lumis/test/light-dark.test.ts",
+        "type": "change",
+        "hunks": [
+          {
+            "collapsedBefore": 107,
+            "splitLineCount": 13,
+            "splitLineStart": 107,
+            "unifiedLineCount": 15,
+            "unifiedLineStart": 107,
+            "additionCount": 13,
+            "additionStart": 108,
+            "additionLines": 2,
+            "deletionCount": 13,
+            "deletionStart": 108,
+            "deletionLines": 2,
+            "deletionLineIndex": 0,
+            "additionLineIndex": 0,
+            "hunkContent": [
+              {
+                "type": "context",
+                "lines": 3,
+                "additionLineIndex": 0,
+                "deletionLineIndex": 0
+              },
+              {
+                "type": "change",
+                "additions": 1,
+                "deletions": 1,
+                "additionLineIndex": 3,
+                "deletionLineIndex": 3
+              },
+              {
+                "type": "context",
+                "lines": 5,
+                "additionLineIndex": 4,
+                "deletionLineIndex": 4
+              },
+              {
+                "type": "change",
+                "additions": 1,
+                "deletions": 1,
+                "additionLineIndex": 9,
+                "deletionLineIndex": 9
+              },
+              {
+                "type": "context",
+                "lines": 3,
+                "additionLineIndex": 10,
+                "deletionLineIndex": 10
+              }
+            ],
+            "hunkContext": "describe(\"light-dark() spans\", () => {",
+            "hunkSpecs": "@@ -108,13 +108,13 @@ describe(\"light-dark() spans\", () => {\n",
+            "noEOFCRAdditions": false,
+            "noEOFCRDeletions": false
+          },
+          {
+            "collapsedBefore": 2,
+            "splitLineCount": 18,
+            "splitLineStart": 122,
+            "unifiedLineCount": 21,
+            "unifiedLineStart": 124,
+            "additionCount": 18,
+            "additionStart": 123,
+            "additionLines": 5,
+            "deletionCount": 16,
+            "deletionStart": 123,
+            "deletionLines": 3,
+            "deletionLineIndex": 13,
+            "additionLineIndex": 13,
+            "hunkContent": [
+              {
+                "type": "context",
+                "lines": 3,
+                "additionLineIndex": 13,
+                "deletionLineIndex": 13
+              },
+              {
+                "type": "change",
+                "additions": 1,
+                "deletions": 1,
+                "additionLineIndex": 16,
+                "deletionLineIndex": 16
+              },
+              {
+                "type": "context",
+                "lines": 3,
+                "additionLineIndex": 17,
+                "deletionLineIndex": 17
+              },
+              {
+                "type": "change",
+                "additions": 1,
+                "deletions": 1,
+                "additionLineIndex": 20,
+                "deletionLineIndex": 20
+              },
+              {
+                "type": "context",
+                "lines": 5,
+                "additionLineIndex": 21,
+                "deletionLineIndex": 21
+              },
+              {
+                "type": "change",
+                "additions": 3,
+                "deletions": 1,
+                "additionLineIndex": 26,
+                "deletionLineIndex": 26
+              },
+              {
+                "type": "context",
+                "lines": 2,
+                "additionLineIndex": 29,
+                "deletionLineIndex": 27
+              }
+            ],
+            "hunkContext": "describe(\"light-dark() spans\", () => {",
+            "hunkSpecs": "@@ -123,16 +123,18 @@ describe(\"light-dark() spans\", () => {\n",
+            "noEOFCRAdditions": false,
+            "noEOFCRDeletions": false
+          }
+        ],
+        "splitLineCount": 140,
+        "unifiedLineCount": 145,
+        "isPartial": true,
+        "additionLines": [
+          "  // to override the declaration, so no rule has to be `!important`.\n",
+          "  it(\"writes a shared non-color property as a plain declaration\", () => {\n",
+          "    expect(lightDarkStyle(\"keyword\", true)).toBe(\n",
+          "      \"color: #d73a49; color: light-dark(#d73a49, #ff7b72); font-weight: bold;\",\n",
+          "    );\n",
+          "  });\n",
+          "\n",
+          "  it(\"drops a non-color property both themes leave at its initial value\", () => {\n",
+          "    expect(lightDarkStyle(\"normal\", true)).toBe(\n",
+          "      \"color: #111111; color: light-dark(#111111, #eeeeee); background-color: #ffffff; background-color: light-dark(#ffffff, #000000);\",\n",
+          "    );\n",
+          "  });\n",
+          "\n",
+          "  // need `!important` to get past it.\n",
+          "  it(\"leaves a disputed non-color property to variables alone\", () => {\n",
+          "    expect(lightDarkStyle(\"comment\", true)).toBe(\n",
+          "      \"color: #6a737d; color: light-dark(#6a737d, #8b949e); \" +\n",
+          "        \"--lumis-dark-font-style:normal; --lumis-light-font-style:italic;\",\n",
+          "    );\n",
+          "    expect(lightDarkStyle(\"string\", true)).toBe(\n",
+          "      \"color: #032f62; color: light-dark(#032f62, #a5d6ff); \" +\n",
+          "        \"--lumis-dark-text-decoration:line-through; --lumis-light-text-decoration:underline;\",\n",
+          "    );\n",
+          "  });\n",
+          "\n",
+          "  it(\"leaves font-style alone when italics are off\", () => {\n",
+          "    expect(lightDarkStyle(\"comment\", false)).toBe(\n",
+          "      \"color: #6a737d; color: light-dark(#6a737d, #8b949e);\",\n",
+          "    );\n",
+          "  });\n",
+          "});\n"
+        ],
+        "deletionLines": [
+          "  // to override the declaration, so no rule has to be `!important`.\n",
+          "  it(\"writes a shared non-color property as a plain declaration\", () => {\n",
+          "    expect(lightDarkStyle(\"keyword\", true)).toBe(\n",
+          "      \"color: light-dark(#d73a49, #ff7b72); font-weight: bold;\",\n",
+          "    );\n",
+          "  });\n",
+          "\n",
+          "  it(\"drops a non-color property both themes leave at its initial value\", () => {\n",
+          "    expect(lightDarkStyle(\"normal\", true)).toBe(\n",
+          "      \"color: light-dark(#111111, #eeeeee); background-color: light-dark(#ffffff, #000000);\",\n",
+          "    );\n",
+          "  });\n",
+          "\n",
+          "  // need `!important` to get past it.\n",
+          "  it(\"leaves a disputed non-color property to variables alone\", () => {\n",
+          "    expect(lightDarkStyle(\"comment\", true)).toBe(\n",
+          "      \"color: light-dark(#6a737d, #8b949e); \" +\n",
+          "        \"--lumis-dark-font-style:normal; --lumis-light-font-style:italic;\",\n",
+          "    );\n",
+          "    expect(lightDarkStyle(\"string\", true)).toBe(\n",
+          "      \"color: light-dark(#032f62, #a5d6ff); \" +\n",
+          "        \"--lumis-dark-text-decoration:line-through; --lumis-light-text-decoration:underline;\",\n",
+          "    );\n",
+          "  });\n",
+          "\n",
+          "  it(\"leaves font-style alone when italics are off\", () => {\n",
+          "    expect(lightDarkStyle(\"comment\", false)).toBe(\"color: light-dark(#6a737d, #8b949e);\");\n",
+          "  });\n",
+          "});\n"
+        ],
+        "additionCharacterCount": 1291,
+        "deletionCharacterCount": 1171,
+        "prevObjectId": "04058f448",
+        "newObjectId": "6c17504c5",
+        "mode": "100644"
+      }
+    ]
+  }
+}

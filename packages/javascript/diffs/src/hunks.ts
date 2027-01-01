@@ -4,7 +4,7 @@ import type { FileDiffMetadata, Hunk } from "./types.js";
 /** The parts of a file diff that follow from its hunks. */
 type HunkLayout = Pick<FileDiffMetadata, "hunks" | "splitLineCount" | "unifiedLineCount">;
 
-const HUNK_HEADER = /^(@@ -\S+ \+\S+ @@)(?: (.*))?$/u;
+const HUNK_HEADER = /^@@ -\S+ \+\S+ @@(?: (.*))?$/u;
 
 /**
  * Places hunks in a file. `headers` holds the `@@` line of each hunk, when a
@@ -24,9 +24,12 @@ export function layoutHunks(
   for (const [index, source] of sources.entries()) {
     const hunk = isPartial
       ? readHunk(source, deletionLineIndex, additionLineIndex)
-      : readHunk(source, source.oldStart - 1, source.newStart - 1);
-    const header = headers[index];
-    Object.assign(hunk, header == null ? { hunkSpecs: hunkRanges(hunk) } : readHeader(header));
+      : readHunk(
+          source,
+          headerStart(source.oldStart, source.oldLines) - 1,
+          headerStart(source.newStart, source.newLines) - 1,
+        );
+    Object.assign(hunk, readHeader(headers[index] ?? writeHeader(hunk)));
     hunk.collapsedBefore = Math.max(source.newStart - 1 - previousEnd, 0);
     hunk.splitLineStart = layout.splitLineCount + hunk.collapsedBefore;
     hunk.unifiedLineStart = layout.unifiedLineCount + hunk.collapsedBefore;
@@ -43,21 +46,14 @@ export function layoutHunks(
 }
 
 function readHeader(header: string): Pick<Hunk, "hunkSpecs" | "hunkContext"> {
-  const [, hunkSpecs, hunkContext] = HUNK_HEADER.exec(header.trimEnd()) ?? [];
-  return {
-    ...(hunkSpecs == null ? {} : { hunkSpecs }),
-    ...(hunkContext == null ? {} : { hunkContext }),
-  };
+  const [, hunkContext] = HUNK_HEADER.exec(header.trimEnd()) ?? [];
+  return { hunkSpecs: `${header}\n`, ...(hunkContext == null ? {} : { hunkContext }) };
 }
 
-/** The `@@ … @@` git writes for a hunk. It leaves out a count of 1. */
-export function hunkRanges(hunk: Hunk): string {
-  const deletions = headerRange(hunk.deletionStart, hunk.deletionCount);
-  return `@@ -${deletions} +${headerRange(hunk.additionStart, hunk.additionCount)} @@`;
-}
-
-function headerRange(start: number, count: number): string {
-  return count === 1 ? String(start) : `${start},${count}`;
+/** The header of a hunk that no patch gives one, with both counts even when they are 1. */
+function writeHeader(hunk: Hunk): string {
+  const { deletionStart, deletionCount, additionStart, additionCount } = hunk;
+  return `@@ -${deletionStart},${deletionCount} +${additionStart},${additionCount} @@`;
 }
 
 /** `diff` counts an empty side from the line after the hunk; headers name the line before. */

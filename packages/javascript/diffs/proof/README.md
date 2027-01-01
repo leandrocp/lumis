@@ -61,3 +61,13 @@ The same HTML and CSS with `color-scheme: dark`:
 Without file headers and line numbers, and with long lines wrapped:
 
 ![The same diff with no file names and no line numbers, and the long line wrapped over several rows](./05-render-diff-options.png)
+
+## 06: the data matches `@pierre/diffs` 1.7.3
+
+For eight inputs, the fields where `diffFiles` and that library's `parseDiffFromFile` disagree, which is none, and whether `renderDiff` gives the same HTML from both. Below are all fields of one hunk from each.
+
+```bash
+pnpm --filter @lumis-sh/diffs run proof 06
+```
+
+![Table of inputs with no differing field, above the matching fields of one hunk](./06-pierre-data.png)
