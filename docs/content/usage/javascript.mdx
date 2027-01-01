@@ -251,10 +251,30 @@ query so far, which comes with `@lumis-sh/queries`. For any other language
 list means the file has no named definitions. Variables declared by
 destructuring are left out.
 
-A Go method's path is its name alone, because it is declared outside its type.
+A Go method is declared outside its type, which can be in another file, so its
+path is its name alone. `container` holds the type's name: `ByAge` for
+`func (a *ByAge) Len() int`. Only Go methods have one so far.
+
 A Go declaration that names several things at once, as in `var a, b = f()`, is
 left out. A Rust `impl` is named for its type. An Elixir `defimpl` is named for
-its protocol.
+its protocol. ExUnit's `describe` is a `module` and its `test` is a `function`,
+each named by its string, so a line in a test has a path such as `StoreTest`,
+`load/1`, `loads a user`.
+
+`lines` starts at a definition's first decorator, annotation or attribute, and
+leaves out the comments above it. `docLines` holds the lines of those comments:
+
+```python
+# Retries twice.    docs: line 1
+@retry            # lines: 2 to 4
+def load():
+    return 1
+```
+
+A blank line ends it, so a comment with a blank line below belongs to no
+definition. Neither does a comment behind code. In Elixir `@doc`, `@spec`,
+`@impl`, `@tag` and the like stand above a definition as comments do, and count
+as such. `docLines` is absent when nothing is directly above.
 
 `kind` is `"unknown"` when `@lumis-sh/queries` is newer than `@lumis-sh/lumis`
 and names a kind this version does not have. Everything else about that

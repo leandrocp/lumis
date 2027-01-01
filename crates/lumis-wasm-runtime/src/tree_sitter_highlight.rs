@@ -86,6 +86,11 @@
 //   the line. `emit_event` records which layer produced each start and end, by its tree's root
 //   node, and the adapter closes that layer's innermost span, reopening any span another layer
 //   opened inside it before the next text or start. Within one layer the order is upstream's.
+// - `Highlighter::highlight` sorts the layers it starts with. `HighlightIterLayer::new` returns
+//   the combined injections in pattern order, and upstream's `sort_layers` places only the
+//   first layer, so one that starts before its neighbour waits behind it and its highlights
+//   arrive after their text. Diff has two combined patterns, and a file that mixed `diff -u`
+//   and `git diff` blocks lost the colors of whole hunks.
 // - `HighlightConfiguration` is `Send + Sync` on `target_os = "wasi"`. tree-sitter implements
 //   both for `Language` only outside `target_family = "wasm"`, a cfg meant for the browser,
 //   which also catches `wasm32-wasip1-threads`, where the C library is linked as on native
@@ -1182,7 +1187,12 @@ impl Highlighter {
             }],
         )?;
         assert_ne!(layers.len(), 0);
-        let mut result = HighlightIter {
+        let mut layers: Vec<_> = layers
+            .into_iter()
+            .filter_map(|mut layer| Some((layer.sort_key()?, layer)))
+            .collect();
+        layers.sort_by_key(|(sort_key, _)| *sort_key);
+        let result = HighlightIter {
             source,
             language_name: &config.language_name,
             byte_offset: 0,
@@ -1190,12 +1200,11 @@ impl Highlighter {
             interrupt,
             highlighter: self,
             iter_count: 0,
-            layers,
+            layers: layers.into_iter().map(|(_, layer)| layer).collect(),
             next_event: None,
             last_highlight_range: None,
             event_layer: None,
         };
-        result.sort_layers();
         Ok(NestedHighlights::new(result))
     }
 }

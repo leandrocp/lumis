@@ -355,7 +355,10 @@ store parser (verified) -> exact-version CDN parser
 definitions, for `outline`. Lumis writes these queries itself. The grammars'
 `tags.scm`, nvim-treesitter's `locals.scm` and aerial.nvim's `aerial.scm` each
 miss definitions or the class around them, so none of them is fetched. The
-captures are those of `tags.scm`, `@definition.<kind>` and `@name`.
+captures are those of `tags.scm`, `@definition.<kind>`, `@name` and `@doc`, and
+`@container`. Here `@doc` marks a node by itself. Whether it is directly above a
+definition depends on lines, which a query cannot compare, so the engine decides
+that.
 
 They are built as bracket queries are: `dev preprocess-queries` writes
 `queries/processed/<language>/outline.scm`, and `crates/lumis/build.rs` compiles
@@ -383,6 +386,8 @@ Those runtimes read the query from an optional `outline` field beside
   without an outline query keeps the hash it was published under.
 - An entry without the field means no outline query, never an empty outline.
 - A query the parser rejects counts as none.
+- A capture the runtime does not know is ignored, so a runtime older than its
+  queries leaves out what that capture reports and the rest is right.
 - A query can name a kind the runtime does not know, because the queries package
   is released on its own. The definition is still listed, with the kind
   `unknown`, so paths stay right on a runtime older than its queries. The
