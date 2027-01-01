@@ -6,6 +6,25 @@ import { highlightLines, loadParsers } from "../src/highlight.js";
 import { parsePatch } from "../src/index.js";
 import { commitFile, commitPatch } from "./fixture.js";
 
+/** What the CSS gets for the tokens of a line, with a mark between two bytes of it. */
+async function order(
+  name: string,
+  contents: string,
+  marked?: readonly [start: number, end: number],
+): Promise<unknown[]> {
+  const [start, end] = marked ?? [0, 0];
+  const range = {
+    type: "position",
+    start: { line: 0, column: start },
+    end: { line: 0, column: end },
+  } as const;
+  const marks = marked == null ? [] : [{ range, data: { type: "word", kind: "added" } as const }];
+  const { lines } = await highlightLines({ name, contents }, {}, marks);
+  return [...lines.join("").matchAll(/data-lumis-diffs-ltr="([^"]*)">([^<]*)/gu)].map(
+    ([, words, text]) => [text, words],
+  );
+}
+
 describe("highlightLines", () => {
   it("colors every file of a real commit as htmlLinked does", async () => {
     const names = parsePatch(commitPatch).map((file) => file.name);
@@ -30,6 +49,20 @@ describe("highlightLines", () => {
     expect((await highlightLines({ name: "a.rs", contents })).lines.slice(0, 2)).toEqual([
       '<span class="ldf-t-comment">/* one</span>',
       '<span class="ldf-t-comment">   two */</span>',
+    ]);
+  });
+
+  it("says which tokens a browser would draw in the wrong place", async () => {
+    expect(await order("a.rs", "let x = 1; // one")).toEqual([]);
+    expect(await order("a.rs", "let x = 1; // שלום")).toEqual([["// שלום", "apart"]]);
+    // The mark is on the second word.
+    expect(await order("a.rs", "// שלום חבר", [12, 18])).toEqual([
+      ["// שלום ", "apart"],
+      ["חבר", "apart"],
+    ]);
+    expect(await order("a.css", ".שלום, b {}")).toEqual([
+      [".", "end"],
+      [",", "start"],
     ]);
   });
 

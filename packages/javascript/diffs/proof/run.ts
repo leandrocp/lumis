@@ -45,6 +45,7 @@ import { untrustedText } from "./40-untrusted-text.js";
 import { controlCharacters } from "./41-control-characters.js";
 import { controlNotice } from "./42-control-notice.js";
 import { directionMarks } from "./44-direction-marks.js";
+import { tokenOrder } from "./45-token-order.js";
 
 const STEPS: Readonly<Record<string, () => string | Promise<string>>> = {
   "01-check": check,
@@ -86,6 +87,7 @@ const STEPS: Readonly<Record<string, () => string | Promise<string>>> = {
   "41-control-characters": controlCharacters,
   "42-control-notice": controlNotice,
   "44-direction-marks": directionMarks,
+  "45-token-order": tokenOrder,
 };
 
 /** Steps that need a moving mouse. Each writes a GIF and returns its size in bytes. */

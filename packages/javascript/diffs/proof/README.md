@@ -508,10 +508,20 @@ pnpm --filter @lumis-sh/diffs run proof 42
 
 U+200F and U+061C are for Hebrew and Arabic text. In front of a number in code, each of them makes the browser draw `10 - 3` as `3 - 10`. With a mark, the line and the file name have the order of the source, and the Hebrew and Arabic words still read from right to left.
 
-U+200E does the opposite: behind a Hebrew or Arabic word, it puts the numbers after it in the order of the source. It gets a mark too, and the line looks the same with it.
+U+200E does the opposite: behind a Hebrew or Arabic word, it puts the numbers after it in the order of the source. In a comment it still does that, with its mark. Between tokens the order is right without it, as step 45 shows.
 
 ```bash
 pnpm --filter @lumis-sh/diffs run proof 44
 ```
 
 ![Lines as plain text, where two of them read as 3 - 10, beside a diff with marks, where they read as 10 - 3](./44-direction-marks.png)
+
+## 45: Hebrew and Arabic words in code
+
+Each token stands behind the one before it, and only the words in a comment or a string read from right to left. On the left is the same code as a browser draws it. In the last diff the second word of a comment changes, and the first one stays to the right of it. `test/token-order.browser.ts` compares random statements with their tokens drawn one by one, in three browsers.
+
+```bash
+pnpm --filter @lumis-sh/diffs run proof 45
+```
+
+![Lines with Hebrew and Arabic words, mixed up as plain text and in the order of the source in a diff](./45-token-order.png)

@@ -50,6 +50,9 @@ const MAX_DIGITS = 8;
  * U+200E stays in its line and keeps its effect. It only ever draws code nearer to the order of
  * the source, such as a number behind a Hebrew word, and without it the number moves.
  *
+ * A token with Hebrew or Arabic words gets `embed`. With `isolate`, each part of a token that a mark
+ * cuts would have its own order, and the words of a comment would change places.
+ *
  * The browser skips layout and paint for a file off screen and gives it the
  * height of its rows, which `rowCountRules` adds up.
  */
@@ -149,6 +152,8 @@ const LAYOUT = `.lumis-diffs, [class^="ldf-"] {
   unicode-bidi: plaintext;
 }
 .ldf-range:empty::before { content: " "; }
+[data-lumis-diffs-ltr~="apart"] { unicode-bidi: embed; direction: ltr; }
+[data-lumis-diffs-ltr~="start"]::before, [data-lumis-diffs-ltr~="end"]::after { content: "\\200E"; }
 .ldf-control { display: inline-block; line-height: 14px; vertical-align: 1px; }
 .ldf-control[aria-label="U+200E"] { display: inline; }
 .ldf-control::before {

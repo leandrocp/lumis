@@ -8,6 +8,7 @@ import { findControls } from "./controls.js";
 import type { Control } from "./controls.js";
 import { splitLines } from "./hunks.js";
 import { tokenClass } from "./token-class.js";
+import { findTokenOrder } from "./token-order.js";
 import type { FileContents } from "./types.js";
 
 /** Id of the language of a file. */
@@ -74,10 +75,13 @@ export async function highlightLines(
     language: languageOf(file),
     render(source, events, exhausted) {
       isTimedOut = exhausted === "time";
-      lines = renderLinesFromEvents(source, markControls(markEvents(events), controls), (scope) =>
-        scope.startsWith(RANGE_SCOPE)
-          ? scope.slice(RANGE_SCOPE.length)
-          : `class="${tokenClass(scope)}"`,
+      lines = renderLinesFromEvents(
+        source,
+        markControls(markEvents(source, events), controls),
+        (scope) =>
+          scope.startsWith(RANGE_SCOPE)
+            ? scope.slice(RANGE_SCOPE.length)
+            : `class="${tokenClass(scope)}"`,
       );
       return "";
     },
@@ -127,11 +131,17 @@ function moveMark(
 
 /**
  * Lumis renders its own word marks and scopes and skips annotations, so each
- * annotation becomes one of them.
+ * annotation becomes one of them. A token that a browser would draw in the wrong
+ * place gets an attribute for the CSS.
  */
-function markEvents(events: readonly HighlightEvent<Mark>[]): HighlightEvent[] {
+function markEvents(source: string, events: readonly HighlightEvent<Mark>[]): HighlightEvent[] {
+  const order = findTokenOrder(source, events);
   const ends: HighlightEvent[] = [];
-  return events.map((event): HighlightEvent => {
+  return events.map((event, index): HighlightEvent => {
+    const words = order.get(index);
+    if (words != null && event.type === "start") {
+      return rangeStart(`class="${tokenClass(event.scope)}" data-lumis-diffs-ltr="${words}"`);
+    }
     if (event.type === "annotationEnd") return ends.pop() ?? { type: "end" };
     if (event.type !== "annotationStart") return event;
     const { data } = event;

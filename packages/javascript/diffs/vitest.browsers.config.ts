@@ -54,6 +54,7 @@ export default defineConfig({
       "test/closed-rows.browser.ts",
       "test/right-to-left.browser.ts",
       "test/controls.browser.ts",
+      "test/token-order.browser.ts",
     ],
     browser: {
       enabled: true,
