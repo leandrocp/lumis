@@ -166,6 +166,9 @@
       name: (_))
   ])
 
+; What stands on the lines above a definition and is about it.
+(comment) @doc
+
 (field_definition
   property: (_) @name
   value: [

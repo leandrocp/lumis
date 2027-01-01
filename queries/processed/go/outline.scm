@@ -2,7 +2,26 @@
 (function_declaration
   name: (_) @name) @definition.function
 
-; A method is not inside its receiver's type, so its path is its name alone.
+; A method is not inside its receiver's type, which can be in another file.
+; gofmt keeps the parentheses of `*(T)` and removes all others.
+(method_declaration
+  receiver: (parameter_list
+    (parameter_declaration
+      type: [
+        (type_identifier) @container
+        (generic_type
+          type: (type_identifier) @container)
+        (pointer_type
+          [
+            (type_identifier) @container
+            (generic_type
+              type: (type_identifier) @container)
+            (parenthesized_type
+              (type_identifier) @container)
+          ])
+      ]))
+  name: (_) @name) @definition.method
+
 [
   (method_declaration
     name: (_) @name)
@@ -77,3 +96,6 @@
 (_
   name: (_) @ignore
   (#eq? @ignore "_"))
+
+; What stands on the lines above a definition and is about it.
+(comment) @doc

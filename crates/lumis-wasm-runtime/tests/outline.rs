@@ -31,6 +31,8 @@ struct Expected {
     lines: (usize, usize),
     parent: Option<usize>,
     has_error: bool,
+    container: Option<String>,
+    doc_lines: Option<(usize, usize)>,
 }
 
 impl From<&Definition> for Expected {
@@ -43,6 +45,11 @@ impl From<&Definition> for Expected {
             lines: (*definition.lines.start(), *definition.lines.end()),
             parent: definition.parent,
             has_error: definition.has_error,
+            container: definition.container.clone(),
+            doc_lines: definition
+                .doc_lines
+                .as_ref()
+                .map(|lines| (*lines.start(), *lines.end())),
         }
     }
 }
