@@ -18,7 +18,8 @@ use tree_sitter::{Language, Node, Query, QueryCursor, QueryCursorOptions, QueryE
 pub enum DefinitionKind {
     Class,
     /// A value the language itself calls a constant, such as a Rust or Go
-    /// `const`. A JavaScript `const` is a [`Variable`](Self::Variable).
+    /// `const`, or a Java enum constant with a body. A JavaScript `const` is a
+    /// [`Variable`](Self::Variable).
     Constant,
     Enum,
     /// A function, or a macro that is called like one.

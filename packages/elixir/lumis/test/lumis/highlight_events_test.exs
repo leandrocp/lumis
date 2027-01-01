@@ -104,11 +104,11 @@ defmodule Lumis.HighlightEventsTest do
   end
 
   test "a language whose parser is not installed comes back as one plain source event" do
-    assert {:error, :not_installed} = Lumis.Languages.load("go")
+    assert {:error, :not_installed} = Lumis.Languages.load("zig")
 
-    source = "package main"
+    source = "const x = 1"
 
-    assert Lumis.highlight_events!(source, "go") == [
+    assert Lumis.highlight_events!(source, "zig") == [
              {:source, %{start: 0, end: byte_size(source)}}
            ]
   end

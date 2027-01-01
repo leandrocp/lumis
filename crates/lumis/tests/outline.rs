@@ -1,5 +1,10 @@
 #![cfg(all(
+    feature = "lang-elixir",
+    feature = "lang-go",
+    feature = "lang-java",
     feature = "lang-javascript",
+    feature = "lang-python",
+    feature = "lang-rust",
     feature = "lang-tsx",
     feature = "lang-typescript"
 ))]
@@ -94,6 +99,13 @@ fn outlines_match_the_fixture() {
             );
         }
     }
+}
+
+#[test]
+fn a_long_list_of_go_names_stays_within_the_time_limit() {
+    let names: Vec<String> = (0..1200).map(|index| format!("x{index}")).collect();
+    let source = format!("package p\nvar {} int\n", names.join(", "));
+    assert_eq!(outline(&source, Language::Go), Ok(Vec::new()));
 }
 
 #[test]
