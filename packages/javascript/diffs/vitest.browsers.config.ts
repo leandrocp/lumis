@@ -1,9 +1,19 @@
 import { join } from "node:path";
+import { devices } from "@playwright/test";
 import { svelte } from "@sveltejs/vite-plugin-svelte";
 import vue from "@vitejs/plugin-vue";
 import { playwright } from "@vitest/browser-playwright";
 import { defineConfig } from "vitest/config";
 import { renderDiff, renderFile } from "./src/index.js";
+import { swipeLeft, tap } from "./test/touch-commands.js";
+
+/** A browser that acts like one on a phone, with touch input. */
+function phone(browser: "chromium" | "webkit", device: string, include: string[]) {
+  const { viewport, ...contextOptions } = devices[device] ?? {};
+  if (viewport == null) throw new Error(`Playwright has no device ${device}`);
+  const provider = playwright({ contextOptions: { ...contextOptions, viewport } });
+  return { browser, name: device, viewport, include, provider };
+}
 
 /** Runs the tests of the client scripts in real browsers, with HTML that Node renders. */
 export default defineConfig({
@@ -44,8 +54,16 @@ export default defineConfig({
       commands: {
         renderDiff: (_context, ...input: Parameters<typeof renderDiff>) => renderDiff(...input),
         renderFile: (_context, ...input: Parameters<typeof renderFile>) => renderFile(...input),
+        tap,
+        swipeLeft,
       },
-      instances: [{ browser: "chromium" }, { browser: "firefox" }, { browser: "webkit" }],
+      instances: [
+        { browser: "chromium" },
+        { browser: "firefox" },
+        { browser: "webkit" },
+        phone("chromium", "Pixel 7", ["test/touch.browser.ts", "test/swipe.browser.ts"]),
+        phone("webkit", "iPhone 15", ["test/touch.browser.ts"]),
+      ],
     },
   },
 });

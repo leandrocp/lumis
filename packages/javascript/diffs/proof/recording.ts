@@ -53,7 +53,7 @@ export interface Scene {
 const WIDTH = 900;
 
 /** A page that allows its own style and scripts and nothing else. */
-function scenePage(scene: Scene): string {
+export function scenePage(scene: Scene): string {
   const { title, note, body, css = "", script, hasOwnBundle, allowsPastedStyles } = scene;
   const pasted = allowsPastedStyles === true ? "; style-src-attr 'unsafe-inline'" : "";
   const policy = `default-src 'none'; style-src 'nonce-n1'; script-src 'nonce-n1'${pasted}`;

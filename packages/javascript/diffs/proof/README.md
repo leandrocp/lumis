@@ -395,3 +395,15 @@ pnpm --filter @lumis-sh/diffs run proof 32
 ```
 
 ![Terminal output of packing, installing, rendering and type checks, above the diff that the installed package rendered](./32-package.png)
+
+## 33: taps and a swipe
+
+The dot is a finger. It swipes over the code, which scrolls and calls nothing, taps a line, writes into the comment field that opens, and taps a line number. The list below the diff shows each call.
+
+This is Playwright's Chromium with the settings of a Pixel 7, which is emulation and not a phone. `test:browsers` runs the same taps there and in Playwright's WebKit with the settings of an iPhone 15. Playwright cannot swipe in WebKit, so there the tests only send the pointer events that start a swipe.
+
+```bash
+pnpm --filter @lumis-sh/diffs run proof 33
+```
+
+![On an emulated phone, a finger scrolls the code, taps a line, writes a comment and selects a line](./33-touch.gif)

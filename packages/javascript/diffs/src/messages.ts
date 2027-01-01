@@ -7,7 +7,7 @@ const MARGIN = 8;
 
 let messageCount = 0;
 
-/** Shows the message of a range while the mouse or the focus is on it. */
+/** Shows the message of a range while the mouse or the focus is on it. A tap gives it the focus. */
 export function rangeMessages(root: HTMLElement, signal: AbortSignal): void {
   const ranges = [...root.querySelectorAll<HTMLElement>(RANGE)];
   if (ranges.length === 0) return;
@@ -40,7 +40,9 @@ export function rangeMessages(root: HTMLElement, signal: AbortSignal): void {
   addStops(ranges);
   root.addEventListener(
     "pointerover",
-    ({ target }) => {
+    ({ target, pointerType }) => {
+      // A swipe can start on a range.
+      if (pointerType === "touch") return;
       // The mouse can go to the message, so a reader can mark its text.
       if (closest(target, `#${box.id}`) != null) return;
       const range = closest(target, RANGE);

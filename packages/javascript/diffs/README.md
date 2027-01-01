@@ -125,6 +125,8 @@ attach(element, {
 
 A click that ends a text selection calls nothing, so a reader can mark code to copy it. Each event has one listener on `element`, whatever the size of the diff.
 
+On a phone, a tap does what a click does. A swipe over the code scrolls it and calls nothing, and `onTokenEnter` is for the mouse only.
+
 ## Line selection
 
 `enableLineSelection` lets a reader select lines by their numbers:
@@ -255,7 +257,7 @@ Types, formatting, lint and tests run as one command. No CI job runs them for th
 pnpm --filter @lumis-sh/diffs run check
 ```
 
-The tests of `attach` and the React component, and those of the Vue and Svelte examples, run in Chromium, Firefox and WebKit:
+The tests of `attach` and the React component, and those of the Vue and Svelte examples, run in Chromium, Firefox and WebKit. Chromium and WebKit also run touch tests with the settings of a phone:
 
 ```bash
 pnpm --filter @lumis-sh/diffs exec playwright install --with-deps

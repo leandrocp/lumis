@@ -48,7 +48,7 @@ export interface DiffEventOptions {
   /** Called for a click on a line or its number. */
   onLineClick?: (props: DiffLineEventProps) => void;
   onTokenClick?: (props: DiffTokenEventProps, event: PointerEvent) => void;
-  /** Called when the mouse comes to a token. */
+  /** Called when the mouse comes to a token. A finger does not call it. */
   onTokenEnter?: (props: DiffTokenEventProps, event: PointerEvent) => void;
 }
 
@@ -74,6 +74,8 @@ export function listen(root: HTMLElement, options: DiffEventOptions, signal: Abo
     root.addEventListener(
       "pointerover",
       (event) => {
+        // A finger comes to a token at the start of a swipe too.
+        if (event.pointerType === "touch") return;
         const element = closest(event.target, TOKEN_SELECTOR);
         if (element === closest(event.relatedTarget, TOKEN_SELECTOR)) return;
         const token = tokenAt(element);
