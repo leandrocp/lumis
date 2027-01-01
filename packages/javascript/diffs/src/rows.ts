@@ -1,4 +1,5 @@
 import { escape } from "@lumis-sh/lumis/formatters/html";
+import type { Row } from "./html.js";
 import type { ChangeContent, ContextContent, Hunk } from "./types.js";
 
 /** The highlighted lines of both versions of a file. */
@@ -7,30 +8,10 @@ export interface HighlightedFile {
   additionLines: readonly string[];
 }
 
-export interface Row {
-  kind: "context" | "added" | "removed" | "hunk" | "note" | "empty";
-  deletionNumber?: number;
-  additionNumber?: number;
-  /** Trusted HTML. */
-  html: string;
-}
-
-const SIGNS: Readonly<Record<Row["kind"], string>> = {
-  context: " ",
-  added: "+",
-  removed: "-",
-  hunk: " ",
-  note: " ",
-  empty: " ",
-};
-
 /** Rows that both versions share, or the two sides of a change. */
 export type Block =
   | { type: "shared"; rows: Row[] }
   | { type: "change"; removed: Row[]; added: Row[] };
-
-/** The line numbers a view has a column for. */
-export type NumberColumn = "deletionNumber" | "additionNumber";
 
 const NO_FINAL_NEWLINE: Row = { kind: "note", html: "No newline at end of file" };
 
@@ -110,12 +91,4 @@ function changeBlock(
   if (isLast && hunk.noEOFCRDeletions) removed.push(NO_FINAL_NEWLINE);
   if (isLast && hunk.noEOFCRAdditions) added.push(NO_FINAL_NEWLINE);
   return { type: "change", removed, added };
-}
-
-/** The newline keeps a blank line when the reader copies rows. */
-export function renderRow(row: Row, columns: readonly NumberColumn[]): string {
-  const numbers = columns
-    .map((column) => `<span class="lumis-diffs-number">${row[column] ?? ""}</span>`)
-    .join("");
-  return `<div class="lumis-diffs-row lumis-diffs-${row.kind}">${numbers}<span class="lumis-diffs-sign">${SIGNS[row.kind]}</span><span class="lumis-diffs-code">${row.html}\n</span></div>`;
 }

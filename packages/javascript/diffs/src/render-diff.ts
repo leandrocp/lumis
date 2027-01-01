@@ -1,30 +1,25 @@
-import { escape } from "@lumis-sh/lumis/formatters/html";
 import { findChangedWords } from "./changed-words.js";
 import { highlightLines, loadParsers } from "./highlight.js";
-import { hunkBlocks, renderRow } from "./rows.js";
-import type { Block, HighlightedFile, NumberColumn, Row } from "./rows.js";
+import { renderFrame, renderHeader, renderRoot, renderRow, scrollable } from "./html.js";
+import type { NumberColumn, RenderOptions, Row } from "./html.js";
+import { hunkBlocks } from "./rows.js";
+import type { Block, HighlightedFile } from "./rows.js";
 import type { FileContents, FileDiffMetadata } from "./types.js";
 
 const EMPTY_ROW: Row = { kind: "empty", html: "" };
 
 /** Options for {@link renderDiff}. */
-export interface RenderDiffOptions {
+export interface RenderDiffOptions extends RenderOptions {
   /**
    * One column with removed lines above added ones, or the old file beside the
    * new one. Defaults to `"unified"`.
    */
   diffStyle?: "unified" | "split";
-  /** Leave out the bar with the file name and the line counts. */
-  disableFileHeader?: boolean;
-  /** Leave out both columns of line numbers. */
-  disableLineNumbers?: boolean;
   /**
    * What to mark inside a removed line and the added line that replaces it.
    * Defaults to `"word"`, the words that changed.
    */
   lineDiffType?: "word" | "none";
-  /** What a line wider than the page does. Defaults to `"scroll"`. */
-  overflow?: "scroll" | "wrap";
 }
 
 /**
@@ -60,9 +55,9 @@ export async function renderDiff(
   await loadParsers(files.flatMap((file) => Object.values(shownVersions(file))));
 
   let html = "";
-  for (const file of files) html += renderFile(file, await highlightFile(file, options), options);
-  const wrap = options.overflow === "wrap" ? " lumis-diffs-wrap" : "";
-  return `<div class="lumis-diffs${wrap}">${html}</div>`;
+  for (const file of files)
+    html += renderFileDiff(file, await highlightFile(file, options), options);
+  return renderRoot(html, options);
 }
 
 /**
@@ -97,15 +92,15 @@ async function highlightFile(
   };
 }
 
-function renderFile(
+function renderFileDiff(
   file: FileDiffMetadata,
   lines: HighlightedFile,
   options: RenderDiffOptions,
 ): string {
-  const header = options.disableFileHeader === true ? "" : renderHeader(file);
+  const header = options.disableFileHeader === true ? "" : renderDiffHeader(file);
   const blocks = file.hunks.flatMap((hunk) => hunkBlocks(hunk, lines));
   const body = blocks.length === 0 ? "" : renderBlocks(blocks, options);
-  return `<div class="lumis-diffs-file lumis-diffs-digits-${numberWidth(file)}">${header}${body}</div>`;
+  return renderFrame(lastNumber(file), `${header}${body}`);
 }
 
 function renderBlocks(blocks: readonly Block[], options: RenderDiffOptions): string {
@@ -131,10 +126,6 @@ function renderBlocks(blocks: readonly Block[], options: RenderDiffOptions): str
   return `<div class="lumis-diffs-split">${scrollable(left)}${scrollable(right)}</div>`;
 }
 
-function scrollable(rows: readonly string[]): string {
-  return `<div class="lumis-diffs-scroll"><div class="lumis-diffs-lines">${rows.join("")}</div></div>`;
-}
-
 /** The rows of a block side by side, with an empty one where a side is shorter. */
 function splitRows(block: Block): [Row, Row][] {
   if (block.type === "shared") {
@@ -147,16 +138,16 @@ function splitRows(block: Block): [Row, Row][] {
   ]);
 }
 
-/** Digits of the largest line number in a file's rows. */
-function numberWidth(file: FileDiffMetadata): number {
+/** The largest line number in a file's rows. */
+function lastNumber(file: FileDiffMetadata): number {
   const ends = file.hunks.flatMap((hunk) => [
     hunk.deletionStart + hunk.deletionCount - 1,
     hunk.additionStart + hunk.additionCount - 1,
   ]);
-  return String(Math.max(...ends, 1)).length;
+  return Math.max(...ends, 1);
 }
 
-function renderHeader(file: FileDiffMetadata): string {
+function renderDiffHeader(file: FileDiffMetadata): string {
   const name = file.prevName == null ? file.name : `${file.prevName} → ${file.name}`;
   let added = 0;
   let removed = 0;
@@ -164,9 +155,8 @@ function renderHeader(file: FileDiffMetadata): string {
     added += hunk.additionLines;
     removed += hunk.deletionLines;
   }
-  const counts = [
-    `<span class="lumis-diffs-count-added">+${added}</span>`,
-    `<span class="lumis-diffs-count-removed">-${removed}</span>`,
-  ];
-  return `<div class="lumis-diffs-header"><span class="lumis-diffs-name">${escape(name)}</span>${counts.join("")}</div>`;
+  return renderHeader(
+    name,
+    `<span class="lumis-diffs-count-added">+${added}</span><span class="lumis-diffs-count-removed">-${removed}</span>`,
+  );
 }

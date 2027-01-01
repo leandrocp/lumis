@@ -8,6 +8,7 @@ import { HUNKS, LONG_LINES, renderedDiff } from "./05-render-diff.js";
 import { pierreData } from "./06-pierre-data.js";
 import { changedWords } from "./07-changed-words.js";
 import { splitView } from "./08-split-view.js";
+import { renderedFile } from "./09-render-file.js";
 
 const STEPS: Readonly<Record<string, () => string | Promise<string>>> = {
   "01-check": check,
@@ -25,6 +26,7 @@ const STEPS: Readonly<Record<string, () => string | Promise<string>>> = {
   "06-pierre-data": pierreData,
   "07-changed-words": changedWords,
   "08-split-view": splitView,
+  "09-render-file": renderedFile,
 };
 
 /** The branch keeps every version of every picture, so each one stays small. */

@@ -61,6 +61,7 @@ const LAYOUT = `[class^="lumis-diffs"] { all: revert; }
 }
 .lumis-diffs-sign { flex: none; width: 1ch; padding: 0 8px; white-space: pre; }
 .lumis-diffs-code { flex: 1; padding-inline-end: 12px; white-space: pre; }
+.lumis-diffs-line > .lumis-diffs-code { padding-inline-start: 12px; }
 .lumis-diffs-added { background-color: var(--lumis-diffs-added-bg); }
 .lumis-diffs-removed { background-color: var(--lumis-diffs-removed-bg); }
 .lumis-diffs-hunk, .lumis-diffs-empty { background-color: var(--lumis-diffs-header-bg); }
@@ -74,7 +75,7 @@ const LAYOUT = `[class^="lumis-diffs"] { all: revert; }
 `;
 
 /**
- * Builds the CSS for the HTML of `renderDiff`: the layout, and the colors of two
+ * Builds the CSS for the HTML of `renderDiff` and `renderFile`: the layout, and the colors of two
  * Lumis themes.
  *
  * Colors follow the page's `color-scheme`, through `light-dark()`. A page that

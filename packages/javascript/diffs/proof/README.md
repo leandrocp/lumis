@@ -91,3 +91,13 @@ pnpm --filter @lumis-sh/diffs run proof 08
 ```
 
 ![Two diffs in split view, one scrolling and one wrapping](./08-split-view.png)
+
+## 09: `renderFile` draws one file
+
+A whole file with its name and line numbers, from the same rows and CSS as a diff.
+
+```bash
+pnpm --filter @lumis-sh/diffs run proof 09
+```
+
+![A TypeScript file with line numbers and syntax colors, in a light and a dark theme](./09-render-file.png)
