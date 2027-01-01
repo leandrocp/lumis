@@ -246,9 +246,15 @@ let innermost = definitions
     .rposition(|definition| definition.lines.contains(&3));
 ```
 
-JavaScript, TypeScript and TSX have an outline query so far. Any other language
-returns `OutlineError::NoQuery`, so an empty list means the file has no named
-definitions. Variables declared by destructuring are left out.
+Elixir, Go, Java, JavaScript, Python, Rust, TSX and TypeScript have an outline
+query so far. Any other language returns `OutlineError::NoQuery`, so an empty
+list means the file has no named definitions. Variables declared by
+destructuring are left out.
+
+A Go method's path is its name alone, because it is declared outside its type.
+A Go declaration that names several things at once, as in `var a, b = f()`, is
+left out. A Rust `impl` is named for its type. An Elixir `defimpl` is named for
+its protocol.
 
 When `has_error` is true, the definition contains a syntax error and its range
 may be wrong. Skip its name if a wrong one is worse than none.

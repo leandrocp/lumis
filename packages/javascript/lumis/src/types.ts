@@ -46,8 +46,9 @@ export interface HighlightRange {
 export type DefinitionKind =
   | "class"
   /**
-   * A value the language itself calls a constant, such as a Rust or Go `const`.
-   * A JavaScript `const` is a `"variable"`.
+   * A value the language itself calls a constant, such as a Rust or Go `const`,
+   * or a Java enum constant with a body. A JavaScript `const` is a
+   * `"variable"`.
    */
   | "constant"
   | "enum"

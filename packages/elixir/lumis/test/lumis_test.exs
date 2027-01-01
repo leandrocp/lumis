@@ -2023,9 +2023,9 @@ defmodule Lumis.LumisTest do
     end
 
     test "highlight!/2 does not raise for a parser this project does not depend on" do
-      html = Lumis.highlight!("package main", formatter: {:html_inline, language: "go"})
+      html = Lumis.highlight!("const x = 1", formatter: {:html_inline, language: @uninstalled})
 
-      assert html =~ "package main"
+      assert html =~ "const x = 1"
     end
 
     # Loading is the entry point that should refuse: a deployment missing a parser
