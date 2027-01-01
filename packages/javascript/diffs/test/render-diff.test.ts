@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from "vitest";
 import { buildDiffCss, diffFiles, parsePatch, renderDiff } from "../src/index.js";
-import type { FileDiffMetadata, RenderDiffOptions } from "../src/index.js";
-import { commitFile, commitPatch } from "./fixture.js";
+import type { FileDiffLoadedFiles, FileDiffMetadata, RenderDiffOptions } from "../src/index.js";
+import { commitFile, commitPatch, gitCases } from "./fixture.js";
 
 async function render(
   input: FileDiffMetadata | readonly FileDiffMetadata[],
@@ -193,15 +193,115 @@ describe("renderDiff", () => {
     expect(rowTexts(await render(file))[0]).toBe("|| @@ -1 +1 @@ fn max<T>()");
   });
 
-  it("rejects a patch and a language with no parser", async () => {
-    await expect(renderDiff(parsePatch(commitPatch))).rejects.toThrow(
-      /holds only the lines of a patch.*diffFiles/u,
-    );
+  it("rejects a language with no parser", async () => {
     await expect(
       renderDiff([diff("a\n", "b\n", "a.py"), diff("a\n", "b\n", "a.go")]),
     ).rejects.toThrow(/@lumis-sh\/wasm-python for a\.py\n.*@lumis-sh\/wasm-go for a\.go/u);
   });
 });
+
+async function loadDiffFiles({ name }: FileDiffMetadata): Promise<FileDiffLoadedFiles> {
+  return {
+    oldFile: { name, contents: commitFile("before", name) },
+    newFile: { name, contents: commitFile("after", name) },
+  };
+}
+
+describe("a diff from a patch", () => {
+  it("renders as diffFiles data does when both versions are loaded", async () => {
+    const files = parsePatch(commitPatch);
+    // Git puts a line of code behind the ranges, which two versions alone do not give.
+    for (const hunk of files.flatMap((file) => file.hunks)) delete hunk.hunkContext;
+
+    const html = await renderDiff(files, { loadDiffFiles });
+
+    expect(html).toBe(await renderDiff(commitDiffs()));
+    expect(files.every((file) => file.isPartial)).toBe(true);
+  });
+
+  it("shows the same rows from the patch alone, and says so on each file", async () => {
+    const page = await render(parsePatch(commitPatch));
+    const marked = [...page.querySelectorAll("[data-lumis-diffs-colors='patch']")];
+
+    expect(rowTexts(page).map((row) => row.replace(/^(\|\| @@ .* @@) .*$/u, "$1"))).toEqual(
+      patchRows(commitPatch),
+    );
+    // The patch of the one new file shows all of it.
+    expect(page.querySelectorAll(".lumis-diffs-file")).toHaveLength(17);
+    expect(marked).toHaveLength(16);
+  });
+
+  it("colors each hunk on its own and marks its changed words", async () => {
+    const before = ["/*", "1", "2", "3", "4", "let x = 1;", "5", "6", "7", "*/", "", "", ""];
+    const after = before.with(5, "let x = 2;").with(12, "let y = 3;");
+    const patch = `--- a/a.rs\n+++ b/a.rs\n@@ -5,3 +5,3 @@\n 4\n-let x = 1;\n+let x = 2;\n 5\n@@ -12,2 +12,2 @@\n \n-\n+let y = 3;\n`;
+    const alone = await render(parsePatch(patch));
+    const loaded = await render(parsePatch(patch), {
+      loadDiffFiles: async ({ name }) => ({
+        oldFile: { name, contents: `${before.join("\n")}\n` },
+        newFile: { name, contents: `${after.join("\n")}\n` },
+      }),
+    });
+
+    expect(rowTexts(alone)).toEqual(rowTexts(loaded));
+    expect(texts(alone, ".lumis-diffs-t-keyword")).toEqual(["let", "let", "let"]);
+    expect(texts(loaded, ".lumis-diffs-t-keyword")).toEqual(["let"]);
+    for (const page of [alone, loaded]) {
+      expect(texts(page, "[class$='-word']")).toEqual(["1", "2"]);
+    }
+  });
+
+  it("does not load a new, a deleted or a renamed file, which has every line it shows", async () => {
+    const names: string[] = [];
+    const files = parsePatch(gitCases).filter((file) => !file.name.endsWith(".sql"));
+    const html = await renderDiff(files, {
+      loadDiffFiles: async (file) => {
+        names.push(file.name);
+        return loadFromPatch(file);
+      },
+    });
+
+    expect(names.toSorted()).toEqual([
+      "crlf.js",
+      "no-newline.txt",
+      "src/has space.txt",
+      "src/hunks.rs",
+      "src/olá.txt",
+      "src/renamed-new.txt",
+    ]);
+    expect(html).not.toContain("data-lumis-diffs-colors");
+  });
+
+  it("rejects loaded versions that the patch was not made from", async () => {
+    await expect(
+      renderDiff(parsePatch(commitPatch), {
+        loadDiffFiles: async (file) => {
+          const { newFile } = await loadDiffFiles(file);
+          return { oldFile: newFile, newFile };
+        },
+      }),
+    ).rejects.toThrow(
+      /^loadDiffFiles returned versions of \S+ that differ from the patch at @@ -/u,
+    );
+  });
+});
+
+/** Whole files that put the lines of a patch where its hunks say. */
+function loadFromPatch({ name, hunks, ...file }: FileDiffMetadata): FileDiffLoadedFiles {
+  const old: string[] = [];
+  const now: string[] = [];
+  for (const hunk of hunks) {
+    while (old.length < hunk.deletionStart - 1) old.push("filler\n");
+    while (now.length < hunk.additionStart - 1) now.push("filler\n");
+    const { deletionLineIndex, deletionCount, additionLineIndex, additionCount } = hunk;
+    old.push(...file.deletionLines.slice(deletionLineIndex, deletionLineIndex + deletionCount));
+    now.push(...file.additionLines.slice(additionLineIndex, additionLineIndex + additionCount));
+  }
+  return {
+    oldFile: { name, contents: old.join("") },
+    newFile: { name, contents: now.join("") },
+  };
+}
 
 /** The rows of one side of a split view that have a line number or a hunk header. */
 function sideTexts(rows: readonly Element[]): string[] {

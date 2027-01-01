@@ -1,7 +1,10 @@
 import { findChangedWords } from "./changed-words.js";
-import { highlightLines, loadParsers } from "./highlight.js";
+import type { ChangedWords } from "./changed-words.js";
+import { highlightHunks, highlightLines, loadParsers } from "./highlight.js";
 import { renderFrame, renderHeader, renderRoot, renderRow, scrollable } from "./html.js";
 import type { NumberColumn, RenderOptions, Row } from "./html.js";
+import { lacksLines, loadFile } from "./load-files.js";
+import type { FileDiffContentsLoader } from "./load-files.js";
 import { hunkBlocks } from "./rows.js";
 import type { Block, HighlightedFile } from "./rows.js";
 import type { FileContents, FileDiffMetadata } from "./types.js";
@@ -20,6 +23,13 @@ export interface RenderDiffOptions extends RenderOptions {
    * Defaults to `"word"`, the words that changed.
    */
   lineDiffType?: "word" | "none";
+  /**
+   * Fetches both versions of a file that `parsePatch` returned, so its colors
+   * come from the whole file. Called for a changed file, and not for a new or
+   * deleted one, which its patch shows in full. Throws when the versions do not
+   * match the patch.
+   */
+  loadDiffFiles?: FileDiffContentsLoader;
 }
 
 /**
@@ -28,10 +38,13 @@ export interface RenderDiffOptions extends RenderOptions {
  * The HTML is complete without a script and carries its colors as classes. Put
  * the CSS from `buildDiffCss` on the page once to style every diff on it.
  *
- * Each version of a file is highlighted in full, so the input has to come from
- * `diffFiles`. Throws for a file that `parsePatch` returned, which holds only the
- * lines its patch shows, and for a language whose parser package is not
- * installed.
+ * Each version of a file is highlighted in full. A changed file from
+ * `parsePatch` holds only the lines its patch shows, so pass `loadDiffFiles` to
+ * fetch the rest. Without it each hunk is highlighted on its own, which gives
+ * some lines other colors, and the file's element gets
+ * `data-lumis-diffs-colors="patch"`.
+ *
+ * Throws for a language whose parser package is not installed.
  *
  * ```ts
  * const file = diffFiles(
@@ -45,13 +58,12 @@ export async function renderDiff(
   input: FileDiffMetadata | readonly FileDiffMetadata[],
   options: RenderDiffOptions = {},
 ): Promise<string> {
-  const files = "hunks" in input ? [input] : input;
-  const partial = files.find((file) => file.isPartial);
-  if (partial != null) {
-    throw new Error(
-      `${partial.name} holds only the lines of a patch, and its colors need the whole file. Pass both versions to diffFiles instead`,
-    );
-  }
+  const { loadDiffFiles } = options;
+  const given = "hunks" in input ? [input] : input;
+  const files =
+    loadDiffFiles == null
+      ? given
+      : await Promise.all(given.map((file) => loadFile(file, loadDiffFiles)));
   await loadParsers(files.flatMap((file) => Object.values(shownVersions(file))));
 
   let html = "";
@@ -86,10 +98,28 @@ async function highlightFile(
   const versions = shownVersions(file);
   const words =
     lineDiffType === "word" ? await findChangedWords(file) : { deletions: [], additions: [] };
+  const deletionCounts = file.hunks.map((hunk) => hunk.deletionCount);
+  const additionCounts = file.hunks.map((hunk) => hunk.additionCount);
   return {
-    deletionLines: versions.old == null ? [] : await highlightLines(versions.old, words.deletions),
-    additionLines: versions.new == null ? [] : await highlightLines(versions.new, words.additions),
+    deletionLines:
+      versions.old == null
+        ? []
+        : await highlightVersion(file, versions.old, deletionCounts, words.deletions),
+    additionLines:
+      versions.new == null
+        ? []
+        : await highlightVersion(file, versions.new, additionCounts, words.additions),
   };
+}
+
+/** Colors one version from all of its code, or hunk by hunk when a patch is all there is. */
+async function highlightVersion(
+  file: FileDiffMetadata,
+  version: FileContents,
+  counts: readonly number[],
+  words: ChangedWords["deletions"],
+): Promise<string[]> {
+  return lacksLines(file) ? highlightHunks(version, counts, words) : highlightLines(version, words);
 }
 
 function renderFileDiff(
@@ -100,7 +130,11 @@ function renderFileDiff(
   const header = options.disableFileHeader === true ? "" : renderDiffHeader(file);
   const blocks = file.hunks.flatMap((hunk) => hunkBlocks(hunk, lines));
   const body = blocks.length === 0 ? "" : renderBlocks(blocks, options);
-  return renderFrame(lastNumber(file), `${header}${body}`);
+  return renderFrame({
+    lastNumber: lastNumber(file),
+    isFromPatch: lacksLines(file),
+    html: `${header}${body}`,
+  });
 }
 
 function renderBlocks(blocks: readonly Block[], options: RenderDiffOptions): string {

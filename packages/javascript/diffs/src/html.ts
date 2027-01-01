@@ -52,9 +52,19 @@ export function renderHeader(name: string, counts = ""): string {
   return `<div class="lumis-diffs-header"><span class="lumis-diffs-name">${escape(name)}</span>${counts}</div>`;
 }
 
-/** One file. `lastNumber` is its largest line number, which sets the width of the number columns. */
-export function renderFrame(lastNumber: number, html: string): string {
-  return `<div class="lumis-diffs-file lumis-diffs-digits-${String(lastNumber).length}">${html}</div>`;
+/** One file. */
+export interface Frame {
+  /** The largest line number, which sets the width of the number columns. */
+  lastNumber: number;
+  /** Whether the colors come from the lines of a patch and not from the whole file. */
+  isFromPatch?: boolean;
+  /** Trusted HTML. */
+  html: string;
+}
+
+export function renderFrame({ lastNumber, isFromPatch = false, html }: Frame): string {
+  const mark = isFromPatch ? ' data-lumis-diffs-colors="patch"' : "";
+  return `<div class="lumis-diffs-file lumis-diffs-digits-${String(lastNumber).length}"${mark}>${html}</div>`;
 }
 
 /** Everything one call returns. */

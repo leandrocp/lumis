@@ -101,3 +101,13 @@ pnpm --filter @lumis-sh/diffs run proof 09
 ```
 
 ![A TypeScript file with line numbers and syntax colors, in a light and a dark theme](./09-render-file.png)
+
+## 10: `renderDiff` takes a patch
+
+One hunk of a parsed patch, colored from both whole files that `loadDiffFiles` returns, beside the same hunk colored from its own lines. Some of the rows that differ have other classes with the same color in this theme.
+
+```bash
+pnpm --filter @lumis-sh/diffs run proof 10
+```
+
+![The same hunk twice, with the line numbers of differing rows in yellow](./10-patch-only.png)

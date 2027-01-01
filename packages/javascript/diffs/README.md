@@ -1,6 +1,6 @@
 # @lumis-sh/diffs
 
-Diff and code rendering on top of [Lumis](https://lumis.sh). It takes two versions of a file and returns a highlighted diff as finished HTML, which needs no script, no shadow root and no `style` attribute.
+Diff and code rendering on top of [Lumis](https://lumis.sh). It takes a patch or two versions of a file and returns a highlighted diff as finished HTML, which needs no script, no shadow root and no `style` attribute.
 
 The package is private and under construction. [proof/README.md](./proof/README.md) shows what each step added.
 
@@ -30,7 +30,24 @@ Colors follow the page's `color-scheme`, so a page that sets none shows the ligh
 }
 ```
 
-`renderDiff` needs both versions in full. `parsePatch` reads a patch into the same data, but `renderDiff` rejects that data for now, because a patch lacks the code that its colors depend on.
+`renderFile({ name, contents })` draws one file in the same look.
+
+## Render a patch
+
+`parsePatch` reads `git diff` and `diff -u` text. A patch leaves out most of the file, so give `renderDiff` a way to fetch both versions:
+
+```ts
+import { parsePatch, renderDiff } from "@lumis-sh/diffs";
+
+const html = await renderDiff(parsePatch(patch), {
+  loadDiffFiles: async (file) => ({
+    oldFile: { name: file.name, contents: await readOldVersion(file.prevName ?? file.name) },
+    newFile: { name: file.name, contents: await readNewVersion(file.name) },
+  }),
+});
+```
+
+Without `loadDiffFiles`, each hunk is highlighted on its own. Some lines then get other colors, and the file's element has `data-lumis-diffs-colors="patch"`.
 
 ## Develop
 
