@@ -21,11 +21,28 @@ const PAGE_SCOPES: ReadonlySet<string> = new Set([
 const MAX_DIGITS = 8;
 
 /**
- * The first rule drops what the page's own rules for bare elements, such as
- * `span { color: red }`, do to a diff. It comes first, so every later rule wins
- * over it.
+ * The first two rules drop what the page's own rules for bare elements, such as
+ * `span { color: red }`, do to a diff. They come first, so every later rule
+ * wins over them.
+ *
+ * Rows and tokens get a short list instead of `all`. When a reader copies,
+ * Chromium writes the matched rules into a `style` on every copied element, and
+ * `all` stands for hundreds of properties, so 11,000 rows crashed the tab.
  */
-const LAYOUT = `[class^="lumis-diffs"] { all: revert; }
+const LAYOUT = `[class^="lumis-diffs"] {
+  display: revert;
+  margin: revert;
+  padding: revert;
+  border: revert;
+  color: revert;
+  background: revert;
+  font: revert;
+  letter-spacing: revert;
+  text-align: revert;
+  text-decoration: revert;
+  text-transform: revert;
+}
+.lumis-diffs, .lumis-diffs-file, .lumis-diffs-header, .lumis-diffs-scroll, .lumis-diffs-lines { all: revert; }
 .lumis-diffs {
   color: var(--lumis-diffs-fg);
   font: 12px/20px ui-monospace, SFMono-Regular, Menlo, Consolas, "DejaVu Sans Mono", monospace;

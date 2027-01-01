@@ -111,3 +111,13 @@ pnpm --filter @lumis-sh/diffs run proof 10
 ```
 
 ![The same hunk twice, with the line numbers of differing rows in yellow](./10-patch-only.png)
+
+## 11: a large diff can be copied
+
+Select all and copy in Chromium, for a diff of more than 11,000 rows. Chromium writes the CSS of every copied element into the clipboard, so the reset that keeps the page's own CSS out has to be short. The second row puts back the `all: revert` that this package used before, which crashes the tab. The command fails when a line is missing from the clipboard.
+
+```bash
+pnpm --filter @lumis-sh/diffs run proof 11
+```
+
+![Table of two copies, one complete and one that crashed the tab](./11-copy.png)
