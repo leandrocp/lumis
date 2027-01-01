@@ -1,0 +1,144 @@
+{
+  "histories": [
+    {
+      "repository": "TypeScript",
+      "commits": 1000,
+      "agreedCommits": 1000,
+      "files": 263095,
+      "agreedFiles": 263095,
+      "combined": 0,
+      "rejectedCombined": 0
+    },
+    {
+      "repository": "cargo",
+      "commits": 1000,
+      "agreedCommits": 1000,
+      "files": 5195,
+      "agreedFiles": 5195,
+      "combined": 3,
+      "rejectedCombined": 3
+    },
+    {
+      "repository": "godot",
+      "commits": 1000,
+      "agreedCommits": 1000,
+      "files": 3444,
+      "agreedFiles": 3444,
+      "combined": 15,
+      "rejectedCombined": 15
+    },
+    {
+      "repository": "git",
+      "commits": 1000,
+      "agreedCommits": 1000,
+      "files": 3408,
+      "agreedFiles": 3408,
+      "combined": 41,
+      "rejectedCombined": 41
+    },
+    {
+      "repository": "rails",
+      "commits": 12,
+      "agreedCommits": 12,
+      "files": 650,
+      "agreedFiles": 650,
+      "combined": 0,
+      "rejectedCombined": 0
+    },
+    {
+      "repository": "pandoc",
+      "commits": 7,
+      "agreedCommits": 0,
+      "files": 34,
+      "agreedFiles": 23,
+      "combined": 0,
+      "rejectedCombined": 0
+    }
+  ],
+  "kinds": [
+    {
+      "kind": "deleted file",
+      "files": 114660,
+      "agreed": 114660,
+      "example": null
+    },
+    {
+      "kind": "in a merge commit, against its first parent",
+      "files": 110619,
+      "agreed": 110619,
+      "example": null
+    },
+    {
+      "kind": "rename",
+      "files": 100541,
+      "agreed": 100541,
+      "example": null
+    },
+    {
+      "kind": "new file",
+      "files": 33542,
+      "agreed": 33542,
+      "example": null
+    },
+    {
+      "kind": "no newline at the end",
+      "files": 32269,
+      "agreed": 32264,
+      "example": "pandoc 8831b48b9d: git change pandoc-cli/COPYING.md +360 -1; parsePatch deleted pandoc-cli/COPYING.md +0 -1 and new pandoc-cli/COPYING.md +360 -0"
+    },
+    {
+      "kind": "other change",
+      "files": 26496,
+      "agreed": 26496,
+      "example": null
+    },
+    {
+      "kind": "path with a space",
+      "files": 2001,
+      "agreed": 2001,
+      "example": null
+    },
+    {
+      "kind": "binary file",
+      "files": 255,
+      "agreed": 255,
+      "example": null
+    },
+    {
+      "kind": "copy",
+      "files": 99,
+      "agreed": 99,
+      "example": null
+    },
+    {
+      "kind": "symbolic link",
+      "files": 25,
+      "agreed": 14,
+      "example": "pandoc 8831b48b9d: git change pandoc-cli/COPYING.md +360 -1; parsePatch deleted pandoc-cli/COPYING.md +0 -1 and new pandoc-cli/COPYING.md +360 -0"
+    },
+    {
+      "kind": "path in quotes",
+      "files": 24,
+      "agreed": 24,
+      "example": null
+    },
+    {
+      "kind": "file that becomes a link or back",
+      "files": 11,
+      "agreed": 0,
+      "example": "pandoc 8831b48b9d: git change pandoc-cli/COPYING.md +360 -1; parsePatch deleted pandoc-cli/COPYING.md +0 -1 and new pandoc-cli/COPYING.md +360 -0"
+    },
+    {
+      "kind": "submodule",
+      "files": 3,
+      "agreed": 3,
+      "example": null
+    },
+    {
+      "kind": "mode change",
+      "files": 1,
+      "agreed": 1,
+      "example": null
+    }
+  ]
+}

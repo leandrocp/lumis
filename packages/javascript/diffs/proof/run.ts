@@ -30,6 +30,7 @@ import { copySwitch } from "./25-copy-switch.js";
 import { reactComments } from "./26-react.js";
 import { browsers } from "./27-browsers.js";
 import { demoPage } from "./28-demo.js";
+import { parsedHistory } from "./29-history.js";
 
 const STEPS: Readonly<Record<string, () => string | Promise<string>>> = {
   "01-check": check,
@@ -60,6 +61,7 @@ const STEPS: Readonly<Record<string, () => string | Promise<string>>> = {
   "18-folds": foldedLines,
   "19-expand-unchanged": expandedLines,
   "27-browsers": browsers,
+  "29-history": parsedHistory,
 };
 
 /** Steps that need a moving mouse. Each writes a GIF and returns its size in bytes. */

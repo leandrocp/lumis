@@ -347,3 +347,21 @@ pnpm --filter @lumis-sh/diffs run proof 28
 ```
 
 ![A mouse uses the demo page: a message, a comment form, the split view, selected lines and an open fold](./28-demo.gif)
+
+## 29: `parsePatch` agrees with git on real commits
+
+For each commit, the patch of `git show` goes through `parsePatch`, and the script compares the type of each change, its paths and its line counts with `git show --raw --numstat`. The first four repositories give their last 1,000 commits. Those have no path that git quotes and no file that becomes a link, so the chosen commits of rails and pandoc add them.
+
+The one disagreement is in how git counts. `--numstat` has one line for a file that becomes a symbolic link, and the patch has two sections, a deleted and a new file with the same name. `parsePatch` returns what the patch says. It rejects the combined diff that `git show` prints for a merge with conflicts, because such a diff has a column of signs for each parent. Add `--diff-merges=first-parent` to get a patch it reads.
+
+```bash
+pnpm --filter @lumis-sh/diffs run proof 29
+```
+
+The picture shows the numbers in `29-history.json`. Measure them again with bare clones, 1,000 commits deep or more:
+
+```bash
+pnpm --filter @lumis-sh/diffs exec tsx proof/measure-history.ts 1000 TypeScript.git cargo.git godot.git git.git rails.git,0fc5b06c08,3d9a98b474,2ef1458833,519035c909,3ff39494cd,0b1a87f73c,8e31fa3b72,cfaaacd976,436ed51711,f12109448b,eb23754ebb,1ec5c2674f pandoc.git,8831b48b9d,11facf72cd,79d6b45566,27b3146bce,62e2ee16cb,fdfe8494ca,836ba8694d
+```
+
+![Two tables of commits and files where parsePatch and git agree, by repository and by kind of file](./29-history.png)
