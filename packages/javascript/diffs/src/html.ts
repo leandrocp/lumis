@@ -69,10 +69,19 @@ export function scrollable(rows: readonly string[]): string {
 export type Colors = "file" | "patch" | "none";
 
 /** The bar above a file. `counts` is trusted HTML. */
-export function renderHeader(name: string, colors: Colors, counts = ""): string {
+export function renderHeader(
+  name: string,
+  colors: Colors,
+  counts = "",
+  prevName: string | null = null,
+): string {
+  const title =
+    prevName == null
+      ? escape(name)
+      : `<span class="ldf-path">${escape(prevName)}</span> → <span class="ldf-path">${escape(name)}</span>`;
   const notice =
     colors === "none" ? '<span class="ldf-notice">not highlighted: time limit</span>' : "";
-  return `<div class="ldf-header"><span class="ldf-name">${escape(name)}</span>${notice}${counts}</div>`;
+  return `<div class="ldf-header"><span class="ldf-name">${title}</span>${notice}${counts}</div>`;
 }
 
 /** Powers of two whose sums give every row count up to a million. */

@@ -32,6 +32,8 @@ Colors follow the page's `color-scheme`, so a page that sets none shows the ligh
 
 Line numbers and signs stay at the left edge while the code scrolls sideways under them. A few themes, such as `neosolarized`, have no background color. Their diffs get `Canvas`, the browser's own page color for the `color-scheme`, which can differ from the background that your CSS sets. `--lumis-diffs-bg` on `.lumis-diffs` overrides it.
 
+A diff reads from left to right in every page, also under `<html dir="rtl">`. Comment rows keep the direction of the page.
+
 `renderFile({ name, contents })` draws one file in the same look. `lines: [3, 7]` shows only those lines, colored from the whole file.
 
 Two complete programs: [node-server.ts](./examples/node-server.ts) sends a page under a strict Content Security Policy, and [static-page.ts](./examples/static-page.ts) writes the changes between two commits to an HTML and a CSS file.

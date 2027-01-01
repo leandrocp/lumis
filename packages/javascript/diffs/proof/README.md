@@ -447,3 +447,13 @@ pnpm --filter @lumis-sh/diffs run proof 37
 ```
 
 ![Three pairs of diffs in one theme on white, on black and on dark blue, with readable line numbers after a scroll](./37-no-background.png)
+
+## 38: a diff in a right-to-left page
+
+Each diff is in a left-to-right and in a right-to-left page, and both look the same. The Hebrew and the Arabic file name keep their order around the arrow, and the counts and the fold's number of lines stay behind the text they belong to.
+
+```bash
+pnpm --filter @lumis-sh/diffs run proof 38
+```
+
+![Three pairs of diffs that look the same, with the page text beside them on the left and on the right](./38-right-to-left.png)

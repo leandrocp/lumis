@@ -269,7 +269,6 @@ function lastNumber(file: FileDiffMetadata): number {
 }
 
 function renderDiffHeader(file: FileDiffMetadata, colors: Colors): string {
-  const name = file.prevName == null ? file.name : `${file.prevName} → ${file.name}`;
   let added = 0;
   let removed = 0;
   for (const hunk of file.hunks) {
@@ -277,8 +276,9 @@ function renderDiffHeader(file: FileDiffMetadata, colors: Colors): string {
     removed += hunk.deletionLines;
   }
   return renderHeader(
-    name,
+    file.name,
     colors,
     `<span class="ldf-count-added">+${added}</span><span class="ldf-count-removed">-${removed}</span>`,
+    file.prevName,
   );
 }

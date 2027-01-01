@@ -38,6 +38,10 @@ const MAX_DIGITS = 8;
  * screen with a scale such as 125% Chromium can draw it a pixel off. It ends
  * 3px before the code, for the outline of a range in the first column.
  *
+ * Code reads from left to right, also in a page that does not. A file name or a
+ * label with Arabic or Hebrew letters keeps the text beside it in order. What the
+ * page puts into a comment row has the direction of the page.
+ *
  * The browser skips layout and paint for a file off screen and gives it the
  * height of its rows, which `rowCountRules` adds up.
  */
@@ -59,6 +63,7 @@ const LAYOUT = `.lumis-diffs, [class^="ldf-"] {
   color: var(--lumis-diffs-fg);
   font: 12px/20px ui-monospace, SFMono-Regular, Menlo, Consolas, "DejaVu Sans Mono", monospace;
   text-align: start;
+  direction: ltr;
 }
 .lumis-diffs { --lumis-diffs-columns: 1; }
 .ldf-unified { --lumis-diffs-columns: 2; }
@@ -80,6 +85,7 @@ const LAYOUT = `.lumis-diffs, [class^="ldf-"] {
   background-color: var(--lumis-diffs-header-bg);
 }
 .ldf-name { flex: 1; overflow-wrap: anywhere; font-weight: bold; }
+.ldf-path, .ldf-label { unicode-bidi: isolate; }
 .ldf-notice { color: var(--lumis-diffs-muted); }
 .ldf-scroll { overflow-x: auto; }
 .ldf-header + * { border-top: 1px solid var(--lumis-diffs-border); }
@@ -132,6 +138,7 @@ const LAYOUT = `.lumis-diffs, [class^="ldf-"] {
   color: var(--lumis-diffs-fg);
   overflow-wrap: anywhere;
   white-space: pre-line;
+  unicode-bidi: plaintext;
 }
 .ldf-range:empty::before { content: " "; }
 .ldf-added { background-color: var(--lumis-diffs-added-bg); }
@@ -167,7 +174,8 @@ const LAYOUT = `.lumis-diffs, [class^="ldf-"] {
 .ldf-number:focus-visible { outline: 2px solid var(--lumis-diffs-fg); outline-offset: -2px; }
 .ldf-scroll { container-type: inline-size; }
 .ldf-comments { overflow-x: auto; }
-.ldf-scroll .ldf-comments, .ldf-scroll .ldf-summary { position: sticky; inset-inline-start: 0; width: 100cqi; }
+.ldf-comments:dir(rtl) { direction: rtl; }
+.ldf-scroll .ldf-comments, .ldf-scroll .ldf-summary { position: sticky; left: 0; width: 100cqi; }
 .ldf-wrap .ldf-lines { width: auto; }
 .ldf-wrap .ldf-code { min-width: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 `;

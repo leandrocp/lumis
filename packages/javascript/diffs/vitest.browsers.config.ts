@@ -52,6 +52,7 @@ export default defineConfig({
       "test/sideways.browser.ts",
       "test/messages.browser.ts",
       "test/closed-rows.browser.ts",
+      "test/right-to-left.browser.ts",
     ],
     browser: {
       enabled: true,
