@@ -7,6 +7,7 @@ const HOSTILE = '"><img src=x onerror=alert(1)></span><script>alert(2)</script>'
 const BEFORE = `const a = 1;
 const b = 2;
 // removed: ${HOSTILE}
+
 const c = 3;
 const d = 4;
 `;
@@ -14,6 +15,7 @@ const d = 4;
 const AFTER = `const a = 1;
 const b = 2;
 // added: ${HOSTILE}
+
 const c = 3;
 const d = 4;
 `;
@@ -67,7 +69,7 @@ export async function untrustedText(): Promise<string> {
     },
     {
       annotations: [marked],
-      folds: [{ side: "additions", lines: [4, 5], label: `label${HOSTILE}` }],
+      folds: [{ side: "additions", lines: [5, 6], label: `label${HOSTILE}` }],
     },
   );
   return proofPage(
