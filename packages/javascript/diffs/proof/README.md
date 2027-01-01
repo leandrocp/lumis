@@ -146,7 +146,27 @@ Each row comes from a process of its own, and all of them take about 30 minutes.
 pnpm --filter @lumis-sh/diffs exec tsx proof/measure-server.ts /path/to/TypeScript
 ```
 
-![Tables of server times and memory for five limits in both runtimes](./12-server-cost.png)
+The last table highlights 1, 2, 4 and 8 files at a time. It gains nothing, because Lumis runs a formatter of our own on the main thread: only its built-in formatters run on the native worker threads. So `renderDiff` does one file after another. Measure it again with:
+
+```bash
+pnpm --filter @lumis-sh/diffs exec tsx proof/measure-concurrency.ts /path/to/TypeScript
+```
+
+![Tables of server times and memory for five limits in both runtimes, and for 1 to 8 files at a time](./12-server-cost.png)
+
+Timers around each part of `renderDiff`, in one native run without a limit, show where the time goes:
+
+| Part                                                                                               | 11,704 lines, 35.8 s | 70,614 lines, 16.1 s |
+| -------------------------------------------------------------------------------------------------- | -------------------- | -------------------- |
+| Lumis `highlight`, without its lines of HTML                                                       | 76.5%                | 73.0%                |
+| Lumis `renderLinesFromEvents`, which makes the lines of HTML and calls this package for each class | 19.4%                | 20.5%                |
+| Marks for annotations and changed words                                                            | 1.2%                 | 1.2%                 |
+| Comparing changed words                                                                            | 0.1%                 | 1.6%                 |
+| Rows                                                                                               | 0.4%                 | 1.5%                 |
+| Loading parsers                                                                                    | 1.4%                 | 1.2%                 |
+| Loading and splitting files                                                                        | 0.3%                 | 0.4%                 |
+
+The code of this package takes less than a tenth, also with the classes that it makes inside `renderLinesFromEvents`, which are 1% to 2% of a large file. So the time follows the bytes that Lumis highlights, and `wholeFileMaxLines` is what shortens it.
 
 ## 13: a screen reader says what was added and removed
 

@@ -1,4 +1,5 @@
 import { escape } from "@lumis-sh/lumis/formatters/html";
+import concurrency from "./12-concurrency.json" with { type: "json" };
 import server from "./12-server.json" with { type: "json" };
 import { proofPage, table } from "./page.js";
 
@@ -25,6 +26,16 @@ export interface ServerCost {
   peak: number;
 }
 
+/** The same for the smaller diff with every file in full, a number of files at a time. */
+export interface ConcurrencyCost {
+  atATime: number;
+  times: readonly number[];
+  median: number;
+  peak: number;
+  /** SHA-256 of the HTML of all files. */
+  hash: string;
+}
+
 function count(value: number): string {
   return value.toLocaleString("en");
 }
@@ -47,7 +58,22 @@ function limitRow(costs: readonly ServerCost[]): string[] {
   ];
 }
 
-/** The numbers that `measure-server.ts` wrote. */
+function concurrencyTable(): string {
+  const costs = concurrency as readonly ConcurrencyCost[];
+  const [alone] = costs;
+  return `<h2>The first diff without a limit, several files at a time, native</h2>${table(
+    ["Files at a time", "Median", "Runs", "Peak memory", "HTML"],
+    costs.map(({ atATime, times, median, peak, hash }) => [
+      count(atATime),
+      `${count(median)} ms`,
+      times.map((time) => `${count(time)} ms`).join(", "),
+      `${count(peak)} MB`,
+      hash === alone?.hash ? "the same" : "different",
+    ]),
+  )}`;
+}
+
+/** The numbers that `measure-server.ts` and `measure-concurrency.ts` wrote. */
 export function serverCost(): string {
   const costs = server.costs as readonly ServerCost[];
   const sections = [...Map.groupBy(costs, ({ command }) => command)].map(([command, own]) => {
@@ -68,6 +94,6 @@ export function serverCost(): string {
   return proofPage(
     "What two large diffs cost on the server",
     `renderDiff from parsed data to HTML, the median of 3 runs after a first one. Each number comes from a process of its own. ${server.machine}.`,
-    sections.join(""),
+    `${sections.join("")}${concurrencyTable()}`,
   );
 }
