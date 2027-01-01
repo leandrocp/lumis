@@ -477,3 +477,13 @@ pnpm --filter @lumis-sh/diffs run proof 40
 ```
 
 ![A diff that shows the hostile text in its names, context, code and fold label, with counts of zero under it](./40-untrusted-text.png)
+
+## 41: characters that reorder code have a name
+
+Each of the nine bidirectional control characters is a mark with its name, and the text around it has the order of the source. Hebrew and Arabic are still drawn from right to left, with such a character in them too.
+
+```bash
+pnpm --filter @lumis-sh/diffs run proof 41
+```
+
+![Comments and a string with marks such as U+202E in them, in a light and a dark diff, in a file name and between Hebrew and Arabic words](./41-control-characters.png)

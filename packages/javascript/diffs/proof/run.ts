@@ -42,6 +42,7 @@ import { noBackground } from "./37-no-background.js";
 import { rightToLeft } from "./38-right-to-left.js";
 import { keptFocus } from "./39-focus.js";
 import { untrustedText } from "./40-untrusted-text.js";
+import { controlCharacters } from "./41-control-characters.js";
 
 const STEPS: Readonly<Record<string, () => string | Promise<string>>> = {
   "01-check": check,
@@ -80,6 +81,7 @@ const STEPS: Readonly<Record<string, () => string | Promise<string>>> = {
   "37-no-background": noBackground,
   "38-right-to-left": rightToLeft,
   "40-untrusted-text": untrustedText,
+  "41-control-characters": controlCharacters,
 };
 
 /** Steps that need a moving mouse. Each writes a GIF and returns its size in bytes. */

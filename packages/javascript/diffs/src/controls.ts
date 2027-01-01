@@ -1,0 +1,41 @@
+import { escape } from "@lumis-sh/lumis/formatters/html";
+
+/**
+ * The characters that set the order of the text behind them. Code that has them can look like
+ * other code: https://trojansource.codes
+ */
+const CONTROL = /[\u202A-\u202E\u2066-\u2069]/gu;
+
+/** One of these characters in the code of a file, by its offsets in UTF-8 bytes. */
+export interface Control {
+  start: number;
+  end: number;
+  /** What the element around it gets. */
+  attributes: string;
+}
+
+export function findControls(code: string): Control[] {
+  const encoder = new TextEncoder();
+  const byteCount = (text: string): number => encoder.encode(text).length;
+  let index = 0;
+  let start = 0;
+  return Array.from(code.matchAll(CONTROL), ({ 0: control, index: next }) => {
+    start += byteCount(code.slice(index, next));
+    index = next;
+    return { start, end: start + byteCount(control), attributes: attributesOf(control) };
+  });
+}
+
+/** Text as HTML, with each of these characters in the same element as in code. */
+export function textHtml(text: string): string {
+  return escape(text).replaceAll(
+    CONTROL,
+    (control) => `<span ${attributesOf(control)}>${control}</span>`,
+  );
+}
+
+/** The CSS shows the label. */
+function attributesOf(control: string): string {
+  const code = (control.codePointAt(0) ?? 0).toString(16).toUpperCase();
+  return `class="ldf-control" role="img" aria-label="U+${code}"`;
+}

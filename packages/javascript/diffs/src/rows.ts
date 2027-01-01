@@ -1,4 +1,4 @@
-import { escape } from "@lumis-sh/lumis/formatters/html";
+import { textHtml } from "./controls.js";
 import type { Row } from "./html.js";
 import type { ChangeContent, ContextContent, Hunk } from "./types.js";
 
@@ -18,7 +18,7 @@ export type Block =
 const NO_FINAL_NEWLINE: Row = { kind: "note", html: "No newline at end of file" };
 
 export function hunkBlocks(hunk: Hunk, lines: HighlightedFile): Block[] {
-  const context = hunk.hunkContext == null ? "" : ` ${escape(hunk.hunkContext)}`;
+  const context = hunk.hunkContext == null ? "" : ` ${textHtml(hunk.hunkContext)}`;
   const last = hunk.hunkContent.at(-1);
   return [
     { type: "shared", rows: [{ kind: "hunk", html: `${hunkRanges(hunk)}${context}` }] },

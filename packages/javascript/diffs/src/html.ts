@@ -1,5 +1,6 @@
 import type { Budget } from "@lumis-sh/lumis";
 import { escape } from "@lumis-sh/lumis/formatters/html";
+import { textHtml } from "./controls.js";
 
 /** Options that every view takes. */
 export interface RenderOptions {
@@ -77,8 +78,8 @@ export function renderHeader(
 ): string {
   const title =
     prevName == null
-      ? escape(name)
-      : `<span class="ldf-path">${escape(prevName)}</span> → <span class="ldf-path">${escape(name)}</span>`;
+      ? textHtml(name)
+      : `<span class="ldf-path">${textHtml(prevName)}</span> → <span class="ldf-path">${textHtml(name)}</span>`;
   const notice =
     colors === "none" ? '<span class="ldf-notice">not highlighted: time limit</span>' : "";
   return `<div class="ldf-header"><span class="ldf-name">${title}</span>${notice}${counts}</div>`;

@@ -42,6 +42,11 @@ const MAX_DIGITS = 8;
  * label with Arabic or Hebrew letters keeps the text beside it in order. What the
  * page puts into a comment row has the direction of the page.
  *
+ * A control character that changes the order of the text behind it ends with the
+ * block that it is in, so it gets an inline block. In an element that has only
+ * `unicode-bidi: isolate`, U+2066 takes the end of that element for its own, and
+ * the rest of the line is still in the wrong order.
+ *
  * The browser skips layout and paint for a file off screen and gives it the
  * height of its rows, which `rowCountRules` adds up.
  */
@@ -141,6 +146,16 @@ const LAYOUT = `.lumis-diffs, [class^="ldf-"] {
   unicode-bidi: plaintext;
 }
 .ldf-range:empty::before { content: " "; }
+.ldf-control { display: inline-block; line-height: 14px; vertical-align: 1px; }
+.ldf-control::before {
+  content: attr(aria-label);
+  display: inline-block;
+  padding: 0 3px;
+  border: 1px solid;
+  border-radius: 3px;
+  color: var(--lumis-diffs-fg);
+  font: bold 10px/12px ui-monospace, SFMono-Regular, Menlo, Consolas, "DejaVu Sans Mono", monospace;
+}
 .ldf-added { background-color: var(--lumis-diffs-added-bg); }
 .ldf-removed { background-color: var(--lumis-diffs-removed-bg); }
 .ldf-hunk, .ldf-empty { background-color: var(--lumis-diffs-header-bg); }

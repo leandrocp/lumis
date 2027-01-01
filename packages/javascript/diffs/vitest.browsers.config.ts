@@ -53,6 +53,7 @@ export default defineConfig({
       "test/messages.browser.ts",
       "test/closed-rows.browser.ts",
       "test/right-to-left.browser.ts",
+      "test/controls.browser.ts",
     ],
     browser: {
       enabled: true,

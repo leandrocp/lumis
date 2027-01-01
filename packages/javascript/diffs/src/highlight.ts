@@ -4,6 +4,8 @@ import type { Formatter } from "@lumis-sh/lumis/formatters";
 import { renderLinesFromEvents } from "@lumis-sh/lumis/formatters/html";
 import { get, guess, load, loaded } from "@lumis-sh/lumis/languages";
 import type { WordKind } from "./changed-words.js";
+import { findControls } from "./controls.js";
+import type { Control } from "./controls.js";
 import { splitLines } from "./hunks.js";
 import { tokenClass } from "./token-class.js";
 import type { FileContents } from "./types.js";
@@ -55,7 +57,8 @@ export interface HighlightedLines {
  * Highlights a whole file and returns the HTML of each line, without its line
  * ending. A token that spans lines is closed at the end of each one and opened
  * again on the next, so every line stands alone. Each of `marks` gets a span,
- * which is split and nested like a token when it crosses tokens or lines.
+ * which is split and nested like a token when it crosses tokens or lines. A character
+ * that changes the order of the text around it gets one of its own.
  */
 export async function highlightLines(
   file: FileContents,
@@ -64,13 +67,14 @@ export async function highlightLines(
 ): Promise<HighlightedLines> {
   await loadParsers([file]);
 
+  const controls = findControls(file.contents);
   let lines: string[] = [];
   let isTimedOut = false;
   const formatter: Formatter<Mark> = {
     language: languageOf(file),
     render(source, events, exhausted) {
       isTimedOut = exhausted === "time";
-      lines = renderLinesFromEvents(source, markEvents(events), (scope) =>
+      lines = renderLinesFromEvents(source, markControls(markEvents(events), controls), (scope) =>
         scope.startsWith(RANGE_SCOPE)
           ? scope.slice(RANGE_SCOPE.length)
           : `class="${tokenClass(scope)}"`,
@@ -136,6 +140,39 @@ function markEvents(events: readonly HighlightEvent<Mark>[]): HighlightEvent[] {
       return { type: "decorationStart", decoration: { type: "diffWord", kind: data.kind } };
     }
     ends.push({ type: "end" });
-    return { type: "start", scope: `${RANGE_SCOPE}${data.attributes}`, language: "plaintext" };
+    return rangeStart(data.attributes);
+  });
+}
+
+function rangeStart(attributes: string): HighlightEvent {
+  return { type: "start", scope: `${RANGE_SCOPE}${attributes}`, language: "plaintext" };
+}
+
+/** Puts a span around each control character. It is inside of the token, which stays whole. */
+function markControls(
+  events: readonly HighlightEvent[],
+  controls: readonly Control[],
+): readonly HighlightEvent[] {
+  if (controls.length === 0) return events;
+  let index = 0;
+  return events.flatMap((event) => {
+    if (event.type !== "source") return [event];
+    const parts: HighlightEvent[] = [];
+    let { start } = event;
+    for (
+      let control = controls[index];
+      control != null && control.start < event.end;
+      control = controls[index]
+    ) {
+      index += 1;
+      parts.push(
+        { ...event, start, end: control.start },
+        rangeStart(control.attributes),
+        { ...event, start: control.start, end: control.end },
+        { type: "end" },
+      );
+      start = control.end;
+    }
+    return [...parts, { ...event, start }];
   });
 }
