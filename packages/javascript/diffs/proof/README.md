@@ -31,3 +31,13 @@ pnpm --filter @lumis-sh/diffs run proof 03
 ```
 
 ![Table of compared files beside git's diffstat, above the hunk ranges from both](./03-diff-files.png)
+
+## 04: one HTML string per line, colored from the whole file
+
+Ten lines of a real file, cut from a highlight of the whole file, beside the same lines highlighted alone. Below them are the HTML of one line and the error that names every parser package to install.
+
+```bash
+pnpm --filter @lumis-sh/diffs run proof 04
+```
+
+![Two columns of the same code, with the lines that lose their classes marked in yellow, above an HTML string and an error](./04-highlight-lines.png)

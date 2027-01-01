@@ -3,11 +3,13 @@ import { chromium } from "@playwright/test";
 import { check } from "./01-check.js";
 import { parsedPatches } from "./02-parse-patch.js";
 import { diffedFiles } from "./03-diff-files.js";
+import { highlightedLines } from "./04-highlight-lines.js";
 
 const STEPS: Readonly<Record<string, () => string | Promise<string>>> = {
   "01-check": check,
   "02-parse-patch": parsedPatches,
   "03-diff-files": diffedFiles,
+  "04-highlight-lines": highlightedLines,
 };
 
 const wanted = process.argv.slice(2);

@@ -181,6 +181,33 @@ importers:
       '@lumis-sh/lumis':
         specifier: workspace:^
         version: link:../lumis
+      '@lumis-sh/themes':
+        specifier: workspace:^
+        version: link:../themes
+      '@lumis-sh/wasm-comment':
+        specifier: 0.26.6
+        version: 0.26.6(@lumis-sh/lumis@packages+javascript+lumis)
+      '@lumis-sh/wasm-css':
+        specifier: 0.26.7
+        version: 0.26.7(@lumis-sh/lumis@packages+javascript+lumis)
+      '@lumis-sh/wasm-elixir':
+        specifier: 0.26.12
+        version: 0.26.12(@lumis-sh/lumis@packages+javascript+lumis)
+      '@lumis-sh/wasm-html':
+        specifier: 0.26.8
+        version: 0.26.8(@lumis-sh/lumis@packages+javascript+lumis)
+      '@lumis-sh/wasm-javascript':
+        specifier: 0.26.8
+        version: 0.26.8(@lumis-sh/lumis@packages+javascript+lumis)
+      '@lumis-sh/wasm-markdown':
+        specifier: 0.26.6
+        version: 0.26.6(@lumis-sh/lumis@packages+javascript+lumis)
+      '@lumis-sh/wasm-rust':
+        specifier: 0.26.8
+        version: 0.26.8(@lumis-sh/lumis@packages+javascript+lumis)
+      '@lumis-sh/wasm-typescript':
+        specifier: 0.26.7
+        version: 0.26.7(@lumis-sh/lumis@packages+javascript+lumis)
       '@playwright/test':
         specifier: 1.66.1
         version: 1.66.1
@@ -777,6 +804,9 @@ packages:
     resolution: {integrity: sha512-n3X1X62naz7SAjONTxaBHZCRB3Doc7HRcDv5OcYMkZjtYbMwyFy2VV49F1z2QuN3/KMNpVfOtkEhyK7Z3sDhgQ==}
     engines: {node: '>=18'}
 
+  '@lumis-sh/queries@0.26.6':
+    resolution: {integrity: sha512-X7MKNxxEpVu2n4JcjgyjOiTzVI2h7L0897vkR4Woa96Lz0OhjE8TCbRa9YO/Y95isrm0moVO/9mKiIo0OMbZvg==}
+
   '@lumis-sh/wasm-bash@0.26.6':
     resolution: {integrity: sha512-JEDmTIo+eAX4hVf6N6vhqq3Ks9qhDDCHG9Bytuf32aCqSEfavgnayt+2/0FciP+LCaYwA6laXum7kw+1yyRCCw==}
     peerDependencies:
@@ -801,6 +831,14 @@ packages:
       '@lumis-sh/lumis':
         optional: true
 
+  '@lumis-sh/wasm-comment@0.26.6':
+    resolution: {integrity: sha512-cw5P3GnYCR8v6kQpyKurZlxBW4TpbN7gwlDKAhx0b/uLIIjFVBjVu+1t9HidCiIObzXbY1x09EAxwu3f2z3ucg==}
+    peerDependencies:
+      '@lumis-sh/lumis': '>=0.9.0'
+    peerDependenciesMeta:
+      '@lumis-sh/lumis':
+        optional: true
+
   '@lumis-sh/wasm-css@0.26.4':
     resolution: {integrity: sha512-ZgX7kOsiiXtu8ZkITUDVdQCPDFuxqioBUXWlWG4gr9WMx4IjNW3+bDRgGXxaVYnYi7uSJTIiF3xWQTwpNbZFIg==}
     peerDependencies:
@@ -809,8 +847,24 @@ packages:
       '@lumis-sh/lumis':
         optional: true
 
+  '@lumis-sh/wasm-css@0.26.7':
+    resolution: {integrity: sha512-PtprFRB8037xEd82vyMen6AUSh0I82oekCeCAGaK8CND4Zx8dS1KhHKLhHZSwWq5tp3+orh2fLN50nMFEJfs5g==}
+    peerDependencies:
+      '@lumis-sh/lumis': '>=0.9.0'
+    peerDependenciesMeta:
+      '@lumis-sh/lumis':
+        optional: true
+
   '@lumis-sh/wasm-diff@0.26.5':
     resolution: {integrity: sha512-MyEv9lZhPCB7xxibnXGM/Tj5q9NHMdOcQVURHMfn4cvzLl+eQu8A6y07zk1bj8wEAwjx9aX3qC+mUn7b6b93vw==}
+    peerDependencies:
+      '@lumis-sh/lumis': '>=0.9.0'
+    peerDependenciesMeta:
+      '@lumis-sh/lumis':
+        optional: true
+
+  '@lumis-sh/wasm-elixir@0.26.12':
+    resolution: {integrity: sha512-TD21f/HApKTmfPcrafxT3G9ZB5sT7FQgK/GxPu495I5yE1m3H2jrq+RRmr8BrggRl12juYCTFvbi4nd06xs7BQ==}
     peerDependencies:
       '@lumis-sh/lumis': '>=0.9.0'
     peerDependenciesMeta:
@@ -849,6 +903,14 @@ packages:
       '@lumis-sh/lumis':
         optional: true
 
+  '@lumis-sh/wasm-html@0.26.8':
+    resolution: {integrity: sha512-PRRktqbreieXi2hOsenS9Ae/g4waxg6yKRo2AwMGeDn7eh/ljMSgEFcAGFJ19vcxgFEHtGOJCBUmnK9rMpShYw==}
+    peerDependencies:
+      '@lumis-sh/lumis': '>=0.9.0'
+    peerDependenciesMeta:
+      '@lumis-sh/lumis':
+        optional: true
+
   '@lumis-sh/wasm-java@0.26.3':
     resolution: {integrity: sha512-5MUGorJaRLI0Ftu4hkIlU1PDPHrAUcHfCLkEuzxj/2gV2Yf2KWG0QFaNgQ77dmU2R8HbsutPJkBDeZALq4jkng==}
     peerDependencies:
@@ -865,6 +927,14 @@ packages:
       '@lumis-sh/lumis':
         optional: true
 
+  '@lumis-sh/wasm-javascript@0.26.8':
+    resolution: {integrity: sha512-SqUVeNjbu2QdEJmyQ57CogY6iCZVvyp/SXgaP41P8RC1Bb0hLGlZWeB0NyuNqkC5snuPY2qEstEld7VRDrX+fw==}
+    peerDependencies:
+      '@lumis-sh/lumis': '>=0.9.0'
+    peerDependenciesMeta:
+      '@lumis-sh/lumis':
+        optional: true
+
   '@lumis-sh/wasm-json@0.26.5':
     resolution: {integrity: sha512-cK2n5sR+DC8C1VA0N8HzyUx2SK/Eo+eSRDwKyI1xGNPTopTx0hdXUcnTCAxB5WmcOF5G6SgB/8cso8TtbzZBAg==}
     peerDependencies:
@@ -875,6 +945,14 @@ packages:
 
   '@lumis-sh/wasm-markdown@0.26.3':
     resolution: {integrity: sha512-GRe1w37RcqGozzqX4wGLAYpOGCqab/zhHSKX8ltTy2UBGi2kdVi7tkUxja9etbOwxYlTB4y1lvGWtB+SXLNZng==}
+    peerDependencies:
+      '@lumis-sh/lumis': '>=0.9.0'
+    peerDependenciesMeta:
+      '@lumis-sh/lumis':
+        optional: true
+
+  '@lumis-sh/wasm-markdown@0.26.6':
+    resolution: {integrity: sha512-a1tqbA0om8A9FzPid+qMafz0qeafVOli3TyhdJRlv9y8spVZ87ZOxWZM+GdwV5J/MtCOxylSvXgKP1sa9VZlTg==}
     peerDependencies:
       '@lumis-sh/lumis': '>=0.9.0'
     peerDependenciesMeta:
@@ -913,8 +991,24 @@ packages:
       '@lumis-sh/lumis':
         optional: true
 
+  '@lumis-sh/wasm-rust@0.26.8':
+    resolution: {integrity: sha512-hA83rwX3wje47R3ghPuH/823If/fvBqwzvnlS+7AkNenP48IQ/r0WPCmvnICM8MOGpY56IX4sc6nQrXCXQ/N7w==}
+    peerDependencies:
+      '@lumis-sh/lumis': '>=0.9.0'
+    peerDependenciesMeta:
+      '@lumis-sh/lumis':
+        optional: true
+
   '@lumis-sh/wasm-tsx@0.26.3':
     resolution: {integrity: sha512-vCpCyy8RRHQPO+cEez9+20eV91IB8Kn1DuAKtKAvmHryZzKEx5CfQECTGiUD8t+o7swCa5J/rDfNtUqVXbtvug==}
+    peerDependencies:
+      '@lumis-sh/lumis': '>=0.9.0'
+    peerDependenciesMeta:
+      '@lumis-sh/lumis':
+        optional: true
+
+  '@lumis-sh/wasm-typescript@0.26.7':
+    resolution: {integrity: sha512-dC9a+N823tjx1l5+iDJ/zkJZevS31LRwZ0/tmvvzbD0mHpbPQ1N69j9UXym/KNFXPhbqPgZ8cR4vgsBY0+9wdA==}
     peerDependencies:
       '@lumis-sh/lumis': '>=0.9.0'
     peerDependenciesMeta:
@@ -2923,6 +3017,8 @@ snapshots:
       '@lumis-sh/lumis-native-win32-x64-msvc': 0.10.16
     optional: true
 
+  '@lumis-sh/queries@0.26.6': {}
+
   '@lumis-sh/wasm-bash@0.26.6(@lumis-sh/lumis@packages+javascript+lumis)':
     optionalDependencies:
       '@lumis-sh/lumis': link:packages/javascript/lumis
@@ -2935,11 +3031,29 @@ snapshots:
     optionalDependencies:
       '@lumis-sh/lumis': link:packages/javascript/lumis
 
+  '@lumis-sh/wasm-comment@0.26.6(@lumis-sh/lumis@packages+javascript+lumis)':
+    dependencies:
+      '@lumis-sh/queries': 0.26.6
+    optionalDependencies:
+      '@lumis-sh/lumis': link:packages/javascript/lumis
+
   '@lumis-sh/wasm-css@0.26.4(@lumis-sh/lumis@packages+javascript+lumis)':
     optionalDependencies:
       '@lumis-sh/lumis': link:packages/javascript/lumis
 
+  '@lumis-sh/wasm-css@0.26.7(@lumis-sh/lumis@packages+javascript+lumis)':
+    dependencies:
+      '@lumis-sh/queries': 0.26.6
+    optionalDependencies:
+      '@lumis-sh/lumis': link:packages/javascript/lumis
+
   '@lumis-sh/wasm-diff@0.26.5(@lumis-sh/lumis@packages+javascript+lumis)':
+    optionalDependencies:
+      '@lumis-sh/lumis': link:packages/javascript/lumis
+
+  '@lumis-sh/wasm-elixir@0.26.12(@lumis-sh/lumis@packages+javascript+lumis)':
+    dependencies:
+      '@lumis-sh/queries': 0.26.6
     optionalDependencies:
       '@lumis-sh/lumis': link:packages/javascript/lumis
 
@@ -2959,11 +3073,23 @@ snapshots:
     optionalDependencies:
       '@lumis-sh/lumis': link:packages/javascript/lumis
 
+  '@lumis-sh/wasm-html@0.26.8(@lumis-sh/lumis@packages+javascript+lumis)':
+    dependencies:
+      '@lumis-sh/queries': 0.26.6
+    optionalDependencies:
+      '@lumis-sh/lumis': link:packages/javascript/lumis
+
   '@lumis-sh/wasm-java@0.26.3(@lumis-sh/lumis@packages+javascript+lumis)':
     optionalDependencies:
       '@lumis-sh/lumis': link:packages/javascript/lumis
 
   '@lumis-sh/wasm-javascript@0.26.4(@lumis-sh/lumis@packages+javascript+lumis)':
+    optionalDependencies:
+      '@lumis-sh/lumis': link:packages/javascript/lumis
+
+  '@lumis-sh/wasm-javascript@0.26.8(@lumis-sh/lumis@packages+javascript+lumis)':
+    dependencies:
+      '@lumis-sh/queries': 0.26.6
     optionalDependencies:
       '@lumis-sh/lumis': link:packages/javascript/lumis
 
@@ -2977,6 +3103,13 @@ snapshots:
 
   '@lumis-sh/wasm-markdown@0.26.3(@lumis-sh/lumis@packages+javascript+lumis)':
     dependencies:
+      '@lumis-sh/wasm-markdown_inline': 0.26.3(@lumis-sh/lumis@packages+javascript+lumis)
+    optionalDependencies:
+      '@lumis-sh/lumis': link:packages/javascript/lumis
+
+  '@lumis-sh/wasm-markdown@0.26.6(@lumis-sh/lumis@packages+javascript+lumis)':
+    dependencies:
+      '@lumis-sh/queries': 0.26.6
       '@lumis-sh/wasm-markdown_inline': 0.26.3(@lumis-sh/lumis@packages+javascript+lumis)
     optionalDependencies:
       '@lumis-sh/lumis': link:packages/javascript/lumis
@@ -2997,7 +3130,19 @@ snapshots:
     optionalDependencies:
       '@lumis-sh/lumis': link:packages/javascript/lumis
 
+  '@lumis-sh/wasm-rust@0.26.8(@lumis-sh/lumis@packages+javascript+lumis)':
+    dependencies:
+      '@lumis-sh/queries': 0.26.6
+    optionalDependencies:
+      '@lumis-sh/lumis': link:packages/javascript/lumis
+
   '@lumis-sh/wasm-tsx@0.26.3(@lumis-sh/lumis@packages+javascript+lumis)':
+    optionalDependencies:
+      '@lumis-sh/lumis': link:packages/javascript/lumis
+
+  '@lumis-sh/wasm-typescript@0.26.7(@lumis-sh/lumis@packages+javascript+lumis)':
+    dependencies:
+      '@lumis-sh/queries': 0.26.6
     optionalDependencies:
       '@lumis-sh/lumis': link:packages/javascript/lumis
 
