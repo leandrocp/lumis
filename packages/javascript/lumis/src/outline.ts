@@ -186,10 +186,10 @@ export function outlineWithin(
 
   try {
     const limits = { matchLimit: DEFAULT_MATCH_LIMIT, progressCallback };
-    const matches = query.matches(tree.rootNode, limits);
+    const definitions = nest(collect(query.matches(tree.rootNode, limits), kinds, source));
     if (deadline.passed()) throw new OutlineError("time-limit", id);
     if (query.didExceedMatchLimit()) throw new OutlineError("match-limit", id);
-    return nest(collect(matches, kinds, source));
+    return definitions;
   } finally {
     tree.delete();
   }
