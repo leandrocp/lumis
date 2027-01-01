@@ -8,7 +8,7 @@ import { splitLines } from "./hunks.js";
 import type { FileContents } from "./types.js";
 
 /** Starts the class of every token. The rest is the scope, as in Lumis's `l-` classes. */
-const TOKEN_CLASS = "lumis-diffs-t-";
+const TOKEN_CLASS = "ldf-t-";
 
 export function tokenClass(scope: string): string {
   return `${TOKEN_CLASS}${scope.replaceAll(".", "-")}`;

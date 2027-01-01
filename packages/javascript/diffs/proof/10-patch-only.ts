@@ -9,7 +9,7 @@ const HUNK = 1;
 const STYLE = `
   .sides { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
   .sides .lumis-diffs { font-size: 10px; }
-  .differs > .lumis-diffs-number { background: #fae17d; }
+  .differs > .ldf-number { background: #fae17d; }
 `;
 
 /** One hunk of the patch, with both versions loaded or without. */
@@ -18,14 +18,14 @@ async function rows(options: RenderDiffOptions): Promise<string[]> {
   if (file == null) throw new Error(`The patch has no ${NAME}`);
   const html = await renderDiff(file, options);
   return html
-    .split(/(?=<div class="lumis-diffs-row lumis-diffs-hunk")/u)
+    .split(/(?=<div class="ldf-row ldf-hunk")/u)
     .slice(HUNK + 1, HUNK + 2)
-    .flatMap((hunk) => hunk.split(/(?=<div class="lumis-diffs-row )/u));
+    .flatMap((hunk) => hunk.split(/(?=<div class="ldf-row )/u));
 }
 
 function frame(html: readonly string[]): string {
-  const lines = `<div class="lumis-diffs-scroll"><div class="lumis-diffs-lines">${html.join("")}</div></div>`;
-  return `<div class="lumis-diffs lumis-diffs-wrap"><div class="lumis-diffs-file lumis-diffs-digits-3">${lines}</div></div>`;
+  const lines = `<div class="ldf-scroll"><div class="ldf-lines">${html.join("")}</div></div>`;
+  return `<div class="lumis-diffs ldf-unified ldf-wrap"><div class="ldf-file ldf-digits-3">${lines}</div></div>`;
 }
 
 export async function patchOnly(): Promise<string> {
@@ -37,7 +37,7 @@ export async function patchOnly(): Promise<string> {
   });
   const alone = await rows({});
   const marked = alone.map((row, index) =>
-    row === whole[index] ? row : row.replace("lumis-diffs-row", "lumis-diffs-row differs"),
+    row === whole[index] ? row : row.replace("ldf-row", "ldf-row differs"),
   );
   const count = marked.filter((row) => row.includes("differs")).length;
   return proofPage(

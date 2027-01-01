@@ -77,7 +77,7 @@ export async function renderDiff(
   let html = "";
   for (const file of files)
     html += renderFileDiff(file, await highlightFile(file, options), options);
-  return renderRoot(html, options);
+  return renderRoot(html, options, options.diffStyle !== "split");
 }
 
 /**
@@ -203,10 +203,10 @@ function renderBlocks(blocks: readonly Block[], options: RenderDiffOptions): str
   const right = pairs.map(([, row]) => renderRow(row, numbers("additionNumber")));
   if (options.overflow === "wrap") {
     return scrollable(
-      left.map((row, index) => `<div class="lumis-diffs-split">${row}${right[index] ?? ""}</div>`),
+      left.map((row, index) => `<div class="ldf-split">${row}${right[index] ?? ""}</div>`),
     );
   }
-  return `<div class="lumis-diffs-split">${scrollable(left)}${scrollable(right)}</div>`;
+  return `<div class="ldf-split">${scrollable(left)}${scrollable(right)}</div>`;
 }
 
 /** The rows of a block side by side, with an empty one where a side is shorter. */
@@ -241,6 +241,6 @@ function renderDiffHeader(file: FileDiffMetadata, colors: Colors): string {
   return renderHeader(
     name,
     colors,
-    `<span class="lumis-diffs-count-added">+${added}</span><span class="lumis-diffs-count-removed">-${removed}</span>`,
+    `<span class="ldf-count-added">+${added}</span><span class="ldf-count-removed">-${removed}</span>`,
   );
 }

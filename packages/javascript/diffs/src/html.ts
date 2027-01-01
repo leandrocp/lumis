@@ -25,45 +25,35 @@ export interface Row {
   html: string;
 }
 
-/** What stands between the numbers and the code. A line of a whole file has nothing there. */
-const SIGNS: Readonly<Record<Row["kind"], string>> = {
-  line: "",
-  context: " ",
-  added: "+",
-  removed: "-",
-  hunk: " ",
-  note: " ",
-  empty: " ",
-};
-
 /**
- * What a screen reader says for a sign. It is an attribute, because the
- * browser's find would match hidden text on every changed row, and Chromium
- * keeps text that CSS adds from screen readers while a file is off screen.
+ * What stands between the numbers and the code of a changed row. Its name is
+ * for screen readers. It is an attribute, because the browser's find would
+ * match hidden text on every changed row, and Chromium keeps text that CSS adds
+ * from screen readers while a file is off screen.
  */
-const SIGN_NAMES: Readonly<Partial<Record<Row["kind"], string>>> = {
-  added: "added",
-  removed: "removed",
+const SIGNS: Readonly<Partial<Record<Row["kind"], string>>> = {
+  added: '<span class="ldf-sign" role="img" aria-label="added">+</span>',
+  removed: '<span class="ldf-sign" role="img" aria-label="removed">-</span>',
 };
 
 /** The line numbers a view has a column for. */
 export type NumberColumn = "deletionNumber" | "additionNumber";
 
-/** The newline keeps a blank line when the reader copies rows. */
+/**
+ * A row holds only the cells that have something in them, and the CSS keeps the
+ * place of the others. The newline keeps a blank line when the reader copies rows.
+ */
 export function renderRow(row: Row, columns: readonly NumberColumn[]): string {
   const numbers = columns
-    .map((column) => `<span class="lumis-diffs-number">${row[column] ?? ""}</span>`)
+    .filter((column) => row[column] != null)
+    .map((column) => `<span class="ldf-number">${row[column]}</span>`)
     .join("");
-  const sign = SIGNS[row.kind];
-  const name = SIGN_NAMES[row.kind];
-  const label = name == null ? "" : ` role="img" aria-label="${name}"`;
-  const signCell = sign === "" ? "" : `<span class="lumis-diffs-sign"${label}>${sign}</span>`;
-  return `<div class="lumis-diffs-row lumis-diffs-${row.kind}">${numbers}${signCell}<span class="lumis-diffs-code">${row.html}\n</span></div>`;
+  return `<div class="ldf-row ldf-${row.kind}">${numbers}${SIGNS[row.kind] ?? ""}<span class="ldf-code">${row.html}\n</span></div>`;
 }
 
 /** Rows that scroll sideways together. */
 export function scrollable(rows: readonly string[]): string {
-  return `<div class="lumis-diffs-scroll"><div class="lumis-diffs-lines">${rows.join("")}</div></div>`;
+  return `<div class="ldf-scroll"><div class="ldf-lines">${rows.join("")}</div></div>`;
 }
 
 /**
@@ -75,8 +65,8 @@ export type Colors = "file" | "patch" | "none";
 /** The bar above a file. `counts` is trusted HTML. */
 export function renderHeader(name: string, colors: Colors, counts = ""): string {
   const notice =
-    colors === "none" ? '<span class="lumis-diffs-notice">not highlighted: time limit</span>' : "";
-  return `<div class="lumis-diffs-header"><span class="lumis-diffs-name">${escape(name)}</span>${notice}${counts}</div>`;
+    colors === "none" ? '<span class="ldf-notice">not highlighted: time limit</span>' : "";
+  return `<div class="ldf-header"><span class="ldf-name">${escape(name)}</span>${notice}${counts}</div>`;
 }
 
 /** Powers of two whose sums give every row count up to a million. */
@@ -102,21 +92,27 @@ export function renderFrame(frame: Frame): string {
   const { header, rowCount, lastNumber, colors, body } = frame;
   const height = rowCountClasses(rowCount + (header === "" ? 0 : HEADER_ROWS));
   const mark = colors === "file" ? "" : ` data-lumis-diffs-colors="${colors}"`;
-  return `<section class="lumis-diffs-file lumis-diffs-digits-${String(lastNumber).length}${height}"${mark}>${header}${body}</section>`;
+  return `<section class="ldf-file ldf-digits-${String(lastNumber).length}${height}"${mark}>${header}${body}</section>`;
 }
 
 /**
  * Says how many rows a file has in classes whose numbers add up to it, such as
- * `lumis-diffs-rows-4 lumis-diffs-rows-1` for 5. The CSS turns them into the
+ * `ldf-rows-4 ldf-rows-1` for 5. The CSS turns them into the
  * height of a file off screen, which then needs no `style` attribute.
  */
 function rowCountClasses(rowCount: number): string {
   return ROW_COUNT_PARTS.filter((part) => Math.floor(rowCount / part) % 2 === 1)
-    .map((part) => ` lumis-diffs-rows-${part}`)
+    .map((part) => ` ldf-rows-${part}`)
     .join("");
 }
 
-/** Everything one call returns. */
-export function renderRoot(html: string, { overflow }: RenderOptions): string {
-  return `<div class="lumis-diffs${overflow === "wrap" ? " lumis-diffs-wrap" : ""}">${html}</div>`;
+/** Everything one call returns. `isUnified` says whether rows have two number columns. */
+export function renderRoot(html: string, options: RenderOptions, isUnified = false): string {
+  const classes = [
+    "lumis-diffs",
+    ...(isUnified ? ["ldf-unified"] : []),
+    ...(options.disableLineNumbers === true ? ["ldf-no-numbers"] : []),
+    ...(options.overflow === "wrap" ? ["ldf-wrap"] : []),
+  ];
+  return `<div class="${classes.join(" ")}">${html}</div>`;
 }

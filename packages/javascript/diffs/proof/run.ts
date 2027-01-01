@@ -16,6 +16,7 @@ import { largeDiffs } from "./12-large-diffs.js";
 import { spokenRows } from "./13-screen-reader.js";
 import { fileLines } from "./14-file-lines.js";
 import { timeLimit } from "./15-time-limit.js";
+import { htmlSize } from "./16-html-size.js";
 
 const STEPS: Readonly<Record<string, () => string | Promise<string>>> = {
   "01-check": check,
@@ -40,6 +41,7 @@ const STEPS: Readonly<Record<string, () => string | Promise<string>>> = {
   "13-screen-reader": spokenRows,
   "14-file-lines": fileLines,
   "15-time-limit": timeLimit,
+  "16-html-size": htmlSize,
 };
 
 /** The branch keeps every version of every picture, so each one stays small. */

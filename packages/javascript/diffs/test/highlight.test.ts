@@ -19,7 +19,7 @@ describe("highlightLines", () => {
       );
 
       expect((await highlightLines({ name, contents })).lines, name).toEqual(
-        html.replaceAll('class="l-', 'class="lumis-diffs-t-').split("\n"),
+        html.replaceAll('class="l-', 'class="ldf-t-').split("\n"),
       );
     }
   });
@@ -28,8 +28,8 @@ describe("highlightLines", () => {
     const contents = "/* one\n   two */\nlet x = 1;\n";
 
     expect((await highlightLines({ name: "a.rs", contents })).lines.slice(0, 2)).toEqual([
-      '<span class="lumis-diffs-t-comment">/* one</span>',
-      '<span class="lumis-diffs-t-comment">   two */</span>',
+      '<span class="ldf-t-comment">/* one</span>',
+      '<span class="ldf-t-comment">   two */</span>',
     ]);
   });
 

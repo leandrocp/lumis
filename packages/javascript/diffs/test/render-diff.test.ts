@@ -26,12 +26,19 @@ function texts(parent: Element, selector: string): string[] {
 
 /** Each row as a patch writes it, with its two line numbers in front. */
 function rowTexts(page: Element): string[] {
-  return [...page.querySelectorAll(".lumis-diffs-row")].map((row) => {
-    const [oldNumber, newNumber] = texts(row, ".lumis-diffs-number");
-    const [sign] = texts(row, ".lumis-diffs-sign");
-    const [code] = texts(row, ".lumis-diffs-code");
-    return `${oldNumber}|${newNumber}|${sign}${code?.trimEnd()}`;
+  return [...page.querySelectorAll(".ldf-row")].map((row) => {
+    const numbers = texts(row, ".ldf-number");
+    const isAdded = row.matches(".ldf-added");
+    const oldNumber = isAdded ? "" : (numbers[0] ?? "");
+    const newNumber = isAdded ? numbers[0] : (numbers[1] ?? "");
+    return `${oldNumber}|${newNumber}|${codeText(row)}`;
   });
+}
+
+/** The sign and the code of a row, as a patch writes them. */
+function codeText(row: Element): string {
+  const [sign = " "] = texts(row, ".ldf-sign");
+  return `${sign}${texts(row, ".ldf-code").join("").trimEnd()}`;
 }
 
 function commitDiffs(): FileDiffMetadata[] {
@@ -80,7 +87,7 @@ describe("renderDiff", () => {
     const page = await render(commitDiffs());
 
     expect(rowTexts(page)).toEqual(expected);
-    expect(page.querySelectorAll(".lumis-diffs-file")).toHaveLength(17);
+    expect(page.querySelectorAll(".ldf-file")).toHaveLength(17);
   });
 
   it("writes no style attribute, no style element and no script", async () => {
@@ -101,19 +108,20 @@ describe("renderDiff", () => {
     );
 
     expect(classes.length).toBeGreaterThan(1000);
-    expect(classes.filter((name) => !name.startsWith("lumis-diffs"))).toEqual([]);
+    expect(classes.filter((name) => name !== "lumis-diffs" && !name.startsWith("ldf-"))).toEqual(
+      [],
+    );
   });
 
   it("colors a hunk from the code around it", async () => {
     const body = Array.from({ length: 9 }, (_, index) => `line ${index}\n`).join("");
     const page = await render(diff(`/*\n${body}let x;\n*/\n`, `/*\n${body}let y;\n*/\n`));
 
-    const comment = (kind: string): string =>
-      texts(page, `.lumis-diffs-${kind} .lumis-diffs-t-comment`).join("");
+    const comment = (kind: string): string => texts(page, `.ldf-${kind} .ldf-t-comment`).join("");
 
     expect(comment("removed")).toBe("let x;");
     expect(comment("added")).toBe("let y;");
-    expect(page.querySelectorAll(".lumis-diffs-t-keyword")).toHaveLength(0);
+    expect(page.querySelectorAll(".ldf-t-keyword")).toHaveLength(0);
   });
 
   it("highlights the old side as the language of its old name", async () => {
@@ -123,9 +131,9 @@ describe("renderDiff", () => {
     );
     const page = await render(file);
 
-    expect(texts(page, ".lumis-diffs-name")).toEqual(["a.rs → a.css"]);
-    expect(texts(page, ".lumis-diffs-removed .lumis-diffs-t-keyword-function")).toEqual(["fn"]);
-    expect(texts(page, ".lumis-diffs-added .lumis-diffs-t-property")).toEqual(["color"]);
+    expect(texts(page, ".ldf-name")).toEqual(["a.rs → a.css"]);
+    expect(texts(page, ".ldf-removed .ldf-t-keyword-function")).toEqual(["fn"]);
+    expect(texts(page, ".ldf-added .ldf-t-property")).toEqual(["color"]);
   });
 
   it("says which side has no final newline", async () => {
@@ -160,42 +168,42 @@ describe("renderDiff", () => {
     expect(rowTexts(deleted)).toEqual(["|| @@ -1,2 +0,0 @@", "1||-a", "2||-b"]);
 
     const same = await render(diff("a\n", "a\n"));
-    expect(texts(same, ".lumis-diffs-file")).toEqual(["a.rs+0-0"]);
-    expect(await renderDiff([])).toBe('<div class="lumis-diffs"></div>');
+    expect(texts(same, ".ldf-file")).toEqual(["a.rs+0-0"]);
+    expect(await renderDiff([])).toBe('<div class="lumis-diffs ldf-unified"></div>');
   });
 
   it("escapes file names and code", async () => {
     const page = await render(diff("", '<img src="x">\n', "<b>&.unknown"));
 
     expect(page.querySelectorAll("img, b")).toHaveLength(0);
-    expect(texts(page, ".lumis-diffs-name")).toEqual(["<b>&.unknown"]);
-    expect(texts(page, ".lumis-diffs-added .lumis-diffs-code")).toEqual(['<img src="x">\n']);
+    expect(texts(page, ".ldf-name")).toEqual(["<b>&.unknown"]);
+    expect(texts(page, ".ldf-added .ldf-code")).toEqual(['<img src="x">\n']);
   });
 
   it("leaves out the file header and the line numbers on request", async () => {
     const file = diff("a\n", "b\n");
     const page = await render(file, { disableFileHeader: true, disableLineNumbers: true });
 
-    expect(page.querySelectorAll(".lumis-diffs-header, .lumis-diffs-number")).toHaveLength(0);
-    expect(texts(page, ".lumis-diffs-row")).toEqual([" @@ -1 +1 @@\n", "-a\n", "+b\n"]);
+    expect(page.querySelectorAll(".ldf-header, .ldf-number")).toHaveLength(0);
+    expect(texts(page, ".ldf-row")).toEqual(["@@ -1 +1 @@\n", "-a\n", "+b\n"]);
   });
 
   it("gives the number columns room for the longest number", async () => {
     const lines = "x\n".repeat(98);
 
     const upTo99 = await render(diff(`${lines}a\n`, `${lines}b\n`));
-    expect(upTo99.querySelectorAll(".lumis-diffs-digits-2")).toHaveLength(1);
+    expect(upTo99.querySelectorAll(".ldf-digits-2")).toHaveLength(1);
     const upTo100 = await render(diff(`${lines}a\n`, `${lines}a\nb\n`));
-    expect(upTo100.querySelectorAll(".lumis-diffs-digits-3")).toHaveLength(1);
+    expect(upTo100.querySelectorAll(".ldf-digits-3")).toHaveLength(1);
   });
 
-  it("names the sign of each changed row for a screen reader, and no other sign", async () => {
+  it("names the sign of each changed row for a screen reader", async () => {
     const page = await render(diff("a\nb\nc\n", "a\nx\ny\nc\n"));
-    const names = [...page.querySelectorAll(".lumis-diffs-sign")].map((sign) =>
+    const names = [...page.querySelectorAll(".ldf-sign")].map((sign) =>
       sign.getAttribute("role") === "img" ? sign.getAttribute("aria-label") : "",
     );
 
-    expect(names).toEqual(["", "", "removed", "added", "added", ""]);
+    expect(names).toEqual(["removed", "added", "added"]);
   });
 
   it("says how many rows a file off screen has, in classes that the CSS knows", async () => {
@@ -247,17 +255,17 @@ describe("the time limit", () => {
   it("takes the colors of the file that reaches it, and of no other file", async () => {
     const files = [slowDiff(), diff("let a = 1;\n", "let a = 2;\n", "fast.rs")];
     const page = await render(files, { budget: { timeLimit: 20 } });
-    const [slow, fast] = page.querySelectorAll<HTMLElement>(".lumis-diffs-file");
+    const [slow, fast] = page.querySelectorAll<HTMLElement>(".ldf-file");
     if (slow == null || fast == null) throw new Error("A file is missing");
 
     expect(slow.dataset.lumisDiffsColors).toBe("none");
-    expect(texts(slow, ".lumis-diffs-notice")).toEqual(["not highlighted: time limit"]);
+    expect(texts(slow, ".ldf-notice")).toEqual(["not highlighted: time limit"]);
     expect(rowTexts(slow).slice(-2)).toEqual(["30001||-let old = 1;", "|30001|+let new_one = 1;"]);
-    expect(texts(slow, "[class^='lumis-diffs-t-']")).toEqual(["old", "new_one"]);
+    expect(texts(slow, "[class^='ldf-t-']")).toEqual(["old", "new_one"]);
 
     expect(fast.dataset.lumisDiffsColors).toBeUndefined();
-    expect(texts(fast, ".lumis-diffs-notice")).toEqual([]);
-    expect(texts(fast, ".lumis-diffs-t-keyword")).toEqual(["let", "let"]);
+    expect(texts(fast, ".ldf-notice")).toEqual([]);
+    expect(texts(fast, ".ldf-t-keyword")).toEqual(["let", "let"]);
   });
 
   it("rejects a limit that Lumis rejects", async () => {
@@ -287,7 +295,7 @@ describe("a diff from a patch", () => {
       patchRows(commitPatch),
     );
     // The patch of the one new file shows all of it.
-    expect(page.querySelectorAll(".lumis-diffs-file")).toHaveLength(17);
+    expect(page.querySelectorAll(".ldf-file")).toHaveLength(17);
     expect(marked).toHaveLength(16);
   });
 
@@ -304,8 +312,8 @@ describe("a diff from a patch", () => {
     });
 
     expect(rowTexts(alone)).toEqual(rowTexts(loaded));
-    expect(texts(alone, ".lumis-diffs-t-keyword")).toEqual(["let", "let", "let"]);
-    expect(texts(loaded, ".lumis-diffs-t-keyword")).toEqual(["let"]);
+    expect(texts(alone, ".ldf-t-keyword")).toEqual(["let", "let", "let"]);
+    expect(texts(loaded, ".ldf-t-keyword")).toEqual(["let"]);
     for (const page of [alone, loaded]) {
       expect(texts(page, "[class$='-word']")).toEqual(["1", "2"]);
     }
@@ -366,9 +374,8 @@ function loadFromPatch({ name, hunks, ...file }: FileDiffMetadata): FileDiffLoad
 /** The rows of one side of a split view that have a line number or a hunk header. */
 function sideTexts(rows: readonly Element[]): string[] {
   return rows
-    .filter((row) => !row.matches(".lumis-diffs-empty, .lumis-diffs-note"))
-    .map((row) => texts(row, ".lumis-diffs-number, .lumis-diffs-sign, .lumis-diffs-code"))
-    .map(([number, sign, code]) => `${number}|${sign}${code?.trimEnd()}`);
+    .filter((row) => !row.matches(".ldf-empty, .ldf-note"))
+    .map((row) => `${texts(row, ".ldf-number").join("")}|${codeText(row)}`);
 }
 
 /** What one side of a split view shows of the rows of a patch. */
@@ -386,12 +393,12 @@ describe("split view", () => {
     const expected = patchRows(commitPatch);
     const page = await render(commitDiffs(), { diffStyle: "split" });
     const side = (selector: string): string[] =>
-      sideTexts([...page.querySelectorAll(`.lumis-diffs-scroll:${selector} .lumis-diffs-row`)]);
+      sideTexts([...page.querySelectorAll(`.ldf-scroll:${selector} .ldf-row`)]);
 
     expect(side("first-child")).toEqual(patchSide(expected, 0));
     expect(side("last-child")).toEqual(patchSide(expected, 1));
-    for (const split of page.querySelectorAll(".lumis-diffs-split")) {
-      const [left, right] = [...split.children].map((column) => texts(column, ".lumis-diffs-row"));
+    for (const split of page.querySelectorAll(".ldf-split")) {
+      const [left, right] = [...split.children].map((column) => texts(column, ".ldf-row"));
       expect(left).toHaveLength(right?.length ?? 0);
     }
   });
@@ -403,17 +410,19 @@ describe("split view", () => {
     });
 
     expect(
-      [...page.querySelectorAll(".lumis-diffs-split")].map((pair) =>
-        [...pair.children].map((row) => row.textContent.trimEnd()).join(" / "),
+      [...page.querySelectorAll(".ldf-split")].map((pair) =>
+        [...pair.children]
+          .map((row) => `${texts(row, ".ldf-number").join("")}${codeText(row)}`)
+          .join(" / "),
       ),
     ).toEqual([
-      " @@ -1,4 +1,3 @@ / ",
+      " @@ -1,4 +1,3 @@ /  ",
       "1-a / 1+x",
-      "2-b / ",
-      "3-c / ",
+      "2-b /  ",
+      "3-c /  ",
       "4 keep / 2 keep",
-      " / 3+new",
-      " /  No newline at end of file",
+      "  / 3+new",
+      "  /  No newline at end of file",
     ]);
   });
 });
@@ -421,10 +430,10 @@ describe("split view", () => {
 /** The marked words of each changed row, with the row's sign in front. */
 async function words(before: string, after: string, name?: string): Promise<string[]> {
   const page = await render(diff(before, after, name));
-  const rows = [...page.querySelectorAll(".lumis-diffs-removed, .lumis-diffs-added")];
+  const rows = [...page.querySelectorAll(".ldf-removed, .ldf-added")];
   return rows.map((row) => {
-    const kind = row.matches(".lumis-diffs-removed") ? "minus" : "plus";
-    const marked = texts(row, `.lumis-diffs-t-diff-${kind}-word`);
+    const kind = row.matches(".ldf-removed") ? "minus" : "plus";
+    const marked = texts(row, `.ldf-t-diff-${kind}-word`);
     expect(row.querySelectorAll("[class$='-word']")).toHaveLength(marked.length);
     return [kind === "minus" ? "-" : "+", ...marked].join("|");
   });
@@ -507,9 +516,9 @@ describe("buildDiffCss", () => {
     });
 
     expect(css).toContain(
-      ".lumis-diffs-t-keyword { color: #111111; color: light-dark(#111111, #eeeeee); }",
+      ".ldf-t-keyword { color: #111111; color: light-dark(#111111, #eeeeee); }",
     );
-    expect(css).toContain(".lumis-diffs-t-comment { color: #222222; }");
+    expect(css).toContain(".ldf-t-comment { color: #222222; }");
   });
 
   it("gives a scope that one theme lacks the style of its parent scope", () => {
@@ -519,10 +528,10 @@ describe("buildDiffCss", () => {
     });
 
     expect(css).toContain(
-      ".lumis-diffs-t-string-regexp { color: #111111; color: light-dark(#111111, #eeeeee); }",
+      ".ldf-t-string-regexp { color: #111111; color: light-dark(#111111, #eeeeee); }",
     );
     expect(css).toContain(
-      ".lumis-diffs-t-string { color: #111111; color: light-dark(#111111, currentcolor); }",
+      ".ldf-t-string { color: #111111; color: light-dark(#111111, currentcolor); }",
     );
   });
 
@@ -532,7 +541,7 @@ describe("buildDiffCss", () => {
       dark: { ...dark, highlights: { type: { bold: true } } },
     });
 
-    expect(css).toContain(".lumis-diffs-t-type { font-weight: bold; }");
+    expect(css).toContain(".ldf-t-type { font-weight: bold; }");
   });
 
   it("uses the theme's background for a change that has no text color", () => {

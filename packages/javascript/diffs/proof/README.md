@@ -167,3 +167,19 @@ pnpm --filter @lumis-sh/diffs run proof 15
 ```
 
 ![A diff without colors that says it is not highlighted, above one with colors](./15-time-limit.png)
+
+## 16: smaller HTML for the same picture
+
+The bytes of two diffs of microsoft/TypeScript by what they are for, before and after this step. Classes inside a diff start with `ldf-` and not with `lumis-diffs-`, and a row has no cell for a line number or a sign that it lacks.
+
+```bash
+pnpm --filter @lumis-sh/diffs run proof 16
+```
+
+The picture shows the numbers in `16-html-size.json`. Measure the current code again with a clone of microsoft/TypeScript:
+
+```bash
+pnpm --filter @lumis-sh/diffs exec tsx proof/measure-html-size.ts /path/to/TypeScript after
+```
+
+![Two tables of bytes before and after, by part, raw and compressed](./16-html-size.png)

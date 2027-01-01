@@ -9,7 +9,7 @@ const MIN_ROWS = 11_000;
 const ORIGIN = "http://localhost/";
 
 /** What the package did to every element before. */
-const RESET_ALL = '[class^="lumis-diffs"] { all: revert; }';
+const RESET_ALL = '.lumis-diffs, [class^="ldf-"] { all: revert; }';
 
 /** Lines of code in a diff, which are the ones a copy has to hold. */
 function codeLines(files: readonly FileDiffMetadata[]): number {

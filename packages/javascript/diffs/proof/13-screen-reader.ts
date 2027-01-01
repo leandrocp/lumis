@@ -29,7 +29,7 @@ async function rowTexts(session: CDPSession): Promise<string[][]> {
   const { root } = await session.send("DOM.getDocument");
   const { nodeIds } = await session.send("DOM.querySelectorAll", {
     nodeId: root.nodeId,
-    selector: ".lumis-diffs-row",
+    selector: ".ldf-row",
   });
   return Promise.all(
     nodeIds.map(async (nodeId) => {
@@ -44,7 +44,7 @@ async function rowTexts(session: CDPSession): Promise<string[][]> {
 export async function spokenRows(): Promise<string> {
   const html = await renderDiff(commitDiffs().filter(({ name }) => name === NAME));
   const page = `<style>${DIFF_CSS}</style>${html}`;
-  const kinds = [...html.matchAll(/lumis-diffs-row lumis-diffs-(\w+)/gu)].map(([, kind]) => kind);
+  const kinds = [...html.matchAll(/ldf-row ldf-(\w+)/gu)].map(([, kind]) => kind);
 
   const browser = await chromium.launch();
   let spoken: string[][] = [];

@@ -9,7 +9,7 @@ const NAME = "packages/javascript/lumis/src/formatter/html.ts";
 const HUNK = 1;
 
 /** Lumis's own theme CSS, with this package's class names. */
-const THEME = buildCss(githubLight, { layout: false }).replaceAll(".l-", ".lumis-diffs-t-");
+const THEME = buildCss(githubLight, { layout: false }).replaceAll(".l-", ".ldf-t-");
 
 const STYLE = `
   .sides { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }

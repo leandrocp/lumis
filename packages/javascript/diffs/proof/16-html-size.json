@@ -1,0 +1,46 @@
+{
+  "before": {
+    "git diff v5.7.3 v5.8.3 -- src/": {
+      "Syntax tokens": 3823100,
+      "Number cells": 980409,
+      "Sign cells": 616997,
+      "Rows and code cells": 1053769,
+      "Code": 888339,
+      "All HTML": 7311177,
+      "Brotli, level 5": 185323,
+      "Brotli, level 11": 144868
+    },
+    "git diff v5.4.5 v5.8.3 -- src/compiler src/services": {
+      "Syntax tokens": 22441837,
+      "Number cells": 5905834,
+      "Sign cells": 3901132,
+      "Rows and code cells": 6411742,
+      "Code": 4171337,
+      "All HTML": 42519219,
+      "Brotli, level 5": 1404397,
+      "Brotli, level 11": 1075283
+    }
+  },
+  "after": {
+    "git diff v5.7.3 v5.8.3 -- src/": {
+      "Syntax tokens": 3216148,
+      "Number cells": 574569,
+      "Sign cells": 344227,
+      "Rows and code cells": 779137,
+      "Code": 882493,
+      "All HTML": 5744755,
+      "Brotli, level 5": 180135,
+      "Brotli, level 11": 138900
+    },
+    "git diff v5.4.5 v5.8.3 -- src/compiler src/services": {
+      "Syntax tokens": 18956181,
+      "Number cells": 3329322,
+      "Sign cells": 2385346,
+      "Rows and code cells": 4741246,
+      "Code": 4140403,
+      "All HTML": 33247525,
+      "Brotli, level 5": 1362671,
+      "Brotli, level 11": 1016263
+    }
+  }
+}

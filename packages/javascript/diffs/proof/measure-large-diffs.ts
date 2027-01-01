@@ -3,33 +3,21 @@
  * `12-large-diffs.json`. Takes the path of a clone of microsoft/TypeScript with
  * the tags v5.4.5, v5.7.3 and v5.8.3.
  */
-import { execFileSync } from "node:child_process";
 import { writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { chromium } from "@playwright/test";
 import type { Browser, Page } from "@playwright/test";
-import { parsePatch, renderDiff } from "../src/index.js";
 import { copy } from "./11-copy.js";
 import type { LargeDiff, Measurement } from "./12-large-diffs.js";
 import { DIFF_CSS } from "./page.js";
+import { LARGE_DIFFS, renderTypeScript } from "./typescript.js";
 
-const DIFFS = [
-  { from: "v5.7.3", to: "v5.8.3", paths: ["src/"] },
-  { from: "v5.4.5", to: "v5.8.3", paths: ["src/compiler", "src/services"] },
-] as const;
 const RUNS = 5;
 const PORT = 4179;
 const LAST_LINE = "the last line of the last file";
 
 const [clone] = process.argv.slice(2);
 if (clone == null) throw new Error("Pass the path of a clone of microsoft/TypeScript");
-
-function git(...args: readonly string[]): string {
-  return execFileSync("git", ["-C", clone ?? ".", ...args], {
-    encoding: "utf8",
-    maxBuffer: 2 ** 30,
-  });
-}
 
 function median(values: readonly number[]): number {
   return values.toSorted((a, b) => a - b)[Math.floor(values.length / 2)] ?? Number.NaN;
@@ -89,26 +77,18 @@ const server = createServer((request, response) => {
 const browser = await chromium.launch({ ignoreDefaultArgs: ["--hide-scrollbars"] });
 try {
   const results: LargeDiff[] = [];
-  for (const { from, to, paths } of DIFFS) {
-    const range = [from, to, "--", ...paths];
-    const patch = git("diff", ...range);
-    const files = parsePatch(patch);
-    const html = await renderDiff(files, {
-      loadDiffFiles: async ({ name, prevName = name }) => ({
-        oldFile: { name: prevName, contents: git("show", `${from}:${prevName}`) },
-        newFile: { name, contents: git("show", `${to}:${name}`) },
-      }),
-    });
+  for (const diff of LARGE_DIFFS) {
+    const { command, lines, files, html } = await renderTypeScript(clone, diff);
     const last = html.lastIndexOf("\n</span>");
     const body = `${html.slice(0, last)} ${LAST_LINE}${html.slice(last)}`;
     const page = (css: string): string =>
       `<!doctype html><meta charset="utf-8"><style>${DIFF_CSS}${css}</style>${body}`;
     pages.set("/auto", page(""));
-    pages.set("/visible", page(".lumis-diffs-file { content-visibility: visible }"));
+    pages.set("/visible", page(".ldf-file { content-visibility: visible }"));
     results.push({
-      command: `git diff ${range.join(" ")}`,
-      lines: patch.trimEnd().split("\n").length,
-      files: files.length,
+      command,
+      lines,
+      files,
       megabytes: Math.round(html.length / 1e5) / 10,
       auto: await measure(browser, "/auto"),
       visible: await measure(browser, "/visible"),
