@@ -4,6 +4,9 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
+overrides:
+  '@lumis-sh/queries': workspace:*
+
 importers:
 
   .: {}
@@ -450,6 +453,8 @@ importers:
         specifier: ^5.1.2
         version: 5.1.2(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.3.0(@noble/hashes@2.5.1))(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.6.1)(tsx@4.23.16)(yaml@2.9.1))
 
+  packages/javascript/queries: {}
+
   packages/javascript/react:
     dependencies:
       hast-util-from-html:
@@ -892,9 +897,6 @@ packages:
   '@lumis-sh/lumis@0.10.16':
     resolution: {integrity: sha512-n3X1X62naz7SAjONTxaBHZCRB3Doc7HRcDv5OcYMkZjtYbMwyFy2VV49F1z2QuN3/KMNpVfOtkEhyK7Z3sDhgQ==}
     engines: {node: '>=18'}
-
-  '@lumis-sh/queries@0.26.7':
-    resolution: {integrity: sha512-gzq+kN4I5i3Ku5c3huIl674Y5aKRMyAOkAfnV2FS9ZR65ggX3A0Q4rz5GEtNUqtQHJtSgNP8xuGBOCZ+AopRfg==}
 
   '@lumis-sh/wasm-bash@0.26.6':
     resolution: {integrity: sha512-JEDmTIo+eAX4hVf6N6vhqq3Ks9qhDDCHG9Bytuf32aCqSEfavgnayt+2/0FciP+LCaYwA6laXum7kw+1yyRCCw==}
@@ -3459,8 +3461,6 @@ snapshots:
       '@lumis-sh/lumis-native-win32-x64-msvc': 0.10.16
     optional: true
 
-  '@lumis-sh/queries@0.26.7': {}
-
   '@lumis-sh/wasm-bash@0.26.6(@lumis-sh/lumis@packages+javascript+lumis)':
     optionalDependencies:
       '@lumis-sh/lumis': link:packages/javascript/lumis
@@ -3475,7 +3475,7 @@ snapshots:
 
   '@lumis-sh/wasm-comment@0.26.6(@lumis-sh/lumis@packages+javascript+lumis)':
     dependencies:
-      '@lumis-sh/queries': 0.26.7
+      '@lumis-sh/queries': link:packages/javascript/queries
     optionalDependencies:
       '@lumis-sh/lumis': link:packages/javascript/lumis
 
@@ -3485,7 +3485,7 @@ snapshots:
 
   '@lumis-sh/wasm-css@0.26.7(@lumis-sh/lumis@packages+javascript+lumis)':
     dependencies:
-      '@lumis-sh/queries': 0.26.7
+      '@lumis-sh/queries': link:packages/javascript/queries
     optionalDependencies:
       '@lumis-sh/lumis': link:packages/javascript/lumis
 
@@ -3495,13 +3495,13 @@ snapshots:
 
   '@lumis-sh/wasm-diff@0.26.8(@lumis-sh/lumis@packages+javascript+lumis)':
     dependencies:
-      '@lumis-sh/queries': 0.26.7
+      '@lumis-sh/queries': link:packages/javascript/queries
     optionalDependencies:
       '@lumis-sh/lumis': link:packages/javascript/lumis
 
   '@lumis-sh/wasm-elixir@0.26.12(@lumis-sh/lumis@packages+javascript+lumis)':
     dependencies:
-      '@lumis-sh/queries': 0.26.7
+      '@lumis-sh/queries': link:packages/javascript/queries
     optionalDependencies:
       '@lumis-sh/lumis': link:packages/javascript/lumis
 
@@ -3515,7 +3515,7 @@ snapshots:
 
   '@lumis-sh/wasm-go@0.26.7(@lumis-sh/lumis@packages+javascript+lumis)':
     dependencies:
-      '@lumis-sh/queries': 0.26.7
+      '@lumis-sh/queries': link:packages/javascript/queries
     optionalDependencies:
       '@lumis-sh/lumis': link:packages/javascript/lumis
 
@@ -3529,7 +3529,7 @@ snapshots:
 
   '@lumis-sh/wasm-html@0.26.8(@lumis-sh/lumis@packages+javascript+lumis)':
     dependencies:
-      '@lumis-sh/queries': 0.26.7
+      '@lumis-sh/queries': link:packages/javascript/queries
     optionalDependencies:
       '@lumis-sh/lumis': link:packages/javascript/lumis
 
@@ -3543,7 +3543,7 @@ snapshots:
 
   '@lumis-sh/wasm-javascript@0.26.8(@lumis-sh/lumis@packages+javascript+lumis)':
     dependencies:
-      '@lumis-sh/queries': 0.26.7
+      '@lumis-sh/queries': link:packages/javascript/queries
     optionalDependencies:
       '@lumis-sh/lumis': link:packages/javascript/lumis
 
@@ -3557,7 +3557,7 @@ snapshots:
 
   '@lumis-sh/wasm-json@0.26.8(@lumis-sh/lumis@packages+javascript+lumis)':
     dependencies:
-      '@lumis-sh/queries': 0.26.7
+      '@lumis-sh/queries': link:packages/javascript/queries
     optionalDependencies:
       '@lumis-sh/lumis': link:packages/javascript/lumis
 
@@ -3569,7 +3569,7 @@ snapshots:
 
   '@lumis-sh/wasm-markdown@0.26.6(@lumis-sh/lumis@packages+javascript+lumis)':
     dependencies:
-      '@lumis-sh/queries': 0.26.7
+      '@lumis-sh/queries': link:packages/javascript/queries
       '@lumis-sh/wasm-markdown_inline': 0.26.3(@lumis-sh/lumis@packages+javascript+lumis)
     optionalDependencies:
       '@lumis-sh/lumis': link:packages/javascript/lumis
@@ -3584,7 +3584,7 @@ snapshots:
 
   '@lumis-sh/wasm-python@0.26.8(@lumis-sh/lumis@packages+javascript+lumis)':
     dependencies:
-      '@lumis-sh/queries': 0.26.7
+      '@lumis-sh/queries': link:packages/javascript/queries
     optionalDependencies:
       '@lumis-sh/lumis': link:packages/javascript/lumis
 
@@ -3598,7 +3598,7 @@ snapshots:
 
   '@lumis-sh/wasm-rust@0.26.8(@lumis-sh/lumis@packages+javascript+lumis)':
     dependencies:
-      '@lumis-sh/queries': 0.26.7
+      '@lumis-sh/queries': link:packages/javascript/queries
     optionalDependencies:
       '@lumis-sh/lumis': link:packages/javascript/lumis
 
@@ -3608,13 +3608,13 @@ snapshots:
 
   '@lumis-sh/wasm-typescript@0.26.7(@lumis-sh/lumis@packages+javascript+lumis)':
     dependencies:
-      '@lumis-sh/queries': 0.26.7
+      '@lumis-sh/queries': link:packages/javascript/queries
     optionalDependencies:
       '@lumis-sh/lumis': link:packages/javascript/lumis
 
   '@lumis-sh/wasm-xml@0.26.7(@lumis-sh/lumis@packages+javascript+lumis)':
     dependencies:
-      '@lumis-sh/queries': 0.26.7
+      '@lumis-sh/queries': link:packages/javascript/queries
     optionalDependencies:
       '@lumis-sh/lumis': link:packages/javascript/lumis
 
