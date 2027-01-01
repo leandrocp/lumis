@@ -16,9 +16,9 @@ async function diff(name: string, diffStyle: "unified" | "split"): Promise<strin
 export async function expandedLines(): Promise<string> {
   return proofPage(
     "Unchanged lines between hunks open in place",
-    "renderDiff with expandUnchanged. The page has no script.",
+    "With expandUnchanged, and no script.",
     `<style>${DIFF_CSS}</style>
      <h2>The first run open</h2>${opened(await diff(OPENED, "unified"), [0])}
-     <h2>Two hunks in split view, with the runs between and behind them closed</h2>${await diff(CLOSED, "split")}`,
+     <h2>Split view, with closed runs</h2>${await diff(CLOSED, "split")}`,
   );
 }

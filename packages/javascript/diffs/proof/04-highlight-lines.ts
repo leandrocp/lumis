@@ -42,7 +42,7 @@ async function hunkColors(): Promise<{ whole: string[]; alone: string[] }> {
 }
 
 async function missingParsers(): Promise<string> {
-  const files = ["app.py", "main.go", "lib.rs"].map((name) => ({ name, contents: "x\n" }));
+  const files = ["app.rb", "Main.java", "lib.rs"].map((name) => ({ name, contents: "x\n" }));
   try {
     await loadParsers(files);
   } catch (error) {
@@ -63,6 +63,6 @@ export async function highlightedLines(): Promise<string> {
        <div><h2>The same lines highlighted alone: ${differing} of ${alone.length} get other classes, in yellow</h2>${code(alone, whole)}</div>
      </div>
      <h2>The string for the first of those lines</h2>${pre(whole[0] ?? "")}
-     <h2>The error for app.py, main.go and lib.rs when only the Rust parser is installed</h2>${pre(await missingParsers())}`,
+     <h2>The error for app.rb, Main.java and lib.rs when only the Rust parser is installed</h2>${pre(await missingParsers())}`,
   );
 }
