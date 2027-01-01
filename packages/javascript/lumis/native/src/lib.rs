@@ -248,7 +248,9 @@ pub struct NativeDefinition {
     pub range: NativeRange,
     /// The first and last line, one-based.
     pub lines: Vec<u32>,
+    pub doc_lines: Option<Vec<u32>>,
     pub parent: Option<u32>,
+    pub container: Option<String>,
     pub has_error: bool,
 }
 
@@ -269,6 +271,15 @@ impl TryFrom<Range<usize>> for NativeRange {
     }
 }
 
+fn line_pair(
+    lines: &RangeInclusive<usize>,
+) -> std::result::Result<Vec<u32>, std::num::TryFromIntError> {
+    Ok(vec![
+        (*lines.start()).try_into()?,
+        (*lines.end()).try_into()?,
+    ])
+}
+
 impl TryFrom<Definition> for NativeDefinition {
     type Error = std::num::TryFromIntError;
 
@@ -278,11 +289,10 @@ impl TryFrom<Definition> for NativeDefinition {
             name_range: definition.name_range.try_into()?,
             kind: definition.kind.as_str().to_string(),
             range: definition.range.try_into()?,
-            lines: vec![
-                (*definition.lines.start()).try_into()?,
-                (*definition.lines.end()).try_into()?,
-            ],
+            lines: line_pair(&definition.lines)?,
+            doc_lines: definition.doc_lines.as_ref().map(line_pair).transpose()?,
             parent: definition.parent.map(u32::try_from).transpose()?,
+            container: definition.container,
             has_error: definition.has_error,
         })
     }

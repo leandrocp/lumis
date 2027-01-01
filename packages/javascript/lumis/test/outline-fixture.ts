@@ -12,6 +12,8 @@ interface OutlineCase {
     lines: [number, number];
     parent: number | null;
     has_error: boolean;
+    container?: string;
+    doc_lines?: [number, number];
   }[];
   /** For each line, the names of the definitions around it, outermost first. */
   paths: string[][];
@@ -49,14 +51,16 @@ export function parsersFor({ cases, no_query }: OutlineFixture): string[] {
 
 /** `definitions` as the fixture spells them. */
 export function asFixture(definitions: Definition[]): OutlineCase["definitions"] {
-  return definitions.map(({ name, nameRange, kind, range, lines, parent, hasError }) => ({
-    name,
-    name_range: [nameRange.start, nameRange.end],
-    kind,
-    range: [range.start, range.end],
-    lines,
-    parent: parent ?? null,
-    has_error: hasError,
+  return definitions.map((definition) => ({
+    name: definition.name,
+    name_range: [definition.nameRange.start, definition.nameRange.end],
+    kind: definition.kind,
+    range: [definition.range.start, definition.range.end],
+    lines: definition.lines,
+    parent: definition.parent ?? null,
+    has_error: definition.hasError,
+    ...(definition.container !== undefined && { container: definition.container }),
+    ...(definition.docLines && { doc_lines: definition.docLines }),
   }));
 }
 

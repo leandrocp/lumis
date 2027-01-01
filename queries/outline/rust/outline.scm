@@ -109,3 +109,12 @@
 (const_item
   name: (_) @ignore
   (#eq? @ignore "_"))
+
+; What stands on the lines above a definition and is about it. `//!` and `/*!`
+; are about what they are in.
+[
+  (line_comment
+    !inner)
+  (block_comment
+    !inner)
+] @doc
