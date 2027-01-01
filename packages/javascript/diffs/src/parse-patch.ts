@@ -1,5 +1,5 @@
 import { parsePatch as parseUnifiedDiff, type StructuredPatch } from "diff";
-import { layoutHunks } from "./hunks.js";
+import { characterCount, layoutHunks } from "./hunks.js";
 import type { ChangeTypes, FileDiffMetadata } from "./types.js";
 
 const MISSING_FILE = "/dev/null";
@@ -75,7 +75,7 @@ function readFile(
     ...(type === "rename-pure" || type === "rename-changed" ? { prevName: oldName } : {}),
     ...readGitDetails(source, indexLine),
     type,
-    ...layoutHunks(source.hunks, headers),
+    ...layoutHunks(source.hunks, headers, true),
     isPartial: true,
     deletionLines,
     additionLines,
@@ -141,8 +141,4 @@ function sideLines(source: StructuredPatch, otherSide: "+" | "-"): string[] {
 /** A blank context line can lack its leading space, when an editor trimmed it. */
 function lineText(line: string): string {
   return line === "\r" ? line : line.slice(1);
-}
-
-function characterCount(lines: readonly string[]): number {
-  return lines.reduce((total, line) => total + line.length, 0);
 }

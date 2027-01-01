@@ -7,12 +7,14 @@ type HunkLayout = Pick<FileDiffMetadata, "hunks" | "splitLineCount" | "unifiedLi
 const HUNK_HEADER = /^(@@ -\S+ \+\S+ @@)(?: (.*))?$/u;
 
 /**
- * Places hunks in a file. `headers` holds the `@@` line of each hunk, and the
- * line indexes point into lines taken from the hunks themselves.
+ * Places hunks in a file. `headers` holds the `@@` line of each hunk. Line
+ * indexes point into the lines of the whole file, or, when `isPartial`, into
+ * the lines the hunks show.
  */
 export function layoutHunks(
   sources: readonly StructuredPatchHunk[],
   headers: readonly string[],
+  isPartial: boolean,
 ): HunkLayout {
   const layout: HunkLayout = { hunks: [], splitLineCount: 0, unifiedLineCount: 0 };
   let deletionLineIndex = 0;
@@ -20,7 +22,9 @@ export function layoutHunks(
   let previousEnd = 0;
 
   for (const [index, source] of sources.entries()) {
-    const hunk = readHunk(source, deletionLineIndex, additionLineIndex);
+    const hunk = isPartial
+      ? readHunk(source, deletionLineIndex, additionLineIndex)
+      : readHunk(source, source.oldStart - 1, source.newStart - 1);
     Object.assign(hunk, readHeader(headers[index] ?? ""));
     hunk.collapsedBefore = Math.max(source.newStart - 1 - previousEnd, 0);
     hunk.splitLineStart = layout.splitLineCount + hunk.collapsedBefore;
@@ -136,4 +140,13 @@ function addChange(hunk: Hunk, isDeletion: boolean): void {
     last.additions += 1;
     hunk.additionLines += 1;
   }
+}
+
+/** Cuts text after each newline, so joining the lines gives the text back. */
+export function splitLines(text: string): string[] {
+  return text.match(/[^\n]*\n|[^\n]+$/gu) ?? [];
+}
+
+export function characterCount(lines: readonly string[]): number {
+  return lines.reduce((total, line) => total + line.length, 0);
 }

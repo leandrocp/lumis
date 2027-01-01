@@ -21,3 +21,13 @@ pnpm --filter @lumis-sh/diffs run proof 02
 ```
 
 ![Tables of parsed files, each beside git's diffstat of the same patch](./02-parse-patch.png)
+
+## 03: `diffFiles` compares two versions of a file
+
+`diffFiles` gets the files of the same commit before and after it, and never sees the patch. Its counts match git's diffstat, and its hunk ranges match the ones in git's patch.
+
+```bash
+pnpm --filter @lumis-sh/diffs run proof 03
+```
+
+![Table of compared files beside git's diffstat, above the hunk ranges from both](./03-diff-files.png)
