@@ -567,3 +567,13 @@ pnpm --filter @lumis-sh/diffs run proof 48
 ![A diff of four hunks beside a list of three definitions and the other lines](./48-summarize.png)
 
 ![The same summary as JSON](./48-summarize-json.png)
+
+## 49: annotations find a definition by its path
+
+Each note names a definition as `summarize` does. The mark covers all of it or only its name, in both versions. `onUnresolvedPaths` says why two notes are not drawn. `test/paths.test.ts` has a case for each reason.
+
+```bash
+pnpm --filter @lumis-sh/diffs run proof 49
+```
+
+![A table of six notes with their outcomes, above a Go diff with the marks of four](./49-path-annotations.png)

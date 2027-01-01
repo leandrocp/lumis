@@ -1,7 +1,7 @@
 import { parsePatch, renderDiff } from "../src/index.js";
 import type { FileDiffMetadata } from "../src/index.js";
 import { loadFiles } from "../src/load-files.js";
-import { hunkSymbols, pathText } from "../src/symbols.js";
+import { hunkSymbols, outlinesOf, pathText } from "../src/symbols.js";
 import { commitFile, patchOf } from "../test/fixture.js";
 import { frame, hunkRows } from "./10-patch-only.js";
 import { DIFF_CSS, proofPage, table } from "./page.js";
@@ -58,7 +58,7 @@ async function section(source: ProofFile): Promise<string> {
 
 async function pathRows(source: ProofFile): Promise<string[][]> {
   const file = await load(source);
-  const { paths } = await hunkSymbols(file);
+  const { paths } = await hunkSymbols(file, outlinesOf(file));
   return file.hunks.map((hunk, index) => {
     const path = paths[index];
     return [

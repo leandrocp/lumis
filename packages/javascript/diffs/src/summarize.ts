@@ -3,7 +3,7 @@ import { languageOf, loadParsers } from "./highlight.js";
 import { lacksLines, loadFiles, versionOf } from "./load-files.js";
 import { visibleText } from "./controls.js";
 import type { RenderDiffOptions } from "./render-diff.js";
-import { OUTLINED_LANGUAGES, outlineVersions, pathText } from "./symbols.js";
+import { OUTLINED_LANGUAGES, outlinesOf, pathText } from "./symbols.js";
 import type { CodeSymbol, NoSymbolsReason, Outline } from "./symbols.js";
 import type { ChangeTypes, FileDiffMetadata } from "./types.js";
 
@@ -81,11 +81,15 @@ async function summarizeFile(
   file: FileDiffMetadata,
   disableSymbols: boolean,
 ): Promise<FileSummary> {
-  const { outlines, reason } = await outlineVersions(
-    file,
-    disableSymbols ? [] : changedSides(file),
-  );
-  const counts = countLines(file, outlines);
+  const outlines = outlinesOf(file);
+  const versions = new Map<AnnotationSide, Outline>();
+  let noSymbols: NoSymbolsReason | null = null;
+  for (const side of disableSymbols ? [] : changedSides(file)) {
+    const version = await outlines(side);
+    if (typeof version === "string") noSymbols = version;
+    else versions.set(side, version);
+  }
+  const counts = countLines(file, versions);
   return {
     name: file.name,
     prevName: file.prevName ?? null,
@@ -95,7 +99,7 @@ async function summarizeFile(
     status: file.type,
     ...total([...counts.definitions, counts.other]),
     ...counts,
-    noSymbols: reason,
+    noSymbols,
   };
 }
 

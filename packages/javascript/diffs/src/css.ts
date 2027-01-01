@@ -133,6 +133,7 @@ const LAYOUT = `.lumis-diffs, [class^="ldf-"] {
 .ldf-code { flex: 1; padding-inline: 3px 12px; white-space: pre; }
 .ldf-line > .ldf-code { padding-inline-start: 12px; }
 .ldf-range { text-decoration: underline 2px var(--lumis-diffs-muted); text-underline-offset: 3px; }
+.ldf-definition { background: color-mix(in srgb, var(--lumis-diffs-muted) 18%, transparent); text-decoration: none; }
 .ldf-range[tabindex] { scroll-margin-inline-start: var(--lumis-diffs-gutter); }
 .ldf-range[tabindex]:focus-visible { outline: 2px solid var(--lumis-diffs-fg); }
 .ldf-message {

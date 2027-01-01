@@ -1,0 +1,258 @@
+// @vitest-environment jsdom
+/** Annotations that name a definition by its path. */
+import { outline, OutlineError } from "@lumis-sh/lumis";
+import { describe, expect, it, vi } from "vitest";
+import { diffFiles, parsePatch, renderDiff, summarize, UnresolvedPathError } from "../src/index.js";
+import type {
+  DiffPathAnnotation,
+  FileDiffMetadata,
+  RenderDiffOptions,
+  UnresolvedPath,
+} from "../src/index.js";
+import { commitFile, patchOf } from "./fixture.js";
+
+vi.mock(import("@lumis-sh/lumis"), async (load) => {
+  const lumis = await load();
+  return { ...lumis, outline: vi.fn<typeof lumis.outline>(lumis.outline) };
+});
+
+function diff(before: string, after: string, name = "a.ts"): FileDiffMetadata {
+  return diffFiles({ name, contents: before }, { name, contents: after });
+}
+
+async function render(
+  files: FileDiffMetadata | readonly FileDiffMetadata[],
+  options: RenderDiffOptions,
+): Promise<HTMLElement> {
+  const page = document.createElement("div");
+  page.innerHTML = await renderDiff(files, options);
+  return page;
+}
+
+/** A row as `-3` or `+4`, or `4` for an unchanged one, which has the number of the new file. */
+function rowName(row: Element): string {
+  const number = [...row.querySelectorAll(".ldf-number")].at(-1)?.textContent ?? "";
+  if (row.matches(".ldf-removed")) return `-${number}`;
+  return row.matches(".ldf-added") ? `+${number}` : number;
+}
+
+/** The marked text of each row that has some. Nested marks count twice. */
+function marked(page: Element, selector = ".ldf-range"): string[] {
+  return [...page.querySelectorAll(".ldf-row")].flatMap((row) => {
+    const text = [...row.querySelectorAll(selector)].map((span) => span.textContent).join("");
+    return text === "" ? [] : [`${rowName(row)} ${text}`];
+  });
+}
+
+/** What `onUnresolvedPaths` gets, without the items, and the diff that is drawn all the same. */
+async function unresolvedIn(
+  files: FileDiffMetadata | readonly FileDiffMetadata[],
+  options: RenderDiffOptions,
+): Promise<{ page: HTMLElement; unresolved: readonly UnresolvedPath[] }> {
+  const onUnresolvedPaths = vi.fn<(unresolved: readonly UnresolvedPath[]) => void>();
+  const page = await render(files, { ...options, onUnresolvedPaths });
+  expect(onUnresolvedPaths.mock.calls.length).toBeLessThan(2);
+  return { page, unresolved: onUnresolvedPaths.mock.calls[0]?.[0] ?? [] };
+}
+
+async function reasonFor(
+  files: FileDiffMetadata | readonly FileDiffMetadata[],
+  item: DiffPathAnnotation,
+  options: RenderDiffOptions = {},
+): Promise<string> {
+  const { page, unresolved } = await unresolvedIn(files, { ...options, annotations: [item] });
+  const [{ reason, side } = {}] = unresolved;
+  expect(marked(page).length > 0).toBe(reason == null);
+  return `${reason} ${side}`;
+}
+
+const STORE = `import "x";
+
+class Store {
+  load() {
+    return 1;
+  }
+
+  save() {}
+}
+`;
+const NEW_STORE = STORE.replace('import "x";\n', "").replace("return 1;", "return 2;\n    // Two.");
+
+describe("an annotation with a path", () => {
+  it("marks the definition in each version that has it", async () => {
+    const annotations = [{ path: ["Store", "load"] }];
+    const unified = await render(diff(STORE, NEW_STORE), { annotations });
+    expect(marked(unified)).toEqual([
+      "3 load() {",
+      "-5     return 1;",
+      "+4     return 2;",
+      "+5     // Two.",
+      "6   }",
+    ]);
+
+    const split = await render(diff(STORE, NEW_STORE), { annotations, diffStyle: "split" });
+    const [left, right] = [...split.querySelectorAll(".ldf-scroll")].map((side) => marked(side));
+    expect(left).toEqual(["4 load() {", "-5     return 1;", "6   }"]);
+    expect(right).toEqual(["3 load() {", "+4     return 2;", "+5     // Two.", "6   }"]);
+  });
+
+  it("marks one version with a side, and a definition that only one version has", async () => {
+    const file = diff(STORE, NEW_STORE);
+    const old = { path: ["Store", "load"], side: "deletions" } as const;
+    expect(marked(await render(file, { annotations: [old] }))).toEqual([
+      "3 load() {",
+      "-5     return 1;",
+      "6   }",
+    ]);
+    const gone = diff(STORE, STORE.replace("  save() {}\n", ""));
+    expect(marked(await render(gone, { annotations: [{ path: ["Store", "save"] }] }))).toEqual([
+      "-8 save() {}",
+    ]);
+  });
+
+  it("marks the name alone, and counts characters that are not ASCII", async () => {
+    const before = "/* é😀 */ function größe() { return 1; }\n";
+    const file = diff(before, before.replace("1", "2"));
+    const annotations = [
+      { path: ["größe"], part: "name", class: "note", data: { id: "1" }, message: "Hi" },
+    ] as const;
+    const page = await render(file, { annotations });
+
+    expect(marked(page)).toEqual(["-1 größe", "+1 größe"]);
+    expect(marked(page, ".ldf-definition")).toEqual([]);
+    expect(marked(page, '.note[data-id="1"][data-lumis-diffs-message="Hi"]')).toHaveLength(2);
+    expect(marked(await render(file, { annotations: [{ path: ["größe"] }] }))).toEqual([
+      "-1 function größe() { return 1; }",
+      "+1 function größe() { return 2; }",
+    ]);
+  });
+
+  it("takes every definition that summarize returns for a real commit", async () => {
+    const commit = "rich-b17c616";
+    const name = "rich/logging.py";
+    const files = parsePatch(patchOf(commit)).filter((file) => file.name === name);
+    const loadDiffFiles = async (): ReturnType<
+      NonNullable<RenderDiffOptions["loadDiffFiles"]>
+    > => ({
+      oldFile: { name, contents: commitFile("before", name, commit) },
+      newFile: { name, contents: commitFile("after", name, commit) },
+    });
+    const {
+      files: [summary],
+    } = await summarize(files, { loadDiffFiles });
+    const annotations = (summary?.definitions ?? []).map(({ path, kind }) => ({
+      name,
+      path,
+      kind,
+      data: { path: path.join(".") },
+    }));
+    expect(annotations).toHaveLength(3);
+
+    for (const wholeFileMaxLines of [10_000, 0]) {
+      const page = await render(files, { loadDiffFiles, annotations, wholeFileMaxLines });
+      // The one change in the method, read from the source of both versions.
+      const emit = marked(page, '[data-path="RichHandler.emit"]').filter((row) =>
+        /^[-+]/u.test(row),
+      );
+      expect(emit).toEqual(["+150             from .traceback import Traceback"]);
+      for (const { data } of annotations) {
+        expect(marked(page, `[data-path="${data.path}"]`).length, data.path).toBeGreaterThan(0);
+      }
+    }
+  });
+});
+
+const RUST = "struct A;\nimpl A {\n  fn new() {}\n}\n";
+
+describe("a path that names nothing to draw", () => {
+  const file = diff(STORE, NEW_STORE);
+
+  it("gets its reason", async () => {
+    const methods = "class A {\n  f() {}\n  f() {}\n}\n";
+    const broken = "function f() {\n  let = ;\n}\n";
+    const long = `function f() {\n${"  a();\n".repeat(20)}}\n`;
+    const load = { path: ["Store", "load"] };
+
+    expect(await reasonFor(file, load)).toBe("undefined undefined");
+    expect(await reasonFor(file, { ...load, name: "b.ts" })).toBe("no-file null");
+    expect(await reasonFor(file, { path: ["load"] })).toBe("no-definition null");
+    expect(await reasonFor(file, { path: [] })).toBe("no-definition null");
+    expect(await reasonFor(file, { ...load, kind: "class" })).toBe("no-definition null");
+    expect(await reasonFor(diff(broken, "function f() {}\n"), { path: ["f"] })).toBe(
+      "syntax-error deletions",
+    );
+    expect(await reasonFor(diff(long, `${long}f();\n`), { path: ["f"], part: "name" })).toBe(
+      "not-shown null",
+    );
+    expect(await reasonFor(diff(long, `${long}f();\n`), { path: ["f"] })).toBe(
+      "undefined undefined",
+    );
+    expect(await reasonFor(diff("a {}\n", "b {}\n", "a.css"), { path: ["a"] })).toBe(
+      "no-query deletions",
+    );
+    const [patch] = parsePatch("--- a.ts\n+++ a.ts\n@@ -1 +1 @@\n-function f() {}\n+f();\n");
+    expect(patch == null ? "" : await reasonFor(patch, { path: ["f"] })).toBe("patch deletions");
+    expect(await reasonFor(file, load, { disableSymbols: true })).toBe("disabled null");
+    expect(await reasonFor(diff(STORE, STORE), load)).toBe("not-shown null");
+
+    vi.mocked(outline).mockRejectedValueOnce(new OutlineError("time-limit", "typescript"));
+    expect(await reasonFor(file, load)).toBe("time-limit deletions");
+
+    // Two in the new version alone.
+    const doubled = diff(methods.replace("  f() {}\n", ""), methods);
+    expect(await reasonFor(doubled, { path: ["A", "f"] })).toBe("ambiguous additions");
+    expect(await reasonFor(doubled, { path: ["A", "f"], side: "deletions" })).toBe(
+      "undefined undefined",
+    );
+  });
+
+  it("is told from another definition with its path by the kind", async () => {
+    const rust = diff(RUST, RUST.replace("new", "old"), "a.rs");
+    expect(await reasonFor(rust, { path: ["A"] })).toBe("ambiguous deletions");
+    const page = await render(rust, { annotations: [{ path: ["A"], kind: "struct" }] });
+    expect(marked(page)).toEqual(["1 struct A;"]);
+  });
+
+  it("reaches the caller in one call, and the others are drawn", async () => {
+    const annotations = [
+      { path: ["Store", "load"], message: "one" },
+      { path: ["Store", "gone"], message: "two" },
+      { path: ["Store"], part: "name", message: "three" },
+    ] as const;
+    const { page, unresolved } = await unresolvedIn(file, { annotations });
+
+    expect(unresolved).toEqual([{ item: annotations[1], reason: "no-definition", side: null }]);
+    expect(unresolved[0]?.item).toBe(annotations[1]);
+    expect(marked(page, '[data-lumis-diffs-message="one"]').length).toBeGreaterThan(0);
+    expect(marked(page, '[data-lumis-diffs-message="three"]')).toEqual(["2 Store"]);
+  });
+
+  it("throws without onUnresolvedPaths, with every path in the message and as data", async () => {
+    const annotations = [
+      { path: ["Store", "gone"], name: "a.ts" },
+      { path: ["Store", "load"], name: "b.ts" },
+    ];
+    const error = await renderDiff(file, { annotations }).catch((reason: unknown) => reason);
+
+    expect(error).toBeInstanceOf(UnresolvedPathError);
+    expect(error).toMatchObject({
+      unresolved: [{ reason: "no-definition" }, { reason: "no-file" }],
+      message: expect.stringMatching(
+        /\n {2}Store › gone in a\.ts: no-definition\n {2}Store › load in b\.ts: no-file$/u,
+      ),
+    });
+  });
+
+  it("does not name its file in a diff of several", async () => {
+    const several = [file, diff(STORE, NEW_STORE, "b.ts")];
+    await expect(renderDiff(several, { annotations: [{ path: ["Store"] }] })).rejects.toThrow(
+      /need the name of their file/u,
+    );
+    const annotations = [{ path: ["Store"], part: "name", name: "b.ts" }] as const;
+    const page = await render(several, { annotations });
+    expect([...page.querySelectorAll("section")].map((section) => marked(section))).toEqual([
+      [],
+      ["2 Store"],
+    ]);
+  });
+});

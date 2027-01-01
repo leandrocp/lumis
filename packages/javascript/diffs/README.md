@@ -68,7 +68,7 @@ Elixir, Go, Java, JavaScript, Python, Rust, TSX and TypeScript have names. A hun
 | `old-queries`                                 | The language has names, and the installed `@lumis-sh/queries` is older than 0.26.7. Update it in the lockfile.  |
 | `parse-failed`, `time-limit` or `match-limit` | Lumis could not read the definitions of the file. The time limit is 5 seconds, and `budget` does not change it. |
 
-`disableSymbols: true` turns the names off and saves a second parse of each file, see [Large diffs](#large-diffs).
+`disableSymbols: true` turns the names off, also for [annotations](#by-the-name-of-a-definition) with a `path`, and saves a second parse of each file, see [Large diffs](#large-diffs).
 
 ## Summary of a diff
 
@@ -110,6 +110,35 @@ const html = await renderDiff(file, {
 ```
 
 Each span has the class `ldf-range`, which draws an underline, and your `class` and `data-` values. Put your CSS behind the CSS of `buildDiffCss` to change its look. In a diff of several files, each annotation also needs the `name` of its file. `renderFile` takes the same annotations without `side` and `name`.
+
+### By the name of a definition
+
+An annotation can have a `path` in place of a range, as `summarize` returns it. It then marks that definition in each version that has it:
+
+```ts
+const html = await renderDiff(files, {
+  loadDiffFiles,
+  annotations: [
+    { name: "src/store.ts", path: ["Store", "load"], message: "This can return null now." },
+  ],
+  onUnresolvedPaths: (unresolved) => {
+    for (const { item, reason } of unresolved) console.warn(item.path, reason);
+  },
+});
+```
+
+The mark covers the whole definition and has the class `ldf-definition`, because a hunk often leaves out the line with the name. `part: "name"` marks only the name. `side` looks in one version, and `kind` tells a Rust `struct` from its `impl`, or a TypeScript `interface` from a variable with the same name. Pass the `kind` of `summarize` too, and fewer paths are ambiguous.
+
+A path that names nothing to draw is never left out in silence. `onUnresolvedPaths` gets all of them in one call, and the rest of the diff is drawn. Without it, `renderDiff` throws an `UnresolvedPathError`, which has the same list in `unresolved`. `item` is the object that you passed, `side` is the version that the reason is about, or null, and `reason` is one of these, or a value from [Names of changed definitions](#names-of-changed-definitions):
+
+| Reason          | Meaning                                                                     |
+| --------------- | --------------------------------------------------------------------------- |
+| `no-file`       | The diff has no file with this `name`.                                      |
+| `no-definition` | The file has no definition with this path, `kind` and `side`.               |
+| `ambiguous`     | One version has more than one. Add `kind` or `side`.                        |
+| `syntax-error`  | The definition or one around it has a syntax error, so its name is a guess. |
+| `not-shown`     | The diff leaves out every line that the mark would cover.                   |
+| `disabled`      | `disableSymbols` is on.                                                     |
 
 ## Folds
 

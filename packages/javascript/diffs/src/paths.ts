@@ -1,0 +1,295 @@
+import type { DefinitionKind } from "@lumis-sh/lumis";
+import type {
+  AnnotationSide,
+  CodeAnnotation,
+  CodePosition,
+  DiffCodeAnnotation,
+  PlacedAnnotation,
+} from "./annotations.js";
+import { languageOf } from "./highlight.js";
+import { lacksLines, versionOf } from "./load-files.js";
+import { hunkSymbols, OUTLINED_LANGUAGES, outlinesOf, pathText } from "./symbols.js";
+import type { FoundDefinition, HunkSymbols, NoSymbolsReason, Outlines } from "./symbols.js";
+import type { FileContents, FileDiffMetadata, Hunk } from "./types.js";
+import type { DiffFold } from "./view.js";
+
+/** A definition in a diff. `path` and `kind` are what `summarize` returns for it. */
+export interface DefinitionReference {
+  /** Its name and the names around it, from the outside in. */
+  path: readonly string[];
+  /** Tells a `struct` from its `impl`, or an `interface` from a variable with its name. */
+  kind?: DefinitionKind;
+  /** The one version to look in. Without it, the definition is meant in each version that has it. */
+  side?: AnnotationSide;
+  /** Name of the file. A diff of one file does not need it. */
+  name?: string;
+}
+
+/** A definition to put in `<span>` elements. */
+export interface DiffPathAnnotation
+  extends DefinitionReference, Omit<CodeAnnotation, "start" | "end"> {
+  /**
+   * What the mark covers. Defaults to `"definition"`, all of its lines, because a diff often
+   * leaves out the line with the name.
+   */
+  part?: "definition" | "name";
+}
+
+/**
+ * Why an annotation with a path draws nothing:
+ *
+ * - `"no-file"`: the diff has no file with its `name`.
+ * - `"no-definition"`: the file has no definition with its path, kind and side.
+ * - `"ambiguous"`: one version has several.
+ * - `"syntax-error"`: the definition or one around it has one, so the name is a guess.
+ * - `"not-shown"`: the diff leaves out every line of it.
+ * - `"disabled"`: `disableSymbols` is on.
+ *
+ * The others say why a version of the file has no symbols at all.
+ */
+export type UnresolvedPathReason =
+  | NoSymbolsReason
+  | "no-file"
+  | "no-definition"
+  | "ambiguous"
+  | "syntax-error"
+  | "not-shown"
+  | "disabled";
+
+/** An annotation whose path names nothing to draw. */
+export interface UnresolvedPath {
+  /** The object that you passed. */
+  item: DiffPathAnnotation;
+  reason: UnresolvedPathReason;
+  /** The version that the reason is about, or null when it is about both. */
+  side: AnnotationSide | null;
+}
+
+/** Thrown by `renderDiff` for paths that name nothing, when it has no `onUnresolvedPaths`. */
+export class UnresolvedPathError extends Error {
+  override readonly name = "UnresolvedPathError";
+  readonly unresolved: readonly UnresolvedPath[];
+
+  constructor(unresolved: readonly UnresolvedPath[]) {
+    const lines = unresolved.map(({ item, reason, side }) => {
+      const file = item.name == null ? "" : ` in ${item.name}`;
+      return `\n  ${pathText(item.path)}${file}: ${reason}${side == null ? "" : ` (${side})`}`;
+    });
+    super(`Some annotations name nothing that the diff shows:${lines.join("")}`);
+    this.unresolved = unresolved;
+  }
+}
+
+/** What one file has for a path. */
+interface Search {
+  places: readonly Place[];
+  /** Why one of its versions cannot answer. */
+  problem: Problem | null;
+  /** Whether the diff has a row for what the item covers. */
+  isShown: boolean;
+  /** Whether the file has a hunk. One that only has a new name or mode is not read. */
+  isRead: boolean;
+}
+
+/** The characters of a definition in one version of a file. */
+interface Place {
+  side: AnnotationSide;
+  lines: FoundDefinition["lines"];
+  start: CodePosition;
+  end: CodePosition;
+}
+
+type PathItem = DiffPathAnnotation;
+type Problem = Omit<UnresolvedPath, "item">;
+
+const VERSIONS: readonly AnnotationSide[] = ["deletions", "additions"];
+
+/** What to draw on one file. */
+export interface FilePlaces {
+  annotations: PlacedAnnotation[];
+  folds: DiffFold[];
+  symbols: HunkSymbols;
+}
+
+/** A diff with what its caller wants to see on it. */
+export interface PlaceOptions {
+  annotations: readonly (DiffCodeAnnotation | DiffPathAnnotation)[];
+  folds: readonly DiffFold[];
+  disableSymbols: boolean;
+  /** Whether the unchanged lines between hunks have rows. */
+  expandUnchanged: boolean;
+}
+
+function isPath(item: object): item is PathItem {
+  return "path" in item;
+}
+
+/** The versions of files that have to be read for the paths. */
+export function versionsToRead(
+  files: readonly FileDiffMetadata[],
+  { annotations, disableSymbols }: PlaceOptions,
+): FileContents[] {
+  if (disableSymbols) return [];
+  const items = annotations.filter((item) => isPath(item));
+  return files
+    .filter((file) => !lacksLines(file) && items.some((item) => isIn(item, file)))
+    .flatMap((file) =>
+      VERSIONS.filter((side) => hasVersion(file, side)).map((side) => versionOf(file, side)),
+    )
+    .filter((version) => OUTLINED_LANGUAGES.has(languageOf(version)));
+}
+
+/**
+ * Finds the definitions that the hunks are in and those that annotations
+ * name. Reads one file at a time, so the definitions of a large diff are never all
+ * in memory.
+ */
+export async function placeItems(
+  files: readonly FileDiffMetadata[],
+  options: PlaceOptions,
+): Promise<{ places: (fileIndex: number) => FilePlaces; unresolved: UnresolvedPath[] }> {
+  const { annotations, folds, disableSymbols } = options;
+  checkNames([...annotations, ...folds], files);
+  const items = annotations.filter((item) => isPath(item));
+  const searches: ReadonlyMap<PathItem, Search>[] = [];
+  const symbols: HunkSymbols[] = [];
+  for (const file of files) {
+    const outlines = disableSymbols ? null : outlinesOf(file);
+    const found = new Map<PathItem, Search>();
+    for (const item of items) {
+      if (outlines != null && isIn(item, file)) {
+        found.set(item, await search(item, file, outlines, options.expandUnchanged));
+      }
+    }
+    searches.push(found);
+    symbols.push(outlines == null ? NO_SYMBOLS : await hunkSymbols(file, outlines));
+  }
+
+  const unresolved = items.flatMap((item): UnresolvedPath[] => {
+    const problem = disableSymbols
+      ? ({ reason: "disabled", side: null } as const)
+      : problemOf(
+          item,
+          searches.flatMap((found) => found.get(item) ?? []),
+        );
+    return problem == null ? [] : [{ item, ...problem }];
+  });
+  const isResolved = new Set(items).difference(new Set(unresolved.map(({ item }) => item)));
+  const places = (index: number): FilePlaces => {
+    const file = files[index] ?? { name: "" };
+    const placesOf = (item: PathItem): readonly Place[] =>
+      isResolved.has(item) ? (searches[index]?.get(item)?.places ?? []) : [];
+    return {
+      symbols: symbols[index] ?? NO_SYMBOLS,
+      annotations: annotations
+        .filter((item) => isIn(item, file))
+        .map((item) => placedAnnotation(item, placesOf)),
+      folds: folds.filter((item) => isIn(item, file)),
+    };
+  };
+  return { places, unresolved };
+}
+
+const NO_SYMBOLS: HunkSymbols = { paths: [], reason: null };
+
+function placedAnnotation(
+  item: DiffCodeAnnotation | DiffPathAnnotation,
+  places: (item: PathItem) => readonly Place[],
+): PlacedAnnotation {
+  if (!isPath(item))
+    return { ...item, ranges: [{ side: item.side, start: item.start, end: item.end }] };
+  const isWhole = item.part !== "name";
+  return {
+    ...item,
+    class: [isWhole ? "ldf-definition" : "", item.class ?? ""].join(" ").trim(),
+    ranges: places(item),
+  };
+}
+
+function isIn({ name }: { name?: string }, file: { name: string }): boolean {
+  return name == null || name === file.name;
+}
+
+/**
+ * Throws for an item that does not say its file, and for lines of a file that is
+ * not in the diff. A path to such a file is unresolved.
+ */
+function checkNames(
+  items: readonly (DiffCodeAnnotation | DiffFold | PathItem)[],
+  files: readonly FileDiffMetadata[],
+): void {
+  for (const item of items) {
+    if (item.name == null && files.length !== 1) {
+      throw new Error(
+        "In a diff of several files, annotations and folds need the name of their file",
+      );
+    }
+    if (!isPath(item) && !files.some((file) => isIn(item, file))) {
+      throw new Error(`The diff has no file ${item.name}`);
+    }
+  }
+}
+
+/** Looks for a definition in the versions of a file. */
+async function search(
+  item: PathItem,
+  file: FileDiffMetadata,
+  outlines: Outlines,
+  showsAll: boolean,
+): Promise<Search> {
+  const isRead = file.hunks.length > 0;
+  const places: Place[] = [];
+  for (const side of item.side == null ? VERSIONS : [item.side]) {
+    if (!hasVersion(file, side)) continue;
+    const found = await definitionIn(item, outlines, side);
+    if (found == null) continue;
+    if ("reason" in found) return { places: [], problem: found, isShown: false, isRead };
+    const range = item.part === "name" ? found.name : found.whole;
+    places.push({ side, lines: found.lines, start: range.start, end: range.end });
+  }
+  const isShown = places.some(
+    ({ side, start, end }) =>
+      showsAll || file.hunks.some((hunk) => isInHunk(hunk, side, start.line, end.line)),
+  );
+  return { places, problem: null, isShown, isRead };
+}
+
+async function definitionIn(
+  { path, kind }: DefinitionReference,
+  outlines: Outlines,
+  side: AnnotationSide,
+): Promise<FoundDefinition | Problem | null> {
+  const outline = await outlines(side);
+  if (typeof outline === "string") return { reason: outline, side };
+  const [definition, ...others] = outline.withPath(path, kind ?? null);
+  if (others.length > 0) return { reason: "ambiguous", side };
+  if (definition?.hasError === true) return { reason: "syntax-error", side };
+  return definition ?? null;
+}
+
+/**
+ * Why a path draws nothing, or null when it does. A diff can have two files with
+ * one name, when a file became a link, and then each of them has one version.
+ */
+function problemOf(item: PathItem, searches: readonly Search[]): Problem | null {
+  if (searches.length === 0) return { reason: "no-file", side: null };
+  const failed = searches.find(({ problem }) => problem != null);
+  if (failed?.problem != null) return failed.problem;
+  if (searches.some(({ isShown }) => isShown)) return null;
+  const isKnown =
+    searches.some(({ places }) => places.length > 0) || searches.every(({ isRead }) => !isRead);
+  return { reason: isKnown ? "not-shown" : "no-definition", side: item.side ?? null };
+}
+
+function hasVersion({ type, hunks }: FileDiffMetadata, side: AnnotationSide): boolean {
+  return hunks.length > 0 && type !== (side === "deletions" ? "new" : "deleted");
+}
+
+/** Whether a hunk has one of the lines from `first` to `last`. */
+function isInHunk(hunk: Hunk, side: AnnotationSide, first: number, last: number): boolean {
+  const [start, count] =
+    side === "deletions"
+      ? [hunk.deletionStart, hunk.deletionCount]
+      : [hunk.additionStart, hunk.additionCount];
+  return count > 0 && first < start + count && last >= start;
+}

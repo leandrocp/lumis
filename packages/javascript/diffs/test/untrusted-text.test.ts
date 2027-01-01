@@ -8,6 +8,7 @@ import { attach } from "../src/attach.js";
 import { diffFiles, parsePatch, renderDiff, renderFile } from "../src/index.js";
 import type {
   DiffCodeAnnotation,
+  DiffPathAnnotation,
   FileContents,
   FileDiffMetadata,
   RenderDiffOptions,
@@ -100,6 +101,14 @@ async function annotated(fields: Partial<DiffCodeAnnotation>, name = "a.ts"): Pr
   });
 }
 
+/** A diff with a path that names nothing in it. */
+async function unresolved(item: DiffPathAnnotation): Promise<string> {
+  return renderDiff(change(), {
+    annotations: [item],
+    onUnresolvedPaths: () => {},
+  });
+}
+
 const DIFF_CASES: Cases<"renderDiff"> = {
   "file.name": ["shown", async (name) => renderDiff(change({ name }))],
   "file.prevName": ["shown", async (prevName) => renderDiff(change({ prevName }))],
@@ -142,6 +151,7 @@ const DIFF_CASES: Cases<"renderDiff"> = {
   "options.annotations[].data value": ["shown", async (note) => annotated({ data: { note } })],
   "options.annotations[].message": ["shown", async (message) => annotated({ message })],
   "options.annotations[].name": ["shown", async (name) => annotated({ name }, name)],
+  "options.annotations[].path[]": ["unused", async (name) => unresolved({ path: [name] })],
   "options.folds[].label": [
     "shown",
     async (label) => renderDiff(change(), { folds: [{ side: "additions", lines: [1, 2], label }] }),

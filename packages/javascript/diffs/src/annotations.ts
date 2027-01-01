@@ -2,6 +2,7 @@ import type { Annotation } from "@lumis-sh/lumis";
 import { escape } from "@lumis-sh/lumis/formatters/html";
 import type { Mark } from "./highlight.js";
 import { unchangedGaps } from "./hunks.js";
+import type { CodeRange } from "./symbols.js";
 import type { FileDiffMetadata } from "./types.js";
 
 /** The old file or the new one. */
@@ -35,29 +36,15 @@ export interface DiffCodeAnnotation extends CodeAnnotation {
   name?: string;
 }
 
+/** An annotation with the characters that it covers in each version. */
+export interface PlacedAnnotation extends Omit<CodeAnnotation, "start" | "end"> {
+  ranges: readonly (CodeRange & { side: AnnotationSide })[];
+}
+
 /** Annotations of both versions of a file, by index into their lines. */
 export interface SideMarks {
   deletions: Annotation<Mark>[];
   additions: Annotation<Mark>[];
-}
-
-/** The items that name `file`. Throws for an item that names no file of the diff. */
-export function itemsOf<T extends { name?: string }>(
-  items: readonly T[],
-  file: FileDiffMetadata,
-  files: readonly FileDiffMetadata[],
-): T[] {
-  for (const { name } of items) {
-    if (name == null && files.length !== 1) {
-      throw new Error(
-        "In a diff of several files, annotations and folds need the name of their file",
-      );
-    }
-    if (name != null && !files.some((other) => other.name === name)) {
-      throw new Error(`The diff has no file ${name}`);
-    }
-  }
-  return items.filter(({ name }) => name == null || name === file.name);
 }
 
 /**
@@ -155,24 +142,37 @@ function byteColumn(text: string, column: number): number {
  */
 export function diffMarks(
   file: FileDiffMetadata,
-  annotations: readonly DiffCodeAnnotation[],
+  annotations: readonly PlacedAnnotation[],
   isUnified: boolean,
 ): SideMarks {
   const marks: SideMarks = { deletions: [], additions: [] };
   const moved = isUnified ? unchangedLines(file) : new Map<number, number>();
-  for (const [id, annotation] of annotations.entries()) {
-    const { side } = annotation;
-    const lines = side === "deletions" ? file.deletionLines : file.additionLines;
-    for (const mark of annotationMarks(annotation, id, lines, (line) =>
-      lineIndex(file, side, line),
-    )) {
-      const line = mark.range.type === "position" ? mark.range.start.line : -1;
-      const to = side === "deletions" ? moved.get(line) : null;
-      if (to == null) marks[side].push(mark);
-      else marks.additions.push(onLine(mark, to));
+  for (const [id, { ranges, ...look }] of annotations.entries()) {
+    const marksOn = (side: AnnotationSide): Annotation<Mark>[] =>
+      ranges
+        .filter((range) => range.side === side)
+        .flatMap((range) =>
+          annotationMarks(
+            { ...look, ...range },
+            id,
+            side === "deletions" ? file.deletionLines : file.additionLines,
+            (line) => lineIndex(file, side, line),
+          ),
+        );
+    const added = marksOn("additions");
+    marks.additions.push(...added);
+    const markedLines = new Set(added.map((mark) => lineOf(mark)));
+    for (const mark of marksOn("deletions")) {
+      const to = moved.get(lineOf(mark));
+      if (to == null) marks.deletions.push(mark);
+      else if (!markedLines.has(to)) marks.additions.push(onLine(mark, to));
     }
   }
   return marks;
+}
+
+function lineOf({ range }: Annotation<Mark>): number {
+  return range.type === "position" ? range.start.line : -1;
 }
 
 function onLine({ range, data }: Annotation<Mark>, line: number): Annotation<Mark> {

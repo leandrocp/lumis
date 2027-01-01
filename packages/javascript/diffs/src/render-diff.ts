@@ -1,5 +1,5 @@
 import type { Budget } from "@lumis-sh/lumis";
-import { diffMarks, itemsOf } from "./annotations.js";
+import { diffMarks } from "./annotations.js";
 import type { DiffCodeAnnotation, SideMarks } from "./annotations.js";
 import { findChangedWords } from "./changed-words.js";
 import type { ChangedWords } from "./changed-words.js";
@@ -11,9 +11,10 @@ import type { Colors, FileNotes, RenderOptions } from "./html.js";
 import { unchangedGaps } from "./hunks.js";
 import { keepHunkLines, lacksLines, loadFiles, versionOf } from "./load-files.js";
 import type { FileDiffContentsLoader } from "./load-files.js";
+import { placeItems, UnresolvedPathError, versionsToRead } from "./paths.js";
+import type { DiffPathAnnotation, UnresolvedPath } from "./paths.js";
 import { gapBlock, hunkBlocks } from "./rows.js";
 import type { HighlightedFile } from "./rows.js";
-import { hunkSymbols } from "./symbols.js";
 import type { HunkSymbols } from "./symbols.js";
 import type { FileContents, FileDiffMetadata } from "./types.js";
 import { foldItems, gapItems, renderItems, viewItems } from "./view.js";
@@ -22,8 +23,6 @@ import type { DiffFold } from "./view.js";
 const WHOLE_FILE_MAX_LINES = 10_000;
 
 const NO_WORDS: ChangedWords = { deletions: [], additions: [], isTimedOut: false };
-
-const NO_SYMBOLS: HunkSymbols = { paths: [], reason: null };
 
 /** Options for {@link renderDiff}. */
 export interface RenderDiffOptions extends RenderOptions {
@@ -54,13 +53,23 @@ export interface RenderDiffOptions extends RenderOptions {
   wholeFileMaxLines?: number;
   /**
    * Do not look for the definitions that the hunks are in, which takes a second
-   * parse of each file. The header of a hunk then shows the text that git has there.
+   * parse of each file. The header of a hunk then shows the text that git has there,
+   * and each annotation with a path is unresolved.
    */
   disableSymbols?: boolean;
-  /** Characters to put in a `<span>`. One on a line that the diff does not show is left out. */
-  annotations?: readonly DiffCodeAnnotation[];
+  /**
+   * Characters or definitions to put in a `<span>`. Characters on a line that the
+   * diff does not show are left out.
+   */
+  annotations?: readonly (DiffCodeAnnotation | DiffPathAnnotation)[];
   /** Lines to show as one closed row each, which opens without a script. */
   folds?: readonly DiffFold[];
+  /**
+   * Gets the annotations whose `path` names nothing to draw, each with the
+   * reason, in one call before the diff is drawn without them. Not called when there
+   * are none. Without this option, `renderDiff` throws an `UnresolvedPathError` for them.
+   */
+  onUnresolvedPaths?: (unresolved: readonly UnresolvedPath[]) => void;
   /**
    * Add the unchanged lines between hunks, each run of them as one closed row.
    * The HTML then holds the whole file. A file from a patch has them only with
@@ -102,33 +111,53 @@ export async function renderDiff(
 ): Promise<string> {
   const given = "hunks" in input ? [input] : input;
   const loaded = await loadFiles(given, options.loadDiffFiles ?? null);
-  const files = loaded.map((file) => fileToHighlight(file, options));
-  const { annotations = [], folds = [] } = options;
-  const jobs = files.map((file, index): FileJob => {
-    const own = itemsOf(annotations, file, files);
-    const isSplit = options.diffStyle === "split";
+  const jobs = await planFiles(loaded, options);
+  let html = "";
+  for (const job of jobs) html += renderFileDiff(job, await highlightFile(job, options), options);
+  return renderRoot(html, options, options.diffStyle !== "split");
+}
+
+/** Loads the parsers of a diff, and finds what its rows show besides the code. */
+async function planFiles(
+  loaded: readonly FileDiffMetadata[],
+  options: RenderDiffOptions,
+): Promise<FileJob[]> {
+  const { annotations = [], folds = [], expandUnchanged = false } = options;
+  const isSplit = options.diffStyle === "split";
+  const files = loaded.map((file): ShownFile => {
+    const shown = fileToHighlight(file, options);
     return {
-      file,
-      marks: diffMarks(file, own, !isSplit),
-      hasOldContext: isSplit && own.length > 0,
-      hasGaps: options.expandUnchanged === true && unchangedGaps(file).some((gap) => gap.lines > 0),
-      folds: itemsOf(folds, file, files),
-      hasControls: textsOf(loaded[index] ?? file).some((text) => hasControls(text)),
+      file: shown,
+      hasOldContext: isSplit && annotations.some(({ name }) => name == null || name === file.name),
+      hasGaps: expandUnchanged && unchangedGaps(shown).some((gap) => gap.lines > 0),
     };
   });
-  await loadParsers(
-    jobs.flatMap((job) => Object.values(shownVersions(job))).filter((version) => version != null),
-  );
+  // Above `wholeFileMaxLines`, the files to show lack the lines that symbols need.
+  const wanted = {
+    annotations,
+    folds,
+    expandUnchanged,
+    disableSymbols: options.disableSymbols === true,
+  };
+  await loadParsers([
+    ...files.flatMap((file) => Object.values(shownVersions(file)).filter((code) => code != null)),
+    ...versionsToRead(loaded, wanted),
+  ]);
 
-  let html = "";
-  for (const [index, job] of jobs.entries()) {
-    const lines = await highlightFile(job, options);
-    // Above `wholeFileMaxLines`, `job.file` lacks the lines that symbols need.
-    const symbols =
-      options.disableSymbols === true ? NO_SYMBOLS : await hunkSymbols(loaded[index] ?? job.file);
-    html += renderFileDiff(job, lines, symbols, options);
+  const { places, unresolved } = await placeItems(loaded, wanted);
+  if (unresolved.length > 0) {
+    if (options.onUnresolvedPaths == null) throw new UnresolvedPathError(unresolved);
+    options.onUnresolvedPaths(unresolved);
   }
-  return renderRoot(html, options, options.diffStyle !== "split");
+  return files.map((file, index) => {
+    const { annotations: marked, folds: closed, symbols } = places(index);
+    return Object.assign(file, {
+      marks: diffMarks(file.file, marked, !isSplit),
+      folds: closed,
+      symbols,
+      hasControls: textsOf(loaded[index] ?? file.file).some((text) => hasControls(text)),
+    });
+  });
 }
 
 /** A file with the lines that its colors come from. */
@@ -151,10 +180,9 @@ function textsOf({
   return [name, prevName ?? "", ...headings, ...deletionLines, ...additionLines];
 }
 
-/** A file to render, and what to draw on it. */
-interface FileJob {
+/** A file to render, and which of its lines have rows. */
+interface ShownFile {
   file: FileDiffMetadata;
-  marks: SideMarks;
   /**
    * Whether an unchanged line comes from both versions. Otherwise both sides of
    * a split view show the new one.
@@ -162,7 +190,13 @@ interface FileJob {
   hasOldContext: boolean;
   /** Whether the unchanged lines between hunks have rows. */
   hasGaps: boolean;
-  folds: DiffFold[];
+}
+
+/** A file to render, and what to draw on it. */
+interface FileJob extends ShownFile {
+  marks: SideMarks;
+  folds: readonly DiffFold[];
+  symbols: HunkSymbols;
   /** Whether the file has characters that change the order of text, shown or not. */
   hasControls: boolean;
 }
@@ -171,7 +205,7 @@ interface FileJob {
  * The versions of a file that rows come from. An old one that lost no line and
  * has no rows of its own is not highlighted.
  */
-function shownVersions({ file, hasOldContext, hasGaps }: FileJob): {
+function shownVersions({ file, hasOldContext, hasGaps }: ShownFile): {
   old: FileContents | null;
   new: FileContents | null;
 } {
@@ -243,10 +277,9 @@ async function highlightVersion(
 function renderFileDiff(
   job: FileJob,
   lines: HighlightedFile & { colors: Colors },
-  symbols: HunkSymbols,
   options: RenderDiffOptions,
 ): string {
-  const { file, folds } = job;
+  const { file, folds, symbols } = job;
   const notes = { colors: lines.colors, hasControls: job.hasControls, noSymbols: symbols.reason };
   const header = options.disableFileHeader === true ? "" : renderDiffHeader(file, notes);
   const isSplit = options.diffStyle === "split";

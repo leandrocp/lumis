@@ -11,6 +11,13 @@ export { buildDiffCss } from "./css.js";
 export type { DiffThemes } from "./css.js";
 export type { FileDiffContentsLoader, FileDiffLoadedFiles } from "./load-files.js";
 export { parsePatch } from "./parse-patch.js";
+export { UnresolvedPathError } from "./paths.js";
+export type {
+  DefinitionReference,
+  DiffPathAnnotation,
+  UnresolvedPath,
+  UnresolvedPathReason,
+} from "./paths.js";
 export { renderDiff } from "./render-diff.js";
 export type { RenderDiffOptions } from "./render-diff.js";
 export { renderFile } from "./render-file.js";
