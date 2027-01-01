@@ -171,6 +171,14 @@ The message is plain text. Tab stops once at each range, a click keeps the messa
 
 `attach` puts plain text into the clipboard when a reader copies code, without line numbers and signs. The browser on its own adds HTML with the colors, which is 34 MB for a diff of 11,704 lines. Text that a reader copies from inside a comment stays as the browser copies it.
 
+A selection that starts in your own text and ends in the diff is also copied as plain text, so your text loses its formatting. `disablePlainTextCopy: true` leaves all copying to the browser:
+
+```ts
+attach(element, { disablePlainTextCopy: true });
+```
+
+Chromium then needs the memory that [Large diffs](#large-diffs) names, so keep the default for a diff of tens of thousands of lines.
+
 A selection that runs over a comment holds the text of the comment too, and a split view puts the old lines in front of the new ones.
 
 ## Slow files

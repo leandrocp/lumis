@@ -271,3 +271,13 @@ pnpm --filter @lumis-sh/diffs exec tsx proof/measure-copy.ts /path/to/TypeScript
 ```
 
 ![A mouse copies code from two diffs into two boxes, above a table of two large diffs](./24-copy.gif)
+
+## 25: copying can stay with the browser
+
+The mouse marks a paragraph of the page and the first lines of the diff under it, and pastes both into a box. By default the paragraph loses its bold words and its link. With `disablePlainTextCopy`, the browser copies text and HTML, so they stay.
+
+```bash
+pnpm --filter @lumis-sh/diffs run proof 25
+```
+
+![A mouse copies a paragraph with a diff from two pages into two boxes](./25-copy-switch.gif)

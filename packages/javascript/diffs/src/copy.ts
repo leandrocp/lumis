@@ -3,11 +3,25 @@ import { closest } from "./rendered-rows.js";
 /** Places with content of yours or of the reader, which the browser copies as always. */
 const OTHER_CONTENT = ".ldf-comments, input, textarea";
 
+export interface CopyOptions {
+  /**
+   * Leaves copying to the browser, which adds HTML with the colors. Without it,
+   * a selection that holds code is copied as plain text, and so is the text
+   * around the diff in the same selection.
+   */
+  disablePlainTextCopy?: boolean;
+}
+
 /**
  * Copies the code as plain text. The browser would add HTML with a `style` on
  * every token, which for a very large diff takes more memory than the tab has.
  */
-export function copyAsText(root: HTMLElement, signal: AbortSignal): void {
+export function copyAsText(
+  root: HTMLElement,
+  { disablePlainTextCopy = false }: CopyOptions,
+  signal: AbortSignal,
+): void {
+  if (disablePlainTextCopy) return;
   // A selection that starts above the diff sends the event to an element outside of `root`.
   document.addEventListener(
     "copy",

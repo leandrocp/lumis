@@ -709,6 +709,15 @@ describe("copy", () => {
     expect(copied(page)).toBeNull();
   });
 
+  it("leaves everything to the browser with disablePlainTextCopy", async () => {
+    const page = await render(change());
+    document.body.replaceChildren(page);
+    attach(page, { disablePlainTextCopy: true });
+
+    getSelection()?.selectAllChildren(page);
+    expect(copied(page)).toBeNull();
+  });
+
   it("leaves a selection inside a comment to the browser", async () => {
     const page = await render(change());
     document.body.replaceChildren(page);

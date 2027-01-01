@@ -3,6 +3,7 @@
 import { commentRows } from "./comments.js";
 import type { DiffLineAnnotation } from "./comments.js";
 import { copyAsText } from "./copy.js";
+import type { CopyOptions } from "./copy.js";
 import { listen } from "./events.js";
 import type { DiffEventOptions } from "./events.js";
 import { rangeMessages } from "./messages.js";
@@ -10,6 +11,7 @@ import { lineSelection } from "./selection.js";
 import type { SelectionOptions } from "./selection.js";
 
 export type { DiffLineAnnotation } from "./comments.js";
+export type { CopyOptions } from "./copy.js";
 export type {
   DiffEventOptions,
   DiffLineEventProps,
@@ -21,7 +23,7 @@ export type { AnnotationSide } from "./annotations.js";
 export type { SelectedLineRange, SelectionOptions } from "./selection.js";
 
 /** Options for {@link attach}. `T` is what you keep with each annotation. */
-export interface AttachOptions<T> extends DiffEventOptions, SelectionOptions {
+export interface AttachOptions<T> extends DiffEventOptions, SelectionOptions, CopyOptions {
   /** What to show under lines. One on a line that the diff does not show is left out. */
   lineAnnotations?: readonly DiffLineAnnotation<T>[];
   /** Draws an annotation. Its element goes into a row as wide as the diff. */
@@ -45,7 +47,7 @@ export interface AttachedDiff<T> {
  * Adds interaction to the HTML of `renderDiff`, which is complete without it.
  * `element` holds that HTML, for one file or for more. A range of `annotations`
  * that has a `message` shows it without an option here, and code is copied as
- * plain text.
+ * plain text unless `disablePlainTextCopy` is set.
  *
  * ```ts
  * import { attach } from "@lumis-sh/diffs/attach"
@@ -68,7 +70,7 @@ export function attach<T>(element: HTMLElement, options: AttachOptions<T>): Atta
   const selection = lineSelection(element, options, listeners.signal);
   listen(element, options, listeners.signal);
   rangeMessages(element, listeners.signal);
-  copyAsText(element, listeners.signal);
+  copyAsText(element, options, listeners.signal);
   return {
     setLineAnnotations: comments.set,
     setSelectedLines: selection.set,
