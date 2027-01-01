@@ -71,16 +71,38 @@ describe.each(VIEWS)("the message of a range in the %s view", (_name, options) =
   });
 });
 
-// In split view the rows of the line move in the page then, and the range loses the focus.
-it("moves a message when the only field comes from another line", async () => {
-  await showDiff({}, true);
-  await drawn();
-  document.querySelector<HTMLElement>(".ldf-context .ldf-code")?.click();
-  await drawn();
-  await userEvent.click(document.querySelector(".ldf-range") ?? document.body);
-  await drawn();
+// In split view, a comment row cuts the rows in two, and one of the parts moves in the page.
+describe.each(VIEWS)(
+  "a comment in the %s view that opens above a focused range",
+  (_name, options) => {
+    it.each([false, true])(
+      "keeps the focus and the message, with one field: %s",
+      async (hasOneField) => {
+        await showDiff(options, hasOneField);
+        await drawn();
+        const range = document.querySelector<HTMLElement>(".ldf-range");
+        const lineAbove = document.querySelector<HTMLElement>(".ldf-context .ldf-code");
+        await userEvent.click(range ?? document.body);
+        await drawn();
+        const focusLosses: string[] = [];
+        range?.addEventListener("focusout", () => {
+          focusLosses.push("range");
+        });
 
-  expect(shownMessage()).toBe("Not defined");
-  expect(fieldGaps()).toHaveLength(1);
-  expect(Math.min(...fieldGaps())).toBeGreaterThanOrEqual(0);
-});
+        lineAbove?.click();
+        await drawn();
+        expect(document.activeElement).toBe(range);
+        expect(shownMessage()).toBe("Not defined");
+        expect(Math.min(...fieldGaps())).toBeGreaterThanOrEqual(0);
+
+        // The rows around the field above join again when it closes.
+        range?.click();
+        await drawn();
+        expect(document.activeElement).toBe(range);
+        expect(shownMessage()).toBe("Not defined");
+        expect(Math.min(...fieldGaps())).toBeGreaterThanOrEqual(0);
+        expect(focusLosses).toEqual([]);
+      },
+    );
+  },
+);

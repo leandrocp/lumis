@@ -40,6 +40,7 @@ import { messagePlace } from "./35-message-place.js";
 import { scrolledClosedRows } from "./36-closed-rows.js";
 import { noBackground } from "./37-no-background.js";
 import { rightToLeft } from "./38-right-to-left.js";
+import { keptFocus } from "./39-focus.js";
 
 const STEPS: Readonly<Record<string, () => string | Promise<string>>> = {
   "01-check": check,
@@ -92,6 +93,7 @@ const RECORDINGS: Readonly<Record<string, (browser: Browser, path: string) => Pr
   "31-vue-svelte": frameworkComments,
   "33-touch": touchInput,
   "35-message-place": messagePlace,
+  "39-focus": keptFocus,
 };
 
 /** The branch keeps every version of every picture, so each one stays small. */

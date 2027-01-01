@@ -457,3 +457,13 @@ pnpm --filter @lumis-sh/diffs run proof 38
 ```
 
 ![Three pairs of diffs that look the same, with the page text beside them on the left and on the right](./38-right-to-left.png)
+
+## 39: a comment above a range keeps its focus
+
+In split view, a comment row cuts the rows in two, and one part moves to a new element. That is now the part without the focus. The marked word keeps its outline and its message while a comment opens and closes above it.
+
+```bash
+pnpm --filter @lumis-sh/diffs run proof 39
+```
+
+![A marked word with an outline and a message, which both stay while a comment field opens and closes two lines above](./39-focus.gif)

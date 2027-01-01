@@ -127,37 +127,60 @@ function closePlace(place: HTMLElement): void {
   const { previousElementSibling: above, nextElementSibling: below } = place;
   place.remove();
   if (!place.matches(`.${CUT_CLASS}`) || above == null || below == null) return;
-  for (const [index, half] of [...above.children].entries()) {
-    moveRows(below.children[index], 0, half);
+  const isFocusBelow = below.contains(document.activeElement);
+  const [kept, joined] = isFocusBelow ? [below, above] : [above, below];
+  for (const [index, half] of [...kept.children].entries()) {
+    const rows = takeRows(joined.children[index], 0);
+    if (isFocusBelow) half.firstElementChild?.prepend(rows);
+    else half.firstElementChild?.append(rows);
   }
-  below.remove();
+  joined.remove();
 }
 
-/** Moves the rows below `row` into a second split view under `place`. */
+/**
+ * Cuts a split view in two under `row`, with `place` between the parts. An element that moves in
+ * the page loses the focus, so the part that has it stays and the other one gets a new element.
+ */
 function cutUnder(split: Element, row: Element, place: Element): void {
-  const count = [...(row.parentElement?.children ?? [])].indexOf(row) + 1;
-  const rest = document.createElement("div");
-  rest.className = split.className;
-  place.after(rest);
+  const count = rowsOf(row.parentElement?.parentElement).indexOf(row) + 1;
+  const isFocusBelow = [...split.children].some((half) =>
+    rowsOf(half)
+      .slice(count)
+      .some((other) => other.contains(document.activeElement)),
+  );
+  const part = document.createElement("div");
+  part.className = split.className;
+  if (isFocusBelow) split.before(part, place);
+  else place.after(part);
   for (const half of split.children) {
     const copy = document.createElement("div");
     copy.className = half.className;
     const lines = document.createElement("div");
     lines.className = half.firstElementChild?.className ?? "";
+    lines.append(isFocusBelow ? takeRows(half, 0, count) : takeRows(half, count));
     copy.append(lines);
-    rest.append(copy);
-    moveRows(half, count, copy);
+    part.append(copy);
     // Both parts stay at the column the reader scrolled to.
     copy.scrollLeft = half.scrollLeft;
   }
 }
 
-/** Moves the rows of one column from an index on to the end of another. */
-function moveRows(from: Element | null = null, index: number, to: Element): void {
-  const rows = from?.firstElementChild;
-  if (rows == null) return;
+/** The rows of one column. */
+function rowsOf(half: Element | null = null): Element[] {
+  return [...(half?.firstElementChild?.children ?? [])];
+}
+
+/** Takes the rows of one column between two indexes out of the page. */
+function takeRows(
+  half: Element | null = null,
+  start: number,
+  end: number | null = null,
+): DocumentFragment {
   const range = document.createRange();
-  range.setStart(rows, index);
-  range.setEnd(rows, rows.childNodes.length);
-  to.firstElementChild?.append(range.extractContents());
+  const rows = half?.firstElementChild;
+  if (rows != null) {
+    range.setStart(rows, start);
+    range.setEnd(rows, Math.min(end ?? Number.POSITIVE_INFINITY, rows.childNodes.length));
+  }
+  return range.extractContents();
 }
