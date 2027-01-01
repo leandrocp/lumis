@@ -7,7 +7,7 @@ import { proofPage, table } from "./page.js";
 function hunkFields(file: FileDiffMetadata): [string, string][] {
   return Object.entries(file.hunks[0] ?? {}).map(([name, value]) => [
     name,
-    JSON.stringify(value).replaceAll(",", ", "),
+    JSON.stringify(value).replaceAll(',"', ', "'),
   ]);
 }
 

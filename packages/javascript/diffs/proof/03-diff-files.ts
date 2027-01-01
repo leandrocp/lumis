@@ -4,6 +4,9 @@ import { commitFile, commitPatch } from "../test/fixture.js";
 import { diffStat, fileTable } from "./02-parse-patch.js";
 import { pre, proofPage, table } from "./page.js";
 
+/** The part of the commit that the picture shows. */
+const DIRECTORY = "packages/javascript/";
+
 /** Both versions of every file in the commit, compared by `diffFiles`. */
 export function commitDiffs(): FileDiffMetadata[] {
   return parsePatch(commitPatch).map(({ name }) =>
@@ -19,26 +22,33 @@ function ranges(hunk: Hunk): string {
   return `@@ -${deletionStart},${deletionCount} +${additionStart},${additionCount} @@`;
 }
 
-/** The hunks of each file with more than one, as `diffFiles` and git place them. */
-function hunkTable(files: readonly FileDiffMetadata[]): string {
-  const fromGit = parsePatch(commitPatch);
+/** The hunks of each file, as `diffFiles` and git place them. */
+function hunkTable(files: readonly FileDiffMetadata[], fromGit: readonly FileDiffMetadata[]) {
   const rows = files.flatMap((file, fileIndex) =>
-    file.hunks.length === 1
-      ? []
-      : file.hunks.map((hunk, index) => {
-          const gitHunk = fromGit[fileIndex]?.hunks[index];
-          return [file.name, ranges(hunk), gitHunk == null ? "" : ranges(gitHunk)];
-        }),
+    file.hunks.map((hunk, index) => {
+      const gitHunk = fromGit[fileIndex]?.hunks[index];
+      return [
+        file.name.replace(DIRECTORY, ""),
+        ranges(hunk),
+        gitHunk == null ? "" : ranges(gitHunk),
+      ];
+    }),
   );
   return table(["name", "diffFiles", "git's patch"], rows);
 }
 
 export function diffedFiles(): string {
-  const files = commitDiffs();
+  const patch = commitPatch
+    .split(/^(?=diff --git )/mu)
+    .filter((part) => part.startsWith(`diff --git a/${DIRECTORY}`))
+    .join("");
+  const files = commitDiffs()
+    .filter((file) => file.name.startsWith(DIRECTORY))
+    .map((file) => Object.assign(file, { name: file.name.replace(DIRECTORY, "") }));
   return proofPage(
     "diffFiles compares two versions of a file",
-    "Left: the data diffFiles returns for the files of Lumis commit 605f3b65d, before and after it. Right: git's diffstat of that commit.",
-    `<h2>Every file</h2><div class="beside"><div>${fileTable(files)}</div>${pre(diffStat(commitPatch))}</div>
-     <h2>Hunks of the files with more than one</h2>${hunkTable(files)}`,
+    `Left: the data diffFiles returns for the files of Lumis commit 605f3b65d in ${DIRECTORY}, before and after it. Right: git's diffstat of the same files.`,
+    `<div class="beside"><div>${fileTable(files)}</div>${pre(diffStat(patch))}</div>
+     <h2>Every hunk</h2>${hunkTable(files, parsePatch(patch))}`,
   );
 }

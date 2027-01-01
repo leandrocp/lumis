@@ -4,7 +4,7 @@ import { check } from "./01-check.js";
 import { parsedPatches } from "./02-parse-patch.js";
 import { diffedFiles } from "./03-diff-files.js";
 import { highlightedLines } from "./04-highlight-lines.js";
-import { renderedDiff } from "./05-render-diff.js";
+import { HUNKS, LONG_LINES, renderedDiff } from "./05-render-diff.js";
 import { pierreData } from "./06-pierre-data.js";
 
 const STEPS: Readonly<Record<string, () => string | Promise<string>>> = {
@@ -12,12 +12,19 @@ const STEPS: Readonly<Record<string, () => string | Promise<string>>> = {
   "02-parse-patch": parsedPatches,
   "03-diff-files": diffedFiles,
   "04-highlight-lines": highlightedLines,
-  "05-render-diff-light": () => renderedDiff("light"),
-  "05-render-diff-dark": () => renderedDiff("dark"),
+  "05-render-diff-light": () => renderedDiff("light", HUNKS),
+  "05-render-diff-dark": () => renderedDiff("dark", HUNKS),
   "05-render-diff-options": () =>
-    renderedDiff("light", { disableFileHeader: true, disableLineNumbers: true, overflow: "wrap" }),
+    renderedDiff("light", LONG_LINES, {
+      disableFileHeader: true,
+      disableLineNumbers: true,
+      overflow: "wrap",
+    }),
   "06-pierre-data": pierreData,
 };
+
+/** The branch keeps every version of every picture, so each one stays small. */
+const MAX_KB = 300;
 
 const wanted = process.argv.slice(2);
 const names = Object.keys(STEPS).filter(
@@ -32,7 +39,7 @@ try {
     if (html == null) continue;
     // A page keeps its security policy when it gets new content, so each step has its own.
     const page = await browser.newPage({
-      viewport: { width: 1480, height: 600 },
+      viewport: { width: 1200, height: 100 },
       deviceScaleFactor: 2,
     });
     const errors: string[] = [];
@@ -41,9 +48,11 @@ try {
     });
     await page.setContent(html);
     if (errors.length > 0) throw new Error(`${name}: ${errors.join("\n")}`);
-    await page.screenshot({ path: `proof/${name}.png`, fullPage: true });
+    const picture = await page.screenshot({ path: `proof/${name}.png`, fullPage: true });
     await page.close();
-    console.log(`proof/${name}.png`);
+    const size = Math.ceil(picture.length / 1000);
+    console.log(`proof/${name}.png ${size} KB`);
+    if (size > MAX_KB) throw new Error(`proof/${name}.png is over ${MAX_KB} KB. Show less`);
   }
 } finally {
   await browser.close();

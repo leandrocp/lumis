@@ -12,8 +12,8 @@ const HUNK = 1;
 const THEME = buildCss(githubLight, { layout: false }).replaceAll(".l-", ".lumis-diffs-t-");
 
 const STYLE = `
-  .sides { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
-  .line { display: block; min-height: 1.5em; white-space: pre; overflow: hidden; }
+  .sides { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
+  .line { display: block; font-size: 11px; min-height: 1.5em; white-space: pre; overflow: hidden; }
   .differs { background: #fff8c5; }
 `;
 

@@ -5,11 +5,15 @@ import { buildDiffCss, renderDiff } from "../src/index.js";
 import type { RenderDiffOptions } from "../src/index.js";
 import { commitDiffs } from "./03-diff-files.js";
 
-/** A new file, a file with three hunks, and one long line without a final newline. */
-const NAMES: ReadonlySet<string> = new Set([
+/** A new file and a file with two hunks. */
+export const HUNKS: ReadonlySet<string> = new Set([
   "packages/javascript/lumis/src/core/light-dark.ts",
-  "packages/javascript/lumis/src/formatter/html.ts",
-  "fixtures/conformance/json-basic/html-multi-themes.html",
+  "packages/javascript/lumis/src/formatter/html-multi-themes.ts",
+]);
+
+/** Lines of prose that are wider than the page. */
+export const LONG_LINES: ReadonlySet<string> = new Set([
+  "docs/content/formatters/html-multi-themes.mdx",
 ]);
 
 const POLICY = "default-src 'none'; style-src 'nonce-proof'";
@@ -24,12 +28,13 @@ const HOST_CSS = `
   p { margin: 0 0 16px; }
 `;
 
-/** A page with its own styles and a strict policy, around the diff of three files. */
+/** A page with its own styles and a strict policy, around the diff of some files. */
 export async function renderedDiff(
   colorScheme: "light" | "dark",
+  names: ReadonlySet<string>,
   options: RenderDiffOptions = {},
 ): Promise<string> {
-  const files = commitDiffs().filter((file) => NAMES.has(file.name));
+  const files = commitDiffs().filter((file) => names.has(file.name));
   const css = buildDiffCss({ light: githubLight, dark: githubDark });
   const call = `renderDiff(files, ${JSON.stringify(options)}) with color-scheme: ${colorScheme}`;
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>renderDiff</title>

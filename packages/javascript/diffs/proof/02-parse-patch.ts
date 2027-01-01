@@ -1,7 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { parsePatch } from "../src/index.js";
 import type { FileDiffMetadata } from "../src/index.js";
-import { commitPatch, gitCases } from "../test/fixture.js";
+import { gitCases } from "../test/fixture.js";
 import { pre, proofPage, table } from "./page.js";
 
 /** One row per file, with the totals git prints last. */
@@ -41,14 +41,10 @@ export function diffStat(patch: string): string {
   });
 }
 
-function section(title: string, patch: string): string {
-  return `<h2>${title}</h2><div class="beside"><div>${fileTable(parsePatch(patch))}</div>${pre(diffStat(patch))}</div>`;
-}
-
 export function parsedPatches(): string {
   return proofPage(
     "parsePatch reads git patches",
-    "Left: the data parsePatch returns. Right: git's diffstat of the same patch.",
-    section("Lumis commit 605f3b65d", commitPatch) + section("One file of each kind", gitCases),
+    "A patch with one file of each kind. Left: the data parsePatch returns. Right: git's diffstat of the same patch.",
+    `<div class="beside"><div>${fileTable(parsePatch(gitCases))}</div>${pre(diffStat(gitCases))}</div>`,
   );
 }

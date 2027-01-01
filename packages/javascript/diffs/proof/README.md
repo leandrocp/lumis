@@ -1,6 +1,6 @@
 # Proofs
 
-One picture per step, drawn from the code in this package. Regenerate them all with `pnpm --filter @lumis-sh/diffs run proof`, or one with its number.
+One picture per step, drawn from the code in this package. Regenerate them all with `pnpm --filter @lumis-sh/diffs run proof`, or one with its number. The command fails on a picture over 300 KB.
 
 ## 01: one command gates every commit
 
@@ -14,17 +14,17 @@ pnpm --filter @lumis-sh/diffs run proof 01
 
 ## 02: `parsePatch` reads git patches
 
-The data `parsePatch` returns for two patches, beside git's own count for the same text. The first patch is Lumis commit `605f3b65d`. The second holds one file of each kind: new, mode change, CRLF, deleted, renamed, empty, binary, no final newline, and names with a space or an accent.
+The data `parsePatch` returns for a patch, beside git's own count for the same text. The patch holds one file of each kind: new, mode change, CRLF, deleted, renamed, empty, binary, no final newline, and names with a space or an accent.
 
 ```bash
 pnpm --filter @lumis-sh/diffs run proof 02
 ```
 
-![Tables of parsed files, each beside git's diffstat of the same patch](./02-parse-patch.png)
+![Table of parsed files beside git's diffstat of the same patch](./02-parse-patch.png)
 
 ## 03: `diffFiles` compares two versions of a file
 
-`diffFiles` gets the files of the same commit before and after it, and never sees the patch. Its counts match git's diffstat, and its hunk ranges match the ones in git's patch.
+`diffFiles` gets five files of Lumis commit `605f3b65d` before and after it, and never sees the patch. Its counts match git's diffstat, and its hunk ranges match the ones in git's patch.
 
 ```bash
 pnpm --filter @lumis-sh/diffs run proof 03
@@ -44,7 +44,7 @@ pnpm --filter @lumis-sh/diffs run proof 04
 
 ## 05: `renderDiff` draws a unified diff
 
-Three files of the same commit: one with a single long line and no final newline, a new one, and one with three hunks. The page has a strict Content Security Policy, and its own CSS gives every `span` a red dashed border, which the diff ignores. A blocked style fails the command.
+Two files of the same commit: a new one, and one with two hunks. The page has a strict Content Security Policy, and its own CSS gives every `span` a red dashed border, which the diff ignores. A blocked style fails the command.
 
 ```bash
 pnpm --filter @lumis-sh/diffs run proof 05
@@ -52,15 +52,15 @@ pnpm --filter @lumis-sh/diffs run proof 05
 
 With `color-scheme: light`:
 
-![Unified diff of three files in the GitHub light theme, with line numbers and hunk headers](./05-render-diff-light.png)
+![Unified diff of two files in the GitHub light theme, with line numbers and hunk headers](./05-render-diff-light.png)
 
 The same HTML and CSS with `color-scheme: dark`:
 
 ![The same diff in the GitHub dark theme](./05-render-diff-dark.png)
 
-Without file headers and line numbers, and with long lines wrapped:
+A third file without its header and line numbers, and with long lines wrapped:
 
-![The same diff with no file names and no line numbers, and the long line wrapped over several rows](./05-render-diff-options.png)
+![Diff of a Markdown file with no file name and no line numbers, and a long line wrapped over three rows](./05-render-diff-options.png)
 
 ## 06: the data matches `@pierre/diffs` 1.7.3
 
