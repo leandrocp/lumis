@@ -245,15 +245,16 @@ while (found) {
 `hl.outline(source, language)` on a highlighter does the same synchronously,
 for a language it already loaded.
 
-Go, Java, JavaScript, Python, Rust, TSX and TypeScript have an outline query so
-far, which comes with `@lumis-sh/queries`. For any other language `outline()`
-throws an `OutlineError` whose `code` is `"no-query"`, so an empty list means
-the file has no named definitions. Variables declared by destructuring are left
-out.
+Elixir, Go, Java, JavaScript, Python, Rust, TSX and TypeScript have an outline
+query so far, which comes with `@lumis-sh/queries`. For any other language
+`outline()` throws an `OutlineError` whose `code` is `"no-query"`, so an empty
+list means the file has no named definitions. Variables declared by
+destructuring are left out.
 
 A Go method's path is its name alone, because it is declared outside its type.
 A Go declaration that names several things at once, as in `var a, b = f()`, is
-left out. A Rust `impl` is named for its type.
+left out. A Rust `impl` is named for its type. An Elixir `defimpl` is named for
+its protocol.
 
 `kind` is `"unknown"` when `@lumis-sh/queries` is newer than `@lumis-sh/lumis`
 and names a kind this version does not have. Everything else about that

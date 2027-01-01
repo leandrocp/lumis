@@ -429,8 +429,8 @@ where
 /// # Errors
 ///
 /// Returns [`OutlineError::NoQuery`](outline::OutlineError::NoQuery) for a
-/// language Lumis cannot outline yet, which is every language but Go, Java,
-/// JavaScript, Python, Rust, TSX and TypeScript, and for one whose Cargo
+/// language Lumis cannot outline yet, which is every language but Elixir, Go,
+/// Java, JavaScript, Python, Rust, TSX and TypeScript, and for one whose Cargo
 /// feature is disabled. An empty list means the source has no named
 /// definitions.
 ///
