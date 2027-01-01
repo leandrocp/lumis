@@ -167,6 +167,12 @@ attach(element, {});
 
 The message is plain text. Tab stops once at each range, a click keeps the message until the next one, and Escape hides it. A range inside another one shows both messages. Without `attach`, the message is only in the HTML, as `data-lumis-diffs-message`.
 
+## Copying
+
+`attach` puts plain text into the clipboard when a reader copies code, without line numbers and signs. The browser on its own adds HTML with the colors, which is 34 MB for a diff of 11,704 lines. Text that a reader copies from inside a comment stays as the browser copies it.
+
+A selection that runs over a comment holds the text of the comment too, and a split view puts the old lines in front of the new ones.
+
 ## Slow files
 
 Lumis stops highlighting a file after 5 seconds. That file is then drawn without colors, its header says so, and its element has `data-lumis-diffs-colors="none"`. The other files keep their colors. Change the limit with Lumis's `budget` option, in milliseconds:
@@ -177,7 +183,7 @@ const html = await renderDiff(files, { budget: { timeLimit: 1000 } });
 
 ## Large diffs
 
-Each file is a `<section>` with `content-visibility: auto`, so the browser lays out and draws only the files near the screen. Find, select all and copy still cover the whole diff. Chromium crashes when a reader copies a diff of about 70,000 lines at once, with or without this property. In Firefox, a screen reader gets the code of a file only once the file is near the screen.
+Each file is a `<section>` with `content-visibility: auto`, so the browser lays out and draws only the files near the screen. Find, select all and copy still cover the whole diff. Without `attach`, Chromium needs more than 4 GB of memory to copy a diff of 70,614 lines at once, and the tab ends when there is no more. With `attach`, the same copy takes 0.4 seconds. In Firefox, a screen reader gets the code of a file only once the file is near the screen.
 
 ## Develop
 

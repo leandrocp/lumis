@@ -1,0 +1,41 @@
+[
+  {
+    "command": "git diff v5.7.3 v5.8.3 -- src/",
+    "lines": 11704,
+    "isAttached": false,
+    "copied": {
+      "lines": 10953,
+      "differences": 9,
+      "megabytes": 34,
+      "ms": 1763
+    }
+  },
+  {
+    "command": "git diff v5.7.3 v5.8.3 -- src/",
+    "lines": 11704,
+    "isAttached": true,
+    "copied": {
+      "lines": 10953,
+      "differences": 0,
+      "megabytes": 0,
+      "ms": 45
+    }
+  },
+  {
+    "command": "git diff v5.4.5 v5.8.3 -- src/compiler src/services",
+    "lines": 70614,
+    "isAttached": false,
+    "copied": null
+  },
+  {
+    "command": "git diff v5.4.5 v5.8.3 -- src/compiler src/services",
+    "lines": 70614,
+    "isAttached": true,
+    "copied": {
+      "lines": 66826,
+      "differences": 0,
+      "megabytes": 0,
+      "ms": 351
+    }
+  }
+]

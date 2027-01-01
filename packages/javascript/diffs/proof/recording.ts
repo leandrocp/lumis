@@ -8,7 +8,7 @@ import { buildSync } from "esbuild";
 import { DIFF_CSS, proofPage } from "./page.js";
 
 /** The client script as a page loads it, in one file with the global `LumisDiffs`. */
-const SCRIPT = bundle();
+export const SCRIPT = bundle();
 
 function bundle(): string {
   const { outputFiles } = buildSync({
@@ -44,13 +44,16 @@ export interface Scene {
   /** What the page does with `LumisDiffs.attach`. */
   script: string;
   height: number;
+  /** Lets the page show HTML with `style` attributes that somebody pastes. */
+  allowsPastedStyles?: boolean;
 }
 
 const WIDTH = 900;
 
 /** A page that allows its own style and scripts and nothing else. */
-function scenePage({ title, note, body, css = "", script }: Scene): string {
-  const policy = "default-src 'none'; style-src 'nonce-n1'; script-src 'nonce-n1'";
+function scenePage({ title, note, body, css = "", script, allowsPastedStyles }: Scene): string {
+  const pasted = allowsPastedStyles === true ? "; style-src-attr 'unsafe-inline'" : "";
+  const policy = `default-src 'none'; style-src 'nonce-n1'; script-src 'nonce-n1'${pasted}`;
   return proofPage(title, `${note} ${scriptSize()}`, `<style>${DIFF_CSS}${css}</style>${body}`)
     .replace("<head>", `<head><meta http-equiv="Content-Security-Policy" content="${policy}">`)
     .replaceAll("<style>", '<style nonce="n1">')
@@ -125,6 +128,14 @@ export class Recorder {
     await this.page.mouse.up();
     await this.hold(900);
     if (key != null) await this.page.keyboard.up(key);
+  }
+
+  /** Holds the button down from where the mouse is to another place. */
+  async drag(target: Locator, at: { x?: number; y?: number } = {}): Promise<void> {
+    await this.page.mouse.down();
+    await this.moveTo(target, at);
+    await this.page.mouse.up();
+    await this.hold(600);
   }
 
   async press(key: string, ms = 600): Promise<void> {

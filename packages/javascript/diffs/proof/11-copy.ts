@@ -20,11 +20,18 @@ function codeLines(files: readonly FileDiffMetadata[]): number {
   return lines;
 }
 
+/** What a copy left in the clipboard. */
+export interface Copied {
+  text: string;
+  lines: number;
+  /** Size of the HTML beside the text, or 0 when there is none. */
+  megabytes: number;
+  /** Milliseconds from the key press until the page could go on. */
+  ms: number;
+}
+
 /** Selects and copies a whole page. Returns nothing when that crashes the tab. */
-export async function copy(
-  browser: Browser,
-  body: string,
-): Promise<{ lines: number; megabytes: number } | null> {
+export async function copy(browser: Browser, body: string): Promise<Copied | null> {
   const page = await browser.newPage({ permissions: ["clipboard-read", "clipboard-write"] });
   let hasCrashed = false;
   page.on("crash", () => {
@@ -37,12 +44,16 @@ export async function copy(
   await page.goto(ORIGIN);
   try {
     await page.keyboard.press("ControlOrMeta+A");
+    const start = performance.now();
     await page.keyboard.press("ControlOrMeta+C");
+    await page.evaluate("0");
+    const ms = Math.round(performance.now() - start);
     const text = await page.evaluate<string>("navigator.clipboard.readText()");
     const length = await page.evaluate<number>(
-      "navigator.clipboard.read().then(([item]) => item.getType('text/html')).then((html) => html.size)",
+      "navigator.clipboard.read().then(([item]) => item.types.includes('text/html') ? item.getType('text/html').then((html) => html.size) : 0)",
     );
-    return { lines: text.replace(/\n$/u, "").split("\n").length, megabytes: length / 1e6 };
+    const lines = text.replace(/\n$/u, "").split("\n").length;
+    return { text, lines, megabytes: length / 1e6, ms };
   } catch (error) {
     if (hasCrashed) return null;
     throw error;

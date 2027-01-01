@@ -255,3 +255,19 @@ pnpm --filter @lumis-sh/diffs run proof 23
 ```
 
 ![A mouse and then the Tab key show messages under ranges of a diff](./23-messages.gif)
+
+## 24: code is copied as plain text
+
+The mouse marks the same lines in a diff without `attach` and in one with it, and pastes each into a box that takes formatted text. The first paste brings colors and the second one only the code. This page alone allows `style` attributes, so that the first paste can show them.
+
+```bash
+pnpm --filter @lumis-sh/diffs run proof 24
+```
+
+The table shows the numbers in `24-copy.json`, from a machine with 4 GB of memory. A line that differs has a no-break space, which Chromium's own copy turns into a space. Measure them again with a clone of microsoft/TypeScript:
+
+```bash
+pnpm --filter @lumis-sh/diffs exec tsx proof/measure-copy.ts /path/to/TypeScript
+```
+
+![A mouse copies code from two diffs into two boxes, above a table of two large diffs](./24-copy.gif)

@@ -24,6 +24,7 @@ import { commentRows } from "./20-comments.js";
 import { lineAndTokenEvents } from "./21-events.js";
 import { selectedLines } from "./22-selection.js";
 import { rangeMessages } from "./23-messages.js";
+import { plainText } from "./24-copy.js";
 
 const STEPS: Readonly<Record<string, () => string | Promise<string>>> = {
   "01-check": check,
@@ -60,6 +61,7 @@ const RECORDINGS: Readonly<Record<string, (browser: Browser, path: string) => Pr
   "21-events": lineAndTokenEvents,
   "22-selection": selectedLines,
   "23-messages": rangeMessages,
+  "24-copy": plainText,
 };
 
 /** The branch keeps every version of every picture, so each one stays small. */

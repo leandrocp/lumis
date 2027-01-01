@@ -675,3 +675,50 @@ describe("messages of ranges", () => {
     expect(page.innerHTML).toBe(html);
   });
 });
+
+/** Copies what is selected, and gives what the page put into the clipboard. */
+function copied(target: Element): string | null {
+  const data = new Map<string, string>();
+  const event = new Event("copy", { bubbles: true, cancelable: true });
+  Object.assign(event, {
+    clipboardData: { setData: (type: string, text: string) => data.set(type, text) },
+  });
+  target.dispatchEvent(event);
+  expect(event.defaultPrevented).toBe(data.size > 0);
+  expect([...data.keys()].filter((type) => type !== "text/plain")).toEqual([]);
+  return data.get("text/plain") ?? null;
+}
+
+describe("copy", () => {
+  it("puts plain text into the clipboard, also when the selection starts outside", async () => {
+    const page = await render(change());
+    const before = document.createElement("p");
+    before.textContent = "Before";
+    document.body.replaceChildren(before, page);
+    const diff = attach(page, {});
+
+    getSelection()?.selectAllChildren(rowOf(page, "X;").querySelector(".ldf-code") ?? page);
+    expect(copied(page)).toBe("X;\n");
+    getSelection()?.selectAllChildren(document.body);
+    expect(copied(document.body)).toContain("Before");
+    getSelection()?.selectAllChildren(before);
+    expect(copied(before)).toBeNull();
+
+    getSelection()?.selectAllChildren(page);
+    diff.cleanUp();
+    expect(copied(page)).toBeNull();
+  });
+
+  it("leaves a selection inside a comment to the browser", async () => {
+    const page = await render(change());
+    document.body.replaceChildren(page);
+    comment(page, [on("additions", 2)]);
+    const text = page.querySelector(".ldf-comments > p");
+    if (text == null) throw new Error("No comment");
+
+    getSelection()?.selectAllChildren(text);
+    expect(copied(text)).toBeNull();
+    getSelection()?.selectAllChildren(page);
+    expect(copied(page)).toContain("[additions 2]");
+  });
+});

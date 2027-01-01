@@ -2,6 +2,7 @@
 
 import { commentRows } from "./comments.js";
 import type { DiffLineAnnotation } from "./comments.js";
+import { copyAsText } from "./copy.js";
 import { listen } from "./events.js";
 import type { DiffEventOptions } from "./events.js";
 import { rangeMessages } from "./messages.js";
@@ -43,7 +44,8 @@ export interface AttachedDiff<T> {
 /**
  * Adds interaction to the HTML of `renderDiff`, which is complete without it.
  * `element` holds that HTML, for one file or for more. A range of `annotations`
- * that has a `message` shows it without an option here.
+ * that has a `message` shows it without an option here, and code is copied as
+ * plain text.
  *
  * ```ts
  * import { attach } from "@lumis-sh/diffs/attach"
@@ -66,6 +68,7 @@ export function attach<T>(element: HTMLElement, options: AttachOptions<T>): Atta
   const selection = lineSelection(element, options, listeners.signal);
   listen(element, options, listeners.signal);
   rangeMessages(element, listeners.signal);
+  copyAsText(element, listeners.signal);
   return {
     setLineAnnotations: comments.set,
     setSelectedLines: selection.set,
