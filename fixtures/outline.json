@@ -481,6 +481,34 @@
         ["Store", "load"],
         ["Store"]
       ]
+    },
+    {
+      "name": "module.exports is a name of its own",
+      "language": "javascript",
+      "source": "module.exports = function (options) {\n  return options;\n};\nmodule.exports = (() => {});\nmodule.exports = class {\n  run() {}\n};\nmodule.exports = function create() {};\nmodule.exports.load = () => {};\nplugin.exports = () => {};\nexports = module.exports = function () {};\n",
+      "definitions": [
+        {"name": "module.exports", "kind": "function", "range": [0, 57], "lines": [1, 3], "parent": null, "has_error": false},
+        {"name": "module.exports", "kind": "function", "range": [59, 86], "lines": [4, 4], "parent": null, "has_error": false},
+        {"name": "module.exports", "kind": "class", "range": [88, 125], "lines": [5, 7], "parent": null, "has_error": false},
+        {"name": "run", "kind": "method", "range": [115, 123], "lines": [6, 6], "parent": 2, "has_error": false},
+        {"name": "create", "kind": "function", "range": [144, 164], "lines": [8, 8], "parent": null, "has_error": false},
+        {"name": "load", "kind": "function", "range": [166, 196], "lines": [9, 9], "parent": null, "has_error": false},
+        {"name": "exports", "kind": "function", "range": [198, 223], "lines": [10, 10], "parent": null, "has_error": false},
+        {"name": "module.exports", "kind": "function", "range": [235, 266], "lines": [11, 11], "parent": null, "has_error": false}
+      ],
+      "paths": [
+        ["module.exports"],
+        ["module.exports"],
+        ["module.exports"],
+        ["module.exports"],
+        ["module.exports"],
+        ["module.exports", "run"],
+        ["module.exports"],
+        ["create"],
+        ["load"],
+        ["exports"],
+        ["module.exports"]
+      ]
     }
   ]
 }

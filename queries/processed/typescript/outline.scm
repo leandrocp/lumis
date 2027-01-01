@@ -76,6 +76,39 @@
       !name))
 ] @definition.class
 
+; An assignment to a property takes the property's name. `module.exports` names
+; the module's export and not a member, so it keeps its full text.
+(assignment_expression
+  left: (member_expression
+    object: (identifier) @_object
+    property: (_) @ignore) @name
+  right: [
+    (arrow_function)
+    (function_expression
+      !name)
+    (generator_function
+      !name)
+    (parenthesized_expression
+      [
+        (arrow_function)
+        (function_expression
+          !name)
+        (generator_function
+          !name)
+      ])
+  ]
+  (#eq? @_object "module")
+  (#eq? @ignore "exports")) @definition.function
+
+(assignment_expression
+  left: (member_expression
+    object: (identifier) @_object
+    property: (_) @ignore) @name
+  right: (class
+    !name)
+  (#eq? @_object "module")
+  (#eq? @ignore "exports")) @definition.class
+
 (method_definition
   name: (_) @name) @definition.method
 
