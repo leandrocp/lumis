@@ -92,3 +92,29 @@ fn words_are_marked_only_when_asked() {
         2
     );
 }
+
+#[test]
+#[cfg(all(feature = "lang-yaml", feature = "lang-bash"))]
+fn a_hunk_keeps_its_colors_beside_one_in_the_other_diff_format() {
+    let source = "--- a.yml\t2023-12-01\n+++ a.yml\t2023-12-01\n@@ -1 +1 @@\n-pool: 5\n+pool: 10\n\
+                  diff --git a/b.sh b/b.sh\n--- a/b.sh\n+++ b/b.sh\n@@ -1 +1 @@\n-echo one\n+echo two\n";
+    let events =
+        highlight_events_with_options(source, Language::Diff, HighlightOptions::new()).unwrap();
+
+    let mut open = Vec::new();
+    let mut number = None;
+    for event in &events {
+        match event {
+            HighlightEvent::Start { language, .. } => open.push((event.scope(), language.as_str())),
+            HighlightEvent::End => {
+                open.pop();
+            }
+            HighlightEvent::Source { start, end } if &source[*start..*end] == "10" => {
+                number = open.last().copied();
+            }
+            _ => {}
+        }
+    }
+
+    assert_eq!(number, Some((Some("number"), "yaml")));
+}
