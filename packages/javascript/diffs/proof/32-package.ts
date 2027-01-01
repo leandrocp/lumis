@@ -8,7 +8,12 @@ import { pre, proofPage } from "./page.js";
 
 const LUMIS = ["@lumis-sh/lumis", "@lumis-sh/themes", "@lumis-sh/wasm-typescript"];
 const INSTALLED = "node_modules/@lumis-sh/diffs";
-const EXAMPLES = ["node-server.ts", "static-page.ts", "next-app-router/app/page.tsx"];
+const EXAMPLES = [
+  "node-server.ts",
+  "static-page.ts",
+  "review-agent.ts",
+  "next-app-router/app/page.tsx",
+];
 
 /** The environment without what pnpm sets for this script, which npm would read. */
 const ENV = Object.fromEntries(

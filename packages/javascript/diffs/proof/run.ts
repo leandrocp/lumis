@@ -31,7 +31,7 @@ import { reactComments } from "./26-react.js";
 import { browsers } from "./27-browsers.js";
 import { demoPage } from "./28-demo.js";
 import { parsedHistory } from "./29-history.js";
-import { examples } from "./30-examples.js";
+import { examples, reviewAgent } from "./30-examples.js";
 import { frameworkComments } from "./31-vue-svelte.js";
 import { installedPackage } from "./32-package.js";
 import { touchInput } from "./33-touch.js";
@@ -103,6 +103,7 @@ const STEPS: Readonly<Record<string, () => string | Promise<string>>> = {
   "49-path-annotations": pathAnnotations,
   "50-path-folds": pathFolds,
   "51-pierre": pierreAnnotations,
+  "53-review-agent": reviewAgent,
 };
 
 /** Steps that need a moving mouse. Each writes a GIF and returns its size in bytes. */

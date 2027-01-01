@@ -150,6 +150,8 @@ A path that names nothing to draw is never left out in silence. `onUnresolvedPat
 | `not-shown`     | The diff leaves out every line that the mark would cover.                   |
 | `disabled`      | `disableSymbols` is on.                                                     |
 
+[review-agent.ts](./examples/review-agent.ts) is a complete program for a review agent: it prints the summary that a model would read, draws a fixed list of notes by `path`, and prints the ones that the diff cannot show.
+
 ## Folds
 
 `folds` shows lines as one closed row with a label and their number. The reader opens it in place without a script, and the browser's find opens one that it matches in:

@@ -396,7 +396,7 @@ pnpm --filter @lumis-sh/diffs run proof 31
 
 ## 32: the package in a project outside the repository
 
-The command packs the package, installs the tarball with npm into a new folder with the newest published Lumis, and runs what the picture lists. It fails when npm prints a warning, when the HTML is not the same as with the Lumis of this repository, when TypeScript finds an error, or when a relative link of the README has no file in the tarball. TypeScript also reads three of the shipped examples. It publishes nothing and needs the npm registry. Since step 46 it also needs a published Lumis that has `outline`, which 0.10.16 does not.
+The command packs the package, installs the tarball with npm into a new folder with the newest published Lumis, and runs what the picture lists. It fails when npm prints a warning, when the HTML is not the same as with the Lumis of this repository, when TypeScript finds an error, or when a relative link of the README has no file in the tarball. TypeScript also reads four of the shipped examples. It publishes nothing and needs the npm registry. Since step 46 it also needs a published Lumis that has `outline`, which 0.10.16 does not.
 
 ```bash
 pnpm --filter @lumis-sh/diffs run proof 32
@@ -607,3 +607,13 @@ pnpm --filter @lumis-sh/diffs run proof 52
 ```
 
 ![A mouse with Alt selects a type and a function, and the keyboard an interface](./52-select-definition.gif)
+
+## 53: a review agent puts its notes on a diff
+
+The command runs `examples/review-agent.ts`, which has a fixed list of notes in place of a model. The picture shows what it prints, which is the Markdown that a model would read and the note that the diff cannot show, above the page that it writes. The page marks the definition of each note that it lists.
+
+```bash
+pnpm --filter @lumis-sh/diffs run proof 53
+```
+
+![A summary of five changes and one ambiguous note, above a list of three notes and the diff with their marks](./53-review-agent.png)
