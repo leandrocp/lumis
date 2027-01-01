@@ -577,3 +577,13 @@ pnpm --filter @lumis-sh/diffs run proof 49
 ```
 
 ![A table of six notes with their outcomes, above a Go diff with the marks of four](./49-path-annotations.png)
+
+## 50: folds find a definition by its path
+
+The closed row of `runTests` holds the removed and the added lines of the function.
+
+```bash
+pnpm --filter @lumis-sh/diffs run proof 50
+```
+
+![Two hunks with three definitions as closed rows, in unified and in split view](./50-path-folds.png)

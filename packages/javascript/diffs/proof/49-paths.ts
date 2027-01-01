@@ -59,3 +59,20 @@ export async function pathAnnotations(): Promise<string> {
     `<style>${DIFF_CSS}${STYLE}</style>${table(["path", "kind", "part", "message", "outcome"], rows)}${html}`,
   );
 }
+
+export async function pathFolds(): Promise<string> {
+  const options = {
+    loadDiffFiles,
+    folds: [
+      { path: ["test"], label: "type test" },
+      { path: ["runTests"], label: "func runTests" },
+      { path: ["runner"], label: "type runner" },
+    ],
+  };
+  return proofPage(
+    "Folds find definitions by path",
+    "The same hunks with three folds. The one of runTests has the rows of both versions.",
+    `<style>${DIFF_CSS}</style>${await renderDiff(FILES, options)}
+     <h2>Split view</h2>${await renderDiff(FILES, { ...options, diffStyle: "split" })}`,
+  );
+}

@@ -49,7 +49,7 @@ import { tokenOrder } from "./45-token-order.js";
 import { symbolPaths, symbolTable } from "./46-symbols.js";
 import { noSymbols } from "./47-no-symbols.js";
 import { summarized, summaryData } from "./48-summarize.js";
-import { pathAnnotations } from "./49-paths.js";
+import { pathAnnotations, pathFolds } from "./49-paths.js";
 
 const STEPS: Readonly<Record<string, () => string | Promise<string>>> = {
   "01-check": check,
@@ -99,6 +99,7 @@ const STEPS: Readonly<Record<string, () => string | Promise<string>>> = {
   "48-summarize": summarized,
   "48-summarize-json": summaryData,
   "49-path-annotations": pathAnnotations,
+  "50-path-folds": pathFolds,
 };
 
 /** Steps that need a moving mouse. Each writes a GIF and returns its size in bytes. */

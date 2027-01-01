@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
-/** Annotations that name a definition by its path. */
+/** Annotations and folds that name a definition by its path. */
 import { outline, OutlineError } from "@lumis-sh/lumis";
 import { describe, expect, it, vi } from "vitest";
 import { diffFiles, parsePatch, renderDiff, summarize, UnresolvedPathError } from "../src/index.js";
 import type {
   DiffPathAnnotation,
+  DiffPathFold,
   FileDiffMetadata,
   RenderDiffOptions,
   UnresolvedPath,
@@ -219,12 +220,17 @@ describe("a path that names nothing to draw", () => {
       { path: ["Store", "gone"], message: "two" },
       { path: ["Store"], part: "name", message: "three" },
     ] as const;
-    const { page, unresolved } = await unresolvedIn(file, { annotations });
+    const folds = [{ path: ["lost"], label: "x" }];
+    const { page, unresolved } = await unresolvedIn(file, { annotations, folds });
 
-    expect(unresolved).toEqual([{ item: annotations[1], reason: "no-definition", side: null }]);
+    expect(unresolved).toEqual([
+      { item: annotations[1], reason: "no-definition", side: null },
+      { item: folds[0], reason: "no-definition", side: null },
+    ]);
     expect(unresolved[0]?.item).toBe(annotations[1]);
     expect(marked(page, '[data-lumis-diffs-message="one"]').length).toBeGreaterThan(0);
     expect(marked(page, '[data-lumis-diffs-message="three"]')).toEqual(["2 Store"]);
+    expect(page.querySelectorAll(".ldf-fold")).toHaveLength(0);
   });
 
   it("throws without onUnresolvedPaths, with every path in the message and as data", async () => {
@@ -254,5 +260,78 @@ describe("a path that names nothing to draw", () => {
       [],
       ["2 Store"],
     ]);
+  });
+});
+
+/** Closed rows with the names of their rows, and the other rows, from top to bottom. */
+function closed(parent: Element): unknown[] {
+  return [...parent.children].flatMap((child): unknown[] => {
+    if (child.matches(".ldf-summary")) return [child.textContent];
+    if (child.matches(".ldf-fold")) return [closed(child)];
+    if (child.matches(".ldf-file-header, .ldf-hunk")) return [];
+    return child.matches(".ldf-row") ? [rowName(child)] : closed(child);
+  });
+}
+
+async function folded(
+  file: FileDiffMetadata,
+  paths: readonly string[][],
+  options: RenderDiffOptions = {},
+): Promise<unknown[]> {
+  const folds = paths.map((path): DiffPathFold => ({ path, label: path.join(".") }));
+  const page = await render(file, { ...options, folds, disableFileHeader: true });
+  return closed(page);
+}
+
+describe("a fold with a path", () => {
+  it("is one closed row for both versions", async () => {
+    expect(await folded(diff(STORE, NEW_STORE), [["Store", "load"]])).toEqual([
+      "-1",
+      "1",
+      "2",
+      ["Store.load 5 lines", "3", "-5", "+4", "+5", "6"],
+      "7",
+      "8",
+    ]);
+  });
+
+  it("is one for each version when something else is between them", async () => {
+    const f = "function f() {\n  a();\n}\n";
+    const g = "function g() {\n  b();\n}\n";
+    // `f` moves below `g`.
+    expect(await folded(diff(f + g, g + f), [["f"]])).toEqual([
+      ["f 3 lines", "-1", "-2", "-3"],
+      "1",
+      "2",
+      "3",
+      ["f 3 lines", "+4", "+5", "+6"],
+    ]);
+    // Both change as a whole, and the removed `g` is between the two versions of `f`.
+    const before = "function f() { a(); }\nfunction g() { b(); }\n";
+    const after = "function f() { c(); }\nfunction g() { d(); }\n";
+    expect(await folded(diff(before, after), [["f"]])).toEqual([
+      ["f 1 line", "-1"],
+      "-2",
+      ["f 1 line", "+1"],
+      "+2",
+    ]);
+    expect(await folded(diff(before, after), [["f"]], { diffStyle: "split" })).toHaveLength(3);
+  });
+
+  it("goes over hunks and over the unchanged lines between them", async () => {
+    const before = `function f() {\n  a(1);\n${"  b();\n".repeat(12)}  c(1);\n}\nd();\n`;
+    const file = diff(before, before.replaceAll("1", "2"));
+    expect(file.hunks).toHaveLength(2);
+    for (const expandUnchanged of [false, true]) {
+      const [fold, ...rest] = await folded(file, [["f"]], { expandUnchanged });
+      expect(fold).toContain(expandUnchanged ? "f 18 lines" : "f 12 lines");
+      expect(rest).toEqual(["17"]);
+    }
+  });
+
+  it("cannot be in another one", async () => {
+    await expect(folded(diff(STORE, NEW_STORE), [["Store"], ["Store", "load"]])).rejects.toThrow(
+      /overlap/u,
+    );
   });
 });

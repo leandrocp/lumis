@@ -15,6 +15,15 @@ export interface DiffFold {
   name?: string;
 }
 
+/** Lines of one version of a file. */
+type LineRange = Pick<DiffFold, "side" | "lines">;
+
+/** A fold with the lines that it covers in each version. */
+export interface PlacedFold {
+  label: string;
+  ranges: readonly LineRange[];
+}
+
 /** A row of the unified view, or the two halves of one in the split view. */
 type Cells = readonly Row[];
 
@@ -73,13 +82,44 @@ function newRow(row: Row): Row {
  * the first and the last line go with them. A fold whose lines the diff does
  * not show changes nothing.
  */
-export function foldItems(items: Item[], folds: readonly DiffFold[]): Item[] {
-  checkFolds(folds);
-  return folds.reduce((current, fold) => foldLines(current, fold), items);
+export function foldItems(items: Item[], folds: readonly PlacedFold[]): Item[] {
+  checkFolds(folds.flatMap(({ ranges }) => ranges));
+  return folds.reduce(
+    (current, { label, ranges }) =>
+      closedRows(current, ranges).reduce(
+        (rows, own) => foldLines(rows, { label, ranges: own }),
+        current,
+      ),
+    items,
+  );
 }
 
-function foldLines(items: readonly Item[], fold: DiffFold): Item[] {
-  const counts = items.map((item) => linesInFold(item, fold));
+/**
+ * The lines of each closed row of a fold. Both versions share one, unless rows
+ * of something else are between them, as after a move to another place.
+ */
+function closedRows(
+  items: readonly Item[],
+  ranges: readonly LineRange[],
+): (readonly LineRange[])[] {
+  const touched = items.flatMap((item, index) => (linesInFold(item, ranges) > 0 ? [index] : []));
+  const between = items.slice((touched[0] ?? 0) + 1, touched.at(-1) ?? 0);
+  return ranges.length > 1 && between.some((item) => hasOtherLine(item, ranges))
+    ? ranges.map((range) => [range])
+    : [ranges];
+}
+
+/** Whether an item has a numbered line that is in none of the ranges. */
+function hasOtherLine(item: Item, ranges: readonly LineRange[]): boolean {
+  if (item.type === "fold") return item.items.some((inner) => hasOtherLine(inner, ranges));
+  const isNumbered = item.cells.some(
+    ({ deletionNumber, additionNumber }) => (deletionNumber ?? additionNumber) != null,
+  );
+  return isNumbered && linesInFold(item, ranges) === 0;
+}
+
+function foldLines(items: readonly Item[], fold: PlacedFold): Item[] {
+  const counts = items.map((item) => linesInFold(item, fold.ranges));
   const isCovered = items.map((item, index) => counts[index] === lineCountOf(item));
   const first = isCovered.indexOf(true);
   const last = isCovered.lastIndexOf(true);
@@ -109,20 +149,20 @@ function lineCountOf(item: Item): number {
   return item.type === "row" ? 1 : item.lineCount;
 }
 
-function linesInFold(item: Item, fold: DiffFold): number {
-  if (item.type === "row") return hasLine(item.cells, fold) ? 1 : 0;
+function linesInFold(item: Item, ranges: readonly LineRange[]): number {
+  if (item.type === "row") return ranges.some((range) => hasLine(item.cells, range)) ? 1 : 0;
   if (!item.isGap) return 0;
-  return item.items.reduce((sum, inner) => sum + linesInFold(inner, fold), 0);
+  return item.items.reduce((sum, inner) => sum + linesInFold(inner, ranges), 0);
 }
 
-function hasLine(cells: Cells, { side, lines: [first, last] }: DiffFold): boolean {
+function hasLine(cells: Cells, { side, lines: [first, last] }: LineRange): boolean {
   // The halves of a split row have both numbers, and each half shows its own.
   const row = side === "deletions" ? cells[0] : cells.at(-1);
   const number = side === "deletions" ? row?.deletionNumber : row?.additionNumber;
   return number != null && number >= first && number <= last;
 }
 
-function checkFolds(folds: readonly DiffFold[]): void {
+function checkFolds(folds: readonly LineRange[]): void {
   for (const [index, { side, lines }] of folds.entries()) {
     const [first, last] = lines;
     if (!Number.isInteger(first) || !Number.isInteger(last) || first < 1 || last < first) {

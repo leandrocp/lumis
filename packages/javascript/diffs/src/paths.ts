@@ -11,7 +11,7 @@ import { lacksLines, versionOf } from "./load-files.js";
 import { hunkSymbols, OUTLINED_LANGUAGES, outlinesOf, pathText } from "./symbols.js";
 import type { FoundDefinition, HunkSymbols, NoSymbolsReason, Outlines } from "./symbols.js";
 import type { FileContents, FileDiffMetadata, Hunk } from "./types.js";
-import type { DiffFold } from "./view.js";
+import type { DiffFold, PlacedFold } from "./view.js";
 
 /** A definition in a diff. `path` and `kind` are what `summarize` returns for it. */
 export interface DefinitionReference {
@@ -35,8 +35,14 @@ export interface DiffPathAnnotation
   part?: "definition" | "name";
 }
 
+/** A definition to show as one closed row, which the reader opens in place. */
+export interface DiffPathFold extends DefinitionReference {
+  /** What the closed row says in front of the number of lines. */
+  label: string;
+}
+
 /**
- * Why an annotation with a path draws nothing:
+ * Why an annotation or a fold with a path draws nothing:
  *
  * - `"no-file"`: the diff has no file with its `name`.
  * - `"no-definition"`: the file has no definition with its path, kind and side.
@@ -56,10 +62,10 @@ export type UnresolvedPathReason =
   | "not-shown"
   | "disabled";
 
-/** An annotation whose path names nothing to draw. */
+/** An annotation or a fold whose path names nothing to draw. */
 export interface UnresolvedPath {
   /** The object that you passed. */
-  item: DiffPathAnnotation;
+  item: DiffPathAnnotation | DiffPathFold;
   reason: UnresolvedPathReason;
   /** The version that the reason is about, or null when it is about both. */
   side: AnnotationSide | null;
@@ -75,7 +81,7 @@ export class UnresolvedPathError extends Error {
       const file = item.name == null ? "" : ` in ${item.name}`;
       return `\n  ${pathText(item.path)}${file}: ${reason}${side == null ? "" : ` (${side})`}`;
     });
-    super(`Some annotations name nothing that the diff shows:${lines.join("")}`);
+    super(`Some annotations or folds name nothing that the diff shows:${lines.join("")}`);
     this.unresolved = unresolved;
   }
 }
@@ -99,7 +105,7 @@ interface Place {
   end: CodePosition;
 }
 
-type PathItem = DiffPathAnnotation;
+type PathItem = DiffPathAnnotation | DiffPathFold;
 type Problem = Omit<UnresolvedPath, "item">;
 
 const VERSIONS: readonly AnnotationSide[] = ["deletions", "additions"];
@@ -107,14 +113,14 @@ const VERSIONS: readonly AnnotationSide[] = ["deletions", "additions"];
 /** What to draw on one file. */
 export interface FilePlaces {
   annotations: PlacedAnnotation[];
-  folds: DiffFold[];
+  folds: PlacedFold[];
   symbols: HunkSymbols;
 }
 
 /** A diff with what its caller wants to see on it. */
 export interface PlaceOptions {
   annotations: readonly (DiffCodeAnnotation | DiffPathAnnotation)[];
-  folds: readonly DiffFold[];
+  folds: readonly (DiffFold | DiffPathFold)[];
   disableSymbols: boolean;
   /** Whether the unchanged lines between hunks have rows. */
   expandUnchanged: boolean;
@@ -127,10 +133,10 @@ function isPath(item: object): item is PathItem {
 /** The versions of files that have to be read for the paths. */
 export function versionsToRead(
   files: readonly FileDiffMetadata[],
-  { annotations, disableSymbols }: PlaceOptions,
+  { annotations, folds, disableSymbols }: PlaceOptions,
 ): FileContents[] {
   if (disableSymbols) return [];
-  const items = annotations.filter((item) => isPath(item));
+  const items = [...annotations, ...folds].filter((item) => isPath(item));
   return files
     .filter((file) => !lacksLines(file) && items.some((item) => isIn(item, file)))
     .flatMap((file) =>
@@ -140,7 +146,7 @@ export function versionsToRead(
 }
 
 /**
- * Finds the definitions that the hunks are in and those that annotations
+ * Finds the definitions that the hunks are in and those that annotations and folds
  * name. Reads one file at a time, so the definitions of a large diff are never all
  * in memory.
  */
@@ -150,7 +156,7 @@ export async function placeItems(
 ): Promise<{ places: (fileIndex: number) => FilePlaces; unresolved: UnresolvedPath[] }> {
   const { annotations, folds, disableSymbols } = options;
   checkNames([...annotations, ...folds], files);
-  const items = annotations.filter((item) => isPath(item));
+  const items = [...annotations, ...folds].filter((item) => isPath(item));
   const searches: ReadonlyMap<PathItem, Search>[] = [];
   const symbols: HunkSymbols[] = [];
   for (const file of files) {
@@ -184,7 +190,7 @@ export async function placeItems(
       annotations: annotations
         .filter((item) => isIn(item, file))
         .map((item) => placedAnnotation(item, placesOf)),
-      folds: folds.filter((item) => isIn(item, file)),
+      folds: folds.filter((item) => isIn(item, file)).map((item) => placedFold(item, placesOf)),
     };
   };
   return { places, unresolved };
@@ -204,6 +210,13 @@ function placedAnnotation(
     class: [isWhole ? "ldf-definition" : "", item.class ?? ""].join(" ").trim(),
     ranges: places(item),
   };
+}
+
+function placedFold(
+  item: DiffFold | DiffPathFold,
+  places: (item: PathItem) => readonly Place[],
+): PlacedFold {
+  return { label: item.label, ranges: isPath(item) ? places(item) : [item] };
 }
 
 function isIn({ name }: { name?: string }, file: { name: string }): boolean {
@@ -244,7 +257,7 @@ async function search(
     const found = await definitionIn(item, outlines, side);
     if (found == null) continue;
     if ("reason" in found) return { places: [], problem: found, isShown: false, isRead };
-    const range = item.part === "name" ? found.name : found.whole;
+    const range = "part" in item && item.part === "name" ? found.name : found.whole;
     places.push({ side, lines: found.lines, start: range.start, end: range.end });
   }
   const isShown = places.some(

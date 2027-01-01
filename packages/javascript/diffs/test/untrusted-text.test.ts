@@ -9,6 +9,7 @@ import { diffFiles, parsePatch, renderDiff, renderFile } from "../src/index.js";
 import type {
   DiffCodeAnnotation,
   DiffPathAnnotation,
+  DiffPathFold,
   FileContents,
   FileDiffMetadata,
   RenderDiffOptions,
@@ -102,9 +103,9 @@ async function annotated(fields: Partial<DiffCodeAnnotation>, name = "a.ts"): Pr
 }
 
 /** A diff with a path that names nothing in it. */
-async function unresolved(item: DiffPathAnnotation): Promise<string> {
+async function unresolved(item: DiffPathAnnotation | DiffPathFold): Promise<string> {
   return renderDiff(change(), {
-    annotations: [item],
+    ...("label" in item ? { folds: [item] } : { annotations: [item] }),
     onUnresolvedPaths: () => {},
   });
 }
@@ -163,6 +164,7 @@ const DIFF_CASES: Cases<"renderDiff"> = {
         folds: [{ side: "additions", lines: [1, 2], label: "x", name }],
       }),
   ],
+  "options.folds[].path[]": ["unused", async (name) => unresolved({ path: [name], label: "x" })],
 };
 
 const FILE_CASES: Cases<"renderFile"> = {

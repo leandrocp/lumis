@@ -15,6 +15,7 @@ export { UnresolvedPathError } from "./paths.js";
 export type {
   DefinitionReference,
   DiffPathAnnotation,
+  DiffPathFold,
   UnresolvedPath,
   UnresolvedPathReason,
 } from "./paths.js";

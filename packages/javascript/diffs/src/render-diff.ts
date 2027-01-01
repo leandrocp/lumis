@@ -12,13 +12,13 @@ import { unchangedGaps } from "./hunks.js";
 import { keepHunkLines, lacksLines, loadFiles, versionOf } from "./load-files.js";
 import type { FileDiffContentsLoader } from "./load-files.js";
 import { placeItems, UnresolvedPathError, versionsToRead } from "./paths.js";
-import type { DiffPathAnnotation, UnresolvedPath } from "./paths.js";
+import type { DiffPathAnnotation, DiffPathFold, UnresolvedPath } from "./paths.js";
 import { gapBlock, hunkBlocks } from "./rows.js";
 import type { HighlightedFile } from "./rows.js";
 import type { HunkSymbols } from "./symbols.js";
 import type { FileContents, FileDiffMetadata } from "./types.js";
 import { foldItems, gapItems, renderItems, viewItems } from "./view.js";
-import type { DiffFold } from "./view.js";
+import type { DiffFold, PlacedFold } from "./view.js";
 
 const WHOLE_FILE_MAX_LINES = 10_000;
 
@@ -54,7 +54,7 @@ export interface RenderDiffOptions extends RenderOptions {
   /**
    * Do not look for the definitions that the hunks are in, which takes a second
    * parse of each file. The header of a hunk then shows the text that git has there,
-   * and each annotation with a path is unresolved.
+   * and each annotation or fold with a path is unresolved.
    */
   disableSymbols?: boolean;
   /**
@@ -62,10 +62,10 @@ export interface RenderDiffOptions extends RenderOptions {
    * diff does not show are left out.
    */
   annotations?: readonly (DiffCodeAnnotation | DiffPathAnnotation)[];
-  /** Lines to show as one closed row each, which opens without a script. */
-  folds?: readonly DiffFold[];
+  /** Lines or definitions to show as one closed row each, which opens without a script. */
+  folds?: readonly (DiffFold | DiffPathFold)[];
   /**
-   * Gets the annotations whose `path` names nothing to draw, each with the
+   * Gets the annotations and folds whose `path` names nothing to draw, each with the
    * reason, in one call before the diff is drawn without them. Not called when there
    * are none. Without this option, `renderDiff` throws an `UnresolvedPathError` for them.
    */
@@ -195,7 +195,7 @@ interface ShownFile {
 /** A file to render, and what to draw on it. */
 interface FileJob extends ShownFile {
   marks: SideMarks;
-  folds: readonly DiffFold[];
+  folds: readonly PlacedFold[];
   symbols: HunkSymbols;
   /** Whether the file has characters that change the order of text, shown or not. */
   hasControls: boolean;

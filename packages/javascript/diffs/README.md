@@ -68,7 +68,7 @@ Elixir, Go, Java, JavaScript, Python, Rust, TSX and TypeScript have names. A hun
 | `old-queries`                                 | The language has names, and the installed `@lumis-sh/queries` is older than 0.26.7. Update it in the lockfile.  |
 | `parse-failed`, `time-limit` or `match-limit` | Lumis could not read the definitions of the file. The time limit is 5 seconds, and `budget` does not change it. |
 
-`disableSymbols: true` turns the names off, also for [annotations](#by-the-name-of-a-definition) with a `path`, and saves a second parse of each file, see [Large diffs](#large-diffs).
+`disableSymbols: true` turns the names off, also for [annotations](#by-the-name-of-a-definition) and folds with a `path`, and saves a second parse of each file, see [Large diffs](#large-diffs).
 
 ## Summary of a diff
 
@@ -149,6 +149,16 @@ const html = await renderDiff(file, {
   folds: [{ side: "additions", lines: [3, 40], label: "generated code" }],
 });
 ```
+
+A fold can have a `path` in place of `side` and `lines`, which works [as in an annotation](#by-the-name-of-a-definition):
+
+```ts
+const html = await renderDiff(file, {
+  folds: [{ path: ["tests"], label: "tests" }],
+});
+```
+
+It closes both versions of the definition in one row, or in one row each when other code is between them, as after a move.
 
 Folds of one side cannot overlap. In split view, the rows above, inside and below a fold scroll sideways on their own.
 
