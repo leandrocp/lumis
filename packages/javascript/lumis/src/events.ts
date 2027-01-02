@@ -212,16 +212,15 @@ function nodeEndByte(node: Node, maps: SourceMaps): number {
   return maps.utf8Offsets[node.endIndex] ?? 0;
 }
 
-interface MatchQueue {
-  indexes: number[];
-  cursor: number;
-}
-
-type CaptureMatchQueues = Map<number, Map<number, Map<string, MatchQueue>>>;
+type CaptureMatchQueues = Map<number, Map<number, Map<string, number[]>>>;
 
 // Query.captures() preserves Tree-sitter's stream order but omits match identity.
 // Query.matches() preserves match identity but not that order. Join both views so
 // whole matches can be discarded exactly when the native highlighter discards them.
+//
+// While a quantified capture such as `(comment)+` is still matching, captures()
+// repeats its first node once per node added, and only the last of those belongs
+// to the match that matches() returns. So the two are paired from the end.
 function snapshotCapturesWithMatches(
   captures: QueryCapture[],
   matches: QueryMatch[],
@@ -231,27 +230,30 @@ function snapshotCapturesWithMatches(
 ): CaptureSnapshot {
   const queues = buildCaptureMatchQueues(matches, firstHighlightPattern);
 
-  const result: LayerQueryCapture[] = [];
+  const highlights = captures.filter((capture) => capture.patternIndex >= firstHighlightPattern);
+  const matchIndexes = new Uint32Array(highlights.length);
   let nextMatchIndex = matches.length;
 
-  for (const capture of captures) {
-    if (capture.patternIndex < firstHighlightPattern) continue;
-
+  for (let index = highlights.length - 1; index >= 0; index -= 1) {
+    const capture = highlights[index]!;
     const queue = queues.get(capture.patternIndex)?.get(capture.node.id)?.get(capture.name);
-    let matchIndex = queue?.indexes[queue.cursor];
-    if (queue && matchIndex != null) {
-      queue.cursor += 1;
-    } else {
+    let matchIndex = queue?.pop();
+    if (matchIndex == null) {
       // web-tree-sitter can omit valid captures from matches(). Give each
       // unmatched capture its own identity while preserving captures() order.
       matchIndex = nextMatchIndex;
       nextMatchIndex += 1;
     }
 
-    result.push(snapshotCapture(capture, matchIndex, maps, captureOffsets));
+    matchIndexes[index] = matchIndex;
   }
 
-  return { captures: result, matchCount: nextMatchIndex };
+  return {
+    captures: highlights.map((capture, index) =>
+      snapshotCapture(capture, matchIndexes[index]!, maps, captureOffsets),
+    ),
+    matchCount: nextMatchIndex,
+  };
 }
 
 // The match indexes each (pattern, node, capture name) was seen at, in order,
@@ -280,9 +282,9 @@ function buildCaptureMatchQueues(
 
       const queue = names.get(capture.name);
       if (queue) {
-        queue.indexes.push(matchIndex);
+        queue.push(matchIndex);
       } else {
-        names.set(capture.name, { indexes: [matchIndex], cursor: 0 });
+        names.set(capture.name, [matchIndex]);
       }
     }
   }

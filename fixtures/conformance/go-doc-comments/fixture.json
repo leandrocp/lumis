@@ -1,0 +1,579 @@
+{
+  "name": "go-doc-comments",
+  "language": "go",
+  "theme": "dracula",
+  "events": [
+    {
+      "type": "start",
+      "scope": "comment.documentation",
+      "language": "go"
+    },
+    {
+      "type": "source",
+      "start": 0,
+      "end": 26
+    },
+    {
+      "type": "end"
+    },
+    {
+      "type": "source",
+      "start": 26,
+      "end": 27
+    },
+    {
+      "type": "start",
+      "scope": "comment.documentation",
+      "language": "go"
+    },
+    {
+      "type": "source",
+      "start": 27,
+      "end": 42
+    },
+    {
+      "type": "end"
+    },
+    {
+      "type": "source",
+      "start": 42,
+      "end": 43
+    },
+    {
+      "type": "start",
+      "scope": "comment.documentation",
+      "language": "go"
+    },
+    {
+      "type": "source",
+      "start": 43,
+      "end": 45
+    },
+    {
+      "type": "end"
+    },
+    {
+      "type": "source",
+      "start": 45,
+      "end": 46
+    },
+    {
+      "type": "start",
+      "scope": "comment.documentation",
+      "language": "go"
+    },
+    {
+      "type": "source",
+      "start": 46,
+      "end": 74
+    },
+    {
+      "type": "end"
+    },
+    {
+      "type": "source",
+      "start": 74,
+      "end": 75
+    },
+    {
+      "type": "start",
+      "scope": "keyword.import",
+      "language": "go"
+    },
+    {
+      "type": "source",
+      "start": 75,
+      "end": 82
+    },
+    {
+      "type": "end"
+    },
+    {
+      "type": "source",
+      "start": 82,
+      "end": 83
+    },
+    {
+      "type": "start",
+      "scope": "module",
+      "language": "go"
+    },
+    {
+      "type": "source",
+      "start": 83,
+      "end": 89
+    },
+    {
+      "type": "end"
+    },
+    {
+      "type": "source",
+      "start": 89,
+      "end": 91
+    },
+    {
+      "type": "start",
+      "scope": "comment.documentation",
+      "language": "go"
+    },
+    {
+      "type": "source",
+      "start": 91,
+      "end": 111
+    },
+    {
+      "type": "end"
+    },
+    {
+      "type": "source",
+      "start": 111,
+      "end": 112
+    },
+    {
+      "type": "start",
+      "scope": "comment.documentation",
+      "language": "go"
+    },
+    {
+      "type": "source",
+      "start": 112,
+      "end": 127
+    },
+    {
+      "type": "end"
+    },
+    {
+      "type": "source",
+      "start": 127,
+      "end": 128
+    },
+    {
+      "type": "start",
+      "scope": "keyword.type",
+      "language": "go"
+    },
+    {
+      "type": "source",
+      "start": 128,
+      "end": 132
+    },
+    {
+      "type": "end"
+    },
+    {
+      "type": "source",
+      "start": 132,
+      "end": 133
+    },
+    {
+      "type": "start",
+      "scope": "type.definition",
+      "language": "go"
+    },
+    {
+      "type": "source",
+      "start": 133,
+      "end": 139
+    },
+    {
+      "type": "end"
+    },
+    {
+      "type": "source",
+      "start": 139,
+      "end": 140
+    },
+    {
+      "type": "start",
+      "scope": "keyword.type",
+      "language": "go"
+    },
+    {
+      "type": "source",
+      "start": 140,
+      "end": 146
+    },
+    {
+      "type": "end"
+    },
+    {
+      "type": "start",
+      "scope": "punctuation.bracket",
+      "language": "go"
+    },
+    {
+      "type": "source",
+      "start": 146,
+      "end": 147
+    },
+    {
+      "type": "end"
+    },
+    {
+      "type": "source",
+      "start": 147,
+      "end": 148
+    },
+    {
+      "type": "start",
+      "scope": "variable.member",
+      "language": "go"
+    },
+    {
+      "type": "source",
+      "start": 148,
+      "end": 152
+    },
+    {
+      "type": "end"
+    },
+    {
+      "type": "source",
+      "start": 152,
+      "end": 153
+    },
+    {
+      "type": "start",
+      "scope": "type.builtin",
+      "language": "go"
+    },
+    {
+      "type": "source",
+      "start": 153,
+      "end": 156
+    },
+    {
+      "type": "end"
+    },
+    {
+      "type": "source",
+      "start": 156,
+      "end": 157
+    },
+    {
+      "type": "start",
+      "scope": "punctuation.bracket",
+      "language": "go"
+    },
+    {
+      "type": "source",
+      "start": 157,
+      "end": 158
+    },
+    {
+      "type": "end"
+    },
+    {
+      "type": "source",
+      "start": 158,
+      "end": 160
+    },
+    {
+      "type": "start",
+      "scope": "keyword.function",
+      "language": "go"
+    },
+    {
+      "type": "source",
+      "start": 160,
+      "end": 164
+    },
+    {
+      "type": "end"
+    },
+    {
+      "type": "source",
+      "start": 164,
+      "end": 165
+    },
+    {
+      "type": "start",
+      "scope": "punctuation.bracket",
+      "language": "go"
+    },
+    {
+      "type": "source",
+      "start": 165,
+      "end": 166
+    },
+    {
+      "type": "end"
+    },
+    {
+      "type": "start",
+      "scope": "variable.parameter",
+      "language": "go"
+    },
+    {
+      "type": "source",
+      "start": 166,
+      "end": 167
+    },
+    {
+      "type": "end"
+    },
+    {
+      "type": "source",
+      "start": 167,
+      "end": 168
+    },
+    {
+      "type": "start",
+      "scope": "type",
+      "language": "go"
+    },
+    {
+      "type": "source",
+      "start": 168,
+      "end": 174
+    },
+    {
+      "type": "end"
+    },
+    {
+      "type": "start",
+      "scope": "punctuation.bracket",
+      "language": "go"
+    },
+    {
+      "type": "source",
+      "start": 174,
+      "end": 175
+    },
+    {
+      "type": "end"
+    },
+    {
+      "type": "source",
+      "start": 175,
+      "end": 176
+    },
+    {
+      "type": "start",
+      "scope": "function.method",
+      "language": "go"
+    },
+    {
+      "type": "source",
+      "start": 176,
+      "end": 180
+    },
+    {
+      "type": "end"
+    },
+    {
+      "type": "start",
+      "scope": "punctuation.bracket",
+      "language": "go"
+    },
+    {
+      "type": "source",
+      "start": 180,
+      "end": 182
+    },
+    {
+      "type": "end"
+    },
+    {
+      "type": "source",
+      "start": 182,
+      "end": 183
+    },
+    {
+      "type": "start",
+      "scope": "type.builtin",
+      "language": "go"
+    },
+    {
+      "type": "source",
+      "start": 183,
+      "end": 186
+    },
+    {
+      "type": "end"
+    },
+    {
+      "type": "source",
+      "start": 186,
+      "end": 187
+    },
+    {
+      "type": "start",
+      "scope": "punctuation.bracket",
+      "language": "go"
+    },
+    {
+      "type": "source",
+      "start": 187,
+      "end": 188
+    },
+    {
+      "type": "end"
+    },
+    {
+      "type": "source",
+      "start": 188,
+      "end": 190
+    },
+    {
+      "type": "start",
+      "scope": "comment",
+      "language": "go"
+    },
+    {
+      "type": "source",
+      "start": 190,
+      "end": 211
+    },
+    {
+      "type": "end"
+    },
+    {
+      "type": "source",
+      "start": 211,
+      "end": 213
+    },
+    {
+      "type": "start",
+      "scope": "keyword.return",
+      "language": "go"
+    },
+    {
+      "type": "source",
+      "start": 213,
+      "end": 219
+    },
+    {
+      "type": "end"
+    },
+    {
+      "type": "source",
+      "start": 219,
+      "end": 220
+    },
+    {
+      "type": "start",
+      "scope": "variable",
+      "language": "go"
+    },
+    {
+      "type": "source",
+      "start": 220,
+      "end": 221
+    },
+    {
+      "type": "end"
+    },
+    {
+      "type": "start",
+      "scope": "punctuation.delimiter",
+      "language": "go"
+    },
+    {
+      "type": "source",
+      "start": 221,
+      "end": 222
+    },
+    {
+      "type": "end"
+    },
+    {
+      "type": "start",
+      "scope": "variable.member",
+      "language": "go"
+    },
+    {
+      "type": "source",
+      "start": 222,
+      "end": 226
+    },
+    {
+      "type": "end"
+    },
+    {
+      "type": "source",
+      "start": 226,
+      "end": 227
+    },
+    {
+      "type": "start",
+      "scope": "operator",
+      "language": "go"
+    },
+    {
+      "type": "source",
+      "start": 227,
+      "end": 228
+    },
+    {
+      "type": "end"
+    },
+    {
+      "type": "source",
+      "start": 228,
+      "end": 229
+    },
+    {
+      "type": "start",
+      "scope": "variable",
+      "language": "go"
+    },
+    {
+      "type": "source",
+      "start": 229,
+      "end": 230
+    },
+    {
+      "type": "end"
+    },
+    {
+      "type": "start",
+      "scope": "punctuation.delimiter",
+      "language": "go"
+    },
+    {
+      "type": "source",
+      "start": 230,
+      "end": 231
+    },
+    {
+      "type": "end"
+    },
+    {
+      "type": "start",
+      "scope": "variable.member",
+      "language": "go"
+    },
+    {
+      "type": "source",
+      "start": 231,
+      "end": 235
+    },
+    {
+      "type": "end"
+    },
+    {
+      "type": "source",
+      "start": 235,
+      "end": 236
+    },
+    {
+      "type": "start",
+      "scope": "punctuation.bracket",
+      "language": "go"
+    },
+    {
+      "type": "source",
+      "start": 236,
+      "end": 237
+    },
+    {
+      "type": "end"
+    },
+    {
+      "type": "source",
+      "start": 237,
+      "end": 238
+    }
+  ]
+}
