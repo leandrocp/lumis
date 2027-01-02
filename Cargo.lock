@@ -1923,7 +1923,7 @@ dependencies = [
 
 [[package]]
 name = "lumis-wasm-runtime"
-version = "0.7.1"
+version = "0.7.2"
 dependencies = [
  "etcetera",
  "lumis-core",

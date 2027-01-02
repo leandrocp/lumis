@@ -1,3 +1,25 @@
+## [0.7.2](https://github.com/leandrocp/lumis/compare/cargo-lumis-wasm-runtime/v0.7.1...cargo-lumis-wasm-runtime/v0.7.2) (2027-01-02)
+
+### Features
+
+- **rust:** Add outline() for TypeScript, TSX and JavaScript in [\#2380](https://github.com/leandrocp/lumis/pull/2380)
+- **javascript:** Add outline() in [\#2381](https://github.com/leandrocp/lumis/pull/2381)
+- **queries:** Outline Python, Go, Rust, Java and Elixir in [\#2383](https://github.com/leandrocp/lumis/pull/2383)
+- Add containers, comment lines and ExUnit tests to outline() in [\#2384](https://github.com/leandrocp/lumis/pull/2384)
+- **rust:** Highlight only the lines you name in [\#2387](https://github.com/leandrocp/lumis/pull/2387)
+- **javascript:** Highlight only the lines you name in [\#2389](https://github.com/leandrocp/lumis/pull/2389)
+- **elixir:** List the definitions in a source with outline/2 in [\#2397](https://github.com/leandrocp/lumis/pull/2397)
+- **queries:** Name functions in outline() by what they are assigned to in [\#2402](https://github.com/leandrocp/lumis/pull/2402)
+
+### Bug Fixes
+
+- **rust:** Keep the colors of every injected hunk in a diff in [\#2385](https://github.com/leandrocp/lumis/pull/2385)
+
+### Performance
+
+- **rust:** Query only the lines a highlight is limited to in [\#2388](https://github.com/leandrocp/lumis/pull/2388)
+- **rust:** Highlight scattered lines no slower than the whole file in [\#2390](https://github.com/leandrocp/lumis/pull/2390)
+
 ## [0.7.1](https://github.com/leandrocp/lumis/compare/cargo-lumis-wasm-runtime/v0.7.0...cargo-lumis-wasm-runtime/v0.7.1) (2026-12-31)
 
 ### Bug Fixes
