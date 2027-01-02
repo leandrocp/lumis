@@ -935,14 +935,17 @@ describe("budget", () => {
     },
   );
 
-  const fastest = (layers: number, runs: number) => {
+  // CPU time rather than wall clock, which also counts the time a busy machine
+  // gives to other processes.
+  const leastCpuTime = (layers: number, runs: number) => {
     const source = styledParagraphs(layers);
     const times = Array.from({ length: runs }, () => {
-      const started = performance.now();
+      const started = process.cpuUsage();
       injectingHl.highlight(source, htmlLinked({ language: htmlLanguage }), {
         budget: { timeLimit: 0 },
       });
-      return performance.now() - started;
+      const { user, system } = process.cpuUsage(started);
+      return user + system;
     });
     return Math.min(...times);
   };
@@ -950,8 +953,8 @@ describe("budget", () => {
   // 16 times the injected layers should cost about 16 times as much. Searching
   // every layer at every boundary made it more than 100 times.
   it("takes time in proportion to the number of injected layers", { timeout: 120_000 }, () => {
-    const few = fastest(250, 10);
-    expect(fastest(4000, 2) / few).toBeLessThan(50);
+    const few = leastCpuTime(250, 10);
+    expect(leastCpuTime(4000, 2) / few).toBeLessThan(50);
   });
 
   it("leaves an ordinary document well inside its budget", () => {
