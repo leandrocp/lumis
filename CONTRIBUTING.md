@@ -284,7 +284,7 @@ Each implementation in this repository has a test that reads the manifest:
 | Rust | `crates/lumis/tests/formatter_options.rs` | calls every setter by name, so a missing one fails to compile |
 | CLI | `crates/lumis-cli/tests/formatter_options.rs` | reads `lumis highlight --help`, so it sees the flags clap parses |
 | Elixir | `packages/elixir/lumis/test/formatter_options_test.exs` | reads the keys off the NimbleOptions schema |
-| JavaScript | `packages/javascript/lumis/test/formatter-options.test.ts` | `Required<Options>` literals, so a missing field fails type-aware lint |
+| JavaScript | `packages/javascript/lumis/test/formatter-options.test.ts` | `Required<Options>` literals, so a missing field fails `tsc` in `pnpm run lint` |
 
 These are the four implementations the manifest covers. Java is part of the
 same parity target, but `packages/java/lumis` does not read this contract yet.
@@ -483,7 +483,9 @@ Removing its spelling by substituting `null` does not improve type safety.
 
 TypeScript's type-aware rules cannot run from the repo root, because they need
 each package's `tsconfig.json` and its built dependencies. The per-package
-`pnpm run lint` scripts add them on top of the root sweep, and CI runs both:
+`pnpm run lint` scripts add them on top of the root sweep. Those rules do not
+report type errors, so `@lumis-sh/lumis` also runs `tsc` on the files its
+`tsconfig.json` includes. CI runs both passes:
 `lint.yml` for the repo-wide pass, `javascript.yml` for the type-aware one.
 
 ## Releases

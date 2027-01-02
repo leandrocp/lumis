@@ -7,6 +7,7 @@ import mid from "../../../../fixtures/conformance-themes/mid.json";
 import css from "../langs/css.ts";
 import diff from "../langs/diff.ts";
 import elixir from "../langs/elixir.ts";
+import go from "../langs/go.ts";
 import html from "../langs/html.ts";
 import javascript from "../langs/javascript.ts";
 import json from "../langs/json.ts";
@@ -43,6 +44,7 @@ const langBundles: Record<string, Language> = {
   json,
   diff,
   elixir,
+  go,
   html,
   javascript,
   css,
@@ -73,6 +75,7 @@ beforeAll(async () => {
   configureLocalWasmResolver([
     "diff",
     "elixir",
+    "go",
     "json",
     "html",
     "javascript",
@@ -93,6 +96,7 @@ beforeAll(async () => {
       json,
       diff,
       elixir,
+      go,
       html,
       javascript,
       css,
