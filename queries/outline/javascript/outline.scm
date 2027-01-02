@@ -16,17 +16,17 @@
 
 (field_definition
   property: (_) @name
-  value: (class)) @definition.class
+  value: [
+    (class)
+    (parenthesized_expression
+      (class))
+  ]) @definition.class
 
 (field_definition
   value: [
     (_
       name: (_) @ignore)
     (parenthesized_expression
-      [
-        (function_expression
-          name: (_) @ignore)
-        (generator_function
-          name: (_) @ignore)
-      ])
+      (_
+        name: (_) @ignore))
   ])

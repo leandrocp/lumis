@@ -26,19 +26,19 @@
 
 (public_field_definition
   name: (_) @name
-  value: (class)) @definition.class
+  value: [
+    (class)
+    (parenthesized_expression
+      (class))
+  ]) @definition.class
 
 (public_field_definition
   value: [
     (_
       name: (_) @ignore)
     (parenthesized_expression
-      [
-        (function_expression
-          name: (_) @ignore)
-        (generator_function
-          name: (_) @ignore)
-      ])
+      (_
+        name: (_) @ignore))
   ])
 
 (abstract_class_declaration

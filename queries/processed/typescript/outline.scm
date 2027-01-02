@@ -52,17 +52,29 @@
 [
   (variable_declarator
     name: (identifier) @name
-    value: (class))
+    value: [
+      (class)
+      (parenthesized_expression
+        (class))
+    ])
   (assignment_expression
     left: [
       (identifier) @name
       (member_expression
         property: (_) @name)
     ]
-    right: (class))
+    right: [
+      (class)
+      (parenthesized_expression
+        (class))
+    ])
   (pair
     key: (_) @name
-    value: (class))
+    value: [
+      (class)
+      (parenthesized_expression
+        (class))
+    ])
 ] @definition.class
 
 [
@@ -72,24 +84,16 @@
       (_
         name: (_) @ignore)
       (parenthesized_expression
-        [
-          (function_expression
-            name: (_) @ignore)
-          (generator_function
-            name: (_) @ignore)
-        ])
+        (_
+          name: (_) @ignore))
     ])
   (pair
     value: [
       (_
         name: (_) @ignore)
       (parenthesized_expression
-        [
-          (function_expression
-            name: (_) @ignore)
-          (generator_function
-            name: (_) @ignore)
-        ])
+        (_
+          name: (_) @ignore))
     ])
 ]
 
@@ -102,12 +106,8 @@
     (_
       name: (_) @ignore)
     (parenthesized_expression
-      [
-        (function_expression
-          name: (_) @ignore)
-        (generator_function
-          name: (_) @ignore)
-      ])
+      (_
+        name: (_) @ignore))
   ]
   (#not-any-of? @_target "exports" "module.exports"))
 
@@ -140,8 +140,13 @@
   left: (member_expression
     object: (identifier) @_object
     property: (_) @ignore) @name
-  right: (class
-    !name)
+  right: [
+    (class
+      !name)
+    (parenthesized_expression
+      (class
+        !name))
+  ]
   (#eq? @_object "module")
   (#eq? @ignore "exports")) @definition.class
 
@@ -154,8 +159,13 @@
 
 (assignment_expression
   left: (identifier) @ignore
-  right: (_
-    name: (_))
+  right: [
+    (_
+      name: (_))
+    (parenthesized_expression
+      (_
+        name: (_)))
+  ]
   (#eq? @ignore "exports"))
 
 ; A default export without a name is called what an import calls it.
@@ -179,8 +189,13 @@
 
 (export_statement
   "default" @name
-  value: (class
-    !name)) @definition.class
+  value: [
+    (class
+      !name)
+    (parenthesized_expression
+      (class
+        !name))
+  ]) @definition.class
 
 (method_definition
   name: (_) @name) @definition.method
@@ -252,19 +267,19 @@
 
 (public_field_definition
   name: (_) @name
-  value: (class)) @definition.class
+  value: [
+    (class)
+    (parenthesized_expression
+      (class))
+  ]) @definition.class
 
 (public_field_definition
   value: [
     (_
       name: (_) @ignore)
     (parenthesized_expression
-      [
-        (function_expression
-          name: (_) @ignore)
-        (generator_function
-          name: (_) @ignore)
-      ])
+      (_
+        name: (_) @ignore))
   ])
 
 (abstract_class_declaration
