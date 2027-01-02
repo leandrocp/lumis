@@ -423,8 +423,8 @@ where
 /// Returns [`OutlineError::NoQuery`](outline::OutlineError::NoQuery) for a
 /// language Lumis cannot outline yet, which is every language but Elixir, Go,
 /// Java, JavaScript, Python, Rust, TSX and TypeScript, and for one whose Cargo
-/// feature is disabled. An empty list means the source has no named
-/// definitions.
+/// feature is disabled. [`has_outline`] answers that without a source. An empty
+/// list means the source has no named definitions.
 ///
 /// Returns the other errors instead of an outline with definitions missing.
 pub fn outline(
@@ -432,6 +432,24 @@ pub fn outline(
     language: languages::Language,
 ) -> Result<Vec<outline::Definition>, outline::OutlineError> {
     crate::outline::definitions(source, language)
+}
+
+/// Whether [`outline()`](crate::outline()) has a query for `language`.
+///
+/// Nothing is parsed or compiled, so this is cheap to ask for every file before
+/// outlining any. It is `false` for plain text, and for a language whose Cargo
+/// feature is disabled.
+///
+/// ```rust
+/// # #[cfg(feature = "lang-typescript")] {
+/// use lumis::{has_outline, languages::Language};
+///
+/// assert!(has_outline(Language::TypeScript));
+/// assert!(!has_outline(Language::guess(Some("notes.txt"), "")));
+/// # }
+/// ```
+pub fn has_outline(language: languages::Language) -> bool {
+    crate::outline::query(language).is_some()
 }
 
 #[cfg(test)]

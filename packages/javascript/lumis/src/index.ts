@@ -111,6 +111,27 @@ export function outline(...args: Parameters<typeof highlighter.outline>) {
   return highlighter.outline(...args);
 }
 
+/**
+ * Whether {@link outline} has a query for `language`.
+ *
+ * The parser is not read or loaded, so this is cheap to ask before outlining
+ * any file. The answer comes from the same packages `outline` uses: a
+ * `@lumis-sh/queries` older than the language's query makes it `false`, and a
+ * language whose package is missing rejects as `outline` does. Plain text and a
+ * name no language has are `false`.
+ *
+ * @example
+ * ```ts
+ * import { hasOutline } from '@lumis-sh/lumis'
+ * import typescript from '@lumis-sh/wasm-typescript'
+ *
+ * await hasOutline(typescript) // true
+ * ```
+ */
+export function hasOutline(...args: Parameters<typeof highlighter.hasOutline>) {
+  return highlighter.hasOutline(...args);
+}
+
 export type { CreateHighlighterOptions, Highlighter } from "./core/highlighter.js";
 export type { LoadLanguages } from "./core/load-languages.js";
 export type {
