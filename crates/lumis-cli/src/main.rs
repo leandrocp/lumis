@@ -123,6 +123,11 @@ struct HighlightArgs {
     #[arg(long)]
     word_diff: bool,
 
+    /// Highlight only these lines and leave the rest plain, e.g. "1,3-5,10".
+    /// To mark lines instead, use --highlight-lines
+    #[arg(long)]
+    lines: Option<String>,
+
     /// Query matches tree-sitter keeps in progress at once, 1 to 65536
     #[arg(
         long,
@@ -136,7 +141,7 @@ struct HighlightArgs {
     #[arg(long, default_value_t = DEFAULT_TIME_LIMIT)]
     budget_time_limit: u64,
 
-    /// Lines to highlight, e.g. "1,3-5,10"
+    /// Lines to mark with a background or class, e.g. "1,3-5,10"
     #[arg(short = 'H', long)]
     highlight_lines: Option<String>,
 
@@ -1187,30 +1192,29 @@ fn dump_events(
     language: Option<String>,
 ) -> Result<()> {
     let (source, lang) = read_source(path, language)?;
-    let events = highlight_to_events(
-        reg,
-        &source,
-        dump_language(lang)?,
-        false,
-        false,
-        DEFAULT_MATCH_LIMIT,
-        DEFAULT_TIME_LIMIT,
-    )?
-    .0
-    .into_iter()
-    .map(|event| match event {
-        HighlightEvent::Start {
-            scope_index,
-            language,
-        } => SerializableHighlightEvent::Start {
-            scope: lumis_core::highlights::HIGHLIGHT_NAMES[scope_index].to_string(),
-            language,
-        },
-        HighlightEvent::Source { start, end } => SerializableHighlightEvent::Source { start, end },
-        HighlightEvent::End => SerializableHighlightEvent::End,
-        _ => unreachable!("syntax highlighting emits only scope and source events"),
-    })
-    .collect::<Vec<_>>();
+    let options = HighlightOptions {
+        time_limit_ms: Some(DEFAULT_TIME_LIMIT),
+        ..HighlightOptions::default()
+    };
+    let events = reg
+        .highlight(&source, dump_language(lang)?, &options)?
+        .events
+        .into_iter()
+        .map(|event| match event {
+            HighlightEvent::Start {
+                scope_index,
+                language,
+            } => SerializableHighlightEvent::Start {
+                scope: lumis_core::highlights::HIGHLIGHT_NAMES[scope_index].to_string(),
+                language,
+            },
+            HighlightEvent::Source { start, end } => {
+                SerializableHighlightEvent::Source { start, end }
+            }
+            HighlightEvent::End => SerializableHighlightEvent::End,
+            _ => unreachable!("syntax highlighting emits only scope and source events"),
+        })
+        .collect::<Vec<_>>();
 
     println!("{}", serde_json::to_string_pretty(&events)?);
     Ok(())
@@ -1417,6 +1421,12 @@ fn do_highlight(reg: &registry::Registry, args: HighlightArgs, verbose: bool) ->
         eprintln!("language: {}", lang.id_name());
     }
 
+    let lines = args
+        .lines
+        .as_deref()
+        .map(parse_highlight_lines)
+        .transpose()?;
+
     // Plaintext has no grammar to walk, so its whole document is one `Source`
     // event. It still goes through the formatter: the caller asked for HTML, or
     // for line numbers, and gets them.
@@ -1429,15 +1439,16 @@ fn do_highlight(reg: &registry::Registry, args: HighlightArgs, verbose: bool) ->
             None,
         )
     } else {
-        highlight_to_events(
-            reg,
-            &source,
-            lang.id_name(),
-            args.rainbow_brackets,
-            args.word_diff,
-            args.budget_match_limit,
-            args.budget_time_limit,
-        )?
+        let options = HighlightOptions {
+            rainbow_brackets: args.rainbow_brackets,
+            word_diff: args.word_diff,
+            lines,
+            match_limit: args.budget_match_limit,
+            time_limit_ms: (args.budget_time_limit > 0).then_some(args.budget_time_limit),
+            ..HighlightOptions::default()
+        };
+        let output = reg.highlight(&source, lang.id_name(), &options)?;
+        (output.events, output.budget)
     };
 
     render_output(reg, &source, &events, budget, lang, args, verbose)
@@ -1870,29 +1881,6 @@ fn highlight_output(
     )
 }
 
-fn highlight_to_events(
-    reg: &registry::Registry,
-    source: &str,
-    lang_name: &str,
-    rainbow_brackets: bool,
-    word_diff: bool,
-    match_limit: u32,
-    time_limit: u64,
-) -> Result<(Vec<HighlightEvent>, Option<BudgetExhausted>)> {
-    let output = reg.highlight(
-        source,
-        lang_name,
-        &HighlightOptions {
-            rainbow_brackets,
-            word_diff,
-            match_limit,
-            time_limit_ms: (time_limit > 0).then_some(time_limit),
-            ..HighlightOptions::default()
-        },
-    )?;
-    Ok((output.events, output.budget))
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1912,7 +1900,7 @@ mod tests {
     }
 
     #[test]
-    fn highlight_to_events_uses_cached_injection_parsers() {
+    fn highlight_uses_cached_injection_parsers() {
         let dir = tempdir().unwrap();
         let reg = registry::Registry::new(dir.path().to_path_buf()).unwrap();
         reg.cache_test_language(
@@ -1938,18 +1926,11 @@ mod tests {
 </script>
 ";
 
-        let (events, _) = highlight_to_events(
-            &reg,
-            source,
-            "html",
-            false,
-            false,
-            DEFAULT_MATCH_LIMIT,
-            DEFAULT_TIME_LIMIT,
-        )
-        .unwrap();
+        let output = reg
+            .highlight(source, "html", &HighlightOptions::default())
+            .unwrap();
 
-        assert!(events.iter().any(|event| matches!(
+        assert!(output.events.iter().any(|event| matches!(
             event,
             HighlightEvent::Start { language, .. } if language == "javascript"
         )));
