@@ -633,6 +633,13 @@ gets the normal query when that is cheaper. It estimates this from the number of
 ranges and their size before the first query, and after each one from the work the
 queries report, which catches a flat file where every query visits every line.
 
+Two things a highlights query can do give a line another color than the whole file
+does. One pattern can capture two nodes, and a later pattern can take one of them,
+which drops the first pattern's color from both. That is missed when the node taken
+is outside the lines. An `#offset!` can also move a color out of its node and into
+the lines, which is missed too. No query in this repository does either, so check
+for them when a new query makes `lines` and the whole file disagree.
+
 An injected language is loaded and parsed only when its content reaches into the
 lines. One joined by `injection.combined` is parsed whole, because its pieces are
 one document.

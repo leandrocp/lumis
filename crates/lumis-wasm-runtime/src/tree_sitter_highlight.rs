@@ -102,7 +102,10 @@
 //   Injections outside the ranges are neither resolved nor parsed. A combined injection is
 //   still found over the whole tree, and parsed whole when a range meets any byte from its
 //   first content to its last. `NestedHighlights` closes open spans where a range ends and
-//   reopens them where the next one starts.
+//   reopens them where the next one starts. Two things differ from the whole source, and no
+//   shipped query does either: a match with captures on two nodes is not dropped when a later
+//   pattern takes the one outside the ranges, and an `#offset!` that moves a highlight out of
+//   its node and into a range is missed.
 // - `Highlighter::highlight` sorts the layers it starts with. `HighlightIterLayer::new` returns
 //   the combined injections in pattern order, and upstream's `sort_layers` places only the
 //   first layer, so one that starts before its neighbour waits behind it and its highlights
