@@ -46,6 +46,7 @@ try {
         assert.equal(root[name], modules[module][member], name);
       }
       assert.equal(languages.guess("app.js"), "javascript");
+      assert.equal(languages.guessFile("tool", "#!/usr/bin/env node\n"), "javascript");
       assert.equal(languages.get("js").id, "javascript");
       assert.equal(languages.get("no-such-language"), undefined);
       assert.ok(languages.available().some((language) => language.id === "json"));

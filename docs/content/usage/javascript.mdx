@@ -193,6 +193,8 @@ Useful for dropdowns, config validation, and docs tooling:
 
 - [`languages.available()`](https://github.com/leandrocp/lumis/blob/main/packages/javascript/lumis/src/languages.ts)
 - [`languages.get()`](https://github.com/leandrocp/lumis/blob/main/packages/javascript/lumis/src/languages.ts) — metadata by name, alias, extension, or path; empty input returns plaintext, unknown input returns `undefined`
+- [`languages.guess()`](https://github.com/leandrocp/lumis/blob/main/packages/javascript/lumis/src/languages.ts) — the id for a language name, alias, extension, or path, or for the source; unknown input returns `"plaintext"`
+- [`languages.guessFile()`](https://github.com/leandrocp/lumis/blob/main/packages/javascript/lumis/src/languages.ts) — the id for a file, from its name and then its source. See [When you have a file name](/recipes/auto-detect-language#when-you-have-a-file-name)
 - [`languages.loaded()`](https://github.com/leandrocp/lumis/blob/main/packages/javascript/lumis/src/languages.ts) — ids ready to highlight without a download
 - `themes.available()`, `themes.get(name)`, and `themes.closest(colors)` from `@lumis-sh/lumis/themes`
 - `sanitizeThemeName()` from `@lumis-sh/lumis/formatters/html`

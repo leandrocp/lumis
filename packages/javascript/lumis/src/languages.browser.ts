@@ -8,6 +8,7 @@ export {
   configureWasmResolver,
   configureLanguagePackageResolver as configurePackageResolver,
 } from "./runtime/browser.js";
+export { guessFile } from "./guess-language.js";
 export * from "./language-api.js";
 
 /**

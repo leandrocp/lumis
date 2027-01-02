@@ -27,6 +27,22 @@ pub fn guess(name: Option<&str>, source: &str) -> Language {
     Language::guess(name, source)
 }
 
+/// Resolve a file to a language: its name first, then its source.
+///
+/// Call this when you hold a file name or a path, and [`guess`] when the name
+/// came from a person, such as a Markdown fence. See [`Language::guess_file`].
+///
+/// ```
+/// use lumis_core::languages::{self, Language};
+///
+/// assert_eq!(languages::guess_file("notes/README", ""), Language::Markdown);
+/// assert_eq!(languages::guess_file("go", ""), Language::PlainText);
+/// ```
+#[must_use]
+pub fn guess_file(path: &str, source: &str) -> Language {
+    Language::guess_file(path, source)
+}
+
 /// Look up language metadata by name, alias, extension or path.
 /// Empty input resolves to plaintext; unknown input returns `None`.
 #[must_use]
@@ -511,6 +527,22 @@ impl Language {
         }
 
         Language::PlainText
+    }
+
+    /// Guess the language of a file from its name, then from its source.
+    ///
+    /// The name decides when it is one a language claims, such as `Makefile`,
+    /// `main.rs` or `page.blade.php`, in any case and in any directory. Otherwise
+    /// the source does, as in [`Language::guess`] without a hint: an Emacs mode
+    /// header, a shebang, an HTML doctype, an XML declaration, then `PlainText`.
+    ///
+    /// Unlike [`Language::guess`], it never reads the name as a language id, an
+    /// alias or a bare extension. A script named `go` or `tool` follows its shebang,
+    /// although `go` is a language id and `*.tool` is a Bash extension.
+    pub fn guess_file(path: &str, src: &str) -> Self {
+        let path = path.trim().to_ascii_lowercase();
+
+        Self::from_glob(Utf8WindowsPath::new(&path)).unwrap_or_else(|| Self::guess(None, src))
     }
 
     fn from_glob(path: &Utf8WindowsPath) -> Option<Self> {

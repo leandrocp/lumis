@@ -1217,6 +1217,12 @@ fn guess_language(name: Option<&str>, source: &str) -> &'static str {
     languages::Language::guess(name, source).id_name()
 }
 
+/// Dirty for the same reason as [`guess_language`].
+#[cfg_attr(not(test), rustler::nif(schedule = "DirtyCpu"))]
+fn guess_file(path: &str, source: &str) -> &'static str {
+    languages::Language::guess_file(path, source).id_name()
+}
+
 #[cfg_attr(not(test), rustler::nif)]
 fn has_language(name: &str) -> bool {
     executor().is_ok_and(|executor| executor.runtime.has_language(name))
