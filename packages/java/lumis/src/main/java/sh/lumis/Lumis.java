@@ -1,6 +1,9 @@
 package sh.lumis;
 
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.List;
 import run.endive.runtime.ImportValues;
 import run.endive.runtime.Instance;
@@ -32,6 +35,48 @@ public final class Lumis implements AutoCloseable {
 
     public Highlighter.Builder highlighter() {
         return new Highlighter.Builder(this);
+    }
+
+    /**
+     * Lists the named functions, methods, classes, types and top-level variables in {@code source}.
+     *
+     * <p>They come in source order, each after the definition around it. A language without an
+     * outline query is a failure, so an empty list means the source has no named definitions.
+     */
+    public OutlineResult outline(String source, Lang lang) {
+        try {
+            var code = source.getBytes(StandardCharsets.UTF_8);
+            var language = lang.value().getBytes(StandardCharsets.UTF_8);
+            var response =
+                    exports.outline(write(code), code.length, write(language), language.length);
+
+            var failed = instance.memory().read(address(response)) == ERROR;
+            var payload = unpackResult(response, 1);
+            if (failed) {
+                return new OutlineResult(
+                        new IllegalArgumentException(new String(payload, StandardCharsets.UTF_8)));
+            }
+            var definitions = new ArrayList<Definition>();
+            var fields = ByteBuffer.wrap(payload).order(ByteOrder.LITTLE_ENDIAN);
+            while (fields.hasRemaining()) {
+                definitions.add(Definition.read(fields));
+            }
+            return new OutlineResult(List.copyOf(definitions));
+        } catch (RuntimeException e) {
+            return new OutlineResult(e);
+        }
+    }
+
+    /** Whether {@link #outline} has a query for {@code lang}. */
+    public boolean hasOutline(Lang lang) {
+        var language = lang.value().getBytes(StandardCharsets.UTF_8);
+        return exports.hasOutline(write(language), language.length) != 0;
+    }
+
+    private int write(byte[] bytes) {
+        var address = exports.wasmMalloc(bytes.length);
+        exports.memory().write(address, bytes);
+        return address;
     }
 
     LumisResult highlight(byte[] code, byte[] theme, byte[] lang, int formatter) {
