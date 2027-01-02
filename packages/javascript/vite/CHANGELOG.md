@@ -1,3 +1,9 @@
+## [0.2.4](https://github.com/leandrocp/lumis/compare/npm-vite/v0.2.3...npm-vite/v0.2.4) (2027-01-02)
+
+### Documentation
+
+- Add the agent skill to package READMEs in [\#2371](https://github.com/leandrocp/lumis/pull/2371)
+
 ## [0.2.3](https://github.com/leandrocp/lumis/compare/npm-vite/v0.2.2...npm-vite/v0.2.3) (2026-10-31)
 
 ### Features
