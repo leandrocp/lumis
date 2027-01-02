@@ -5,7 +5,8 @@
     "",
     "name_range is the UTF-8 bytes of the name, end exclusive.",
     "range is UTF-8 bytes, end exclusive, and starts at the definition's first",
-    "decorator or its own first word, not at an `export` or `declare` before it.",
+    "decorator or its own first word, not at an `export` or `declare` before it. A",
+    "default export without a name is named by its `default`, so it starts at `export`.",
     "lines is one-based and inclusive. parent is an index into definitions, or null.",
     "container is the type a definition belongs to when that type is not around it.",
     "doc_lines is the lines directly above lines that hold its comments, or the",
@@ -59,7 +60,7 @@
         {"name": "generator", "name_range": [122, 131], "kind": "function", "range": [106, 136], "lines": [6, 6], "parent": null, "has_error": false},
         {"name": "arrow", "name_range": [150, 155], "kind": "function", "range": [150, 232], "lines": [7, 12], "parent": null, "has_error": false},
         {"name": "inner", "name_range": [174, 179], "kind": "function", "range": [174, 213], "lines": [8, 10], "parent": 4, "has_error": false},
-        {"name": "own", "name_range": [257, 260], "kind": "function", "range": [248, 265], "lines": [13, 13], "parent": null, "has_error": false},
+        {"name": "alias", "name_range": [240, 245], "kind": "function", "range": [240, 265], "lines": [13, 13], "parent": null, "has_error": false},
         {"name": "later", "name_range": [271, 276], "kind": "variable", "range": [271, 276], "lines": [14, 14], "parent": null, "has_error": false},
         {"name": "later", "name_range": [278, 283], "kind": "function", "range": [278, 294], "lines": [15, 15], "parent": null, "has_error": false},
         {"name": "assigned", "name_range": [304, 312], "kind": "function", "range": [296, 342], "lines": [16, 18], "parent": null, "has_error": false}
@@ -77,7 +78,7 @@
         ["arrow", "inner"],
         ["arrow"],
         ["arrow"],
-        ["own"],
+        ["alias"],
         ["later"],
         ["later"],
         ["assigned"],
@@ -103,7 +104,8 @@
         {"name": "area", "name_range": [361, 365], "kind": "method", "range": [352, 375], "lines": [22, 22], "parent": 9, "has_error": false},
         {"name": "Assigned", "name_range": [385, 393], "kind": "class", "range": [385, 416], "lines": [24, 26], "parent": null, "has_error": false},
         {"name": "run", "name_range": [406, 409], "kind": "method", "range": [406, 414], "lines": [25, 25], "parent": 11, "has_error": false},
-        {"name": "orphan", "name_range": [443, 449], "kind": "method", "range": [443, 454], "lines": [28, 28], "parent": null, "has_error": false}
+        {"name": "default", "name_range": [425, 432], "kind": "class", "range": [418, 456], "lines": [27, 29], "parent": null, "has_error": false},
+        {"name": "orphan", "name_range": [443, 449], "kind": "method", "range": [443, 454], "lines": [28, 28], "parent": 13, "has_error": false}
       ],
       "paths": [
         ["Store"],
@@ -132,9 +134,9 @@
         ["Assigned"],
         ["Assigned", "run"],
         ["Assigned"],
-        [],
-        ["orphan"],
-        []
+        ["default"],
+        ["default", "orphan"],
+        ["default"]
       ]
     },
     {
@@ -183,7 +185,7 @@
         {"name": "second", "name_range": [148, 154], "kind": "variable", "range": [148, 158], "lines": [11, 11], "parent": null, "has_error": false},
         {"name": "wrapped", "name_range": [166, 173], "kind": "variable", "range": [166, 201], "lines": [12, 12], "parent": null, "has_error": false},
         {"name": "Inner", "name_range": [190, 195], "kind": "function", "range": [181, 200], "lines": [12, 12], "parent": 6, "has_error": false},
-        {"name": "Own", "name_range": [223, 226], "kind": "class", "range": [217, 229], "lines": [13, 13], "parent": null, "has_error": false},
+        {"name": "Alias", "name_range": [209, 214], "kind": "class", "range": [209, 229], "lines": [13, 13], "parent": null, "has_error": false},
         {"name": "ambient", "name_range": [245, 252], "kind": "variable", "range": [245, 260], "lines": [14, 14], "parent": null, "has_error": false},
         {"name": "Scope", "name_range": [272, 277], "kind": "module", "range": [262, 328], "lines": [15, 18], "parent": null, "has_error": false},
         {"name": "hidden", "name_range": [288, 294], "kind": "variable", "range": [288, 298], "lines": [16, 16], "parent": 10, "has_error": false},
@@ -205,7 +207,7 @@
         ["handlers"],
         ["second"],
         ["wrapped", "Inner"],
-        ["Own"],
+        ["Alias"],
         ["ambient"],
         ["Scope"],
         ["Scope", "hidden"],
@@ -343,7 +345,7 @@
         {"name": "legacy", "name_range": [4, 10], "kind": "variable", "range": [4, 50], "lines": [1, 5], "parent": null, "has_error": false},
         {"name": "size", "name_range": [21, 25], "kind": "method", "range": [17, 47], "lines": [2, 4], "parent": 0, "has_error": false},
         {"name": "load", "name_range": [92, 96], "kind": "function", "range": [92, 134], "lines": [7, 9], "parent": null, "has_error": false},
-        {"name": "own", "name_range": [160, 163], "kind": "function", "range": [150, 168], "lines": [10, 10], "parent": null, "has_error": false},
+        {"name": "alias", "name_range": [142, 147], "kind": "function", "range": [142, 168], "lines": [10, 10], "parent": null, "has_error": false},
         {"name": "find", "name_range": [187, 191], "kind": "function", "range": [170, 221], "lines": [11, 13], "parent": null, "has_error": false},
         {"name": "Store", "name_range": [250, 255], "kind": "class", "range": [223, 356], "lines": [14, 23], "parent": null, "has_error": false},
         {"name": "onClick", "name_range": [279, 286], "kind": "method", "range": [272, 317], "lines": [17, 19], "parent": 5, "has_error": false},
@@ -362,7 +364,7 @@
         ["load"],
         ["load"],
         ["load"],
-        ["own"],
+        ["alias"],
         ["find"],
         ["find"],
         ["find"],
@@ -519,7 +521,7 @@
     {
       "name": "module.exports is a name of its own",
       "language": "javascript",
-      "source": "module.exports = function (options) {\n  return options;\n};\nmodule.exports = (() => {});\nmodule.exports = class {\n  run() {}\n};\nmodule.exports = function create() {};\nmodule.exports.load = () => {};\nplugin.exports = () => {};\nexports = module.exports = function () {};\n",
+      "source": "module.exports = function (options) {\n  return options;\n};\nmodule.exports = (() => {});\nmodule.exports = class {\n  run() {}\n};\nmodule.exports = function create() {};\nmodule.exports.load = () => {};\nplugin.exports = () => {};\nexports = module.exports = function () {};\nmodule.exports = exports = function create() {};\n",
       "definitions": [
         {"name": "module.exports", "name_range": [0, 14], "kind": "function", "range": [0, 57], "lines": [1, 3], "parent": null, "has_error": false},
         {"name": "module.exports", "name_range": [59, 73], "kind": "function", "range": [59, 86], "lines": [4, 4], "parent": null, "has_error": false},
@@ -528,7 +530,8 @@
         {"name": "create", "name_range": [153, 159], "kind": "function", "range": [144, 164], "lines": [8, 8], "parent": null, "has_error": false},
         {"name": "load", "name_range": [181, 185], "kind": "function", "range": [166, 196], "lines": [9, 9], "parent": null, "has_error": false},
         {"name": "exports", "name_range": [205, 212], "kind": "function", "range": [198, 223], "lines": [10, 10], "parent": null, "has_error": false},
-        {"name": "module.exports", "name_range": [235, 249], "kind": "function", "range": [235, 266], "lines": [11, 11], "parent": null, "has_error": false}
+        {"name": "module.exports", "name_range": [235, 249], "kind": "function", "range": [235, 266], "lines": [11, 11], "parent": null, "has_error": false},
+        {"name": "create", "name_range": [304, 310], "kind": "function", "range": [295, 315], "lines": [12, 12], "parent": null, "has_error": false}
       ],
       "paths": [
         ["module.exports"],
@@ -541,7 +544,146 @@
         ["create"],
         ["load"],
         ["exports"],
-        ["module.exports"]
+        ["module.exports"],
+        ["create"]
+      ]
+    },
+    {
+      "name": "an assigned function or class takes the name it is assigned to",
+      "language": "typescript",
+      "source": "const handler = function own() {\n  return 1;\n};\nlater = function own() {};\nexports.load = function* own() {};\nconst api = {\n  run: (function own() {}),\n  Entry: class Own {\n    close() {}\n  },\n};\nclass Holder {\n  onClick = function own() {};\n  static Item = class Own {};\n}\nconst wrapped = memo(function kept() {});\nconst { left } = function kept() {};\n",
+      "definitions": [
+        {"name": "handler", "name_range": [6, 13], "kind": "function", "range": [6, 46], "lines": [1, 3], "parent": null, "has_error": false},
+        {"name": "later", "name_range": [48, 53], "kind": "function", "range": [48, 73], "lines": [4, 4], "parent": null, "has_error": false},
+        {"name": "load", "name_range": [83, 87], "kind": "function", "range": [75, 108], "lines": [5, 5], "parent": null, "has_error": false},
+        {"name": "api", "name_range": [116, 119], "kind": "variable", "range": [116, 194], "lines": [6, 11], "parent": null, "has_error": false},
+        {"name": "run", "name_range": [126, 129], "kind": "method", "range": [126, 150], "lines": [7, 7], "parent": 3, "has_error": false},
+        {"name": "Entry", "name_range": [154, 159], "kind": "class", "range": [154, 191], "lines": [8, 10], "parent": 3, "has_error": false},
+        {"name": "close", "name_range": [177, 182], "kind": "method", "range": [177, 187], "lines": [9, 9], "parent": 5, "has_error": false},
+        {"name": "Holder", "name_range": [202, 208], "kind": "class", "range": [196, 273], "lines": [12, 15], "parent": null, "has_error": false},
+        {"name": "onClick", "name_range": [213, 220], "kind": "method", "range": [213, 240], "lines": [13, 13], "parent": 7, "has_error": false},
+        {"name": "Item", "name_range": [251, 255], "kind": "class", "range": [244, 270], "lines": [14, 14], "parent": 7, "has_error": false},
+        {"name": "wrapped", "name_range": [280, 287], "kind": "variable", "range": [280, 314], "lines": [16, 16], "parent": null, "has_error": false},
+        {"name": "kept", "name_range": [304, 308], "kind": "function", "range": [295, 313], "lines": [16, 16], "parent": 10, "has_error": false},
+        {"name": "kept", "name_range": [342, 346], "kind": "function", "range": [333, 351], "lines": [17, 17], "parent": null, "has_error": false}
+      ],
+      "paths": [
+        ["handler"],
+        ["handler"],
+        ["handler"],
+        ["later"],
+        ["load"],
+        ["api"],
+        ["api", "run"],
+        ["api", "Entry"],
+        ["api", "Entry", "close"],
+        ["api", "Entry"],
+        ["api"],
+        ["Holder"],
+        ["Holder", "onClick"],
+        ["Holder", "Item"],
+        ["Holder"],
+        ["wrapped", "kept"],
+        ["kept"]
+      ]
+    },
+    {
+      "name": "an assigned function or class takes the name it is assigned to",
+      "language": "javascript",
+      "source": "const handler = function own() {\n  return 1;\n};\nlater = function own() {};\nexports.load = function* own() {};\nconst api = {\n  run: (function own() {}),\n  Entry: class Own {\n    close() {}\n  },\n};\nclass Holder {\n  onClick = function own() {};\n  static Item = class Own {};\n}\nconst wrapped = memo(function kept() {});\nconst { left } = function kept() {};\n",
+      "definitions": [
+        {"name": "handler", "name_range": [6, 13], "kind": "function", "range": [6, 46], "lines": [1, 3], "parent": null, "has_error": false},
+        {"name": "later", "name_range": [48, 53], "kind": "function", "range": [48, 73], "lines": [4, 4], "parent": null, "has_error": false},
+        {"name": "load", "name_range": [83, 87], "kind": "function", "range": [75, 108], "lines": [5, 5], "parent": null, "has_error": false},
+        {"name": "api", "name_range": [116, 119], "kind": "variable", "range": [116, 194], "lines": [6, 11], "parent": null, "has_error": false},
+        {"name": "run", "name_range": [126, 129], "kind": "method", "range": [126, 150], "lines": [7, 7], "parent": 3, "has_error": false},
+        {"name": "Entry", "name_range": [154, 159], "kind": "class", "range": [154, 191], "lines": [8, 10], "parent": 3, "has_error": false},
+        {"name": "close", "name_range": [177, 182], "kind": "method", "range": [177, 187], "lines": [9, 9], "parent": 5, "has_error": false},
+        {"name": "Holder", "name_range": [202, 208], "kind": "class", "range": [196, 273], "lines": [12, 15], "parent": null, "has_error": false},
+        {"name": "onClick", "name_range": [213, 220], "kind": "method", "range": [213, 240], "lines": [13, 13], "parent": 7, "has_error": false},
+        {"name": "Item", "name_range": [251, 255], "kind": "class", "range": [244, 270], "lines": [14, 14], "parent": 7, "has_error": false},
+        {"name": "wrapped", "name_range": [280, 287], "kind": "variable", "range": [280, 314], "lines": [16, 16], "parent": null, "has_error": false},
+        {"name": "kept", "name_range": [304, 308], "kind": "function", "range": [295, 313], "lines": [16, 16], "parent": 10, "has_error": false},
+        {"name": "kept", "name_range": [342, 346], "kind": "function", "range": [333, 351], "lines": [17, 17], "parent": null, "has_error": false}
+      ],
+      "paths": [
+        ["handler"],
+        ["handler"],
+        ["handler"],
+        ["later"],
+        ["load"],
+        ["api"],
+        ["api", "run"],
+        ["api", "Entry"],
+        ["api", "Entry", "close"],
+        ["api", "Entry"],
+        ["api"],
+        ["Holder"],
+        ["Holder", "onClick"],
+        ["Holder", "Item"],
+        ["Holder"],
+        ["wrapped", "kept"],
+        ["kept"]
+      ]
+    },
+    {
+      "name": "default exports",
+      "language": "typescript",
+      "source": "// Called default by whoever imports it.\nexport default function () {\n  return 1;\n}\nexport default async () => {};\nexport default function* () {}\nexport default (() => {});\nexport default class {\n  run() {}\n}\nexport default function kept() {}\nexport default class Kept {}\nexport default connect(() => {});\n",
+      "definitions": [
+        {"name": "default", "name_range": [48, 55], "kind": "function", "range": [41, 83], "lines": [2, 4], "doc_lines": [1, 1], "parent": null, "has_error": false},
+        {"name": "default", "name_range": [91, 98], "kind": "function", "range": [84, 114], "lines": [5, 5], "parent": null, "has_error": false},
+        {"name": "default", "name_range": [122, 129], "kind": "function", "range": [115, 145], "lines": [6, 6], "parent": null, "has_error": false},
+        {"name": "default", "name_range": [153, 160], "kind": "function", "range": [146, 172], "lines": [7, 7], "parent": null, "has_error": false},
+        {"name": "default", "name_range": [180, 187], "kind": "class", "range": [173, 208], "lines": [8, 10], "parent": null, "has_error": false},
+        {"name": "run", "name_range": [198, 201], "kind": "method", "range": [198, 206], "lines": [9, 9], "parent": 4, "has_error": false},
+        {"name": "kept", "name_range": [233, 237], "kind": "function", "range": [224, 242], "lines": [11, 11], "parent": null, "has_error": false},
+        {"name": "Kept", "name_range": [264, 268], "kind": "class", "range": [258, 271], "lines": [12, 12], "parent": null, "has_error": false}
+      ],
+      "paths": [
+        [],
+        ["default"],
+        ["default"],
+        ["default"],
+        ["default"],
+        ["default"],
+        ["default"],
+        ["default"],
+        ["default", "run"],
+        ["default"],
+        ["kept"],
+        ["Kept"],
+        []
+      ]
+    },
+    {
+      "name": "default exports",
+      "language": "javascript",
+      "source": "// Called default by whoever imports it.\nexport default function () {\n  return 1;\n}\nexport default async () => {};\nexport default function* () {}\nexport default (() => {});\nexport default class {\n  run() {}\n}\nexport default function kept() {}\nexport default class Kept {}\nexport default connect(() => {});\n",
+      "definitions": [
+        {"name": "default", "name_range": [48, 55], "kind": "function", "range": [41, 83], "lines": [2, 4], "doc_lines": [1, 1], "parent": null, "has_error": false},
+        {"name": "default", "name_range": [91, 98], "kind": "function", "range": [84, 114], "lines": [5, 5], "parent": null, "has_error": false},
+        {"name": "default", "name_range": [122, 129], "kind": "function", "range": [115, 145], "lines": [6, 6], "parent": null, "has_error": false},
+        {"name": "default", "name_range": [153, 160], "kind": "function", "range": [146, 172], "lines": [7, 7], "parent": null, "has_error": false},
+        {"name": "default", "name_range": [180, 187], "kind": "class", "range": [173, 208], "lines": [8, 10], "parent": null, "has_error": false},
+        {"name": "run", "name_range": [198, 201], "kind": "method", "range": [198, 206], "lines": [9, 9], "parent": 4, "has_error": false},
+        {"name": "kept", "name_range": [233, 237], "kind": "function", "range": [224, 242], "lines": [11, 11], "parent": null, "has_error": false},
+        {"name": "Kept", "name_range": [264, 268], "kind": "class", "range": [258, 271], "lines": [12, 12], "parent": null, "has_error": false}
+      ],
+      "paths": [
+        [],
+        ["default"],
+        ["default"],
+        ["default"],
+        ["default"],
+        ["default"],
+        ["default"],
+        ["default"],
+        ["default", "run"],
+        ["default"],
+        ["kept"],
+        ["Kept"],
+        []
       ]
     },
     {
