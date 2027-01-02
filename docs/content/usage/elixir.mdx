@@ -308,6 +308,11 @@ An Elixir `defimpl` is named for its protocol. ExUnit's `describe` is a
 `:module` and its `test` is a `:function`, each named by its string, so a line in
 a test has a path such as `StoreTest`, `load/1`, `loads a user`.
 
+In JavaScript and TypeScript, a function or class takes the name it is assigned
+to: `const handler = function own() {}` is `handler`. One assigned to
+`module.exports` keeps its own name when it has one. A default export without a
+name is called `default`. These names need a `lumis_queries` later than 0.26.7.
+
 `doc_lines` holds the lines directly above a definition that hold its comments,
 or its attributes in Elixir, such as `@doc` and `@spec`. `lines` leaves them out.
 A Go method is declared outside its type, and `container` holds that type's name.
