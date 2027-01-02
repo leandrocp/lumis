@@ -167,8 +167,9 @@ A line gets the colors it has when the whole file is highlighted. `options` is c
 parameter here because line 1 declares it, although line 1 itself is not highlighted. A line in the
 middle of a multi-line string is still a string.
 
-Lumis still parses the whole file, because that is how it knows what each line is. Code in another
-language, such as a Markdown code block, is parsed only when it reaches into the lines.
+Lumis still parses the whole file, because that is how it knows what each line is. The saving is in
+the work after that, so it grows with the length of the file. Code in another language, such as a
+Markdown code block, is parsed only when it reaches into the lines.
 
 ## Language detection
 
