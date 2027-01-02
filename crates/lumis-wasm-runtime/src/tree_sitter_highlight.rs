@@ -97,8 +97,8 @@
 //   siblings. A definition outside the ranges takes its highlight from patterns that were not
 //   run on it, so `definition_highlight` looks it up when a reference first resolves to it,
 //   one `DEFINITION_BLOCK` at a time. A layer is queried whole instead when the ranges would
-//   cost more: by `BYTES_PER_QUERY` before the first query, and after each by the work the
-//   queries report, projected over the ranges that are left, against `BYTES_PER_WORK`.
+//   cost more, by `BYTES_PER_WORK`: before the first query from how many there are and the
+//   bytes they cover, and after each from the work they report, projected over those left.
 //   Injections outside the ranges are neither resolved nor parsed. A combined injection is
 //   still found over the whole tree, and parsed whole when a range meets any byte from its
 //   first content to its last. `NestedHighlights` closes open spans where a range ends and
@@ -791,11 +791,6 @@ struct CaptureStream<'a> {
     work: usize,
 }
 
-/// What a query for one byte range costs besides the range itself, in bytes of
-/// the same layer queried whole. It walks down from the root, and each
-/// definition its references resolve to is looked up by another query.
-const BYTES_PER_QUERY: usize = 200;
-
 /// Bytes of a layer for each unit of [`CaptureStream::work`] that querying
 /// byte ranges and definitions one by one may take. A query for one node still
 /// visits that node's earlier siblings, and all of them when a pattern stays
@@ -1055,7 +1050,8 @@ impl<'a> CaptureStream<'a> {
             queried_ranges(root, byte_ranges).into_iter().unzip();
         let covered = queried.last().map_or(0, |range| range.end);
         let bytes: usize = queried.iter().map(|range| range.len()).sum();
-        if bytes + queried.len() * BYTES_PER_QUERY > layer.len() / 2 {
+        // Each query is at least one unit of work.
+        if 2 * bytes + queried.len() * BYTES_PER_WORK > layer.len() {
             return whole(cursor);
         }
 
