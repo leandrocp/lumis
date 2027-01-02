@@ -144,20 +144,7 @@ export class LineSelection {
   private index = 0;
 
   constructor(lines: readonly LineSpec[] | undefined) {
-    const intervals = (lines ?? [])
-      .map((line) => lineInterval(line))
-      .filter((interval): interval is [number, number] => interval !== undefined)
-      .sort((left, right) => left[0] - right[0] || left[1] - right[1]);
-
-    this.spans = [];
-    for (const [start, end] of intervals) {
-      const last = this.spans.at(-1);
-      if (last && start <= last[1] + 1) {
-        last[1] = Math.max(last[1], end);
-      } else {
-        this.spans.push([start, end]);
-      }
-    }
+    this.spans = lineSpans(lines ?? []);
   }
 
   get isEmpty(): boolean {
@@ -178,6 +165,25 @@ export class LineSelection {
     const span = this.spans[this.index];
     return span !== undefined && span[0] <= line && line <= span[1];
   }
+}
+
+/** The lines as merged, disjoint, ascending spans, 1-based and inclusive at both ends. */
+export function lineSpans(lines: readonly LineSpec[]): Array<[number, number]> {
+  const intervals = lines
+    .map((line) => lineInterval(line))
+    .filter((interval): interval is [number, number] => interval !== undefined)
+    .sort((left, right) => left[0] - right[0] || left[1] - right[1]);
+
+  const spans: Array<[number, number]> = [];
+  for (const [start, end] of intervals) {
+    const last = spans.at(-1);
+    if (last && start <= last[1] + 1) {
+      last[1] = Math.max(last[1], end);
+    } else {
+      spans.push([start, end]);
+    }
+  }
+  return spans;
 }
 
 function lineInterval(line: LineSpec): [number, number] | undefined {

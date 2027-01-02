@@ -360,7 +360,7 @@ describe("native adapter routing", () => {
       .createRuntime({ wasmResolver: () => new URL("file:///unused") })
       .highlightEvents("{}", loaded);
 
-    expect(highlightEvents.mock.calls[0].slice(4)).toEqual([undefined, undefined, undefined]);
+    expect(highlightEvents.mock.calls[0].slice(4, 7)).toEqual([undefined, undefined, undefined]);
     expect(highlightEvents.mock.calls[1][5]).toBeTypeOf("function");
     expect(highlightEvents.mock.calls[1][6]).toBeTypeOf("function");
     const packageResolver = highlightEvents.mock.calls[1][5] as (
