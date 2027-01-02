@@ -336,6 +336,25 @@ Run the fixture, API parity, and packaged JavaScript checks with:
 mise run test-theme-styles
 ```
 
+### The highlight option manifest
+
+`fixtures/highlight-options.json` lists the options of one highlight, such as
+`word_diff` and `lines`. They change what is highlighted, and every formatter
+writes the result, so they are not formatter options and the formatter manifest
+does not see them.
+
+| Runtime | Test | How it checks |
+| --- | --- | --- |
+| Rust | `crates/lumis/tests/highlight_options.rs` | reads the fields of `HighlightOptions` from its source and calls every setter |
+| CLI | `crates/lumis-cli/tests/highlight_options.rs` | reads the flags `lumis highlight --help` lists, without the formatter options |
+| Elixir | `packages/elixir/lumis/test/highlight_options_test.exs` | reads the keys of `Lumis.options_schema/0`, without `:formatter` and the deprecated ones |
+| JavaScript | `packages/javascript/lumis/test/highlight-options.test.ts` | reads the fields of the `HighlightOptions` interface from its source |
+| Java | `packages/java/lumis/src/test/java/sh/lumis/HighlightOptionsTest.java` | reflects on the setters of `Highlighter.Builder` |
+
+Each fails on an option its runtime lacks, unless `waived` gives the reason, and
+on an option the manifest does not list. A waiver for an option the runtime has
+fails too. Add an option here first and watch the runtimes fail.
+
 ### The top-level API manifest
 
 The manifest above covers the formatters, and so does

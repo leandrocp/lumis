@@ -9,6 +9,7 @@ on:
     branches: [ main ]
     paths:
       - "fixtures/api.json"
+      - "fixtures/highlight-options.json"
       - "fixtures/language-lookup.json"
       - "fixtures/outline.json"
       - "packages/javascript/lumis/**"
@@ -35,6 +36,7 @@ on:
   pull_request:
     paths:
       - "fixtures/api.json"
+      - "fixtures/highlight-options.json"
       - "fixtures/language-lookup.json"
       - "fixtures/outline.json"
       - "packages/javascript/lumis/**"

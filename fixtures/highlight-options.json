@@ -1,0 +1,52 @@
+{
+  "$comment": [
+    "The options of one highlight, which every runtime must accept.",
+    "",
+    "`formatter-options.json` pins what the formatters accept. These belong to the",
+    "highlight rather than to a formatter: they change which events the walk",
+    "produces, and every formatter renders what it is handed. Nothing checked them,",
+    "so a runtime without `lines` failed no test.",
+    "",
+    "`name` is the canonical snake_case option. Rust and Elixir use it verbatim,",
+    "JavaScript camelCases it, the CLI kebab-cases it behind `--`, and Java writes",
+    "`with` and the name on `Highlighter.Builder`. `spelling` records anything else.",
+    "",
+    "Every runtime's test checks both directions: an option here that the runtime",
+    "lacks fails unless it is waived, and an option the runtime has that is not",
+    "here fails too.",
+    "",
+    "`waived` names the options a runtime does not accept, with the reason. The",
+    "tests fail on a waiver the runtime has since outgrown, so it can only shrink.",
+    "Add an option here before implementing it, and watch the runtimes fail."
+  ],
+  "options": [
+    { "name": "annotations" },
+    { "name": "rainbow_brackets" },
+    { "name": "word_diff" },
+    { "name": "lines" },
+    { "name": "budget", "spelling": { "cli": ["budget-match-limit", "budget-time-limit"] } },
+    { "name": "cancellation" }
+  ],
+  "waived": {
+    "elixir": {
+      "lines": "Not implemented yet.",
+      "cancellation": "Not implemented. A caller can only bound the time, with `budget`. Stopping a highlight from another process needs a flag the NIF shares with the caller."
+    },
+    "javascript": {
+      "cancellation": "`highlight` runs to the end without yielding, so no code on the same thread can set a flag while it runs. `budget.timeLimit` is what stops it."
+    },
+    "cli": {
+      "lines": "Not implemented yet.",
+      "annotations": "The data of an annotation is for a custom formatter to read. The CLI has the built-in ones only, and they ignore it.",
+      "cancellation": "One command is one highlight, so ending the process stops it."
+    },
+    "java": {
+      "lines": "Not implemented yet.",
+      "annotations": "Not implemented. `highlight` takes the source only. Tracked in #2178.",
+      "rainbow_brackets": "Not implemented. Tracked in #2178.",
+      "word_diff": "Not implemented. Tracked in #2178.",
+      "budget": "Not implemented, so every highlight runs with the default limits. Tracked in #2178.",
+      "cancellation": "Not implemented. #2178 leaves it out: setting a flag while the WebAssembly module runs needs a design first."
+    }
+  }
+}
