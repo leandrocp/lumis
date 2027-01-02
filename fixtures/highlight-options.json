@@ -39,7 +39,6 @@
       "cancellation": "One command is one highlight, so ending the process stops it."
     },
     "java": {
-      "lines": "Not implemented yet.",
       "annotations": "Not implemented. `highlight` takes the source only. Tracked in #2178.",
       "rainbow_brackets": "Not implemented. Tracked in #2178.",
       "word_diff": "Not implemented. Tracked in #2178.",

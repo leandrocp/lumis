@@ -1,6 +1,7 @@
 package sh.lumis;
 
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 
 public final class Highlighter {
     private static final Theme DEFAULT_THEME = Theme.GITHUB_DARK;
@@ -11,13 +12,16 @@ public final class Highlighter {
     private final Theme theme;
     private final Lang lang;
     private final Formatter formatter;
+    private final List<LineRange> lines;
 
-    private Highlighter(Lumis lumis, Theme theme, Lang lang, Formatter formatter) {
+    private Highlighter(
+            Lumis lumis, Theme theme, Lang lang, Formatter formatter, List<LineRange> lines) {
         this.lumis = lumis;
 
         this.theme = theme;
         this.lang = lang;
         this.formatter = formatter;
+        this.lines = lines;
     }
 
     public LumisResult highlight(String code) {
@@ -33,6 +37,7 @@ public final class Highlighter {
                 code,
                 theme.value().getBytes(StandardCharsets.UTF_8),
                 lang != null ? lang.value().getBytes(StandardCharsets.UTF_8) : new byte[0],
+                lines != null ? LineRange.encode(lines) : null,
                 formatter.value());
     }
 
@@ -42,6 +47,7 @@ public final class Highlighter {
         private Theme theme;
         private Lang lang;
         private Formatter formatter;
+        private List<LineRange> lines;
 
         Builder(Lumis lumis) {
             this.lumis = lumis;
@@ -70,6 +76,19 @@ public final class Highlighter {
             return this;
         }
 
+        /**
+         * Highlights only these lines and leaves the rest of the source plain. Every line is
+         * highlighted when this is not called, and none when the list is empty.
+         *
+         * <p>Ranges may overlap and come in any order, and lines the source does not have are
+         * ignored. The output still holds the whole source, and these lines come out as they do
+         * when every line is highlighted.
+         */
+        public Builder withLines(List<LineRange> lines) {
+            this.lines = List.copyOf(lines);
+            return this;
+        }
+
         public Highlighter build() {
             Formatter selected = formatter != null ? formatter : DEFAULT_FORMATTER;
             if (theme != null) {
@@ -80,7 +99,8 @@ public final class Highlighter {
                                 "Theme is not supported by the selected formatter");
                 }
             }
-            return new Highlighter(lumis, theme != null ? theme : DEFAULT_THEME, lang, selected);
+            return new Highlighter(
+                    lumis, theme != null ? theme : DEFAULT_THEME, lang, selected, lines);
         }
     }
 }

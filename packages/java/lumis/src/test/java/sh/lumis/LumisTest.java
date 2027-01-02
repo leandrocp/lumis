@@ -1,11 +1,14 @@
 package sh.lumis;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 import org.approvaltests.Approvals;
 import org.approvaltests.core.Options;
 import org.junit.jupiter.api.Test;
@@ -273,6 +276,40 @@ public class LumisTest {
     }
 
     @Test
+    public void linesLeavesTheOtherLinesPlain() {
+        try (var lumis = Lumis.builder().build()) {
+            var source = "let a = 1;\nlet b = 2;\nlet c = 3;\nlet d = 4;";
+            var plain = source.split("\n");
+            var whole = rustLines(lumis, source, null);
+            var one = List.of(LineRange.of(2));
+            var overlapping = List.of(LineRange.of(4, 1_000_000), LineRange.of(1, 2), one.get(0));
+
+            assertNotEquals(plain[3], whole[3]);
+            assertArrayEquals(plain, rustLines(lumis, source, List.of()));
+            assertArrayEquals(
+                    new String[] {plain[0], whole[1], plain[2], plain[3]},
+                    rustLines(lumis, source, one));
+            assertArrayEquals(
+                    new String[] {whole[0], whole[1], plain[2], whole[3]},
+                    rustLines(lumis, source, overlapping));
+        }
+    }
+
+    private static String[] rustLines(Lumis lumis, String source, List<LineRange> lines) {
+        var builder = lumis.highlighter().withLang(Lang.RUST).withFormatter(Formatter.BBCODE);
+        if (lines != null) {
+            builder.withLines(lines);
+        }
+        return builder.build().highlight(source).string().split("\n");
+    }
+
+    @Test
+    public void invalidLineRangesAreRejected() {
+        assertThrows(IllegalArgumentException.class, () -> LineRange.of(0));
+        assertThrows(IllegalArgumentException.class, () -> LineRange.of(3, 2));
+    }
+
+    @Test
     public void invalidUtf8IsAFailure() {
         var highlighter = Lumis.builder().build().highlighter().build();
 
@@ -295,6 +332,7 @@ public class LumisTest {
                         "ok".getBytes(StandardCharsets.UTF_8),
                         "draculaa".getBytes(StandardCharsets.UTF_8),
                         Lang.PLAINTEXT.value().getBytes(StandardCharsets.UTF_8),
+                        null,
                         Formatter.TERMINAL.value());
 
         assertTrue(result.failure());
@@ -311,6 +349,7 @@ public class LumisTest {
                         "ok".getBytes(StandardCharsets.UTF_8),
                         Theme.GITHUB_DARK.value().getBytes(StandardCharsets.UTF_8),
                         Lang.PLAINTEXT.value().getBytes(StandardCharsets.UTF_8),
+                        null,
                         0);
 
         assertTrue(result.failure());

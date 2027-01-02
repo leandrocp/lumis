@@ -84,6 +84,7 @@
           "Highlighter.Builder.withLang",
           "Highlighter.Builder.withTheme",
           "Highlighter.Builder.withFormatter",
+          "Highlighter.Builder.withLines",
           "Highlighter.Builder.build",
           "Highlighter.highlight",
           "LumisResult.string",
@@ -226,7 +227,8 @@
       "Lang.value": "The language id a `Lang` constant stands for, which is the string the WebAssembly module's `highlight` export takes.",
       "Lang.fromString": "Turns a language id or alias into the `Lang` constant `withLang` takes, because Java names languages with an enum. It matches exactly and resolves no extension or path, so it is neither `guess` nor `language_info`; both are waived.",
       "Theme.value": "The theme name a `Theme` constant stands for, which is the string the WebAssembly module's `highlight` export takes.",
-      "Formatter.value": "The code the WebAssembly module's `highlight` export takes to select a formatter."
+      "Formatter.value": "The code the WebAssembly module's `highlight` export takes to select a formatter.",
+      "LineRange.of": "Builds the line range `withLines` takes. Rust and Elixir have a range in the language, and JavaScript writes a pair."
     }
   },
   "waived": {

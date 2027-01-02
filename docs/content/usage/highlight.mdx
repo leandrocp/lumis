@@ -109,7 +109,7 @@ lumis highlight index.js \
 | Bound render time | `--budget-time-limit` | `.budget(Budget::new().time_limit(...))` | `budget: [time_limit: ...]` | `budget: {timeLimit: ...}` | — |
 | Color nested brackets | `--rainbow-brackets` | `.rainbow_brackets(true)` | `rainbow_brackets: true` | `rainbowBrackets: true` | — |
 | Mark changed words (`diff` language only) | `--word-diff` | `.word_diff(true)` | `word_diff: true` | `wordDiff: true` | — |
-| Highlight some lines only | `--lines` | `.lines(&[120..=160])` | `lines: [120..160]` | `lines: [[120, 160]]` | — |
+| Highlight some lines only | `--lines` | `.lines(&[120..=160])` | `lines: [120..160]` | `lines: [[120, 160]]` | `withLines(...)` |
 | Compose your own ranges | — | `.annotations(&annotations)` | `annotations: [...]` | `annotations: [...]` | — |
 
 Both limits are one feature, so they sit under one `budget` option rather than
@@ -120,7 +120,7 @@ runs out. A CLI has no nesting, so the group becomes a flag prefix.
 than to a formatter: they change which events the walk produces, and every
 formatter renders whatever it is handed. So they sit beside the formatter rather
 than inside it — `HighlightOptions` in Rust and JavaScript, the options list of
-`Lumis.highlight/2` in Elixir. See [Rainbow brackets](/recipes/rainbow-brackets),
+`Lumis.highlight/2` in Elixir, the builder in Java. See [Rainbow brackets](/recipes/rainbow-brackets),
 [Highlight diffs](/recipes/highlight-diffs#mark-the-words-that-changed) and
 [Annotations](/formatters/annotations).
 
@@ -129,7 +129,7 @@ than inside it — `HighlightOptions` in Rust and JavaScript, the options list o
 To show a few lines of a long file, such as the hunks of a diff, name the lines. Lumis highlights
 those and leaves the rest of the source plain.
 
-<Tabs groupId="runtime" persist items={['JavaScript / TypeScript', 'Rust', 'Elixir', 'CLI']}>
+<Tabs groupId="runtime" persist items={['JavaScript / TypeScript', 'Rust', 'Elixir', 'Java', 'CLI']}>
   <Tab value="JavaScript / TypeScript">
 
 ```js
@@ -192,6 +192,29 @@ Lumis.highlight!(source,
 ```
 
   </Tab>
+  <Tab value="Java">
+
+```java
+import java.util.List;
+import sh.lumis.Formatter;
+import sh.lumis.Lang;
+import sh.lumis.LineRange;
+import sh.lumis.Lumis;
+
+var source = "function load(options) {\n  return options;\n}\n";
+
+var lumis = Lumis.builder().build();
+
+var highlighter = lumis.highlighter()
+    .withLang(Lang.TYPESCRIPT)
+    .withFormatter(Formatter.HTML_LINKED)
+    .withLines(List.of(LineRange.of(2)))
+    .build();
+
+var html = highlighter.highlight(source).string();
+```
+
+  </Tab>
   <Tab value="CLI">
 
 ```bash
@@ -211,7 +234,7 @@ The output holds every line of the source, and only line 2 has colors:
 
 Line numbers start at 1, and each range includes both ends. In JavaScript a range is a pair, such
 as `[120, 160]`, and in Elixir it is a `Range`, such as `120..160`. Both also take a number for one
-line. The CLI takes them as `2,120-160`. You can pass several ranges, in any order. Lines the source does not have are ignored, and an
+line. In Java use `LineRange.of(120, 160)` or `LineRange.of(2)`, and the CLI takes `2,120-160`. You can pass several ranges, in any order. Lines the source does not have are ignored, and an
 empty list highlights nothing.
 
 A line gets the colors it has when the whole file is highlighted. `options` is colored as a

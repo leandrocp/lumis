@@ -34,7 +34,7 @@ public final class Lumis implements AutoCloseable {
         return new Highlighter.Builder(this);
     }
 
-    LumisResult highlight(byte[] code, byte[] theme, byte[] lang, int formatter) {
+    LumisResult highlight(byte[] code, byte[] theme, byte[] lang, byte[] lines, int formatter) {
         try {
             var codePtr = exports.wasmMalloc(code.length);
             exports.memory().write(codePtr, code);
@@ -45,6 +45,14 @@ public final class Lumis implements AutoCloseable {
             var langPtr = exports.wasmMalloc(lang.length);
             exports.memory().write(langPtr, lang);
 
+            var linesPtr = 0;
+            var linesLength = 0;
+            if (lines != null) {
+                linesLength = lines.length;
+                linesPtr = exports.wasmMalloc(linesLength);
+                exports.memory().write(linesPtr, lines);
+            }
+
             var response =
                     exports.highlight(
                             codePtr,
@@ -53,6 +61,8 @@ public final class Lumis implements AutoCloseable {
                             theme.length,
                             langPtr,
                             lang.length,
+                            linesPtr,
+                            linesLength,
                             formatter);
 
             var failed = instance.memory().read(address(response)) == ERROR;
