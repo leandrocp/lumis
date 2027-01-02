@@ -348,7 +348,7 @@ const html = await renderDiff(files, { budget: { timeLimit: 1000 } });
 
 On the server, `renderDiff` parses both versions of each file in full and then colors only the lines that the diff shows. The colors are those of the whole file. A file with Hebrew or Arabic letters is colored in full, because the place of such a word can depend on other lines.
 
-A changed file with more than 10,000 lines in its longer version is the exception. Each of its hunks is highlighted on its own, as without `loadDiffFiles`, and its element has `data-lumis-diffs-colors="patch"`. Some lines then get other colors than in the whole file. A hunk that starts inside of a comment shows the rest of that comment as code. In two diffs of TypeScript, 3,973 of 6,085 and 4,222 of 21,121 rows of such files have other colors.
+A changed file with more than 10,000 lines in its longer version is the exception. Each of its hunks is highlighted on its own, as without `loadDiffFiles`, and its element has `data-lumis-diffs-colors="patch"`. Some lines then get other colors than in the whole file. A hunk that starts inside of a comment shows the rest of that comment as code. In two diffs of TypeScript, 1,282 of 3,394 and 4,222 of 21,121 rows of its long `.ts` files have other colors. The first diff also has 13 generated `.lcl` files with 2,691 rows. They are plain text by default, and only their full text shows that they are XML.
 
 `wholeFileMaxLines` moves the limit, and `Infinity` turns it off:
 
