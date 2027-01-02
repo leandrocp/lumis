@@ -4,6 +4,10 @@ import type { HighlightEvent } from "@lumis-sh/lumis";
 const RIGHT_TO_LEFT =
   /[\u0590-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFC\u{10800}-\u{10FFF}\u{1E800}-\u{1EFFF}]/u;
 
+export function hasRightToLeft(text: string): boolean {
+  return RIGHT_TO_LEFT.test(text);
+}
+
 /** Tokens with sentences in them. What they hold has the order of any other text. */
 const PROSE = /^(?:comment|markup)(?:\.|$)/u;
 
@@ -52,7 +56,7 @@ export function findTokenOrder<T>(
   source: string,
   events: readonly HighlightEvent<T>[],
 ): ReadonlyMap<number, string> {
-  if (!RIGHT_TO_LEFT.test(source)) return new Map();
+  if (!hasRightToLeft(source)) return new Map();
   const bytes = new TextEncoder().encode(source);
   const decoder = new TextDecoder();
   const walk = new Walk();
@@ -60,7 +64,7 @@ export function findTokenOrder<T>(
     if (event.type === "start") walk.open(index, event.scope);
     else if (event.type === "end") walk.close();
     else if (event.type === "source") {
-      walk.read(RIGHT_TO_LEFT.test(decoder.decode(bytes.subarray(event.start, event.end))));
+      walk.read(hasRightToLeft(decoder.decode(bytes.subarray(event.start, event.end))));
     } else walk.isAtMark = true;
   }
   return walk.order();

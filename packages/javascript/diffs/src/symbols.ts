@@ -309,8 +309,11 @@ export async function shownDefinitions(
   return { data, reason };
 }
 
-/** In the unified view, an unchanged line is a line of the new version. */
-function shownSpans(
+/**
+ * The lines of a version that have rows of their own. In the unified view, an unchanged
+ * line is a line of the new version.
+ */
+export function shownSpans(
   { hunks, isPartial }: FileDiffMetadata,
   side: AnnotationSide,
   { isSplit, expandUnchanged }: ShownLines,

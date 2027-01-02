@@ -43,6 +43,37 @@ describe("highlightLines", () => {
     }
   });
 
+  it("gives the lines to show the HTML of the whole file, and the others no colors", async () => {
+    let plain = 0;
+    for (const { name, hunks } of parsePatch(commitPatch)) {
+      const contents = commitFile("after", name);
+      const shown = hunks.map(
+        ({ additionStart: start, additionCount }) => [start, start + additionCount - 1] as const,
+      );
+      const isShown = (index: number): boolean =>
+        shown.some(([first, last]) => first <= index + 1 && index + 1 <= last);
+      const whole = (await highlightLines({ name, contents })).lines;
+      const { lines } = await highlightLines({ name, contents }, {}, [], shown);
+
+      expect(
+        lines.filter((_, index) => isShown(index)),
+        name,
+      ).toEqual(whole.filter((_, index) => isShown(index)));
+      const others = lines.filter((_, index) => !isShown(index));
+      expect(others.join(""), name).not.toContain("<span");
+      plain += others.length;
+    }
+    expect(plain).toBeGreaterThan(5000);
+  });
+
+  it("places words from right to left as in the whole file, whatever lines are to show", async () => {
+    // The comment gets its attribute for the word on its first line.
+    const file = { name: "a.rs", contents: "/* שלום\n one */\nlet x = 1;\n" };
+    const { lines } = await highlightLines(file);
+    expect(lines[1]).toContain("data-lumis-diffs-ltr");
+    expect((await highlightLines(file, {}, [], [[2, 2]])).lines[1]).toBe(lines[1]);
+  });
+
   it("closes a token at the end of each line it spans", async () => {
     const contents = "/* one\n   two */\nlet x = 1;\n";
 

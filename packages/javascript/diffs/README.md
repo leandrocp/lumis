@@ -346,7 +346,7 @@ const html = await renderDiff(files, { budget: { timeLimit: 1000 } });
 
 ## Large diffs
 
-On the server, `renderDiff` highlights both versions of each file in full, so its time follows the size of the files and not of the patch. A changed file with more than 10,000 lines in its longer version is the exception. Each of its hunks is highlighted on its own, as without `loadDiffFiles`, and its element has `data-lumis-diffs-colors="patch"`. `wholeFileMaxLines` moves the limit:
+On the server, `renderDiff` parses both versions of each file in full and then colors only the lines that the diff shows. The colors are those of the whole file. A file with Hebrew or Arabic letters is colored in full, because the place of such a word can depend on other lines. A changed file with more than 10,000 lines in its longer version is the exception. Each of its hunks is highlighted on its own, as without `loadDiffFiles`, and its element has `data-lumis-diffs-colors="patch"`. `wholeFileMaxLines` moves the limit:
 
 ```ts
 const html = await renderDiff(files, { loadDiffFiles, wholeFileMaxLines: 20_000 });

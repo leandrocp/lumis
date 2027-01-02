@@ -6,9 +6,10 @@ import { get, guess, load, loaded } from "@lumis-sh/lumis/languages";
 import type { WordKind } from "./changed-words.js";
 import { findControls } from "./controls.js";
 import type { Control } from "./controls.js";
+import type { LineSpan } from "./definition-lines.js";
 import { splitLines } from "./hunks.js";
 import { tokenClass } from "./token-class.js";
-import { findTokenOrder } from "./token-order.js";
+import { findTokenOrder, hasRightToLeft } from "./token-order.js";
 import type { FileContents } from "./types.js";
 
 /** Id of the language of a file. */
@@ -60,11 +61,15 @@ export interface HighlightedLines {
  * again on the next, so every line stands alone. Each of `marks` gets a span,
  * which is split and nested like a token when it crosses tokens or lines. A character
  * that changes the order of the text around it gets one of its own.
+ *
+ * `shown` holds the lines that need their colors, counted from 1. The others can come
+ * out without, which takes less time.
  */
 export async function highlightLines(
   file: FileContents,
   budget: Budget = {},
   marks: readonly Annotation<Mark>[] = [],
+  shown: readonly LineSpan[] | null = null,
 ): Promise<HighlightedLines> {
   await loadParsers([file]);
 
@@ -86,7 +91,13 @@ export async function highlightLines(
       return "";
     },
   };
-  await highlight(file.contents, formatter, { annotations: marks, budget });
+  // The place of a word from right to left depends on the tokens of other lines too.
+  const colored = shown == null || hasRightToLeft(file.contents) ? null : shown;
+  await highlight(file.contents, formatter, {
+    annotations: marks,
+    budget,
+    ...(colored == null ? {} : { lines: colored.map(([first, last]) => [first, last]) }),
+  });
   return { lines, isTimedOut };
 }
 

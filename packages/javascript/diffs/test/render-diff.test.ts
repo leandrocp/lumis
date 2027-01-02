@@ -2,6 +2,9 @@
 import { describe, expect, it } from "vitest";
 import { buildDiffCss, diffFiles, parsePatch, renderDiff } from "../src/index.js";
 import type { FileDiffLoadedFiles, FileDiffMetadata, RenderDiffOptions } from "../src/index.js";
+import { highlightLines } from "../src/highlight.js";
+import { versionOf } from "../src/load-files.js";
+import { shownLine } from "../src/rendered-rows.js";
 import { commitFile, commitPatch, gitCases } from "./fixture.js";
 
 const light = { name: "l", appearance: "light", highlights: {} } as const;
@@ -377,6 +380,51 @@ function colors(page: Element): (string | null)[] {
     (file) => file.dataset["lumisDiffsColors"] ?? null,
   );
 }
+
+/** HTML as a browser writes it, without empty tokens, which Lumis leaves out next to annotations. */
+function normalized(html: string): string {
+  const code = document.createElement("span");
+  code.innerHTML = html;
+  for (const token of code.querySelectorAll("span:empty")) token.remove();
+  return code.innerHTML;
+}
+
+/** The code of each row that has a number, and what it is in the highlighted version. */
+async function rowsAndWholes(
+  file: FileDiffMetadata,
+  options: RenderDiffOptions,
+): Promise<[rows: string[], wholes: string[]]> {
+  const wholes = {
+    deletions: (await highlightLines(versionOf(file, "deletions"))).lines,
+    additions: (await highlightLines(versionOf(file, "additions"))).lines,
+  };
+  const page = await render(file, { ...options, lineDiffType: "none" });
+  const lines = [...page.querySelectorAll<HTMLElement>(".ldf-row")]
+    .filter((row) => row.querySelector(".ldf-range") == null)
+    .flatMap((row) => shownLine(row) ?? []);
+  return [
+    lines.map(({ row }) => normalized(row.querySelector(".ldf-code")?.innerHTML ?? "")),
+    lines.map(({ side, number }) => normalized(`${wholes[side][number - 1] ?? ""}\n`)),
+  ];
+}
+
+describe("the colors of a row", () => {
+  const mark = { start: { line: 1, column: 0 }, end: { line: 1, column: 0 } };
+  it.each<[RenderDiffOptions, number]>([
+    [{}, 250],
+    // With an annotation, both halves of an unchanged row have their own code.
+    [{ diffStyle: "split", annotations: [{ side: "deletions", ...mark }] }, 400],
+    [{ expandUnchanged: true }, 5000],
+  ])("are those of its line in the whole file with %j", async (options, least) => {
+    let compared = 0;
+    for (const file of commitDiffs().filter(({ type }) => type === "change")) {
+      const [rows, wholes] = await rowsAndWholes(file, options);
+      expect(rows, file.name).toEqual(wholes);
+      compared += rows.length;
+    }
+    expect(compared).toBeGreaterThan(least);
+  });
+});
 
 /** A change on the last line of a file with this many lines. */
 function longDiff(lines: number): FileDiffMetadata {

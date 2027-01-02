@@ -1,6 +1,6 @@
 import type { Budget } from "@lumis-sh/lumis";
 import { diffMarks } from "./annotations.js";
-import type { DiffCodeAnnotation, SideMarks } from "./annotations.js";
+import type { AnnotationSide, DiffCodeAnnotation, SideMarks } from "./annotations.js";
 import { findChangedWords } from "./changed-words.js";
 import type { ChangedWords } from "./changed-words.js";
 import type { DefinitionData } from "./definition-lines.js";
@@ -16,6 +16,7 @@ import { placeItems, UnresolvedPathError, versionsToRead } from "./paths.js";
 import type { DiffPathAnnotation, DiffPathFold, UnresolvedPath } from "./paths.js";
 import { gapBlock, hunkBlocks } from "./rows.js";
 import type { HighlightedFile } from "./rows.js";
+import { shownSpans } from "./symbols.js";
 import type { HunkSymbols } from "./symbols.js";
 import type { FileContents, FileDiffMetadata } from "./types.js";
 import { foldItems, gapItems, renderItems, viewItems } from "./view.js";
@@ -85,8 +86,8 @@ export interface RenderDiffOptions extends RenderOptions {
  * The HTML is complete without a script and carries its colors as classes. Put
  * the CSS from `buildDiffCss` on the page once to style every diff on it.
  *
- * Each version of a file is highlighted in full. A changed file from
- * `parsePatch` holds only the lines its patch shows, so pass `loadDiffFiles` to
+ * The lines of a diff get the colors that they have in the whole file. A changed file
+ * from `parsePatch` holds only the lines its patch shows, so pass `loadDiffFiles` to
  * fetch the rest. Without it, or above `wholeFileMaxLines`, each hunk is
  * highlighted on its own, which gives some lines other colors, and the file's
  * element gets `data-lumis-diffs-colors="patch"`.
@@ -246,36 +247,41 @@ async function highlightFile(
   return { ...highlighted, colors: lacksLines(file) ? "patch" : "file" };
 }
 
+/**
+ * Colors the lines of each version that have rows, from all of its code, or hunk by hunk
+ * when a patch is all there is.
+ */
 async function highlightVersions(
   job: FileJob,
   budget: Budget,
 ): Promise<HighlightedFile & { isTimedOut: boolean }> {
-  const { file, marks, hasOldContext } = job;
+  const { file, marks, hasOldContext, hasGaps } = job;
   const versions = shownVersions(job);
-  const deletionCounts = file.hunks.map((hunk) => hunk.deletionCount);
-  const additionCounts = file.hunks.map((hunk) => hunk.additionCount);
-  const old = await highlightVersion(file, versions.old, deletionCounts, budget, marks.deletions);
-  const now = await highlightVersion(file, versions.new, additionCounts, budget, marks.additions);
+  const shown = { isSplit: hasOldContext, expandUnchanged: hasGaps };
+  const highlightVersion = async (
+    version: FileContents | null,
+    side: AnnotationSide,
+  ): Promise<HighlightedLines> => {
+    if (version == null) return { lines: [], isTimedOut: false };
+    if (!lacksLines(file)) {
+      return highlightLines(version, budget, marks[side], shownSpans(file, side, shown));
+    }
+    const count = side === "deletions" ? "deletionCount" : "additionCount";
+    return highlightHunks(
+      version,
+      file.hunks.map((hunk) => hunk[count]),
+      budget,
+      marks[side],
+    );
+  };
+  const old = await highlightVersion(versions.old, "deletions");
+  const now = await highlightVersion(versions.new, "additions");
   return {
     deletionLines: old.lines,
     additionLines: now.lines,
     hasOldContext,
     isTimedOut: old.isTimedOut || now.isTimedOut,
   };
-}
-
-/** Colors one version from all of its code, or hunk by hunk when a patch is all there is. */
-async function highlightVersion(
-  file: FileDiffMetadata,
-  version: FileContents | null,
-  counts: readonly number[],
-  budget: Budget,
-  marks: SideMarks["deletions"],
-): Promise<HighlightedLines> {
-  if (version == null) return { lines: [], isTimedOut: false };
-  return lacksLines(file)
-    ? highlightHunks(version, counts, budget, marks)
-    : highlightLines(version, budget, marks);
 }
 
 function renderFileDiff(
