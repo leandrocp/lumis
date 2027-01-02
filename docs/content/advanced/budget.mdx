@@ -167,7 +167,8 @@ The Java package does not expose these options.
 ## The limit is a bound, not a stopwatch
 
 The time limit is checked where tree-sitter offers to be interrupted, during the
-parse and during the query walk. Those points are frequent on ordinary content
+parse and during the query walk, and then while the results for the document and
+its injected languages are merged. Those points are frequent on ordinary content
 and the render stops within a few milliseconds of its limit. They are not
 uniform: on a document built to be pathological, a single step between two
 checks can run long, and the render overshoots. The portable
