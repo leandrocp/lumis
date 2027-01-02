@@ -1,3 +1,39 @@
+## [0.10.17](https://github.com/leandrocp/lumis/compare/npm-lumis/v0.10.16...npm-lumis/v0.10.17) (2027-01-02)
+
+### Features
+
+- **rust:** Add outline() for TypeScript, TSX and JavaScript in [\#2380](https://github.com/leandrocp/lumis/pull/2380)
+- **javascript:** Add outline() in [\#2381](https://github.com/leandrocp/lumis/pull/2381)
+- **queries:** Outline Python, Go, Rust, Java and Elixir in [\#2383](https://github.com/leandrocp/lumis/pull/2383)
+- Add containers, comment lines and ExUnit tests to outline() in [\#2384](https://github.com/leandrocp/lumis/pull/2384)
+- **rust:** Highlight only the lines you name in [\#2387](https://github.com/leandrocp/lumis/pull/2387)
+- Say whether a language has an outline query in [\#2396](https://github.com/leandrocp/lumis/pull/2396)
+- **javascript:** Highlight only the lines you name in [\#2389](https://github.com/leandrocp/lumis/pull/2389)
+- **elixir:** List the definitions in a source with outline/2 in [\#2397](https://github.com/leandrocp/lumis/pull/2397)
+- **queries:** Name functions in outline() by what they are assigned to in [\#2402](https://github.com/leandrocp/lumis/pull/2402)
+- **elixir:** Highlight only the lines you name in [\#2392](https://github.com/leandrocp/lumis/pull/2392)
+- Add guess_file to detect a language from a file in [\#2406](https://github.com/leandrocp/lumis/pull/2406)
+
+### Bug Fixes
+
+- **rust:** Keep the colors of every injected hunk in a diff in [\#2385](https://github.com/leandrocp/lumis/pull/2385)
+- **js:** Color every line of a repeated capture in web-tree-sitter in [\#2401](https://github.com/leandrocp/lumis/pull/2401)
+- **js:** Check the formatter option test for type errors in [\#2400](https://github.com/leandrocp/lumis/pull/2400)
+- **js:** Keep web-tree-sitter linear in the number of injected layers in [\#2403](https://github.com/leandrocp/lumis/pull/2403)
+
+### Performance
+
+- **rust:** Query only the lines a highlight is limited to in [\#2388](https://github.com/leandrocp/lumis/pull/2388)
+- **rust:** Highlight scattered lines no slower than the whole file in [\#2390](https://github.com/leandrocp/lumis/pull/2390)
+
+### Documentation
+
+- Add the agent skill to package READMEs in [\#2371](https://github.com/leandrocp/lumis/pull/2371)
+
+### Testing
+
+- Check the highlight options of every runtime against one manifest in [\#2391](https://github.com/leandrocp/lumis/pull/2391)
+
 ## [0.10.16](https://github.com/leandrocp/lumis/compare/npm-lumis/v0.10.15...npm-lumis/v0.10.16) (2026-12-31)
 
 ### Features

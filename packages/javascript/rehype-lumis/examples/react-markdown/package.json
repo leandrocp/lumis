@@ -9,7 +9,7 @@
     "start": "vite"
   },
   "dependencies": {
-    "@lumis-sh/lumis": "^0.10.16",
+    "@lumis-sh/lumis": "^0.10.17",
     "@lumis-sh/rehype-lumis": "^0.3.4",
     "@lumis-sh/themes": "^0.4.10",
     "@lumis-sh/wasm-javascript": "^0.26.4",
