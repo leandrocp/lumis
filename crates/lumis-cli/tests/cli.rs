@@ -2153,6 +2153,7 @@ fn formatters_show_lists_only_what_the_formatter_accepts() {
         .stdout(predicate::str::contains("--background"))
         .stdout(predicate::str::contains("--width"))
         .stdout(predicate::str::contains("--theme"))
+        .stdout(predicate::str::contains("--lines"))
         .stdout(predicate::str::contains("--highlight-lines"))
         .stdout(predicate::str::contains("--highlight-lines-background"))
         .stdout(predicate::str::contains("--line-numbers"))
