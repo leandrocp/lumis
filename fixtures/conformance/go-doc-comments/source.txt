@@ -1,0 +1,14 @@
+// Package shapes measures
+// flat shapes.
+//
+// Sizes are in millimeters.
+package shapes
+
+// A Square has four
+// equal sides.
+type Square struct{ side int }
+
+func (s Square) Area() int {
+	// Not documentation.
+	return s.side * s.side
+}

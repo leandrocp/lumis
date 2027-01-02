@@ -1,5 +1,6 @@
 use lumis::formatter::Formatter;
 use lumis::languages::Language;
+use lumis::outline::Definition;
 use lumis::themes::{self, Theme};
 use lumis::{BBCodeScopedBuilder, HtmlInlineBuilder, HtmlLinkedBuilder, TerminalBuilder};
 use std::ffi::c_void;
@@ -83,6 +84,85 @@ fn utf8(bytes: Vec<u8>, what: &str) -> Result<String, String> {
     String::from_utf8(bytes).map_err(|error| format!("{what} is not valid UTF-8: {error}"))
 }
 
+/// Takes ownership of both argument buffers and returns `pointer << 32 | length`.
+///
+/// The response's first byte is [`OK`], followed by what [`encode`] writes for each
+/// definition, or [`ERROR`], followed by a UTF-8 message.
+///
+/// # Safety
+///
+/// Each pointer must come from [`wasm_malloc`] and hold its length in initialised bytes.
+#[no_mangle]
+pub unsafe extern "C" fn outline(
+    code_ptr: *mut u8,
+    code_len: usize,
+    lang_ptr: *mut u8,
+    lang_len: usize,
+) -> i64 {
+    let code = unsafe { consume_bytes(code_ptr, code_len) };
+    let lang = unsafe { consume_bytes(lang_ptr, lang_len) };
+
+    let mut response = vec![OK];
+    match definitions(code, lang) {
+        Ok(definitions) => definitions
+            .iter()
+            .for_each(|definition| encode(&mut response, definition)),
+        Err(message) => {
+            response = vec![ERROR];
+            response.extend_from_slice(message.as_bytes());
+        }
+    }
+    leak_bytes(&response)
+}
+
+fn definitions(code: Vec<u8>, lang: Vec<u8>) -> Result<Vec<Definition>, String> {
+    let code = utf8(code, "source")?;
+    let language = Language::guess(Some(&utf8(lang, "language")?), "");
+    lumis::outline(&code, language).map_err(|error| error.to_string())
+}
+
+/// Writes the fields in the order `Definition.java` reads them. A number is a
+/// little-endian `i32`, a string is its length and then its UTF-8 bytes, and a value
+/// that is not there is -1.
+fn encode(response: &mut Vec<u8>, definition: &Definition) {
+    encode_string(response, Some(&definition.name));
+    encode_number(response, Some(definition.name_range.start));
+    encode_number(response, Some(definition.name_range.end));
+    encode_string(response, Some(definition.kind.as_str()));
+    encode_number(response, Some(definition.range.start));
+    encode_number(response, Some(definition.range.end));
+    encode_number(response, Some(*definition.lines.start()));
+    encode_number(response, Some(*definition.lines.end()));
+    let doc_lines = definition.doc_lines.as_ref();
+    encode_number(response, doc_lines.map(|lines| *lines.start()));
+    encode_number(response, doc_lines.map(|lines| *lines.end()));
+    encode_number(response, definition.parent);
+    encode_string(response, definition.container.as_deref());
+    encode_number(response, Some(definition.has_error.into()));
+}
+
+fn encode_number(response: &mut Vec<u8>, number: Option<usize>) {
+    let number = number.map_or(-1, |number| (number as u32).cast_signed());
+    response.extend_from_slice(&number.to_le_bytes());
+}
+
+fn encode_string(response: &mut Vec<u8>, string: Option<&str>) {
+    encode_number(response, string.map(str::len));
+    response.extend_from_slice(string.unwrap_or_default().as_bytes());
+}
+
+/// Takes ownership of the argument buffer.
+///
+/// # Safety
+///
+/// `lang_ptr` must come from [`wasm_malloc`] and hold `lang_len` initialised bytes.
+#[no_mangle]
+pub unsafe extern "C" fn has_outline(lang_ptr: *mut u8, lang_len: usize) -> i32 {
+    let lang = unsafe { consume_bytes(lang_ptr, lang_len) };
+    let language = Language::guess(Some(&String::from_utf8_lossy(&lang)), "");
+    lumis::has_outline(language).into()
+}
+
 /// Language ids, one per line, as `pointer << 32 | length`.
 #[no_mangle]
 pub extern "C" fn available_languages() -> i64 {
@@ -153,7 +233,8 @@ unsafe fn consume_bytes(ptr: *mut u8, len: usize) -> Vec<u8> {
     bytes
 }
 
-// Wizer snapshots the module after this runs, so no grammar is initialised at load time.
+// Wizer snapshots the module after this runs, so no grammar is initialised
+// and no outline query is compiled at load time.
 #[cfg(target_family = "wasm")]
 #[export_name = "wizer.initialize"]
 pub extern "C" fn initialize() {
@@ -163,6 +244,9 @@ pub extern "C" fn initialize() {
             if let Some(formatter) = build_formatter(language, theme.clone(), formatter_type) {
                 lumis::highlight("", formatter);
             }
+        }
+        if lumis::has_outline(language) {
+            lumis::outline("", language).expect("outline of an empty source");
         }
     }
 }

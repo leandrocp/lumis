@@ -93,7 +93,8 @@ export interface Definition {
   kind: DefinitionKind;
   /**
    * The UTF-8 bytes the definition covers, from its first decorator or its own
-   * first word. An `export` before it is not part of it.
+   * first word. An `export` before it is not part of it, except for a default
+   * export without a name, which is named `default`.
    */
   range: HighlightRange;
   /** The first and last line the whole definition covers, one-based and inclusive. */

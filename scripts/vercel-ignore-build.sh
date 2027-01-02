@@ -18,7 +18,8 @@
 if [ "${VERCEL_ENV:-}" = production ]; then
   base=${VERCEL_GIT_PREVIOUS_SHA:-HEAD^}
 else
-  git fetch --quiet --depth=100 https://github.com/leandrocp/lumis.git main || exit 1
+  # Vercel clones ten commits, so HEAD's own history has to be fetched too.
+  git fetch --quiet --depth=100 https://github.com/leandrocp/lumis.git main "$(git rev-parse HEAD)" || exit 1
   base=$(git merge-base HEAD FETCH_HEAD) || exit 1
 fi
 

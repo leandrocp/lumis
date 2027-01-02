@@ -4,9 +4,8 @@
  * `fixtures/formatter-options.json` lists the options every covered runtime must
  * accept. This has two halves, like the Rust one:
  *
- * - The literals below name every option. TypeScript rejects unknown
- *   properties in an object literal, so an option the JavaScript types lack
- *   fails `pnpm lint` (oxlint runs type-aware) rather than this test.
+ * - The literals below name every option. An option they leave out, or one the
+ *   JavaScript types lack, fails `tsc` in `pnpm run lint` rather than this test.
  * - `manifest matches the options exercised here` reads the manifest and
  *   requires it to name exactly these, so an option added to JavaScript
  *   without a manifest entry fails too.

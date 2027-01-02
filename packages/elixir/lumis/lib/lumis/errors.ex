@@ -182,6 +182,37 @@ defmodule Lumis.RenderError do
   def message(%__MODULE__{detail: detail}), do: detail
 end
 
+defmodule Lumis.OutlineError do
+  @moduledoc """
+  `Lumis.outline/2` has no outline to return.
+
+  It is an error rather than an empty or shorter list, so a list always holds
+  every named definition.
+
+  ## Reasons
+
+    * `:no_query` — Lumis has no outline query for this language, or the
+      installed `lumis_queries` is older than it. `Lumis.has_outline?/1` answers
+      this without a source.
+    * `:parse_failed` — the parser returned no tree
+    * `:time_limit` — the source took too long
+    * `:match_limit` — the source needed more query matches at once than Lumis
+      keeps, so definitions would be missing
+    * `:runtime` — the WASM runtime could not be started or is unusable
+
+  The list is open, so a `case` over it needs a catch-all clause.
+  """
+
+  @type reason() :: atom()
+
+  @type t() :: %__MODULE__{reason: reason(), detail: String.t()}
+
+  defexception [:reason, :detail]
+
+  @impl true
+  def message(%__MODULE__{detail: detail}), do: detail
+end
+
 defmodule Lumis.HighlightError do
   defexception [:error]
 

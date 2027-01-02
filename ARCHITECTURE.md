@@ -365,12 +365,12 @@ because compiling it takes longer than outlining most files.
 
 `lumis_wasm_runtime::outline` runs the query over a tree and owns the result
 types. `Runtime::outline` calls it for the runtimes that load parsers at run
-time, and today the Node addon is the one that does. The `web-tree-sitter`
-runtime ports it in `packages/javascript/lumis/src/outline.ts`, and
+time, which are the Node addon and the Elixir NIF. The `web-tree-sitter` runtime
+ports it in `packages/javascript/lumis/src/outline.ts`, and
 `fixtures/outline.json` pins the two together. They can still differ on a source
 with syntax errors, because `web-tree-sitter` parses UTF-16 and Tree-sitter's
-error recovery then builds another tree than it does from UTF-8. Java links the
-Rust crate and needs only an export.
+error recovery then builds another tree than it does from UTF-8. Java calls the
+`lumis` crate's `outline` through an export of its WebAssembly module.
 
 Those runtimes read the query from an optional `outline` field beside
 `brackets` in `PackagedLanguage` and `QueriesEntry`:
@@ -628,10 +628,19 @@ end of the last line. The first query also covers the start of each node that
 reaches into the lines from above, such as a multi-line string. The color of a
 definition outside the lines is looked up when a reference first resolves to it.
 
-Many small queries over a flat file can cost more than one query over all of it.
-So a layer counts the work its queries report, and past a limit set by its size
-it runs the rest as one query. Lines that cover more than half of a layer use the
-normal query from the start.
+Many small queries can cost more than one query over the whole layer, so a layer
+gets the normal query when that is cheaper. It estimates this from the number of
+ranges and their size before the first query, and after each one from the work the
+queries report, which catches a flat file where every query visits every line.
+
+Two things a highlights query can do give a line another color than the whole file
+does. One pattern can capture two nodes, and a later pattern can take one of them,
+which drops the first pattern's color from both. That is missed when the node taken
+is outside the lines. An `#offset!` can also move a color out of its node and into
+the lines, which is missed too. Getting both right takes a query of the whole
+layer. No highlights query here has such an offset, and comparing 460,000 lines of
+real diffs found no color that the first one changed. Check for them when a new
+query makes `lines` and the whole file disagree.
 
 An injected language is loaded and parsed only when its content reaches into the
 lines. One joined by `injection.combined` is parsed whole, because its pieces are

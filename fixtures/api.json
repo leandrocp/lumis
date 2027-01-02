@@ -120,10 +120,36 @@
     },
     {
       "name": "outline",
+      "spelling": {
+        "elixir": ["outline", "outline!"],
+        "java": [
+          "Lumis.outline",
+          "OutlineResult.definitions",
+          "OutlineResult.success",
+          "OutlineResult.failure",
+          "OutlineResult.error",
+          "Definition.name",
+          "Definition.nameRange",
+          "Definition.kind",
+          "Definition.range",
+          "Definition.lines",
+          "Definition.docLines",
+          "Definition.parent",
+          "Definition.container",
+          "Definition.hasError",
+          "DefinitionKind.value",
+          "ByteRange.start",
+          "ByteRange.end"
+        ]
+      },
       "$comment": "The named functions, methods, classes, types and top-level variables a source defines, each with its kind, byte range, line range, the byte range of its name, the definition around it, the type it belongs to when that is declared elsewhere, and the lines of the comments above it. A language without an outline query is an error that says so, never an empty list. Shared cases: outline.json."
     },
     {
       "name": "has_outline",
+      "spelling": {
+        "elixir": "has_outline?",
+        "java": "Lumis.hasOutline"
+      },
       "$comment": "Whether `outline` has a query for a language, answered without loading its parser. False for plain text and for a name no language has. A runtime that reads queries from packages answers for the packages it has, so an older one without the query is false too."
     },
     {
@@ -230,7 +256,10 @@
       "Lang.value": "The language id a `Lang` constant stands for, which is the string the WebAssembly module's `highlight` export takes.",
       "Lang.fromString": "Turns a language id or alias into the `Lang` constant `withLang` takes, because Java names languages with an enum. It matches exactly and resolves no extension or path, so it is neither `guess` nor `language_info`; both are waived.",
       "Theme.value": "The theme name a `Theme` constant stands for, which is the string the WebAssembly module's `highlight` export takes.",
-      "Formatter.value": "The code the WebAssembly module's `highlight` export takes to select a formatter."
+      "Formatter.value": "The code the WebAssembly module's `highlight` export takes to select a formatter.",
+      "LineRange.of": "Builds a range of lines. Rust and Elixir have a range in the language, and JavaScript writes a pair.",
+      "LineRange.first": "See `LineRange.of`.",
+      "LineRange.last": "See `LineRange.of`."
     }
   },
   "waived": {
@@ -247,9 +276,7 @@
       "closes it."
     ],
     "elixir": {
-      "highlight_iter": "Not implemented. Rust has `highlight_iter/4` and JavaScript has `highlightIter`; Elixir has no flat per-token walk, only the nested stream from `highlight_events/3`. It is implementable on top of that, so this waiver is a gap and not a boundary, and dropping it is the point.",
-      "outline": "Not implemented. Rust has `outline`; the NIF has to load the outline query with the parser first, which no package ships yet.",
-      "has_outline": "Not implemented. It comes with `outline`, because the answer is no use without it."
+      "highlight_iter": "Not implemented. Rust has `highlight_iter/4` and JavaScript has `highlightIter`; Elixir has no flat per-token walk, only the nested stream from `highlight_events/3`. It is implementable on top of that, so this waiver is a gap and not a boundary, and dropping it is the point."
     },
     "java": {
       "available_languages": "Not public. `Lumis` lists the module's languages, but only to the package's own tests. Tracked in #2174.",
@@ -260,8 +287,6 @@
       "highlight_iter": "Not implemented. Java returns formatter output only. Tracked in #2180.",
       "closest_theme": "Not implemented. Java's `Theme` is an enum of built-in theme names, with no colors to compare. Tracked in #2182.",
       "map_theme_styles": "Not implemented. Java's `Theme` is an enum of built-in theme names, with no styles to map. Tracked in #2182.",
-      "outline": "Not implemented. The WebAssembly module links the Rust function and every outline query, so this needs an export and the Java types.",
-      "has_outline": "Not implemented. It comes with `outline`, because the answer is no use without it.",
       "parse_code_fence_meta": "Not implemented. #2183 decides whether Java adds it or keeps this waiver for a reason."
     }
   },
