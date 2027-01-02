@@ -12,15 +12,22 @@ import type {
   LanguageInput,
   LanguageRef,
   LazyLanguage,
+  LoadedLanguage,
   LumisHighlightEvent,
   Formatter,
   Theme,
 } from "../types.js";
 import { PLAINTEXT_LANG_ID } from "../types.js";
-import type { LanguagePackageResolver, RuntimeLike, WasmResolver } from "./languages.js";
+import type {
+  LanguagePackageResolver,
+  LoadLanguageOptions,
+  RuntimeLike,
+  WasmResolver,
+} from "./languages.js";
 import { normalizeLanguageName } from "./languages.js";
 import { composeAnnotations } from "../annotations.js";
 import { buildSourceIndex } from "../events.js";
+import { OutlineError } from "../outline.js";
 import { decorationScope } from "../decorations.js";
 import { resolveStackStyle } from "./style.js";
 import { EXACT_LANGUAGE_MAP } from "../generated/language-detection.js";
@@ -93,20 +100,28 @@ export async function loadLanguageDefinition(
   runtime: Pick<RuntimeLike, "loadLanguage" | "registerPackageRoot">,
   language: Language,
 ): Promise<void> {
-  if (language.languagePackage && language.wasm instanceof URL) {
-    await runtime.registerPackageRoot?.(language.wasm);
-  }
+  const options = await loadOptions(runtime, language);
   // First, so a browser has them before the document that injects them.
   for (const required of language.requires ?? []) {
     await loadLanguageDefinition(runtime, required);
   }
-  await runtime.loadLanguage({
+  await runtime.loadLanguage(options);
+}
+
+async function loadOptions(
+  runtime: Pick<RuntimeLike, "registerPackageRoot">,
+  language: Language,
+): Promise<LoadLanguageOptions> {
+  if (language.languagePackage && language.wasm instanceof URL) {
+    await runtime.registerPackageRoot?.(language.wasm);
+  }
+  return {
     definition: { id: language.id, aliases: language.aliases },
     packageName: language.packageName,
     wasm: language.wasm,
     languagePackage: language.languagePackage,
     queries: language.queries,
-  });
+  };
 }
 
 /** Resolve a LanguageRef to a language ID string. */
@@ -193,6 +208,34 @@ async function loadLanguageRef(
     );
   } else {
     await ensureLanguageLoaded(runtime, ref.id, lazyRegistry);
+  }
+}
+
+async function resolveLanguage(ref: LanguageRef): Promise<Language | undefined> {
+  if (isLanguage(ref)) return ref;
+  if (isLazyLanguage(ref)) {
+    return requireLoadableLanguage(await ref(), `Lazy language "${ref.id}"`);
+  }
+  return loadBuiltinLanguageById(resolveRefId(ref));
+}
+
+async function languageHasOutline(runtime: RuntimeLike, ref: LanguageRef): Promise<boolean> {
+  const loaded = runtime.getLoadedLanguage(resolveRefId(ref));
+  if (loaded) return loadedLanguageHasOutline(runtime, loaded);
+
+  const language = await resolveLanguage(ref);
+  return (
+    language !== undefined && runtime.packagesHaveOutline(await loadOptions(runtime, language))
+  );
+}
+
+function loadedLanguageHasOutline(runtime: RuntimeLike, language: LoadedLanguage): boolean {
+  try {
+    runtime.outline("", language);
+    return true;
+  } catch (error) {
+    if (error instanceof OutlineError && error.code === "no-query") return false;
+    throw error;
   }
 }
 
@@ -766,6 +809,11 @@ export function createHighlighterModule(factory: HighlighterModuleFactory) {
       const detectedRef = await prepareRuntimeHighlight(runtime, source, language);
 
       return runtime.outline(source, resolveLoadedLanguage(runtime, detectedRef));
+    },
+
+    async hasOutline(language: LanguageRef): Promise<boolean> {
+      const ref = detectLanguageRef("", language);
+      return !isPlaintextRef(ref) && languageHasOutline(factory.getDefaultRuntime(), ref);
     },
   };
 }

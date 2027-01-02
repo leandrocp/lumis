@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
-import { asFixture, pathsOf, type OutlineFixture } from "../outline-fixture.js";
+import { asFixture, parsersFor, pathsOf, type OutlineFixture } from "../outline-fixture.js";
 import type { OutlineOutcome } from "./outline.js";
 
 const fixture = JSON.parse(
@@ -21,4 +21,7 @@ test("outline matches the fixture every runtime reads", async ({ page }) => {
     expect(pathsOf(definitions, expected.source), expected.name).toEqual(expected.paths);
   }
   expect(outcome?.noQuery).toEqual(fixture.no_query.map(() => "no-query"));
+  expect(outcome?.outlined).toEqual(
+    parsersFor(fixture).filter((id) => !fixture.no_query.includes(id)),
+  );
 });

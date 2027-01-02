@@ -109,19 +109,67 @@ lumis highlight index.js \
 | Bound render time | `--budget-time-limit` | `.budget(Budget::new().time_limit(...))` | `budget: [time_limit: ...]` | `budget: {timeLimit: ...}` | — |
 | Color nested brackets | `--rainbow-brackets` | `.rainbow_brackets(true)` | `rainbow_brackets: true` | `rainbowBrackets: true` | — |
 | Mark changed words (`diff` language only) | `--word-diff` | `.word_diff(true)` | `word_diff: true` | `wordDiff: true` | — |
+| Highlight some lines only | — | `.lines(&[120..=160])` | — | — | — |
 | Compose your own ranges | — | `.annotations(&annotations)` | `annotations: [...]` | `annotations: [...]` | — |
 
 Both limits are one feature, so they sit under one `budget` option rather than
 two loose ones. See [Budget](/advanced/budget) for what happens when either
 runs out. A CLI has no nesting, so the group becomes a flag prefix.
 
-`budget`, `rainbow_brackets`, `word_diff` and `annotations` belong to the highlight rather
+`budget`, `rainbow_brackets`, `word_diff`, `lines` and `annotations` belong to the highlight rather
 than to a formatter: they change which events the walk produces, and every
 formatter renders whatever it is handed. So they sit beside the formatter rather
 than inside it — `HighlightOptions` in Rust and JavaScript, the options list of
 `Lumis.highlight/2` in Elixir. See [Rainbow brackets](/recipes/rainbow-brackets),
 [Highlight diffs](/recipes/highlight-diffs#mark-the-words-that-changed) and
 [Annotations](/formatters/annotations).
+
+## Highlight some lines
+
+To show a few lines of a long file, such as the hunks of a diff, name the lines. Lumis highlights
+those and leaves the rest of the source plain.
+
+```rust
+use lumis::{
+    highlight_with_options, languages::Language,
+    HighlightOptions, HtmlLinkedBuilder,
+};
+
+let source = "function load(options) {
+  return options;
+}
+";
+
+let formatter = HtmlLinkedBuilder::new()
+    .language(Language::TypeScript)
+    .build()
+    .unwrap();
+
+let html = highlight_with_options(
+    source,
+    formatter,
+    HighlightOptions::new().lines(&[2..=2]),
+);
+```
+
+The output holds every line of the source, and only line 2 has colors:
+
+```html
+<pre class="lumis"><code class="language-typescript" translate="no" tabindex="0"><span class="l-line" data-line="1">function load(options) {</span>
+<span class="l-line" data-line="2">  <span class="l-keyword-return">return</span> <span class="l-variable-parameter">options</span><span class="l-punctuation-delimiter">;</span></span>
+<span class="l-line" data-line="3">}</span></code></pre>
+```
+
+Line numbers start at 1, and each range includes both ends. You can pass several ranges, in any
+order. Lines the source does not have are ignored, and an empty list highlights nothing.
+
+A line gets the colors it has when the whole file is highlighted. `options` is colored as a
+parameter here because line 1 declares it, although line 1 itself is not highlighted. A line in the
+middle of a multi-line string is still a string.
+
+Lumis still parses the whole file, because that is how it knows what each line is. The saving is in
+the work after that, so it grows with the length of the file. Code in another language, such as a
+Markdown code block, is parsed only when it reaches into the lines.
 
 ## Language detection
 

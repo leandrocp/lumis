@@ -399,6 +399,10 @@ export function createNativeLanguagesModule(
       return this.resolver.resolveLanguagePackage(language, packageName, languagePackage, queries);
     }
 
+    packagesHaveOutline(opts: LoadLanguageOptions): Promise<boolean> {
+      return this.resolver.packagesHaveOutline(opts);
+    }
+
     resolveParserWasm(language: string, wasm: WasmRef): Promise<Uint8Array> {
       return this.resolver.resolveParserWasm(language, wasm);
     }

@@ -70,7 +70,7 @@ use crate::languages::{bracket_query_for_language, Language, LanguageConfig};
 use crate::themes::Theme;
 use lumis_core::annotations::{compose_annotations, Annotation, AnnotationError};
 use lumis_core::decorations::{
-    compose_diff_word_decorations, compose_rainbow_decorations, rainbow_scope,
+    compose_diff_word_decorations, compose_rainbow_decorations, line_byte_ranges, rainbow_scope,
 };
 use lumis_core::events::{Decoration, HighlightEvent as CoreHighlightEvent};
 use lumis_core::highlights::HIGHLIGHT_NAMES;
@@ -87,7 +87,7 @@ pub use lumis_wasm_runtime::tree_sitter_highlight::{
 use smol_str::format_smolstr;
 use std::cell::RefCell;
 use std::collections::HashMap;
-use std::ops::{ControlFlow, Range};
+use std::ops::{ControlFlow, Range, RangeInclusive};
 use std::sync::atomic::AtomicUsize;
 use std::sync::{Arc, LazyLock};
 use std::time::Instant;
@@ -117,8 +117,9 @@ static DEFAULT_STYLE: LazyLock<Arc<Style>> = LazyLock::new(|| Arc::new(Style::de
 
 /// Options for one highlighting operation.
 ///
-/// `'a` is the annotation data's lifetime; `'c` is the cancellation flag's.
-/// Returned events borrow only the annotations, so they can outlive the flag.
+/// `'a` is the annotation data's lifetime; `'c` is the lifetime of the
+/// cancellation flag and the line ranges. Returned events borrow only the
+/// annotations, so they can outlive both.
 ///
 /// ```rust
 /// use lumis::highlight::HighlightOptions;
@@ -131,6 +132,7 @@ pub struct HighlightOptions<'a, 'c, T = ()> {
     annotations: &'a [Annotation<T>],
     rainbow_brackets: bool,
     word_diff: bool,
+    lines: Option<&'c [RangeInclusive<usize>]>,
     budget: Budget,
     cancellation: Option<&'c AtomicUsize>,
 }
@@ -228,6 +230,7 @@ impl<T: PartialEq> PartialEq for HighlightOptions<'_, '_, T> {
         self.annotations == other.annotations
             && self.rainbow_brackets == other.rainbow_brackets
             && self.word_diff == other.word_diff
+            && self.lines == other.lines
             && self.budget == other.budget
             && match (self.cancellation, other.cancellation) {
                 (Some(left), Some(right)) => std::ptr::eq(left, right),
@@ -260,6 +263,7 @@ impl HighlightOptions<'static, 'static> {
             annotations: &[],
             rainbow_brackets: false,
             word_diff: false,
+            lines: None,
             budget: Budget::new(),
             cancellation: None,
         }
@@ -273,6 +277,7 @@ impl<'c> HighlightOptions<'static, 'c> {
             annotations,
             rainbow_brackets: self.rainbow_brackets,
             word_diff: self.word_diff,
+            lines: self.lines,
             budget: self.budget,
             cancellation: self.cancellation,
         }
@@ -297,6 +302,53 @@ impl<'a, 'c, T> HighlightOptions<'a, 'c, T> {
     /// stronger shade of the theme's `diff.minus` or `diff.plus` background.
     pub const fn word_diff(mut self, enabled: bool) -> Self {
         self.word_diff = enabled;
+        self
+    }
+
+    /// Highlight only these lines, and leave the rest of the source plain.
+    ///
+    /// Line numbers start at 1 and each range includes both ends. Ranges may
+    /// overlap and come in any order, and lines past the end of the source are
+    /// ignored. The output still holds the whole source, and the lines in
+    /// `lines` come out as they do without this option. An empty slice
+    /// highlights nothing.
+    ///
+    /// The whole source is still parsed, so a line inside a multi-line string
+    /// is highlighted as a string. What this saves is the rest of the work,
+    /// which grows with the number of lines. A language injected outside
+    /// `lines` is not parsed at all. Rainbow brackets and changed words are
+    /// marked in `lines` only, and bracket depth still counts from the start of
+    /// the source. Annotations are placed wherever they are.
+    ///
+    /// # Examples
+    ///
+    /// ```rust
+    /// # #[cfg(feature = "lang-rust")] {
+    /// use lumis::highlight::{highlight_iter_with_options, HighlightOptions};
+    /// use lumis::languages::Language;
+    ///
+    /// let source = "let a = 1;\nlet b = 2;\nlet c = 3;\n";
+    /// let mut keywords = Vec::new();
+    ///
+    /// highlight_iter_with_options(
+    ///     source,
+    ///     Language::Rust,
+    ///     None,
+    ///     HighlightOptions::new().lines(&[2..=2]),
+    ///     |text, _language, range, scope, _style| {
+    ///         if scope == "keyword" {
+    ///             keywords.push((range.start, text.to_string()));
+    ///         }
+    ///         Ok::<_, std::io::Error>(())
+    ///     },
+    /// )
+    /// .unwrap();
+    ///
+    /// assert_eq!(keywords, [(11, "let".to_string())]);
+    /// # }
+    /// ```
+    pub const fn lines(mut self, lines: &'c [RangeInclusive<usize>]) -> Self {
+        self.lines = Some(lines);
         self
     }
 
@@ -331,10 +383,6 @@ impl<'a, 'c, T> HighlightOptions<'a, 'c, T> {
         self.rainbow_brackets
     }
 
-    pub(crate) const fn budget_value(&self) -> Budget {
-        self.budget
-    }
-
     pub(crate) const fn match_limit_value(&self) -> u32 {
         self.budget.match_limit_value()
     }
@@ -366,17 +414,9 @@ impl<'a, 'c, T> HighlightOptions<'a, 'c, T> {
     /// let abandoned = AtomicUsize::new(0);
     /// let options = HighlightOptions::new().cancellation(&abandoned);
     /// ```
-    pub const fn cancellation<'flag>(
-        self,
-        flag: &'flag AtomicUsize,
-    ) -> HighlightOptions<'a, 'flag, T> {
-        HighlightOptions {
-            annotations: self.annotations,
-            rainbow_brackets: self.rainbow_brackets,
-            word_diff: self.word_diff,
-            budget: self.budget,
-            cancellation: Some(flag),
-        }
+    pub const fn cancellation(mut self, flag: &'c AtomicUsize) -> Self {
+        self.cancellation = Some(flag);
+        self
     }
 
     pub(crate) const fn cancellation_flag(&self) -> Option<&'c AtomicUsize> {
@@ -922,6 +962,9 @@ where
     // of a language behave differently from every one after it.
     let config = language.config();
 
+    let byte_ranges = options.lines.map(|lines| line_byte_ranges(source, lines));
+    ts_highlighter.set_byte_ranges(byte_ranges.clone());
+
     let deadline = options.time_limit_value().map(Deadline::in_ms);
     let mut interrupt = Interrupt::none();
     if let Some(flag) = options.cancellation_flag() {
@@ -961,7 +1004,10 @@ where
 
     let exceeded = ts_highlighter.exceeded_match_limit();
     let core_events = if options.word_diff_enabled() && language == Language::Diff {
-        let ranges = query_diff_word_ranges(source, interrupt);
+        let mut ranges = query_diff_word_ranges(source, interrupt);
+        if let Some(bytes) = &byte_ranges {
+            ranges.retain(|word| bytes.iter().any(|range| range.contains(&word.start)));
+        }
         if let Some(error) = interrupt.stopped() {
             return Err(highlight_error(error));
         }
@@ -978,8 +1024,12 @@ where
     // an unbounded second pass is not bounded at all. It takes the whole
     // `Interrupt` rather than the deadline alone, so a caller that cancels
     // during this pass is answered here as it is anywhere else.
-    let (rainbow, rainbow_exceeded) =
-        apply_query_rainbow_brackets(source, &core_events, language, match_limit, interrupt);
+    let (mut ranges, rainbow_exceeded) =
+        query_rainbow_ranges(source, language, match_limit, interrupt);
+    if let Some(bytes) = &byte_ranges {
+        ranges.retain(|bracket| bytes.iter().any(|range| range.contains(&bracket.start)));
+    }
+    let rainbow = compose_rainbow_decorations(source, &core_events, &ranges);
     if let Some(error) = interrupt.stopped() {
         return Err(highlight_error(error));
     }
@@ -1015,20 +1065,6 @@ fn highlight_error(error: lumis_wasm_runtime::tree_sitter_highlight::Error) -> H
         }
         other => HighlightError::EventProcessing(format!("{other:?}")),
     }
-}
-
-fn apply_query_rainbow_brackets(
-    source: &str,
-    events: &[CoreHighlightEvent<'_, ()>],
-    language: Language,
-    match_limit: u32,
-    interrupt: Interrupt<'_>,
-) -> (Vec<CoreHighlightEvent<'static>>, bool) {
-    let (ranges, exceeded) = query_rainbow_ranges(source, language, match_limit, interrupt);
-    (
-        compose_rainbow_decorations(source, events, &ranges),
-        exceeded,
-    )
 }
 
 /// Parse `source` as a diff again, inside the render's budget, and compare

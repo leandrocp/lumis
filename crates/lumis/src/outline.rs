@@ -20,15 +20,20 @@ thread_local! {
     static PARSER: RefCell<Parser> = RefCell::new(Parser::new());
 }
 
+pub(crate) fn query(language: Language) -> Option<&'static str> {
+    OUTLINE_QUERIES
+        .iter()
+        .find(|(name, _)| *name == language.id_name())
+        .map(|(_, query)| *query)
+}
+
 pub(crate) fn definitions(
     source: &str,
     language: Language,
 ) -> Result<Vec<Definition>, OutlineError> {
+    let query_source =
+        query(language).ok_or_else(|| OutlineError::NoQuery(language.id_name().to_string()))?;
     let config = language.config();
-    let (_, query_source) = OUTLINE_QUERIES
-        .iter()
-        .find(|(name, _)| *name == config.language_name)
-        .ok_or_else(|| OutlineError::NoQuery(language.id_name().to_string()))?;
     let query = compiled(config, query_source);
 
     // Starts after the query is compiled, which is not the document's cost.

@@ -12,7 +12,7 @@
 //! offers `outline` reads the same cases.
 
 use lumis::outline::{Definition, OutlineError};
-use lumis::{languages::Language, outline};
+use lumis::{has_outline, languages::Language, outline};
 use serde::Deserialize;
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
@@ -93,6 +93,8 @@ fn outlines_match_the_fixture() {
         let language = Language::from_str(&case.language).expect("a language in the catalog");
         let definitions = outline(&case.source, language).expect("outline succeeds");
 
+        assert!(has_outline(language), "{}", case.name);
+
         let actual: Vec<Expected> = definitions.iter().map(Expected::from).collect();
         assert_eq!(actual, case.definitions, "{}", case.name);
 
@@ -124,6 +126,7 @@ fn a_language_without_a_query_says_so() {
             Err(OutlineError::NoQuery(id.clone())),
             "{id}"
         );
+        assert!(!has_outline(language), "{id}");
     }
 }
 
