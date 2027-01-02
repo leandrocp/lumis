@@ -1,3 +1,10 @@
+## [0.4.4](https://github.com/leandrocp/lumis/compare/npm-react/v0.4.3...npm-react/v0.4.4) (2027-01-02)
+
+### Documentation
+
+- Say what Lumis does in page titles, descriptions and package metadata in [\#2275](https://github.com/leandrocp/lumis/pull/2275)
+- Add the agent skill to package READMEs in [\#2371](https://github.com/leandrocp/lumis/pull/2371)
+
 ## [0.4.3](https://github.com/leandrocp/lumis/compare/npm-react/v0.4.2...npm-react/v0.4.3) (2026-11-05)
 
 ### Features
