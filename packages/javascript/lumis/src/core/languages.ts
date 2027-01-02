@@ -246,6 +246,11 @@ export interface RuntimeLike {
     languagePackage?: object,
     queries?: object,
   ): Promise<ResolvedLanguagePackage>;
+  /**
+   * Whether the packages `opts` resolves to hold an outline query, without
+   * reading the parser.
+   */
+  packagesHaveOutline(opts: LoadLanguageOptions): Promise<boolean>;
   /** Parser bytes for `wasm`, resolved through this runtime's resolver and cached. */
   resolveParserWasm(language: string, wasm: WasmRef): Promise<Uint8Array>;
   loadPlaintext(): Promise<LoadedLanguage>;
@@ -1610,22 +1615,7 @@ export function createLanguagesModule(runtime: RuntimeEnvironment): LanguagesMod
     private async prepareLanguage(input: LoadLanguageOptions): Promise<PreparedLanguage> {
       await this.initParser();
       const opts = await this.resolveImportedLanguage(input);
-
-      // Queries always come from the package, so a parser can only ever run
-      // against the queries it was released and tested with.
-      if (!opts.packageName) {
-        throw new Error(`Language "${opts.definition.id}" has no packageName`);
-      }
-
-      const packaged = await this.withInstalledQueries(
-        opts,
-        await this.resolveLanguagePackage(
-          opts.definition,
-          opts.packageName,
-          opts.languagePackage,
-          opts.queries,
-        ),
-      );
+      const packaged = await this.resolvePackaged(opts);
       const resolved = { ...packaged, ...(opts.wasm === undefined ? {} : { wasm: opts.wasm }) };
       if (!resolved.wasm || resolved.highlights === undefined) {
         throw new Error(`Language package "${opts.packageName}" has no parser or highlights query`);
@@ -1636,6 +1626,29 @@ export function createLanguagesModule(runtime: RuntimeEnvironment): LanguagesMod
       await loadParserLanguage(Language, parserWasm, packaged);
 
       return { definition: packaged.definition, digest: parserWasm.digest, resolved: packaged };
+    }
+
+    private async resolvePackaged(opts: LoadLanguageOptions): Promise<ResolvedLanguagePackage> {
+      // Queries always come from the package, so a parser can only ever run
+      // against the queries it was released and tested with.
+      if (!opts.packageName) {
+        throw new Error(`Language "${opts.definition.id}" has no packageName`);
+      }
+
+      return this.withInstalledQueries(
+        opts,
+        await this.resolveLanguagePackage(
+          opts.definition,
+          opts.packageName,
+          opts.languagePackage,
+          opts.queries,
+        ),
+      );
+    }
+
+    async packagesHaveOutline(opts: LoadLanguageOptions): Promise<boolean> {
+      const { outline } = await this.resolvePackaged(await this.resolveImportedLanguage(opts));
+      return Boolean(outline);
     }
 
     /**
