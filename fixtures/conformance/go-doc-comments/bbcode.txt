@@ -1,0 +1,14 @@
+[comment-documentation-go]// Package shapes measures[/comment-documentation-go]
+[comment-documentation-go]// flat shapes.[/comment-documentation-go]
+[comment-documentation-go]//[/comment-documentation-go]
+[comment-documentation-go]// Sizes are in millimeters.[/comment-documentation-go]
+[keyword-import-go]package[/keyword-import-go] [module-go]shapes[/module-go]
+
+[comment-documentation-go]// A Square has four[/comment-documentation-go]
+[comment-documentation-go]// equal sides.[/comment-documentation-go]
+[keyword-type-go]type[/keyword-type-go] [type-definition-go]Square[/type-definition-go] [keyword-type-go]struct[/keyword-type-go][punctuation-bracket-go]{[/punctuation-bracket-go] [variable-member-go]side[/variable-member-go] [type-builtin-go]int[/type-builtin-go] [punctuation-bracket-go]}[/punctuation-bracket-go]
+
+[keyword-function-go]func[/keyword-function-go] [punctuation-bracket-go]([/punctuation-bracket-go][variable-parameter-go]s[/variable-parameter-go] [type-go]Square[/type-go][punctuation-bracket-go])[/punctuation-bracket-go] [function-method-go]Area[/function-method-go][punctuation-bracket-go]()[/punctuation-bracket-go] [type-builtin-go]int[/type-builtin-go] [punctuation-bracket-go]{[/punctuation-bracket-go]
+	[comment-go]// Not documentation.[/comment-go]
+	[keyword-return-go]return[/keyword-return-go] [variable-go]s[/variable-go][punctuation-delimiter-go].[/punctuation-delimiter-go][variable-member-go]side[/variable-member-go] [operator-go]*[/operator-go] [variable-go]s[/variable-go][punctuation-delimiter-go].[/punctuation-delimiter-go][variable-member-go]side[/variable-member-go]
+[punctuation-bracket-go]}[/punctuation-bracket-go]

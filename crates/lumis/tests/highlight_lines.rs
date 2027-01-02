@@ -159,15 +159,19 @@ fn many_lines_of_a_flat_list_stay_within_the_default_time_limit() {
     // `(array (string) @string)` stays open across the whole array, so a query
     // for any one line visits every element.
     let source = format!("[\n{}0]\n", "1,\n".repeat(20_000));
-    let lines: Vec<_> = (2..20_000).step_by(10).map(|line| line..=line).collect();
+    // Few enough that the lines are queried one by one at first.
+    let lines: Vec<_> = (2..20_000).step_by(400).map(|line| line..=line).collect();
     let some = scopes(
         &source,
         Language::JSON,
         HighlightOptions::new().lines(&lines),
     );
 
-    assert_eq!(some[2], "number.json");
-    assert_eq!(some[4], "");
+    let last = line_bytes(&source)[lines.last().unwrap().start() - 1].start;
+    for start in [2, last] {
+        assert_eq!(some[start], "number.json");
+        assert_eq!(some[start + 2], "");
+    }
 }
 
 #[test]

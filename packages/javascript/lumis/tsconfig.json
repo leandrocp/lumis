@@ -18,6 +18,12 @@
     "isolatedModules": true,
     "verbatimModuleSyntax": true
   },
-  "include": ["src/**/*.ts", "langs/**/*.ts", "bundles/**/*.ts", "test/public-api-types.ts"],
+  "include": [
+    "src/**/*.ts",
+    "langs/**/*.ts",
+    "bundles/**/*.ts",
+    "test/public-api-types.ts",
+    "test/formatter-options.test.ts"
+  ],
   "exclude": ["node_modules", "dist", "scripts"]
 }

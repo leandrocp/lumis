@@ -126,6 +126,8 @@ defmodule Lumis.Native do
   def loaded_languages, do: :erlang.nif_error(:nif_not_loaded)
   def highlight(_source, _options), do: :erlang.nif_error(:nif_not_loaded)
   def highlight_events(_source, _options), do: :erlang.nif_error(:nif_not_loaded)
+  def outline(_source, _language), do: :erlang.nif_error(:nif_not_loaded)
+  def has_outline(_language), do: :erlang.nif_error(:nif_not_loaded)
 
   def ansi_hex_to_rgb(_hex), do: :erlang.nif_error(:nif_not_loaded)
   def ansi_rgb_to_ansi(_r, _g, _b, _is_background), do: :erlang.nif_error(:nif_not_loaded)

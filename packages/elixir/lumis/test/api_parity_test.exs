@@ -245,6 +245,18 @@ defmodule Lumis.ApiParityTest do
       assert %Lumis.CodeFenceMeta{theme: "dracula"} = Lumis.parse_code_fence_meta("theme=dracula")
     end
 
+    test "outline" do
+      assert {:ok, [%Lumis.Definition{name: "A"} | _] = definitions} =
+               Lumis.outline(@source, "elixir")
+
+      assert Lumis.outline!(@source, "elixir") == definitions
+    end
+
+    test "has_outline" do
+      assert Lumis.has_outline?("elixir")
+      refute Lumis.has_outline?("plaintext")
+    end
+
     test "the manifest claims exactly these" do
       claimed =
         manifest()
@@ -258,10 +270,12 @@ defmodule Lumis.ApiParityTest do
                "available_themes",
                "closest_theme",
                "guess",
+               "has_outline",
                "highlight",
                "highlight_events",
                "language_info",
                "map_theme_styles",
+               "outline",
                "parse_code_fence_meta",
                "theme"
              ],

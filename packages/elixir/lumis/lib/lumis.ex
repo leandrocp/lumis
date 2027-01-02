@@ -1655,6 +1655,78 @@ defmodule Lumis do
     end
   end
 
+  @doc """
+  Lists the named functions, methods, classes, types and top-level variables in
+  `source`.
+
+  Use it to say which function a line is in, or which definitions a change
+  touches. Definitions come in source order, each after the one around it, and
+  `:parent` is the index of that one. The last definition whose `:lines` contain
+  a line is the innermost one there.
+
+  `language` is a language name, a file name or path, or `nil` to detect it from
+  `source`.
+
+  Returns `{:error, %Lumis.OutlineError{reason: :no_query}}` for a language Lumis
+  cannot outline, so `{:ok, []}` means that `source` has no named definitions.
+  Returns a `Lumis.ParserError` when the language's parser could not be loaded.
+
+  ## Example
+
+      iex> source = "defmodule Store do\\n  def load(id), do: id\\nend\\n"
+      iex> {:ok, definitions} = Lumis.outline(source, "elixir")
+      iex> Enum.map(definitions, &{&1.kind, &1.name, &1.lines, &1.parent})
+      [{:module, "Store", 1..3, nil}, {:function, "load", 2..2, 0}]
+
+  """
+  @spec outline(String.t(), String.t() | nil) ::
+          {:ok, [Lumis.Definition.t()]}
+          | {:error, Lumis.OutlineError.t() | Lumis.ParserError.t()}
+  def outline(source, language)
+      when is_binary(source) and (is_binary(language) or is_nil(language)) do
+    Lumis.Application.configure_store()
+
+    case Lumis.Native.outline(source, language) do
+      {:ok, definitions} -> {:ok, definitions}
+      {:error, {:outline, fields}} -> {:error, struct!(Lumis.OutlineError, fields)}
+      {:error, {:parser, fields}} -> {:error, Lumis.ParserError.from_nif(fields)}
+    end
+  end
+
+  @doc """
+  Same as `outline/2` but raises the error in case of failure.
+  """
+  @spec outline!(String.t(), String.t() | nil) :: [Lumis.Definition.t()]
+  def outline!(source, language) do
+    case outline(source, language) do
+      {:ok, definitions} -> definitions
+      {:error, error} -> raise error
+    end
+  end
+
+  @doc """
+  Returns whether `outline/2` has a query for `language`.
+
+  The parser is not loaded, so this is cheap to ask for every file before
+  outlining any. It is `false` for plain text, for a name no language has, for a
+  language whose parser is not installed, and when the installed `lumis_queries`
+  is older than the language's outline query.
+
+  ## Example
+
+      iex> Lumis.has_outline?("elixir")
+      true
+
+      iex> Lumis.has_outline?("json")
+      false
+
+  """
+  @spec has_outline?(String.t()) :: boolean()
+  def has_outline?(language) when is_binary(language) do
+    Lumis.Application.configure_store()
+    Lumis.Native.has_outline(language)
+  end
+
   defp highlight_events_for_render(source, language, options) do
     Lumis.Application.configure_store()
 
