@@ -101,7 +101,8 @@ pub struct Definition {
     pub name_range: Range<usize>,
     pub kind: DefinitionKind,
     /// The UTF-8 bytes the definition covers, from its first decorator or its
-    /// own first word. An `export` before it is not part of it.
+    /// own first word. An `export` before it is not part of it, except for a
+    /// default export without a name, which is named `default`.
     pub range: Range<usize>,
     /// The one-based lines the whole definition covers.
     pub lines: RangeInclusive<usize>,

@@ -14,24 +14,32 @@
   name: (_) @name
   value: [
     (arrow_function)
-    (function_expression
-      !name)
-    (generator_function
-      !name)
+    (function_expression)
+    (generator_function)
     (parenthesized_expression
       [
         (arrow_function)
-        (function_expression
-          !name)
-        (generator_function
-          !name)
+        (function_expression)
+        (generator_function)
       ])
   ]) @definition.method
 
 (public_field_definition
   name: (_) @name
-  value: (class
-    !name)) @definition.class
+  value: [
+    (class)
+    (parenthesized_expression
+      (class))
+  ]) @definition.class
+
+(public_field_definition
+  value: [
+    (_
+      name: (_) @ignore)
+    (parenthesized_expression
+      (_
+        name: (_) @ignore))
+  ])
 
 (abstract_class_declaration
   name: (_) @name) @definition.class
