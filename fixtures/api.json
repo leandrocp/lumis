@@ -139,9 +139,7 @@
           "Definition.hasError",
           "DefinitionKind.value",
           "ByteRange.start",
-          "ByteRange.end",
-          "LineRange.first",
-          "LineRange.last"
+          "ByteRange.end"
         ]
       },
       "$comment": "The named functions, methods, classes, types and top-level variables a source defines, each with its kind, byte range, line range, the byte range of its name, the definition around it, the type it belongs to when that is declared elsewhere, and the lines of the comments above it. A language without an outline query is an error that says so, never an empty list. Shared cases: outline.json."
@@ -258,7 +256,10 @@
       "Lang.value": "The language id a `Lang` constant stands for, which is the string the WebAssembly module's `highlight` export takes.",
       "Lang.fromString": "Turns a language id or alias into the `Lang` constant `withLang` takes, because Java names languages with an enum. It matches exactly and resolves no extension or path, so it is neither `guess` nor `language_info`; both are waived.",
       "Theme.value": "The theme name a `Theme` constant stands for, which is the string the WebAssembly module's `highlight` export takes.",
-      "Formatter.value": "The code the WebAssembly module's `highlight` export takes to select a formatter."
+      "Formatter.value": "The code the WebAssembly module's `highlight` export takes to select a formatter.",
+      "LineRange.of": "Builds a range of lines. Rust and Elixir have a range in the language, and JavaScript writes a pair.",
+      "LineRange.first": "See `LineRange.of`.",
+      "LineRange.last": "See `LineRange.of`."
     }
   },
   "waived": {

@@ -22,9 +22,8 @@ public final class Definition {
         this.nameRange = new ByteRange(fields.getInt(), fields.getInt());
         this.kind = DefinitionKind.of(string(fields));
         this.range = new ByteRange(fields.getInt(), fields.getInt());
-        this.lines = new LineRange(fields.getInt(), fields.getInt());
-        var docLines = new LineRange(fields.getInt(), fields.getInt());
-        this.docLines = docLines.first() < 0 ? null : docLines;
+        this.lines = lineRange(fields);
+        this.docLines = lineRange(fields);
         this.parent = fields.getInt();
         this.container = string(fields);
         this.hasError = fields.getInt() != 0;
@@ -43,6 +42,12 @@ public final class Definition {
         var bytes = new byte[length];
         fields.get(bytes);
         return new String(bytes, StandardCharsets.UTF_8);
+    }
+
+    private static LineRange lineRange(ByteBuffer fields) {
+        var first = fields.getInt();
+        var last = fields.getInt();
+        return first < 0 ? null : LineRange.of(first, last);
     }
 
     /** The name as the source spells it. */
