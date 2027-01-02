@@ -143,5 +143,65 @@
     "path": "rs",
     "source": "<?xml version=\"1.0\"?>\n",
     "expected": "xml"
+  },
+  {
+    "path": "configure.sh.in",
+    "source": "#!/usr/bin/env python3\n",
+    "expected": "bash"
+  },
+  {
+    "path": "config.cmake.in",
+    "source": "",
+    "expected": "cmake"
+  },
+  {
+    "path": "src/lumis.app.src",
+    "source": "",
+    "expected": "erlang"
+  },
+  {
+    "path": "templates/base.html.django",
+    "source": "",
+    "expected": "htmldjango"
+  },
+  {
+    "path": "terraform.tfstate.backup",
+    "source": "",
+    "expected": "json"
+  },
+  {
+    "path": "prod.tfvars.json",
+    "source": "",
+    "expected": "terraform"
+  },
+  {
+    "path": "Makefile.boot",
+    "source": "",
+    "expected": "make"
+  },
+  {
+    "path": "Makefile.frag",
+    "source": "",
+    "expected": "make"
+  },
+  {
+    "path": "Makefile.sh.in",
+    "source": "",
+    "expected": "make"
+  },
+  {
+    "path": "notes.txt.in",
+    "source": "#!/usr/bin/env python3\n",
+    "expected": "python"
+  },
+  {
+    "path": "a.b.rs",
+    "source": "",
+    "expected": "rust"
+  },
+  {
+    "path": "x.in.sh",
+    "source": "",
+    "expected": "bash"
   }
 ]

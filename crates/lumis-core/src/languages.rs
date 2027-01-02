@@ -14,6 +14,7 @@
 // upstream dropping a language is not a reason for Lumis to drop it.
 
 use regex::Regex;
+use std::cmp::Reverse;
 use std::collections::HashMap;
 use std::path::Path;
 use std::sync::LazyLock;
@@ -604,34 +605,36 @@ fn normalize_shebang_command(command: &str) -> String {
 struct FilenameIndex {
     /// Globs naming a whole file, e.g. `Dockerfile`.
     literals: HashMap<String, &'static str>,
-    /// Globs naming a bare extension, e.g. `*.rs`, keyed by `rs`.
+    /// Globs naming an extension, e.g. `*.rs` and `*.sh.in`, keyed by `rs` and
+    /// `sh.in`.
     extensions: HashMap<String, &'static str>,
-    /// Whatever is left, e.g. `*.blade.php`.
+    /// Whatever is left, e.g. `makefile*.in`.
     patterns: Vec<(&'static str, glob::Pattern)>,
 }
 
 impl FilenameIndex {
+    /// The id of the most specific glob matching `candidate`: a whole file name,
+    /// then the longest glob. Languages listing the same glob tie, and the first
+    /// by id wins.
     fn id_for(&self, candidate: &str) -> Option<&'static str> {
-        let mut best = self.literals.get(candidate).copied();
-
-        if let Some((_, extension)) = candidate.rsplit_once('.') {
-            best = lower_id(best, self.extensions.get(extension).copied());
+        if let Some(id) = self.literals.get(candidate) {
+            return Some(id);
         }
 
-        for (id, pattern) in &self.patterns {
-            if pattern.matches(candidate) {
-                best = lower_id(best, Some(id));
-            }
-        }
+        // The text after the first dot is the longest, so the first hit wins.
+        let extension = candidate.match_indices('.').find_map(|(dot, _)| {
+            let extension = &candidate[dot + 1..];
+            let id = *self.extensions.get(extension)?;
+            Some(("*.".len() + extension.len(), id))
+        });
 
-        best
-    }
-}
-
-fn lower_id(left: Option<&'static str>, right: Option<&'static str>) -> Option<&'static str> {
-    match (left, right) {
-        (Some(left), Some(right)) => Some(left.min(right)),
-        (found, None) | (None, found) => found,
+        self.patterns
+            .iter()
+            .filter(|(_, pattern)| pattern.matches(candidate))
+            .map(|(id, pattern)| (pattern.as_str().len(), *id))
+            .chain(extension)
+            .min_by_key(|(length, id)| (Reverse(*length), *id))
+            .map(|(_, id)| id)
     }
 }
 
@@ -678,7 +681,7 @@ static FILENAME_INDEX: LazyLock<FilenameIndex> = LazyLock::new(|| {
     index
 });
 
-/// The id of the first language whose globs match `candidate`.
+/// The id of the language whose glob matches `candidate` most closely.
 ///
 /// `candidate` is already lowercased, and may be a file name or a `*.ext` glob,
 /// which resolves through the extension map like the name it stands for.
@@ -804,6 +807,37 @@ mod tests {
             "found {} languages in the catalog, expected the whole of it",
             FILENAME_GLOBS.len()
         );
+    }
+
+    /// A glob nothing can reach is silent: the file it names is plain text, or
+    /// another language's. Two-dot extensions such as `*.sh.in` were that, as the
+    /// lookup read only the text after the last dot.
+    #[test]
+    fn every_catalog_glob_resolves_to_its_language() {
+        // Both languages list the same glob, so the first by id wins.
+        const SHARED: &[(&str, &str, &str)] = &[
+            ("*.d", "make", "d"),
+            ("*.m", "objc", "matlab"),
+            ("*.pp", "puppet", "pascal"),
+        ];
+
+        let mut lost = Vec::new();
+        let mut checked = 0;
+
+        for (id, globs) in FILENAME_GLOBS {
+            for glob in *globs {
+                let owner = language_id_for_filename(&glob.replace('*', "x"));
+                checked += 1;
+
+                if owner != Some(*id) {
+                    lost.push((*glob, *id, owner.unwrap_or("nothing")));
+                }
+            }
+        }
+
+        lost.sort_unstable();
+        assert_eq!(lost, SHARED, "(glob, its language, what it resolves to)");
+        assert!(checked > 350, "found only {checked} globs in the catalog");
     }
 
     /// An alias repeating its own id is dead weight that the published catalog
