@@ -637,8 +637,10 @@ Two things a highlights query can do give a line another color than the whole fi
 does. One pattern can capture two nodes, and a later pattern can take one of them,
 which drops the first pattern's color from both. That is missed when the node taken
 is outside the lines. An `#offset!` can also move a color out of its node and into
-the lines, which is missed too. No query in this repository does either, so check
-for them when a new query makes `lines` and the whole file disagree.
+the lines, which is missed too. Getting both right takes a query of the whole
+layer. No highlights query here has such an offset, and comparing 460,000 lines of
+real diffs found no color that the first one changed. Check for them when a new
+query makes `lines` and the whole file disagree.
 
 An injected language is loaded and parsed only when its content reaches into the
 lines. One joined by `injection.combined` is parsed whole, because its pieces are
