@@ -365,8 +365,8 @@ because compiling it takes longer than outlining most files.
 
 `lumis_wasm_runtime::outline` runs the query over a tree and owns the result
 types. `Runtime::outline` calls it for the runtimes that load parsers at run
-time, and today the Node addon is the one that does. The `web-tree-sitter`
-runtime ports it in `packages/javascript/lumis/src/outline.ts`, and
+time, which are the Node addon and the Elixir NIF. The `web-tree-sitter` runtime
+ports it in `packages/javascript/lumis/src/outline.ts`, and
 `fixtures/outline.json` pins the two together. They can still differ on a source
 with syntax errors, because `web-tree-sitter` parses UTF-16 and Tree-sitter's
 error recovery then builds another tree than it does from UTF-8. Java links the
