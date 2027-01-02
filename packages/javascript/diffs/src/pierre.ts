@@ -27,8 +27,7 @@ export type ToPierreAnnotationsOptions = Pick<
  * `renderDiff`. A hunk without one has no annotation.
  *
  * The list is empty for a file without symbols, and `summarize` says why there
- * are none. Throws for a language that has symbols and whose parser package is
- * not installed.
+ * are none. Throws when the parser package of its language is not installed.
  *
  * ```ts
  * const lineAnnotations = await toPierreAnnotations(file, { loadDiffFiles })
@@ -40,7 +39,7 @@ export async function toPierreAnnotations(
 ): Promise<PierreLineAnnotation<CodeSymbol>[]> {
   if (disableSymbols) return [];
   const [loaded = file] = await loadFiles([file], loadDiffFiles ?? null);
-  await loadParsers(versionsToOutline(loaded, changedSides(loaded)));
+  await loadParsers(await versionsToOutline(loaded, changedSides(loaded)));
   const { hunks } = await hunkSymbols(loaded, outlinesOf(loaded));
   return hunks.flatMap((found) =>
     found == null ? [] : [{ side: found.side, lineNumber: found.line, metadata: found.symbol }],

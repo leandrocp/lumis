@@ -55,4 +55,20 @@ describe("toPierreAnnotations", () => {
     expect(await toPierreAnnotations(diff("a.css", "a {}\n", "b {}\n"))).toEqual([]);
     expect(await toPierreAnnotations(suite())).toEqual([]);
   });
+
+  it("names the parser package that is not installed", async () => {
+    for (const [name, language] of [
+      ["a.java", "java"],
+      ["a.rb", "ruby"],
+    ] as const) {
+      await expect(toPierreAnnotations(diff(name, "a\n", "b\n"))).rejects.toThrow(
+        `@lumis-sh/wasm-${language} for ${name}`,
+      );
+    }
+    const renamed = diffFiles(
+      { name: "a.java", contents: "a\n" },
+      { name: "b.ts", contents: "function f() {}\n" },
+    );
+    await expect(toPierreAnnotations(renamed)).rejects.toThrow("@lumis-sh/wasm-java for a.java");
+  });
 });

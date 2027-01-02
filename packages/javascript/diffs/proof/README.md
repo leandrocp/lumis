@@ -665,3 +665,13 @@ pnpm --filter @lumis-sh/diffs run proof 58
 ```
 
 ![Two hunks of an Elixir test file, each with its module, its describe and its test](./58-exunit.png)
+
+## 59: a language with a new outline query has names
+
+The installed `@lumis-sh/queries` has no outline query for JSON, and JSON was not in the list of languages that this package had. The page loads JSON with such a query, and the hunks have the keys around their change.
+
+```bash
+pnpm --filter @lumis-sh/diffs run proof 59
+```
+
+![Two hunks of a package.json, one with exports, a dot and types in its header, and one with scripts and test](./59-new-language.png)

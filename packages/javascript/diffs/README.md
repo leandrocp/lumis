@@ -61,14 +61,14 @@ The header of a hunk names the definitions around its first changed line that is
 
 The comment directly above a definition is part of it here, for the header, `summarize`, a fold, an event and a selection. A blank line between them ends that. In Elixir, attributes such as `@doc` and `@spec` count as its comment.
 
-Elixir, Go, Java, JavaScript, Python, Rust, TSX and TypeScript have names. A hunk without a changed line in a definition keeps git's text. So does one whose first such line is in a definition with a syntax error, because that name would be a guess. A file without any names says why in `data-lumis-diffs-no-symbols`:
+A language has names when the installed `@lumis-sh/queries` has an outline query for it. Version 0.26.7 has one for Elixir, Go, Java, JavaScript, Python, Rust, TSX and TypeScript. A hunk without a changed line in a definition keeps git's text. So does one whose first such line is in a definition with a syntax error, because that name would be a guess. A file without any names says why in `data-lumis-diffs-no-symbols`:
 
-| Value                                         | Meaning                                                                                                         |
-| --------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| `patch`                                       | Only the patch is known. Pass `loadDiffFiles`.                                                                  |
-| `no-query`                                    | The language has no names.                                                                                      |
-| `old-queries`                                 | The language has names, and the installed `@lumis-sh/queries` is older than 0.26.7. Update it in the lockfile.  |
-| `parse-failed`, `time-limit` or `match-limit` | Lumis could not read the definitions of the file. The time limit is 5 seconds, and `budget` does not change it. |
+| Value                                         | Meaning                                                                                                                                            |
+| --------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `patch`                                       | Only the patch is known. Pass `loadDiffFiles`.                                                                                                     |
+| `no-query`                                    | The installed `@lumis-sh/queries` has no outline query for the language. A version before 0.26.7 has none at all.                                  |
+| `no-parser`                                   | The parser package of the language is not installed, or Lumis does not take its version. `renderDiff` throws when it needs the package for colors. |
+| `parse-failed`, `time-limit` or `match-limit` | Lumis could not read the definitions of the file. The time limit is 5 seconds, and `budget` does not change it.                                    |
 
 `disableSymbols: true` turns the names off, also for [annotations](#by-the-name-of-a-definition) and folds with a `path`, and saves a second parse of each file, see [Large diffs](#large-diffs).
 
@@ -91,7 +91,7 @@ const comment = summaryToMarkdown(summary);
   - other lines +4 -0
 ```
 
-A line counts for the innermost definition around it, an added one in the new file and a removed one in the old file. `other` has the lines outside every definition, those in a definition with a syntax error, and all lines of a file without names. `noSymbols` then says why, with the values from above.
+A line counts for the innermost definition around it, an added one in the new file and a removed one in the old file. `other` has the lines outside every definition, those in a definition with a syntax error, and all lines of a file without names. `noSymbols` then says why, with the values from above. The file of a language whose parser package is not installed has `no-parser` there, and `summarize` does not throw for it.
 
 `toPierreAnnotations` gives the definition of each hunk to a page that still draws with `@pierre/diffs`. Its list goes into `lineAnnotations` of that library's `FileDiff`, for one file, and `metadata` has the `path` and the `kind`:
 
@@ -101,7 +101,7 @@ import { toPierreAnnotations } from "@lumis-sh/diffs";
 const lineAnnotations = await toPierreAnnotations(file, { loadDiffFiles });
 ```
 
-Each one is on the changed line that names the hunk, and that library draws it in a row below. The list is empty for a file without names and with `disableSymbols`.
+Each one is on the changed line that names the hunk, and that library draws it in a row below. The list is empty for a file without names and with `disableSymbols`. It throws when the parser package of the language is not installed.
 
 ## Annotations
 

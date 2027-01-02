@@ -149,20 +149,22 @@ function isPath(item: object): item is PathItem {
 }
 
 /** The versions of files that have to be read for the paths. */
-export function versionsToRead(
+export async function versionsToRead(
   files: readonly FileDiffMetadata[],
   { annotations, folds, disableSymbols }: PlaceOptions,
-): FileContents[] {
+): Promise<FileContents[]> {
   if (disableSymbols) return [];
   const items = [...annotations, ...folds].filter((item) => isPath(item));
-  return files
-    .filter((file) => items.some((item) => isIn(item, file)))
-    .flatMap((file) =>
+  const named = files.filter((file) => items.some((item) => isIn(item, file)));
+  const versions = await Promise.all(
+    named.map(async (file) =>
       versionsToOutline(
         file,
         VERSIONS.filter((side) => hasVersion(file, side)),
       ),
-    );
+    ),
+  );
+  return versions.flat();
 }
 
 /**

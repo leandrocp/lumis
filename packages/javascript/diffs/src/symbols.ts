@@ -1,4 +1,4 @@
-import { outline, OutlineError } from "@lumis-sh/lumis";
+import { hasOutline, outline, OutlineError } from "@lumis-sh/lumis";
 import type { Definition, DefinitionKind, OutlineErrorCode } from "@lumis-sh/lumis";
 import type { AnnotationSide, CodePosition } from "./annotations.js";
 import { definitionEntries, DefinitionIndex, pathOf } from "./definition-lines.js";
@@ -18,28 +18,17 @@ import type { FileContents, FileDiffMetadata, Hunk } from "./types.js";
  * Why a file has no symbols:
  *
  * - `"patch"`: only its patch is known. Pass `loadDiffFiles`.
- * - `"no-query"`: Lumis has no outline query for its language.
- * - `"old-queries"`: Lumis has one, and the installed packages do not. Update
- *   `@lumis-sh/queries` and the parser package of the language.
+ * - `"no-query"`: the installed `@lumis-sh/queries` has no outline query for its
+ *   language.
+ * - `"no-parser"`: the parser package of its language is not installed or has a
+ *   version that Lumis does not take, so nothing says whether there is a query.
  * - `"parse-failed"`, `"time-limit"` and `"match-limit"`: `outline()` of Lumis
  *   failed.
  */
-export type NoSymbolsReason = OutlineErrorCode | "old-queries" | "patch";
+export type NoSymbolsReason = OutlineErrorCode | "no-parser" | "patch";
 
 /** Between the names of a path. */
 export const INSIDE = " › ";
-
-/** The languages that `@lumis-sh/queries` 0.26.7 and later have an outline query for. */
-export const OUTLINED_LANGUAGES: ReadonlySet<string> = new Set([
-  "elixir",
-  "go",
-  "java",
-  "javascript",
-  "python",
-  "rust",
-  "tsx",
-  "typescript",
-]);
 
 /** The names of a path as one text, such as `Store › load`. */
 export function pathText(path: readonly string[]): string {
@@ -164,19 +153,28 @@ export class Outline extends DefinitionIndex {
   }
 }
 
+/** Why the language of a file has no outline to ask for, or null when it has one. */
+async function missingFor(language: string): Promise<"no-parser" | "no-query" | null> {
+  try {
+    return (await hasOutline(language)) ? null : "no-query";
+  } catch {
+    return "no-parser";
+  }
+}
+
 /**
  * Finds the definitions in a file, or says why there are none to find. Never
  * throws. The time limit is the one of `outline()`, 5 seconds.
  */
 async function outlineFile(file: FileContents): Promise<Outline | NoSymbolsReason> {
   const language = languageOf(file);
-  if (!OUTLINED_LANGUAGES.has(language)) return "no-query";
+  const missing = await missingFor(language);
+  if (missing != null) return missing;
   try {
     const definitions = await outline(file.contents, language);
     return new Outline(definitions, splitLines(file.contents));
   } catch (error) {
-    const reason = error instanceof OutlineError ? error.code : "parse-failed";
-    return reason === "no-query" ? "old-queries" : reason;
+    return error instanceof OutlineError ? error.code : "parse-failed";
   }
 }
 
@@ -201,15 +199,21 @@ export function changedSides({ hunks }: FileDiffMetadata): AnnotationSide[] {
   ];
 }
 
-/** The versions of a file that `outlinesOf` parses, which need the parser of their language. */
-export function versionsToOutline(
+/**
+ * The versions of a file whose definitions need a parser. One without its parser
+ * package is among them, so `loadParsers` names the package.
+ */
+export async function versionsToOutline(
   file: FileDiffMetadata,
   sides: readonly AnnotationSide[],
-): FileContents[] {
+): Promise<FileContents[]> {
   if (lacksLines(file)) return [];
-  return sides
-    .map((side) => versionOf(file, side))
-    .filter((version) => OUTLINED_LANGUAGES.has(languageOf(version)));
+  const versions: FileContents[] = [];
+  for (const side of sides) {
+    const version = versionOf(file, side);
+    if ((await missingFor(languageOf(version))) !== "no-query") versions.push(version);
+  }
+  return versions;
 }
 
 /** The definition that a hunk is in, with the changed line that says so. */

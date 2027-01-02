@@ -1,12 +1,9 @@
 // @vitest-environment jsdom
 /** The definition that each hunk is in. */
-import { readFileSync } from "node:fs";
-import { createRequire } from "node:module";
 import { outline, OutlineError } from "@lumis-sh/lumis";
 import { describe, expect, it, vi } from "vitest";
 import { diffFiles, parsePatch, renderDiff } from "../src/index.js";
 import type { FileDiffMetadata, RenderDiffOptions } from "../src/index.js";
-import { OUTLINED_LANGUAGES } from "../src/symbols.js";
 import { commitFile, commitPatch, patchOf } from "./fixture.js";
 
 vi.mock(import("@lumis-sh/lumis"), async (load) => {
@@ -254,7 +251,7 @@ describe("a file without symbols", () => {
     expect(new Set(await reasons(files))).toEqual(new Set(["patch"]));
   });
 
-  it("says that Lumis has no query for its language, without a call of outline()", async () => {
+  it("says that there is no query for its language, without a call of outline()", async () => {
     vi.mocked(outline).mockClear();
     expect(await reasons([diff("a {}\n", "b {}\n", "a.css"), diff("a\n", "b\n", "a.txt")])).toEqual(
       ["no-query", "no-query"],
@@ -262,9 +259,9 @@ describe("a file without symbols", () => {
     expect(outline).not.toHaveBeenCalled();
   });
 
-  it("says when the installed queries are too old, and why outline() failed", async () => {
+  it("says why outline() failed", async () => {
     for (const [code, reason] of [
-      ["no-query", "old-queries"],
+      ["no-query", "no-query"],
       ["parse-failed", "parse-failed"],
       ["time-limit", "time-limit"],
       ["match-limit", "match-limit"],
@@ -301,21 +298,5 @@ describe("a file without symbols", () => {
 
   it("says nothing when it has symbols, or nothing to name", async () => {
     expect(await reasons([file, diff(change, change)])).toEqual([null, null]);
-  });
-
-  it("knows the languages that the installed queries have an outline for", () => {
-    const fromLumis = createRequire(import.meta.resolve("@lumis-sh/wasm-typescript"));
-    const read = (path: string): string =>
-      readFileSync(fromLumis.resolve(`@lumis-sh/queries/${path}.json`), "utf8");
-    const { lumis }: { lumis: { languages: string[] } } = JSON.parse(read("package"));
-    const hasOutline = (id: string): boolean => {
-      const { entries }: { entries: { outline?: string }[] } = JSON.parse(read(`queries/${id}`));
-      return entries.some((entry) => entry.outline != null);
-    };
-
-    expect(lumis.languages.length).toBeGreaterThan(100);
-    expect(lumis.languages.filter((id) => hasOutline(id)).toSorted()).toEqual(
-      [...OUTLINED_LANGUAGES].toSorted(),
-    );
   });
 });

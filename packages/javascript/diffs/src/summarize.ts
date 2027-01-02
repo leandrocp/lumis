@@ -1,10 +1,10 @@
 import type { AnnotationSide } from "./annotations.js";
 import type { CodeSymbol } from "./definition-lines.js";
-import { languageOf, loadParsers } from "./highlight.js";
+import { languageOf } from "./highlight.js";
 import { loadFiles, versionOf } from "./load-files.js";
 import { visibleText } from "./controls.js";
 import type { RenderDiffOptions } from "./render-diff.js";
-import { changedSides, outlinesOf, pathText, versionsToOutline } from "./symbols.js";
+import { changedSides, outlinesOf, pathText } from "./symbols.js";
 import type { NoSymbolsReason, Outline } from "./symbols.js";
 import type { ChangeTypes, FileDiffMetadata } from "./types.js";
 
@@ -51,7 +51,8 @@ export interface DiffSummary extends LineCounts {
  * and a removed line for the one in the old file. A file from `parsePatch` needs
  * `loadDiffFiles` for that, as in `renderDiff`.
  *
- * Throws for a language that has symbols and whose parser package is not installed.
+ * A file whose parser package is not installed has only its line counts, and its
+ * `noSymbols` is `"no-parser"`.
  *
  * ```ts
  * const summary = await summarize(parsePatch(patch), { loadDiffFiles })
@@ -64,10 +65,6 @@ export async function summarize(
 ): Promise<DiffSummary> {
   const given = "hunks" in input ? [input] : input;
   const files = await loadFiles(given, loadDiffFiles ?? null);
-  if (!disableSymbols) {
-    await loadParsers(files.flatMap((file) => versionsToOutline(file, changedSides(file))));
-  }
-
   const summaries: FileSummary[] = [];
   for (const file of files) summaries.push(await summarizeFile(file, disableSymbols));
   return { ...total(summaries), files: summaries };

@@ -189,12 +189,22 @@ const last = 1; // One.
     });
   });
 
-  it("needs the parser of a language with symbols, and of no other", async () => {
-    await expect(summarize(diff("a\n", "b\n", "a.java"))).rejects.toThrow(
-      "@lumis-sh/wasm-java for a.java",
-    );
-    const { files } = await summarize(diff("a\n", "b\n", "a.rb"));
-    expect(files).toMatchObject([{ language: "ruby", noSymbols: "no-query" }]);
+  it("says which files need a parser package, and counts the lines of all", async () => {
+    const changed = "function f() {\n  a();\n}\n";
+    const { files } = await summarize([
+      diff("a\n", "b\n", "a.java"),
+      diff(changed, changed.replace("a", "b")),
+      diff("a\n", "b\n", "a.rb"),
+      diff("a\n", "b\n", "a.txt"),
+    ]);
+    const lines = { additions: 1, deletions: 1 };
+    const none = { additions: 0, deletions: 0 };
+    expect(files).toMatchObject([
+      { language: "java", other: lines, noSymbols: "no-parser" },
+      { language: "typescript", other: none, noSymbols: null },
+      { language: "ruby", other: lines, noSymbols: "no-parser" },
+      { language: "plaintext", other: lines, noSymbols: "no-query" },
+    ]);
   });
 
   it("loads the versions of a patch once", async () => {

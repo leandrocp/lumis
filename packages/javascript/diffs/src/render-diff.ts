@@ -143,7 +143,7 @@ async function planFiles(
   };
   await loadParsers([
     ...files.flatMap((file) => Object.values(shownVersions(file)).filter((code) => code != null)),
-    ...versionsToRead(loaded, wanted),
+    ...(await versionsToRead(loaded, wanted)),
   ]);
 
   const { places, unresolved } = await placeItems(loaded, wanted);

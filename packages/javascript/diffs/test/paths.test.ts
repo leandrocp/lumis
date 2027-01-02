@@ -297,6 +297,18 @@ describe("a path that names nothing to draw", () => {
     );
   });
 
+  it("needs the parser package of an old version that the diff has no colors of", async () => {
+    const code = "function f() {\n  a();\n}\n";
+    const renamed = diffFiles(
+      { name: "a.java", contents: code },
+      { name: "b.ts", contents: code.replace("}", "  b();\n}") },
+    );
+    await expect(renderDiff(renamed)).resolves.toContain("ldf-hunk");
+    await expect(renderDiff(renamed, { annotations: [{ path: ["f"] }] })).rejects.toThrow(
+      "@lumis-sh/wasm-java for a.java",
+    );
+  });
+
   it("is told from another definition with its path by the kind", async () => {
     const rust = diff(RUST, RUST.replace("new", "old"), "a.rs");
     expect(await reasonFor(rust, { path: ["A"] })).toBe("ambiguous deletions");
