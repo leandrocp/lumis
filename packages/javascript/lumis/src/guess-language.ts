@@ -155,3 +155,25 @@ export function guessLanguage(language?: string, source = ""): string {
 
   return PLAINTEXT_LANG_ID;
 }
+
+/**
+ * Resolve a file to a language id, from its name and then from its source.
+ *
+ * Use it when you have a file name or a path. The name decides when it is one a
+ * language claims, such as `Makefile` or `src/main.rs`. Otherwise `source` is
+ * checked for an Emacs mode header, a shebang, an HTML doctype or an XML
+ * declaration. Falls back to `"plaintext"`.
+ *
+ * {@link guessLanguage | guess} also reads a name as a language id, an alias or
+ * an extension, which suits a Markdown fence but not a file: a script named
+ * `tool` is not Bash.
+ *
+ * ```ts
+ * guessFile("src/main.rs"); // "rust"
+ * guessFile("tool", "#!/usr/bin/env python3"); // "python"
+ * guessFile("go"); // "plaintext"
+ * ```
+ */
+export function guessFile(path: string, source = ""): string {
+  return languageIdForFilename(path) ?? guessLanguage(undefined, source);
+}

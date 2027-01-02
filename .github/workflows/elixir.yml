@@ -10,6 +10,7 @@ on:
     paths:
       - "fixtures/api.json"
       - "fixtures/highlight-options.json"
+      - "fixtures/language-file-detection.json"
       - "fixtures/language-lookup.json"
       - "fixtures/outline.json"
       - "packages/elixir/lumis/**"
@@ -20,6 +21,7 @@ on:
     paths:
       - "fixtures/api.json"
       - "fixtures/highlight-options.json"
+      - "fixtures/language-file-detection.json"
       - "fixtures/language-lookup.json"
       - "fixtures/outline.json"
       - "packages/elixir/lumis/**"

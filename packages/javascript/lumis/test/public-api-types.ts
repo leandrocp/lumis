@@ -1,7 +1,7 @@
 import * as themes from "../src/themes/index.js";
 import diff from "../langs/diff.js";
 import plaintext from "../langs/plaintext.js";
-import { withWasm, available, get, guess, type LanguageInfo } from "../src/languages.js";
+import { withWasm, available, get, guess, guessFile, type LanguageInfo } from "../src/languages.js";
 import * as browserLanguages from "../src/languages.browser.js";
 import type {
   CreateHighlighterOptions as BrowserCreateHighlighterOptions,
@@ -95,6 +95,8 @@ export const matchingTheme: themes.Theme | undefined = themes.closest({ backgrou
 export const languageCatalog: LanguageInfo[] = available();
 export const languageLookup: LanguageInfo | undefined = get("rust");
 export const guessed: string = guess("main.rs");
+export const guessedFile: string = guessFile("main.rs");
+export const browserGuessedFile: string = browserLanguages.guessFile("main.rs", "");
 export const browserLanguageCatalog: LanguageInfo[] = browserLanguages.available();
 export const genericLanguage: ExtendedLanguage = withWasm(extensibleLanguage, new Uint8Array());
 export const browserGenericLanguage: ExtendedLanguage = browserLanguages.withWasm(

@@ -13,6 +13,13 @@ struct DetectionCase {
 }
 
 #[derive(Debug, Deserialize)]
+struct FileCase {
+    path: String,
+    source: String,
+    expected: String,
+}
+
+#[derive(Debug, Deserialize)]
 struct LookupCase {
     input: String,
     expected: Option<String>,
@@ -61,5 +68,27 @@ fn shared_language_detection_cases() {
     for case in cases {
         let actual = Language::guess(case.hint.as_deref(), &case.source).id_name();
         assert_eq!(actual, case.expected, "{}", case.name);
+    }
+}
+
+#[test]
+fn shared_file_detection_cases() {
+    let cases: Vec<FileCase> = serde_json::from_str(include_str!(
+        "../../../fixtures/language-file-detection.json"
+    ))
+    .expect("file detection fixture parses");
+    assert!(
+        cases.len() >= 25,
+        "file detection fixture looks truncated: {} cases",
+        cases.len()
+    );
+
+    for case in cases {
+        let actual = languages::guess_file(&case.path, &case.source).id_name();
+        assert_eq!(
+            actual, case.expected,
+            "{:?} holding {:?}",
+            case.path, case.source
+        );
     }
 }

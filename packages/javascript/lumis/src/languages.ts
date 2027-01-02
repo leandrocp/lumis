@@ -1,5 +1,7 @@
 /** Language discovery, parser loading, and parser sources. */
 import { createLoadLanguages } from "./core/load-languages.js";
+import { guessFile as guessFileWithoutAddon } from "./guess-language.js";
+import { loadNativeBinding } from "./native-binding.js";
 import { loadLanguage as runtimeLoadLanguage } from "./runtime/node.js";
 
 export {
@@ -9,6 +11,11 @@ export {
   configureLanguagePackageResolver as configurePackageResolver,
 } from "./runtime/node.js";
 export * from "./language-api.js";
+
+/** {@inheritDoc guess-language.guessFile} */
+export function guessFile(path: string, source = ""): string {
+  return loadNativeBinding()?.guessFile(path, source) ?? guessFileWithoutAddon(path, source);
+}
 
 /**
  * Load languages into the runtime `highlight()` uses, by name.

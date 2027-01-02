@@ -214,6 +214,11 @@ defmodule Lumis.ApiParityTest do
       assert Lumis.Languages.guess("lib/a.ex", "") == "elixir"
     end
 
+    test "guess_file" do
+      assert Lumis.Languages.guess_file("lib/a.ex", "") == "elixir"
+      assert Lumis.Languages.guess_file("ex") == "plaintext"
+    end
+
     test "available_languages" do
       assert Lumis.Languages.available() != []
     end
@@ -270,6 +275,7 @@ defmodule Lumis.ApiParityTest do
                "available_themes",
                "closest_theme",
                "guess",
+               "guess_file",
                "has_outline",
                "highlight",
                "highlight_events",

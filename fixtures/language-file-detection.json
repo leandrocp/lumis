@@ -1,0 +1,147 @@
+[
+  {
+    "path": "tool",
+    "source": "#!/usr/bin/env python3\n",
+    "expected": "python"
+  },
+  {
+    "path": "console",
+    "source": "#!/usr/bin/env python3\n",
+    "expected": "python"
+  },
+  {
+    "path": "go",
+    "source": "#!/usr/bin/env ruby\n",
+    "expected": "ruby"
+  },
+  {
+    "path": "go",
+    "source": "",
+    "expected": "plaintext"
+  },
+  {
+    "path": "c",
+    "source": "",
+    "expected": "plaintext"
+  },
+  {
+    "path": "cli.ts",
+    "source": "#!/usr/bin/env node\n",
+    "expected": "typescript"
+  },
+  {
+    "path": "Makefile",
+    "source": "#!/usr/bin/env python3\n",
+    "expected": "make"
+  },
+  {
+    "path": "script.cgi",
+    "source": "#!/usr/bin/perl\n",
+    "expected": "bash"
+  },
+  {
+    "path": "bin/console",
+    "source": "#!/usr/bin/env python3\n",
+    "expected": "python"
+  },
+  {
+    "path": "README",
+    "source": "",
+    "expected": "markdown"
+  },
+  {
+    "path": "C:\\project\\src\\main.rs",
+    "source": "#!/usr/bin/env python3\n",
+    "expected": "rust"
+  },
+  {
+    "path": "C:\\project\\bin\\tool",
+    "source": "#!/usr/bin/env python3\n",
+    "expected": "python"
+  },
+  {
+    "path": "src/main.rs/",
+    "source": "",
+    "expected": "rust"
+  },
+  {
+    "path": "bin/tool/",
+    "source": "#!/usr/bin/env python3\n",
+    "expected": "python"
+  },
+  {
+    "path": "",
+    "source": "#!/usr/bin/env python3\n",
+    "expected": "python"
+  },
+  {
+    "path": "",
+    "source": "",
+    "expected": "plaintext"
+  },
+  {
+    "path": "  main.rs  ",
+    "source": "",
+    "expected": "rust"
+  },
+  {
+    "path": "  go  ",
+    "source": "#!/usr/bin/env python3\n",
+    "expected": "python"
+  },
+  {
+    "path": ".env",
+    "source": "#!/usr/bin/env python3\n",
+    "expected": "bash"
+  },
+  {
+    "path": ".rs",
+    "source": "#!/usr/bin/env python3\n",
+    "expected": "rust"
+  },
+  {
+    "path": "MAKEFILE",
+    "source": "",
+    "expected": "make"
+  },
+  {
+    "path": "Foo.RS",
+    "source": "",
+    "expected": "rust"
+  },
+  {
+    "path": "views/page.blade.php",
+    "source": "",
+    "expected": "php"
+  },
+  {
+    "path": "notes.txt",
+    "source": "#!/usr/bin/env python3\n",
+    "expected": "python"
+  },
+  {
+    "path": "plaintext",
+    "source": "#!/usr/bin/env python3\n",
+    "expected": "python"
+  },
+  {
+    "path": "tool",
+    "source": "\ufeff#!/usr/bin/env python3\n",
+    "expected": "python"
+  },
+  {
+    "path": "go",
+    "source": "# -*- mode: ruby -*-\n",
+    "expected": "ruby"
+  },
+  {
+    "path": "c",
+    "source": "<!DOCTYPE html>\n",
+    "expected": "html"
+  },
+  {
+    "path": "rs",
+    "source": "<?xml version=\"1.0\"?>\n",
+    "expected": "xml"
+  }
+]

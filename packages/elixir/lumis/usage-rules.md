@@ -107,6 +107,9 @@ Lumis.Languages.get("not-a-language")
 
 # Or resolve a name, path or source the way highlighting does
 "elixir" = Lumis.Languages.guess("lib/app.ex")
+
+# With a file name, use guess_file/2: a script named "tool" follows its shebang
+"python" = Lumis.Languages.guess_file("tool", "#!/usr/bin/env python3")
 ```
 
 ### Parser Installation

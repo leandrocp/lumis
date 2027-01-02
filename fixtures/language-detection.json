@@ -292,5 +292,125 @@
     "hint": "C:\\project\\settings.JSONC",
     "source": "",
     "expected": "json"
+  },
+  {
+    "name": "PHP versioned absolute shebang",
+    "hint": null,
+    "source": "#!/usr/local/bin/php8.2\n<?php echo 'ok';",
+    "expected": "php"
+  },
+  {
+    "name": "Lua versioned absolute shebang",
+    "hint": null,
+    "source": "#!/usr/bin/lua5.4\nprint('ok')",
+    "expected": "lua"
+  },
+  {
+    "name": "Make shebang with a flag",
+    "hint": null,
+    "source": "#!/usr/bin/make -f\nall:\n\techo ok",
+    "expected": "make"
+  },
+  {
+    "name": "fish env shebang",
+    "hint": null,
+    "source": "#!/usr/bin/env fish\necho ok",
+    "expected": "fish"
+  },
+  {
+    "name": "Erlang escript env shebang",
+    "hint": null,
+    "source": "#!/usr/bin/env escript\nmain(_) -> ok.",
+    "expected": "erlang"
+  },
+  {
+    "name": "Julia env shebang",
+    "hint": null,
+    "source": "#!/usr/bin/env julia\nprintln(\"ok\")",
+    "expected": "julia"
+  },
+  {
+    "name": "Dart env shebang",
+    "hint": null,
+    "source": "#!/usr/bin/env dart\nvoid main() {}",
+    "expected": "dart"
+  },
+  {
+    "name": "PowerShell env shebang",
+    "hint": null,
+    "source": "#!/usr/bin/env pwsh\nWrite-Output ok",
+    "expected": "powershell"
+  },
+  {
+    "name": "Scala env shebang",
+    "hint": null,
+    "source": "#!/usr/bin/env scala\nprintln(\"ok\")",
+    "expected": "scala"
+  },
+  {
+    "name": "Babashka env shebang",
+    "hint": null,
+    "source": "#!/usr/bin/env bb\n(println \"ok\")",
+    "expected": "clojure"
+  },
+  {
+    "name": "jq absolute shebang with a flag",
+    "hint": null,
+    "source": "#!/usr/bin/jq -f\n.name",
+    "expected": "jq"
+  },
+  {
+    "name": "Pascal instantfpc env shebang",
+    "hint": null,
+    "source": "#!/usr/bin/env instantfpc\nbegin end.",
+    "expected": "pascal"
+  },
+  {
+    "name": "rust-script env shebang",
+    "hint": null,
+    "source": "#!/usr/bin/env rust-script\nfn main() {}",
+    "expected": "rust"
+  },
+  {
+    "name": "uv run --script shebang",
+    "hint": null,
+    "source": "#!/usr/bin/env -S uv run --script\nprint('ok')",
+    "expected": "python"
+  },
+  {
+    "name": "PyPy versioned shebang",
+    "hint": null,
+    "source": "#!/usr/bin/env pypy3\nprint('ok')",
+    "expected": "python"
+  },
+  {
+    "name": "cperl env shebang",
+    "hint": null,
+    "source": "#!/usr/bin/env cperl\nprint 'ok';",
+    "expected": "perl"
+  },
+  {
+    "name": "CHICKEN Scheme absolute shebang",
+    "hint": null,
+    "source": "#!/usr/bin/csi -s\n(display \"ok\")",
+    "expected": "scheme"
+  },
+  {
+    "name": "Debian nodejs shebang",
+    "hint": null,
+    "source": "#!/usr/bin/nodejs\nconsole.log('ok')",
+    "expected": "javascript"
+  },
+  {
+    "name": "tsx env shebang",
+    "hint": null,
+    "source": "#!/usr/bin/env tsx\nconsole.log('ok')",
+    "expected": "typescript"
+  },
+  {
+    "name": "V shebang is not V8",
+    "hint": null,
+    "source": "#!/usr/bin/env -S v run\nprintln('ok')",
+    "expected": "plaintext"
   }
 ]

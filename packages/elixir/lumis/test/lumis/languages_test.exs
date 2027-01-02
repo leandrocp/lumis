@@ -229,6 +229,23 @@ defmodule Lumis.LanguagesTest do
     end
   end
 
+  describe "guess_file/2" do
+    test "matches the shared file detection cases" do
+      cases =
+        __DIR__
+        |> Path.join("../../../../../fixtures/language-file-detection.json")
+        |> File.read!()
+        |> Jason.decode!()
+
+      assert length(cases) >= 25, "file detection fixture looks truncated"
+
+      for %{"path" => path, "source" => source, "expected" => expected} <- cases do
+        assert Lumis.Languages.guess_file(path, source) == expected,
+               "#{inspect(path)} holding #{inspect(source)}"
+      end
+    end
+  end
+
   describe "bundles" do
     @bundles_dir Path.expand("../../../../javascript/lumis/bundles", __DIR__)
 

@@ -588,6 +588,30 @@ fn bare_man_filename_still_selects_bash() {
         .stdout(predicate::str::starts_with("[program] language: bash,"));
 }
 
+/// `tool` is also a Bash extension, `*.tool`.
+#[test]
+fn a_path_is_a_file_name_and_language_is_a_hint() {
+    let tmp = tempfile::tempdir().unwrap();
+    write_file(&tmp.path().join("tool"), "#!/usr/bin/env node\n1;\n");
+
+    let dump = |args: &[&str], language: &str| {
+        cmd()
+            .current_dir(tmp.path())
+            .arg("--data-dir")
+            .arg(fixtures_dir())
+            .args(["dump", "tree", "tool"])
+            .args(args)
+            .assert()
+            .success()
+            .stdout(predicate::str::starts_with(format!(
+                "[program] language: {language},"
+            )));
+    };
+
+    dump(&[], "javascript");
+    dump(&["--language", "tool"], "bash");
+}
+
 #[test]
 fn dump_tree_supports_canonical_sexp_format() {
     cmd()
