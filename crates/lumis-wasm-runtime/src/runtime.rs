@@ -1,12 +1,14 @@
 //! Wasmtime-backed Tree-sitter highlighting runtime.
 
 use crate::diff_words::{diff_word_ranges_in, DIFF_GRAMMAR};
-use lumis_core::decorations::{compose_diff_word_decorations, compose_rainbow_decorations};
+use lumis_core::decorations::{
+    compose_diff_word_decorations, compose_rainbow_decorations, line_byte_ranges,
+};
 use lumis_core::events::{Coalescing, HighlightEvent};
 use lumis_core::formatter::BudgetExhausted;
 use lumis_core::highlights::HIGHLIGHT_NAMES;
 use std::collections::HashMap;
-use std::ops::ControlFlow;
+use std::ops::{ControlFlow, RangeInclusive};
 use std::sync::{Arc, Condvar, Mutex, OnceLock, RwLock};
 use std::time::{Duration, Instant};
 use thiserror::Error;
@@ -1158,6 +1160,11 @@ impl Runtime {
             .highlighter
             .set_match_limit(options.match_limit)
             .map_err(|_| RuntimeError::InvalidMatchLimit(options.match_limit))?;
+        let byte_ranges = options
+            .lines
+            .as_deref()
+            .map(|lines| line_byte_ranges(source, lines));
+        worker.highlighter.set_byte_ranges(byte_ranges);
         // Holds languages loaded during this walk. The callback has to hand back a
         // reference that outlives it, and an arena gives a stable address while
         // still allowing inserts, which a RefCell<Vec<_>> cannot.
@@ -1392,13 +1399,14 @@ fn decorate_with_rainbow(
     parser: &mut Parser,
     language: &LoadedLanguage,
     source: &str,
-    match_limit: u32,
+    options: &HighlightOptions,
     interrupt: Interrupt<'_>,
     collected: Vec<HighlightEvent<'static>>,
     budget: &mut Option<BudgetExhausted>,
 ) -> Result<Vec<HighlightEvent<'static>>, RuntimeError> {
-    let (ranges, exceeded_match_limit) =
-        rainbow_ranges(parser, language, source, match_limit, interrupt)?;
+    let (mut ranges, exceeded_match_limit) =
+        rainbow_ranges(parser, language, source, options.match_limit, interrupt)?;
+    options.retain_in_lines(source, &mut ranges, |bracket| bracket.start);
 
     if interrupt.stopped().is_some() {
         *budget = Some(BudgetExhausted::Time);
@@ -1432,18 +1440,13 @@ fn decorate(
         && language.grammar_name == DIFF_GRAMMAR
         && *budget != Some(BudgetExhausted::Time)
     {
-        collected =
-            decorate_with_diff_words(parser, language, source, interrupt, collected, budget)?;
+        collected = decorate_with_diff_words(
+            parser, language, source, options, interrupt, collected, budget,
+        )?;
     }
     if options.rainbow_brackets && *budget != Some(BudgetExhausted::Time) {
         collected = decorate_with_rainbow(
-            parser,
-            language,
-            source,
-            options.match_limit,
-            interrupt,
-            collected,
-            budget,
+            parser, language, source, options, interrupt, collected, budget,
         )?;
     }
     Ok(collected)
@@ -1457,6 +1460,7 @@ fn decorate_with_diff_words(
     parser: &mut Parser,
     language: &LoadedLanguage,
     source: &str,
+    options: &HighlightOptions,
     interrupt: Interrupt<'_>,
     collected: Vec<HighlightEvent<'static>>,
     budget: &mut Option<BudgetExhausted>,
@@ -1471,7 +1475,8 @@ fn decorate_with_diff_words(
     };
     let ranges = diff_word_ranges_in(tree.root_node(), source, || interrupt.stopped().is_some());
     match ranges {
-        Some(ranges) if interrupt.stopped().is_none() => {
+        Some(mut ranges) if interrupt.stopped().is_none() => {
+            options.retain_in_lines(source, &mut ranges, |word| word.start);
             Ok(compose_diff_word_decorations(source, &collected, &ranges))
         }
         _ => {
@@ -1514,6 +1519,9 @@ pub struct HighlightOptions {
     /// How long this highlight may run, in milliseconds, or `None` for no
     /// bound. The clock starts here, after the caller's languages are loaded.
     pub time_limit_ms: Option<u64>,
+    /// Highlight only these one-based, inclusive lines, or every line for
+    /// `None`. The events still cover the whole source.
+    pub lines: Option<Vec<RangeInclusive<usize>>>,
 }
 
 impl Default for HighlightOptions {
@@ -1525,6 +1533,17 @@ impl Default for HighlightOptions {
             layers: false,
             match_limit: DEFAULT_MATCH_LIMIT,
             time_limit_ms: None,
+            lines: None,
+        }
+    }
+}
+
+impl HighlightOptions {
+    /// Drops the decorations that start outside [`Self::lines`].
+    fn retain_in_lines<T>(&self, source: &str, ranges: &mut Vec<T>, start: impl Fn(&T) -> usize) {
+        if let Some(lines) = &self.lines {
+            let bytes = line_byte_ranges(source, lines);
+            ranges.retain(|range| bytes.iter().any(|bytes| bytes.contains(&start(range))));
         }
     }
 }

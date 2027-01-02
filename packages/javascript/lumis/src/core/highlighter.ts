@@ -1,5 +1,4 @@
 import type {
-  Budget,
   BudgetExhausted,
   Definition,
   HighlightCallback,
@@ -300,6 +299,7 @@ function runHighlightIter(
   const events = runtime.highlightEvents(source, loaded, {
     rainbowBrackets: options.rainbowBrackets,
     wordDiff: options.wordDiff,
+    lines: options.lines,
     budget: options.budget,
   });
   const bytes = buildSourceIndex(source).sourceBytes;
@@ -352,6 +352,7 @@ function runHighlightEvents<T>(
     {
       rainbowBrackets: options.rainbowBrackets,
       wordDiff: options.wordDiff,
+      lines: options.lines,
       budget: options.budget,
     },
     report,
@@ -409,7 +410,7 @@ export function highlightIter(
 export function highlightEvents(
   source: string,
   language: LanguageRef | undefined,
-  options?: { rainbowBrackets?: boolean; wordDiff?: boolean; budget?: Budget },
+  options?: Omit<HighlightOptions, "annotations">,
 ): LumisHighlightEvent[];
 export function highlightEvents<T>(
   source: string,
