@@ -165,6 +165,37 @@ pub fn compose_rainbow_decorations(
     )
 }
 
+/// The bytes of `lines` in `source`, sorted and joined where they touch.
+///
+/// Lines are one-based and inclusive, and each holds its own newline. Lines the
+/// source does not have are left out, and so is a range that ends before it
+/// starts.
+#[doc(hidden)]
+#[must_use]
+pub fn line_byte_ranges(source: &str, lines: &[RangeInclusive<usize>]) -> Vec<Range<usize>> {
+    let mut lines: Vec<_> = lines.iter().filter(|lines| !lines.is_empty()).collect();
+    lines.sort_by_key(|lines| *lines.start());
+
+    let mut ranges: Vec<Range<usize>> = Vec::new();
+    let mut start = 0;
+    let mut lines = lines.into_iter().peekable();
+    let mut last = 0;
+    for (index, line) in source.split_inclusive('\n').enumerate() {
+        let end = start + line.len();
+        while let Some(next) = lines.next_if(|next| *next.start() <= index + 1) {
+            last = last.max(*next.end());
+        }
+        if index < last {
+            match ranges.last_mut() {
+                Some(range) if range.end == start => range.end = end,
+                _ => ranges.push(start..end),
+            }
+        }
+        start = end;
+    }
+    ranges
+}
+
 /// Compose changed-word ranges into a syntax event stream.
 #[doc(hidden)]
 pub fn compose_diff_word_decorations(

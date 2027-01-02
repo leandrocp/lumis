@@ -86,6 +86,13 @@
 //   the line. `emit_event` records which layer produced each start and end, by its tree's root
 //   node, and the adapter closes that layer's innermost span, reopening any span another layer
 //   opened inside it before the next text or start. Within one layer the order is upstream's.
+// - `Highlighter::set_byte_ranges` limits a highlight to some bytes, which then come out as
+//   they do from the whole source. Upstream cannot: its one cursor runs over the whole tree,
+//   and a cursor given a byte range drops the definitions outside it, so references to them
+//   take the wrong highlight. So every layer is still queried whole. `NestedHighlights` closes
+//   open spans where a range ends and reopens them where the next one starts. Injections
+//   outside the ranges are neither resolved nor parsed. A combined injection is parsed whole
+//   when a range meets any byte from its first content to its last.
 // - `Highlighter::highlight` sorts the layers it starts with. `HighlightIterLayer::new` returns
 //   the combined injections in pattern order, and upstream's `sort_layers` places only the
 //   first layer, so one that starts before its neighbour waits behind it and its highlights
@@ -664,6 +671,7 @@ pub struct Highlighter {
     record_parsed_layers: bool,
     parsed_layers: Vec<ParsedLayer>,
     exceeded_match_limit: bool,
+    byte_ranges: Option<Vec<ops::Range<usize>>>,
 }
 
 /// A syntax tree produced while highlighting a host or injected language.
@@ -751,6 +759,14 @@ struct CaptureStream<'a> {
     /// The cursor hit its match limit and discarded matches, so this layer may
     /// be missing scopes. tree-sitter reports it and nothing else surfaces it.
     exceeded_match_limit: bool,
+}
+
+/// Whether `range` shares a byte with one of `ranges`, or is empty and inside one.
+fn overlaps_any(ranges: &[ops::Range<usize>], range: &ops::Range<usize>) -> bool {
+    let first = ranges.partition_point(|candidate| candidate.end <= range.start);
+    ranges
+        .get(first)
+        .is_some_and(|candidate| candidate.start <= range.start || candidate.start < range.end)
 }
 
 /// A match whose capture list nothing reads.
@@ -1117,6 +1133,7 @@ impl Highlighter {
             record_parsed_layers: false,
             parsed_layers: Vec::new(),
             exceeded_match_limit: false,
+            byte_ranges: None,
         }
     }
 
@@ -1151,6 +1168,34 @@ impl Highlighter {
     #[must_use]
     pub const fn exceeded_match_limit(&self) -> bool {
         self.exceeded_match_limit
+    }
+
+    /// Highlight only these bytes in subsequent highlights, or everything for
+    /// `None`. The ranges must be sorted, disjoint and not empty.
+    ///
+    /// The events still cover the whole source. Bytes in the ranges keep the
+    /// highlights the whole source gives them, and the rest have none.
+    pub fn set_byte_ranges(&mut self, byte_ranges: Option<Vec<ops::Range<usize>>>) {
+        self.byte_ranges = byte_ranges;
+    }
+
+    fn covers(&self, range: &ops::Range<usize>) -> bool {
+        self.byte_ranges
+            .as_deref()
+            .is_none_or(|ranges| overlaps_any(ranges, range))
+    }
+
+    /// Whether the injected layer can highlight a covered byte. Its nodes may
+    /// run on between two contents, so what lies between them counts.
+    fn covers_injection(&self, contents: &[InjectionContent]) -> bool {
+        let start = contents
+            .iter()
+            .map(|content| content.range.start_byte)
+            .min();
+        let end = contents.iter().map(|content| content.range.end_byte).max();
+        start
+            .zip(end)
+            .is_some_and(|(start, end)| self.covers(&(start..end)))
     }
 
     pub fn record_parsed_layers(&mut self, record: bool) {
@@ -1530,6 +1575,9 @@ impl<'a> HighlightIterLayer<'a> {
                         .flatten()
                         .chain(separate_injections)
                     {
+                        if !highlighter.covers_injection(&content_nodes) {
+                            continue;
+                        }
                         if let (Some(lang_name), false) = (lang_name, content_nodes.is_empty()) {
                             if let Some(next_config) = (injection_callback)(lang_name) {
                                 let ranges = Self::intersect_ranges(
@@ -1910,6 +1958,8 @@ where
 
                 // If a language is found with the given name, then add a new language layer
                 // to the highlighted document.
+                let language_name =
+                    language_name.filter(|_| self.highlighter.covers_injection(&contents));
                 if let Some(language_name) = language_name {
                     if let Some(config) = (self.injection_callback)(language_name) {
                         let ranges = HighlightIterLayer::intersect_ranges(
@@ -2161,22 +2211,59 @@ where
                 highlight,
                 language,
             } => {
+                let at = self.iter.byte_offset;
+                if !self.iter.highlighter.covers(&(at..at)) {
+                    self.open_span(highlight, &language, false);
+                    return;
+                }
                 self.reopen();
-                self.open_span(highlight, &language);
+                self.open_span(highlight, &language, true);
                 self.queued.push_back(HighlightEvent::HighlightStart {
                     highlight,
                     language,
                 });
             }
             HighlightEvent::HighlightEnd => self.close_layer_span(),
-            source @ HighlightEvent::Source { .. } => {
+            HighlightEvent::Source { start, end } => self.push_source(start, end),
+        }
+    }
+
+    /// Queues the source, split where the byte ranges start and end, with the
+    /// open spans around the parts inside them only.
+    fn push_source(&mut self, mut start: usize, end: usize) {
+        while start < end {
+            let ranges = self.iter.highlighter.byte_ranges.as_deref();
+            let range =
+                ranges.map(|ranges| ranges.get(ranges.partition_point(|range| range.end <= start)));
+            let (inside, until) = match range {
+                None => (true, end),
+                Some(Some(range)) if range.start <= start => (true, range.end),
+                Some(Some(range)) => (false, range.start),
+                Some(None) => (false, end),
+            };
+            if inside {
                 self.reopen();
-                self.queued.push_back(source);
+            } else {
+                self.suspend(0);
+            }
+            let until = until.min(end);
+            self.queued
+                .push_back(HighlightEvent::Source { start, end: until });
+            start = until;
+        }
+    }
+
+    /// Closes the open spans from `index` on, to be reopened later.
+    fn suspend(&mut self, index: usize) {
+        for open in &mut self.open[index..] {
+            if open.written {
+                open.written = false;
+                self.queued.push_back(HighlightEvent::HighlightEnd);
             }
         }
     }
 
-    fn open_span(&mut self, highlight: Highlight, language: &str) {
+    fn open_span(&mut self, highlight: Highlight, language: &str, written: bool) {
         let language = self
             .languages
             .iter()
@@ -2189,7 +2276,7 @@ where
             highlight,
             language,
             layer: self.iter.event_layer,
-            written: true,
+            written,
         });
     }
 
@@ -2202,12 +2289,7 @@ where
             .iter()
             .rposition(|open| open.layer == layer)
             .unwrap_or(self.open.len().saturating_sub(1));
-        for open in &mut self.open[index..] {
-            if open.written {
-                open.written = false;
-                self.queued.push_back(HighlightEvent::HighlightEnd);
-            }
-        }
+        self.suspend(index);
         if index < self.open.len() {
             self.open.remove(index);
         }

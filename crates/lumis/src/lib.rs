@@ -348,18 +348,10 @@ pub fn write_highlight_with_options<T, F>(
 where
     F: Formatter<T>,
 {
-    let syntax_options = HighlightOptions::new()
-        .rainbow_brackets(options.rainbow_brackets_enabled())
-        .word_diff(options.word_diff_enabled())
-        .budget(options.budget_value());
-    let syntax_options = match options.cancellation_flag() {
-        Some(flag) => syntax_options.cancellation(flag),
-        None => syntax_options,
-    };
     let (syntax_events, exceeded_match_limit) = match crate::highlight::highlight_events_for_render(
         source,
         formatter.language(),
-        syntax_options,
+        options,
     ) {
         Ok(reported) => reported,
         // A render that ran out of time stopped part way through parsing or
