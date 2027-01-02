@@ -5,7 +5,7 @@
 use lumis::events::HighlightEvent;
 use lumis::highlight::{highlight_events_with_options, Budget, HighlightOptions};
 use lumis::languages::Language;
-use lumis::Annotation;
+use lumis::{Annotation, HtmlLinkedBuilder};
 use std::ops::{Range, RangeInclusive};
 use std::path::PathBuf;
 
@@ -125,6 +125,49 @@ fn a_reference_takes_the_color_of_a_definition_outside_the_lines() {
         ),
         "variable.typescript"
     );
+}
+
+#[test]
+fn a_pattern_over_two_siblings_matches_when_the_first_is_outside_the_lines() {
+    // Long enough that the lines are queried on their own.
+    let before = "count :: Int\ncount = 1\n\n".repeat(200);
+    let source = format!("{before}greet :: IO ()\ngreet = do\n  return ()\n");
+
+    assert_eq!(
+        scope_of(&source, "greet =", Language::Haskell, 602..=602),
+        "function.haskell"
+    );
+}
+
+#[test]
+fn an_empty_node_at_the_start_of_the_lines_keeps_its_span() {
+    let formatter = HtmlLinkedBuilder::new()
+        .language(Language::Markdown)
+        .build()
+        .unwrap();
+    let options = HighlightOptions::new().lines(&[2..=2]);
+    let html = lumis::highlight_with_options("- one\n\n  two\n", formatter, options);
+
+    assert!(
+        html.contains(r#"data-line="2"><span class="l-punctuation-special"></span></span>"#),
+        "{html}"
+    );
+}
+
+#[test]
+fn many_lines_of_a_flat_list_stay_within_the_default_time_limit() {
+    // `(array (string) @string)` stays open across the whole array, so a query
+    // for any one line visits every element.
+    let source = format!("[\n{}0]\n", "1,\n".repeat(20_000));
+    let lines: Vec<_> = (2..20_000).step_by(10).map(|line| line..=line).collect();
+    let some = scopes(
+        &source,
+        Language::JSON,
+        HighlightOptions::new().lines(&lines),
+    );
+
+    assert_eq!(some[2], "number.json");
+    assert_eq!(some[4], "");
 }
 
 #[test]
