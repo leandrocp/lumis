@@ -2177,6 +2177,7 @@ fn formatters_show_lists_only_what_the_formatter_accepts() {
         .stdout(predicate::str::contains("--background"))
         .stdout(predicate::str::contains("--width"))
         .stdout(predicate::str::contains("--theme"))
+        .stdout(predicate::str::contains("--lines"))
         .stdout(predicate::str::contains("--highlight-lines"))
         .stdout(predicate::str::contains("--highlight-lines-background"))
         .stdout(predicate::str::contains("--line-numbers"))
@@ -2324,4 +2325,32 @@ fn formatters_show_rejects_an_unknown_formatter() {
         .assert()
         .failure()
         .stderr(predicate::str::contains("nonsense"));
+}
+
+#[test]
+fn lines_leaves_the_other_lines_plain() {
+    let highlight = |lines: &str| {
+        cmd()
+            .arg("--data-dir")
+            .arg(fixtures_dir())
+            .args(["highlight", "-f", "html-linked", "-l", "javascript"])
+            .args(["--lines", lines])
+            .write_stdin("let a = 1;\nlet b = 2;\nlet c = 3;\nlet d = 4;\n")
+            .assert()
+    };
+    let plain = |line: usize, text: &str| {
+        predicate::str::contains(format!("data-line=\"{line}\">{text}</span>"))
+    };
+
+    highlight("2,4-9")
+        .success()
+        .stdout(plain(1, "let a = 1;"))
+        .stdout(predicate::str::contains("l-number\">2</span>"))
+        .stdout(plain(3, "let c = 3;"))
+        .stdout(predicate::str::contains("l-number\">4</span>"));
+    highlight("")
+        .success()
+        .stdout(plain(2, "let b = 2;"))
+        .stdout(plain(4, "let d = 4;"));
+    highlight("4-2").failure();
 }

@@ -35,7 +35,6 @@
       "cancellation": "`highlight` runs to the end without yielding, so no code on the same thread can set a flag while it runs. `budget.timeLimit` is what stops it."
     },
     "cli": {
-      "lines": "Not implemented yet.",
       "annotations": "The data of an annotation is for a custom formatter to read. The CLI has the built-in ones only, and they ignore it.",
       "cancellation": "One command is one highlight, so ending the process stops it."
     },

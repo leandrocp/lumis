@@ -79,7 +79,8 @@ Accepted by every formatter:
 | `--formatter <fmt>` | `-f` | Output format: `terminal` (default), `html-inline`, `html-linked`, `html-multi-themes`, `bbcode-scoped` |
 | `--rainbow-brackets` | | Render matched brackets by nesting depth |
 | `--word-diff` | | Mark the words that changed between removed and added lines. Only applies with `-l diff` |
-| `--highlight-lines <lines>` | `-H` | Lines to highlight (e.g., `1,3-5,10`) |
+| `--lines <lines>` | | Highlight only these lines and leave the rest plain (e.g., `1,3-5,10`). See [Highlight some lines](/usage/highlight#highlight-some-lines) |
+| `--highlight-lines <lines>` | `-H` | Lines to mark with a background or class (e.g., `1,3-5,10`) |
 
 Accepted by `html-inline` and `terminal`:
 
@@ -186,6 +187,7 @@ Accepted options:
   --language
   --formatter
   --rainbow-brackets
+  --lines
   --theme
   --background
   --width
