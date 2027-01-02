@@ -58,26 +58,30 @@ async function show(
   return code;
 }
 
-/** What a reader sees when each token is drawn alone and they stand in a row. */
+/**
+ * What a reader sees when each token is drawn alone and they stand in a row. All of them are on
+ * the page before the first is measured, because each change would make the browser lay out the
+ * whole diff again.
+ */
 function inOrder(lines: readonly (readonly string[])[]): string[] {
   const page = document.createElement("pre");
-  const token = document.createElement("bdi");
-  token.dir = "ltr";
   // Without a letter like this one on the page, WebKit draws Arabic digits in another order.
   const letter = document.createElement("bdi");
   letter.textContent = "\u05D0";
-  page.append(letter, token);
-  document.body.append(page);
-  const alone = lines.map((tokens) =>
-    tokens
-      .map((text) => {
-        token.textContent = text;
-        return drawnText(token);
-      })
-      .join(""),
+  const tokens = new Map(
+    lines.flat().map((text) => {
+      const token = document.createElement("bdi");
+      token.dir = "ltr";
+      token.textContent = text;
+      return [text, token] as const;
+    }),
   );
+  // It is the last one, because a space at the end of a line has the direction of the page.
+  page.append(...tokens.values(), letter);
+  document.body.append(page);
+  const alone = new Map([...tokens].map(([text, token]) => [text, drawnText(token)]));
   page.remove();
-  return alone;
+  return lines.map((line) => line.map((text) => alone.get(text)).join(""));
 }
 
 /** Each line that a browser draws in another way than its tokens in a row. */
