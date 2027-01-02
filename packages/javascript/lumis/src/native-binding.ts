@@ -159,6 +159,7 @@ export interface NativeBinding {
   setInstalledPackages(manifests: Record<string, string>): void;
   /** The data directory when `LUMIS_DATA_DIR` names nothing. */
   defaultDataDir(): string;
+  guessFile(path: string, source: string): string;
 }
 
 let cachedBinding: NativeBinding | null | undefined;
@@ -194,6 +195,7 @@ function isNativeBinding(value: unknown): value is NativeBinding {
       "configureStore",
       "setInstalledPackages",
       "defaultDataDir",
+      "guessFile",
     ]) &&
     hasFunctions(prototype, [
       "loadLanguage",

@@ -95,3 +95,64 @@ Lumis.Languages.guess(nil, "#!/usr/bin/env bash")
 
   </Tab>
 </Tabs>
+
+## When you have a file name
+
+`guess` reads its first argument as a language id, an alias, an extension or a
+path, which suits a label such as the `rs` of a Markdown fence. A file name is
+not a label: a script named `tool` is not Bash because Bash has a `*.tool`
+extension, and a file named `go` need not be Go.
+
+Use `guessFile` (`guess_file` in Rust and Elixir) for a file. The name decides
+when it is one a language claims, such as `Makefile`, `cli.ts` or
+`page.blade.php`. Otherwise the source does, falling back to `plaintext`.
+
+<Tabs groupId="runtime" persist items={['JavaScript / TypeScript', 'Rust', 'Elixir', 'CLI']}>
+  <Tab value="JavaScript / TypeScript">
+
+```js
+import * as languages from '@lumis-sh/lumis/languages';
+
+languages.guessFile('bin/tool', '#!/usr/bin/env python3')  // "python"
+languages.guessFile('cli.ts', '#!/usr/bin/env node')       // "typescript"
+languages.guessFile('go')                                  // "plaintext"
+```
+
+  </Tab>
+  <Tab value="Rust">
+
+```rust
+use lumis::languages::{self, Language};
+
+assert_eq!(
+    languages::guess_file("bin/tool", "#!/usr/bin/env python3"),
+    Language::Python
+);
+assert_eq!(
+    languages::guess_file("cli.ts", "#!/usr/bin/env node"),
+    Language::TypeScript
+);
+assert_eq!(languages::guess_file("go", ""), Language::PlainText);
+```
+
+  </Tab>
+  <Tab value="Elixir">
+
+```elixir
+"python" = Lumis.Languages.guess_file("bin/tool", "#!/usr/bin/env python3")
+"typescript" = Lumis.Languages.guess_file("cli.ts", "#!/usr/bin/env node")
+"plaintext" = Lumis.Languages.guess_file("go")
+```
+
+  </Tab>
+  <Tab value="CLI">
+
+A path is a file name, and `--language` is a label:
+
+```bash
+lumis highlight bin/tool
+lumis highlight bin/tool --language rs
+```
+
+  </Tab>
+</Tabs>

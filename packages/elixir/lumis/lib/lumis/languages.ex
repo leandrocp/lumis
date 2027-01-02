@@ -360,6 +360,27 @@ defmodule Lumis.Languages do
   end
 
   @doc """
+  Resolves a file to a language id, from its name and then from its source.
+
+  Use it when you have a file name or a path. The name decides when it is one a
+  language claims, such as `Makefile` or `lib/app.ex`. Otherwise `source` is
+  checked for an Emacs mode header, a shebang, an HTML doctype or an XML
+  declaration. Falls back to `"plaintext"`.
+
+  `guess/2` also reads a name as a language id, an alias or an extension, which
+  suits a Markdown fence but not a file: a script named `tool` is not Bash.
+
+      "elixir" = Lumis.Languages.guess_file("lib/app.ex")
+      "python" = Lumis.Languages.guess_file("tool", "#!/usr/bin/env python3")
+      "plaintext" = Lumis.Languages.guess_file("go")
+
+  """
+  @spec guess_file(String.t(), String.t()) :: String.t()
+  def guess_file(path, source \\ "") when is_binary(path) and is_binary(source) do
+    Native.guess_file(path, source)
+  end
+
+  @doc """
   Looks up language metadata by name, alias, extension or path, or returns `default`.
 
   The same record `Lumis.Languages.available/0` returns one of, without scanning

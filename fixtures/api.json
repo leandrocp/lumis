@@ -40,8 +40,9 @@
     "pins its flags.",
     "",
     "Output contracts live in conformance fixtures, language-guess-cases.json,",
-    "language-detection.json, language-lookup.json and theme-choice-cases.json.",
-    "They pin behavior; this manifest pins whether the entry points exist.",
+    "language-detection.json, language-file-detection.json, language-lookup.json",
+    "and theme-choice-cases.json. They pin behavior; this manifest pins whether",
+    "the entry points exist.",
     "",
     "Add capabilities here before implementing them and watch the runtimes fail.",
     "runtime_only records operations a runtime boundary dictates; waived records",
@@ -165,6 +166,18 @@
       }
     },
     {
+      "name": "guess_file",
+      "$comment": "Resolve a file to a language: its name first, then its source, falling back to plain text. Unlike `guess`, it never reads the name as a language id, an alias or a bare extension, so a script named `tool` or `go` follows its `#!` line.",
+      "spelling": {
+        "rust": [
+          "languages::guess_file",
+          "languages::Language::guess_file"
+        ],
+        "javascript": "languages.guessFile",
+        "elixir": "Languages.guess_file"
+      }
+    },
+    {
       "name": "available_languages",
       "$comment": "Every language in the catalog, with its aliases and extensions.",
       "spelling": {
@@ -282,6 +295,7 @@
       "available_languages": "Not public. `Lumis` lists the module's languages, but only to the package's own tests. Tracked in #2174.",
       "available_themes": "Not public. `Lumis` lists the module's themes, but only to the package's own tests. Tracked in #2176.",
       "guess": "Not implemented. Nothing public resolves a name, alias or path to a language with a plain-text fallback; `Lang.fromString` matches ids and aliases exactly and throws otherwise. Tracked in #2174.",
+      "guess_file": "Not implemented. Nothing public resolves a file name or path to a language. Tracked in #2174.",
       "language_info": "Not implemented. `Lang.fromString` resolves ids and aliases to a constant, but not extensions or paths, and a `Lang` carries no metadata beyond its id. Tracked in #2174.",
       "highlight_events": "Not implemented. Java returns formatter output only. Tracked in #2180.",
       "highlight_iter": "Not implemented. Java returns formatter output only. Tracked in #2180.",

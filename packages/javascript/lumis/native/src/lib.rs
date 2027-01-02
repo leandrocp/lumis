@@ -629,6 +629,11 @@ pub fn default_data_dir_js() -> String {
     store::default_data_dir().to_string_lossy().into_owned()
 }
 
+#[napi(js_name = "guessFile")]
+pub fn guess_file_js(path: String, source: String) -> &'static str {
+    Language::guess_file(&path, &source).id_name()
+}
+
 fn resolver_scheme(source: &str) -> Option<(&str, &str)> {
     let (scheme, rest) = source.split_once(':')?;
     let mut bytes = scheme.bytes();

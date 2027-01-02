@@ -60,10 +60,14 @@ write_highlight(&mut file, "fn main() {}", formatter)
 ```rust
 use lumis::languages::Language;
 
-let lang = Language::guess(Some("main.rs"), source);
+// A file name or a path
+let lang = Language::guess_file("main.rs", source);
+
+// A language name, such as the label of a Markdown fence
+let lang = Language::guess(Some("rs"), source);
 ```
 
-See [`Language::guess`](https://docs.rs/lumis/latest/lumis/languages/enum.Language.html).
+See [`Language::guess_file` and `Language::guess`](https://docs.rs/lumis/latest/lumis/languages/enum.Language.html).
 
 Detection can use file name hints and shebang/content heuristics.
 

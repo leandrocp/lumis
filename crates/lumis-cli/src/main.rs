@@ -14,7 +14,7 @@ use lumis_core::events::HighlightEvent as CoreHighlightEvent;
 use lumis_core::formatter::BudgetExhausted;
 use lumis_core::formatter::Formatter as CoreFormatter;
 use lumis_core::formatter::TerminalBackground;
-use lumis_core::languages::{language_id_for_filename, Language};
+use lumis_core::languages::Language;
 use lumis_wasm_runtime::inspect::Inspection;
 use lumis_wasm_runtime::tree_sitter_highlight::ParsedLayer;
 use lumis_wasm_runtime::{
@@ -1089,11 +1089,10 @@ fn read_source(path: Option<String>, language: Option<String>) -> Result<(String
             .map_err(|e| anyhow::anyhow!("Failed to decode file '{path}' as UTF-8: {e}"))?
             .to_string();
         // A positional `man` is a filename. `-l man` is a language hint.
-        let hint = language
-            .as_deref()
-            .or_else(|| language_id_for_filename(&path))
-            .unwrap_or(&path);
-        let lang = Language::guess(Some(hint), &source);
+        let lang = match language {
+            Some(hint) => Language::guess(Some(&hint), &source),
+            None => Language::guess_file(&path, &source),
+        };
         Ok((source, lang))
     } else if !std::io::stdin().is_terminal() {
         let mut source = String::new();

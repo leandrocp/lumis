@@ -49,6 +49,8 @@ Omit `--language` when the path, shebang, or source content should drive detecti
 lumis highlight main.rs
 ```
 
+The file name decides when it is one a language claims, such as `main.rs` or `Makefile`. Otherwise the source does, so `lumis highlight tool` follows the `#!` line of `tool`.
+
 If no language can be inferred, plaintext is the safe fallback for highlighting.
 Dump commands instead ask you to pass `--language`, because they need a parser.
 
