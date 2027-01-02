@@ -4,6 +4,7 @@
 use once_cell::sync::Lazy;
 use std::collections::HashMap;
 use std::io::Write;
+use std::ops::RangeInclusive;
 use std::sync::{mpsc, Arc, Mutex};
 use std::thread;
 
@@ -19,6 +20,7 @@ use lumis_core::formatter::BudgetExhausted;
 use lumis_core::formatter::Formatter;
 use lumis_core::languages::Language;
 use lumis_core::{languages, themes};
+use lumis_wasm_runtime::outline::{Definition, OutlineError};
 use lumis_wasm_runtime::{
     catalog, store, HighlightOptions, Runtime, RuntimeError, StoreError, DEFAULT_MATCH_LIMIT,
 };
@@ -70,6 +72,11 @@ enum WasmJob {
         match_limit: u32,
         time_limit_ms: Option<u64>,
         reply: mpsc::SyncSender<Result<Highlighted, RuntimeError>>,
+    },
+    Outline {
+        source: String,
+        language: &'static str,
+        reply: mpsc::SyncSender<Result<Vec<Definition>, RuntimeError>>,
     },
 }
 
@@ -393,6 +400,13 @@ impl WasmExecutor {
                                 ),
                             );
                         }
+                        WasmJob::Outline {
+                            source,
+                            language,
+                            reply,
+                        } => {
+                            let _ = reply.send(runtime.outline(&source, language));
+                        }
                     }
                 })
                 .with_context(|| format!("could not spawn Lumis WASM worker {index}"))?;
@@ -460,6 +474,24 @@ impl WasmExecutor {
             RuntimeError::Highlight("WASM executor stopped before highlighting".into())
         })?
     }
+
+    fn outline(
+        &self,
+        source: &str,
+        language: &'static str,
+    ) -> Result<Vec<Definition>, RuntimeError> {
+        let (reply, result) = mpsc::sync_channel(1);
+        self.sender
+            .send(WasmJob::Outline {
+                source: source.to_string(),
+                language,
+                reply,
+            })
+            .map_err(|_| RuntimeError::Highlight("WASM executor is unavailable".into()))?;
+        result
+            .recv()
+            .map_err(|_| RuntimeError::Highlight("WASM executor stopped before outlining".into()))?
+    }
 }
 
 rustler::atoms! {
@@ -502,6 +534,13 @@ rustler::atoms! {
     highlight_failed = "highlight",
     parse_failed = "parse",
     invalid_match_limit,
+
+    // `Lumis.OutlineError` reasons, and the tag beside them.
+    outline_atom = "outline",
+    no_query,
+    no_tree = "parse_failed",
+    time_limit,
+    match_limit,
 
     // `Lumis.Decoration.DiffWord` kinds.
     removed,
@@ -935,6 +974,119 @@ pub(crate) fn highlight_events<'a>(
         Some(failure) => Ok((degraded_atom(), language.id_name(), events, failure).encode(env)),
         None => Ok((ok(), language.id_name(), events, budget).encode(env)),
     }
+}
+
+#[derive(Debug, NifStruct)]
+#[module = "Range"]
+struct ExRange {
+    first: usize,
+    last: usize,
+    step: usize,
+}
+
+impl From<RangeInclusive<usize>> for ExRange {
+    fn from(range: RangeInclusive<usize>) -> Self {
+        Self {
+            first: *range.start(),
+            last: *range.end(),
+            step: 1,
+        }
+    }
+}
+
+#[derive(Debug, NifStruct)]
+#[module = "Lumis.Definition"]
+struct ExDefinition {
+    name: String,
+    name_range: (usize, usize),
+    kind: Atom,
+    range: (usize, usize),
+    lines: ExRange,
+    doc_lines: Option<ExRange>,
+    parent: Option<usize>,
+    container: Option<String>,
+    has_error: bool,
+}
+
+impl ExDefinition {
+    fn new(env: Env<'_>, definition: Definition) -> NifResult<Self> {
+        Ok(Self {
+            name: definition.name,
+            name_range: (definition.name_range.start, definition.name_range.end),
+            kind: Atom::from_str(env, definition.kind.as_str())?,
+            range: (definition.range.start, definition.range.end),
+            lines: definition.lines.into(),
+            doc_lines: definition.doc_lines.map(ExRange::from),
+            parent: definition.parent,
+            container: definition.container,
+            has_error: definition.has_error,
+        })
+    }
+}
+
+#[cfg_attr(not(test), rustler::nif(schedule = "DirtyCpu"))]
+fn outline<'a>(env: Env<'a>, source: &str, language: Option<&str>) -> NifResult<Term<'a>> {
+    let language = Language::guess(language, source);
+    let name = language.id_name();
+    let definitions = if language == Language::PlainText {
+        Err(OutlineError::NoQuery(name.to_string()).into())
+    } else {
+        match executor() {
+            Ok(executor) => executor.outline(source, name),
+            Err(reason) => {
+                return Ok(outline_error(env, runtime_atom(), format!("{reason:#}")));
+            }
+        }
+    };
+    match definitions {
+        Ok(definitions) => {
+            let definitions = definitions
+                .into_iter()
+                .map(|definition| ExDefinition::new(env, definition))
+                .collect::<NifResult<Vec<_>>>()?;
+            Ok((ok(), definitions).encode(env))
+        }
+        Err(failure) => Ok(outline_failure(env, &failure, name)),
+    }
+}
+
+/// `{:error, {:outline, %{...}}}` for a `Lumis.OutlineError`, or
+/// `{:error, {:parser, %{...}}}` when the parser could not be loaded.
+fn outline_failure<'a>(env: Env<'a>, failure: &RuntimeError, language: &str) -> Term<'a> {
+    let reason = match failure {
+        RuntimeError::Outline(OutlineError::NoQuery(_)) => no_query(),
+        RuntimeError::Outline(OutlineError::TimeLimit) => time_limit(),
+        RuntimeError::Outline(OutlineError::MatchLimit) => match_limit(),
+        RuntimeError::Outline(OutlineError::ParseFailed(_)) | RuntimeError::ParseFailed(_) => {
+            no_tree()
+        }
+        _ => match parser_failure(env, failure, language) {
+            Some(fields) => return (error(), (parser(), fields)).encode(env),
+            None => runtime_atom(),
+        },
+    };
+    outline_error(env, reason, failure.to_string())
+}
+
+fn outline_error(env: Env<'_>, reason: Atom, detail: String) -> Term<'_> {
+    (
+        error(),
+        (outline_atom(), ExRenderFailure { reason, detail }),
+    )
+        .encode(env)
+}
+
+/// Dirty because it reads the language's package from disk.
+#[cfg_attr(not(test), rustler::nif(schedule = "DirtyIo"))]
+fn has_outline(language: &str) -> bool {
+    let language = Language::guess(Some(language), "");
+    language != Language::PlainText
+        && executor().is_ok_and(|executor| {
+            executor
+                .runtime
+                .has_outline(language.id_name())
+                .unwrap_or(false)
+        })
 }
 
 /// Reads the tagged tuples `Lumis.annotations_type/1` normalizes to:

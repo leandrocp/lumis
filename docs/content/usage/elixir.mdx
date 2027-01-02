@@ -245,6 +245,73 @@ Lumis.Theme.get("catppuccin_latte")
 
 See [`Lumis`](https://hexdocs.pm/lumis/Lumis.html), [`Lumis.Languages`](https://hexdocs.pm/lumis/Lumis.Languages.html) and [`Lumis.Theme`](https://hexdocs.pm/lumis/Lumis.Theme.html) on HexDocs.
 
+## Outline a file
+
+`Lumis.outline/2` lists the named functions, methods, classes, types and
+top-level variables in a source file. Use it to say which function a line is in,
+or which definitions a change touches.
+
+```elixir
+source = """
+defmodule Store do
+  @doc "Loads one."
+  def load(id) do
+    id
+  end
+end
+"""
+
+{:ok, definitions} = Lumis.outline(source, "elixir")
+# {:ok,
+#  [
+#    %Lumis.Definition{
+#      name: "Store", name_range: {10, 15}, kind: :module,
+#      range: {0, 73}, lines: 1..6, doc_lines: nil,
+#      parent: nil, container: nil, has_error: false
+#    },
+#    %Lumis.Definition{
+#      name: "load", name_range: {45, 49}, kind: :function,
+#      range: {41, 69}, lines: 3..5, doc_lines: 2..2,
+#      parent: 0, container: nil, has_error: false
+#    }
+#  ]}
+```
+
+`range` covers the whole definition and `name_range` its name, as
+`{start, stop}` in bytes with `stop` exclusive. `lines` holds the first and last
+line, counted from one. Definitions come in source order, each after the one
+around it, and `parent` is the index of that one. So the last definition that
+contains a line is the innermost one there:
+
+```elixir
+definitions
+|> Enum.reverse()
+|> Enum.find(&(4 in &1.lines))
+```
+
+`Lumis.has_outline?/1` says whether a language has an outline query, without
+loading its parser:
+
+```elixir
+Lumis.has_outline?("elixir") # true
+Lumis.has_outline?("json") # false
+```
+
+Elixir, Go, Java, JavaScript, Python, Rust, TSX and TypeScript have an outline
+query so far, which comes with `lumis_queries` 0.26.7 and later. Any other
+language returns `{:error, %Lumis.OutlineError{reason: :no_query}}`, so
+`{:ok, []}` means the file has no named definitions. A language whose parser is
+not installed returns a `Lumis.ParserError`, and `has_outline?/1` is `false` for
+it.
+
+An Elixir `defimpl` is named for its protocol. ExUnit's `describe` is a
+`:module` and its `test` is a `:function`, each named by its string, so a line in
+a test has a path such as `StoreTest`, `load/1`, `loads a user`.
+
+`doc_lines` holds the lines directly above a definition that hold its comments,
+or its attributes in Elixir, such as `@doc` and `@spec`. `lines` leaves them out.
+A Go method is declared outside its type, and `container` holds that type's name.
+
 ## Phoenix and LiveView
 
 Highlighted HTML must be rendered as raw HTML in templates.

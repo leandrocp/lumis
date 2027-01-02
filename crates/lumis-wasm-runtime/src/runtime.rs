@@ -1,12 +1,14 @@
 //! Wasmtime-backed Tree-sitter highlighting runtime.
 
 use crate::diff_words::{diff_word_ranges_in, DIFF_GRAMMAR};
-use lumis_core::decorations::{compose_diff_word_decorations, compose_rainbow_decorations};
+use lumis_core::decorations::{
+    compose_diff_word_decorations, compose_rainbow_decorations, line_byte_ranges,
+};
 use lumis_core::events::{Coalescing, HighlightEvent};
 use lumis_core::formatter::BudgetExhausted;
 use lumis_core::highlights::HIGHLIGHT_NAMES;
 use std::collections::HashMap;
-use std::ops::ControlFlow;
+use std::ops::{ControlFlow, RangeInclusive};
 use std::sync::{Arc, Condvar, Mutex, OnceLock, RwLock};
 use std::time::{Duration, Instant};
 use thiserror::Error;
@@ -15,6 +17,7 @@ use wasmtime::{Cache, CacheConfig, Config, Engine};
 
 use crate::brackets::{bracket_pairs_within, colorize_bracket_pairs, RainbowRange};
 use crate::outline::{definitions_within, Definition, OutlineError, OutlineQuery};
+use crate::package::LanguagePackage;
 use crate::store::{LanguageStore, StoreError};
 use crate::tree_sitter_highlight::{
     Deadline, HighlightConfiguration, Highlighter, Interrupt, DEFAULT_MATCH_LIMIT,
@@ -660,15 +663,13 @@ impl Runtime {
         location: &crate::catalog::LanguagePackageRef,
         queries: Queries,
     ) -> Result<(LanguageSpec, Queries), RuntimeError> {
-        let store_error = |error: StoreError| RuntimeError::Store {
-            language: name.to_string(),
-            source: Box::new(error),
-        };
-        let package = store.package(location.package_name).map_err(store_error)?;
+        let package = store_package(store, name, location)?;
         let (resolved_id, definition) = package
             .language(name)
             .ok_or_else(|| RuntimeError::LanguageNotLoaded(name.into()))?;
-        let wasm = store.parser(&package).map_err(store_error)?;
+        let wasm = store
+            .parser(&package)
+            .map_err(|error| store_error(name, error))?;
 
         let spec = LanguageSpec {
             id: resolved_id.to_string(),
@@ -1062,9 +1063,7 @@ impl Runtime {
     ) -> Result<Vec<Definition>, RuntimeError> {
         let loaded = self.load_through_store(name_or_alias)?;
         let query = loaded
-            .outline
-            .get_or_init(|| compile_outline(&loaded))
-            .as_ref()
+            .outline_query()
             .ok_or_else(|| OutlineError::NoQuery(name_or_alias.to_string()))?;
 
         let mut lease = self.workers.lease()?;
@@ -1087,6 +1086,30 @@ impl Runtime {
             return Err(OutlineError::MatchLimit.into());
         }
         Ok(found.definitions)
+    }
+
+    /// Whether [`outline`](Self::outline) has a query for a language.
+    ///
+    /// Reads the language's package and the queries package from the store, and
+    /// stops before the parser.
+    ///
+    /// # Errors
+    /// Fails when the language is not in the catalog, or its package cannot be
+    /// obtained.
+    pub fn has_outline(&self, name_or_alias: &str) -> Result<bool, RuntimeError> {
+        if let Some(loaded) = self.loaded(name_or_alias) {
+            return Ok(loaded.outline_query().is_some());
+        }
+
+        let not_loaded = || RuntimeError::LanguageNotLoaded(name_or_alias.into());
+        let store = self.store.as_ref().ok_or_else(not_loaded)?;
+        let location = crate::catalog::find(name_or_alias).ok_or_else(not_loaded)?;
+        let package = store_package(store, name_or_alias, location)?;
+        let (id, definition) = package.language(name_or_alias).ok_or_else(not_loaded)?;
+        Ok(match store.queries(&package, id) {
+            Some(newest) => !newest.outline.is_empty(),
+            None => !definition.outline.is_empty(),
+        })
     }
 
     /// Highlight, with control over injections and the parsed layers.
@@ -1137,6 +1160,11 @@ impl Runtime {
             .highlighter
             .set_match_limit(options.match_limit)
             .map_err(|_| RuntimeError::InvalidMatchLimit(options.match_limit))?;
+        let byte_ranges = options
+            .lines
+            .as_deref()
+            .map(|lines| line_byte_ranges(source, lines));
+        worker.highlighter.set_byte_ranges(byte_ranges);
         // Holds languages loaded during this walk. The callback has to hand back a
         // reference that outlives it, and an arena gives a stable address while
         // still allowing inserts, which a RefCell<Vec<_>> cannot.
@@ -1274,10 +1302,33 @@ impl Runtime {
     }
 }
 
-fn compile_outline(language: &LoadedLanguage) -> Option<OutlineQuery> {
-    (!language.outline_source.is_empty())
-        .then(|| OutlineQuery::new(&language.highlight.language, &language.outline_source).ok())
-        .flatten()
+impl LoadedLanguage {
+    fn outline_query(&self) -> Option<&OutlineQuery> {
+        self.outline
+            .get_or_init(|| {
+                (!self.outline_source.is_empty())
+                    .then(|| OutlineQuery::new(&self.highlight.language, &self.outline_source).ok())
+                    .flatten()
+            })
+            .as_ref()
+    }
+}
+
+fn store_package(
+    store: &LanguageStore,
+    name: &str,
+    location: &crate::catalog::LanguagePackageRef,
+) -> Result<Arc<LanguagePackage>, RuntimeError> {
+    store
+        .package(location.package_name)
+        .map_err(|error| store_error(name, error))
+}
+
+fn store_error(language: &str, error: StoreError) -> RuntimeError {
+    RuntimeError::Store {
+        language: language.to_string(),
+        source: Box::new(error),
+    }
 }
 
 /// Drain a highlight walk into the collector, and report a spent time budget.
@@ -1348,13 +1399,14 @@ fn decorate_with_rainbow(
     parser: &mut Parser,
     language: &LoadedLanguage,
     source: &str,
-    match_limit: u32,
+    options: &HighlightOptions,
     interrupt: Interrupt<'_>,
     collected: Vec<HighlightEvent<'static>>,
     budget: &mut Option<BudgetExhausted>,
 ) -> Result<Vec<HighlightEvent<'static>>, RuntimeError> {
-    let (ranges, exceeded_match_limit) =
-        rainbow_ranges(parser, language, source, match_limit, interrupt)?;
+    let (mut ranges, exceeded_match_limit) =
+        rainbow_ranges(parser, language, source, options.match_limit, interrupt)?;
+    options.retain_in_lines(source, &mut ranges, |bracket| bracket.start);
 
     if interrupt.stopped().is_some() {
         *budget = Some(BudgetExhausted::Time);
@@ -1388,18 +1440,13 @@ fn decorate(
         && language.grammar_name == DIFF_GRAMMAR
         && *budget != Some(BudgetExhausted::Time)
     {
-        collected =
-            decorate_with_diff_words(parser, language, source, interrupt, collected, budget)?;
+        collected = decorate_with_diff_words(
+            parser, language, source, options, interrupt, collected, budget,
+        )?;
     }
     if options.rainbow_brackets && *budget != Some(BudgetExhausted::Time) {
         collected = decorate_with_rainbow(
-            parser,
-            language,
-            source,
-            options.match_limit,
-            interrupt,
-            collected,
-            budget,
+            parser, language, source, options, interrupt, collected, budget,
         )?;
     }
     Ok(collected)
@@ -1413,6 +1460,7 @@ fn decorate_with_diff_words(
     parser: &mut Parser,
     language: &LoadedLanguage,
     source: &str,
+    options: &HighlightOptions,
     interrupt: Interrupt<'_>,
     collected: Vec<HighlightEvent<'static>>,
     budget: &mut Option<BudgetExhausted>,
@@ -1427,7 +1475,8 @@ fn decorate_with_diff_words(
     };
     let ranges = diff_word_ranges_in(tree.root_node(), source, || interrupt.stopped().is_some());
     match ranges {
-        Some(ranges) if interrupt.stopped().is_none() => {
+        Some(mut ranges) if interrupt.stopped().is_none() => {
+            options.retain_in_lines(source, &mut ranges, |word| word.start);
             Ok(compose_diff_word_decorations(source, &collected, &ranges))
         }
         _ => {
@@ -1470,6 +1519,9 @@ pub struct HighlightOptions {
     /// How long this highlight may run, in milliseconds, or `None` for no
     /// bound. The clock starts here, after the caller's languages are loaded.
     pub time_limit_ms: Option<u64>,
+    /// Highlight only these one-based, inclusive lines, or every line for
+    /// `None`. The events still cover the whole source.
+    pub lines: Option<Vec<RangeInclusive<usize>>>,
 }
 
 impl Default for HighlightOptions {
@@ -1481,6 +1533,17 @@ impl Default for HighlightOptions {
             layers: false,
             match_limit: DEFAULT_MATCH_LIMIT,
             time_limit_ms: None,
+            lines: None,
+        }
+    }
+}
+
+impl HighlightOptions {
+    /// Drops the decorations that start outside [`Self::lines`].
+    fn retain_in_lines<T>(&self, source: &str, ranges: &mut Vec<T>, start: impl Fn(&T) -> usize) {
+        if let Some(lines) = &self.lines {
+            let bytes = line_byte_ranges(source, lines);
+            ranges.retain(|range| bytes.iter().any(|bytes| bytes.contains(&start(range))));
         }
     }
 }
@@ -2150,6 +2213,38 @@ mod tests {
 
         let results = runtime.precompile_languages(&["json".to_string()], 1);
         assert!(results[0].is_ok(), "{:?}", results[0]);
+    }
+
+    #[test]
+    fn has_outline_reads_the_packages_and_not_the_parser() {
+        let query = "(pair key: (_) @name) @definition.variable";
+
+        for (revision, expected) in [("new", false), ("old", true)] {
+            let dir = tempfile::tempdir().unwrap();
+            let store = store_with_queries(dir.path(), revision, "new", "(number) @number");
+            let path = store.package_path("@lumis-sh/wasm-json").unwrap();
+            let mut package: serde_json::Value =
+                serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
+            package["languages"]["json"]["outline"] = query.into();
+            std::fs::write(path, package.to_string()).unwrap();
+            for file in std::fs::read_dir(dir.path().join("parsers")).unwrap() {
+                let file = file.unwrap().path();
+                if file
+                    .extension()
+                    .is_some_and(|extension| extension == "wasm")
+                {
+                    std::fs::remove_file(file).unwrap();
+                }
+            }
+
+            let runtime = Runtime::with_worker_limit(1).unwrap().with_store(store);
+            assert_eq!(runtime.has_outline("json").unwrap(), expected, "{revision}");
+            assert!(runtime.outline("{}", "json").is_err());
+            assert!(matches!(
+                runtime.has_outline("not-a-language"),
+                Err(RuntimeError::LanguageNotLoaded(_))
+            ));
+        }
     }
 
     #[test]

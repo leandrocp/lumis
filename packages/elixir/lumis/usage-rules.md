@@ -57,6 +57,13 @@ end
 html = Lumis.highlight!(source, formatter: {:html_inline, language: "elixir"})
 ```
 
+### Outlining a Source
+
+`Lumis.outline/2` returns `{:ok, [%Lumis.Definition{}]}`, the named functions,
+modules, classes and types in a source with their lines. A language Lumis cannot
+outline returns `{:error, %Lumis.OutlineError{reason: :no_query}}`, never an empty
+list. Ask `Lumis.has_outline?/1` first when the language varies.
+
 ## Language Specification
 
 ### Specifying Languages
