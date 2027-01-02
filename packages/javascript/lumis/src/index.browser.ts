@@ -31,6 +31,11 @@ export function outline(...args: Parameters<typeof highlighter.outline>) {
   return highlighter.outline(...args);
 }
 
+/** {@inheritDoc index.hasOutline} */
+export function hasOutline(...args: Parameters<typeof highlighter.hasOutline>) {
+  return highlighter.hasOutline(...args);
+}
+
 export type { CreateHighlighterOptions, Highlighter } from "./core/highlighter.js";
 export type { LoadLanguages } from "./core/load-languages.js";
 export type {

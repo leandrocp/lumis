@@ -28,7 +28,7 @@ use lumis::highlight::{
 use lumis::languages::Language;
 use lumis::outline::OutlineError;
 use lumis::{
-    highlight, highlight_with_options, languages, outline, themes, HighlightOptions,
+    has_outline, highlight, highlight_with_options, languages, outline, themes, HighlightOptions,
     HtmlInlineBuilder,
 };
 use serde::Deserialize;
@@ -166,6 +166,7 @@ fn exercised_entry_points() -> BTreeSet<&'static str> {
         outline("", Language::PlainText),
         Err(OutlineError::NoQuery("plaintext".to_string()))
     );
+    assert!(!has_outline(Language::PlainText));
 
     let meta = lumis::code_fence::parse_meta("highlight_lines=1,3-4 title=x");
     assert_eq!(meta.highlight_lines, Some(vec![1..=1, 3..=4]));
@@ -186,6 +187,7 @@ fn exercised_entry_points() -> BTreeSet<&'static str> {
         "highlight_iter",
         "highlight_iter_with_options",
         "outline",
+        "has_outline",
         "languages::Language::guess",
         "languages::available_languages",
         "themes::available_themes",

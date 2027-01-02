@@ -8,7 +8,13 @@
  */
 import { readFileSync } from "node:fs";
 import { beforeAll, describe, expect, it } from "vitest";
-import { createHighlighter, outline, OutlineError, type Highlighter } from "../src/index.js";
+import {
+  createHighlighter,
+  hasOutline,
+  outline,
+  OutlineError,
+  type Highlighter,
+} from "../src/index.js";
 import * as languages from "../src/languages.js";
 import {
   asFixture,
@@ -89,6 +95,27 @@ describe("outline", () => {
       },
     ]);
     await expect(outline("text", "plaintext")).rejects.toMatchObject({ code: "no-query" });
+  });
+
+  it("is announced by hasOutline for every language that has it", async () => {
+    const outlined = parsersFor(fixture).filter((id) => !fixture.no_query.includes(id));
+    expect(outlined.length).toBeGreaterThanOrEqual(8);
+
+    for (const id of outlined) {
+      expect(await hasOutline(localPackageLanguage(id)), id).toBe(true);
+    }
+    for (const id of [...fixture.no_query, "not-a-language"]) {
+      const installed = id === "json" ? localPackageLanguage(id) : id;
+      expect(await hasOutline(installed), id).toBe(false);
+    }
+  });
+
+  it("is announced by hasOutline for the language loaded under a name", async () => {
+    languages.configurePackageResolver(localLanguagePackageResolver);
+    expect(await hasOutline("json")).toBe(false);
+
+    await outline("{}", jsonWithOutline("(pair key: (_) @name) @definition.variable"));
+    expect(await hasOutline("json")).toBe(true);
   });
 
   it("keeps a definition whose kind it does not know", async () => {
