@@ -100,9 +100,13 @@
 
 (assignment_expression
   left: [
-    (identifier)
-    (member_expression)
-  ] @_target
+    (identifier) @_target
+    (member_expression
+      property: (_) @_target)
+    (member_expression
+      object: (_) @_object
+      property: (_) @_exports)
+  ]
   right: [
     (_
       name: (_) @ignore)
@@ -110,7 +114,9 @@
       (_
         name: (_) @ignore))
   ]
-  (#not-any-of? @_target "exports" "module.exports"))
+  (#not-eq? @_target "exports")
+  (#not-eq? @_object "module")
+  (#eq? @_exports "exports"))
 
 ; An assignment to a property takes the property's name. `module.exports` names
 ; the module's export and not a member, so it keeps its full text. A function or
