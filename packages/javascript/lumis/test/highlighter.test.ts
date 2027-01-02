@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, it, expect, beforeAll, vi } from "vitest";
-import { Query } from "web-tree-sitter";
+import { Parser, Query, Tree } from "web-tree-sitter";
 import { createHighlighter, highlight } from "../src/index.js";
 import {
   bbcodeScoped,
@@ -50,6 +50,13 @@ const lineNumberTheme: Theme = {
     "line_number.highlighted.plaintext": { fg: "#badbad" },
   },
 };
+
+/** Each `style` attribute is one injected CSS layer. */
+function styledParagraphs(count: number): string {
+  return Array.from({ length: count }, (_, index) => `<p style="margin: ${index}px">x</p>\n`).join(
+    "",
+  );
+}
 
 let hl: Highlighter;
 
@@ -769,6 +776,7 @@ class User:
 
 describe("budget", () => {
   let budgetHl: Highlighter;
+  let injectingHl: Highlighter;
 
   // 20k unclosed brackets is the shape a budget exists for: the byte count
   // predicts nothing, and error recovery does far more work than it suggests.
@@ -786,6 +794,7 @@ describe("budget", () => {
 
   beforeAll(async () => {
     budgetHl = await createHighlighter({ languages: [json, javascript] });
+    injectingHl = await createHighlighter({ languages: [htmlLanguage, css] });
   });
 
   it("returns the whole document as plain text when the time budget is spent", () => {
@@ -864,6 +873,86 @@ describe("budget", () => {
       }
     },
   );
+
+  // Merging the layers into one stream comes after the last query, and nothing in
+  // tree-sitter calls back during it. Deleting the tree comes right before, so
+  // that is where the clock moves.
+  it.runIf(process.env.LUMIS_TEST_RUNTIME === "wasm")(
+    "returns the document plain when the deadline passes after the last query",
+    () => {
+      const deleteWithoutDelay = Object.getOwnPropertyDescriptor(Tree.prototype, "delete")
+        ?.value as Tree["delete"];
+      vi.useFakeTimers({ toFake: ["Date"] });
+      const deleted = vi.spyOn(Tree.prototype, "delete").mockImplementation(function (this: Tree) {
+        deleteWithoutDelay.call(this);
+        vi.setSystemTime(Date.now() + 1000);
+      });
+      try {
+        const source = JSON.stringify(Array.from({ length: 200 }, (_, index) => index));
+        const html = budgetHl.highlight(source, htmlLinked({ language: json }), {
+          budget: { timeLimit: 1000 },
+        });
+
+        expect(deleted).toHaveBeenCalledOnce();
+        expect(html).toContain('data-lumis-budget="time"');
+        expect(html).not.toMatch(/<span(?! class="l-line")/u);
+        expect(html).toContain(source);
+      } finally {
+        deleted.mockRestore();
+        vi.useRealTimers();
+      }
+    },
+  );
+
+  it.runIf(process.env.LUMIS_TEST_RUNTIME === "wasm")(
+    "parses no further injection once the deadline has passed",
+    () => {
+      const parseWithoutDelay = Object.getOwnPropertyDescriptor(Parser.prototype, "parse")
+        ?.value as Parser["parse"];
+      vi.useFakeTimers({ toFake: ["Date"] });
+      const parse = vi.spyOn(Parser.prototype, "parse").mockImplementation(function (
+        this: Parser,
+        ...args: Parameters<Parser["parse"]>
+      ) {
+        const tree = parseWithoutDelay.apply(this, args);
+        if (parse.mock.calls.length === 2) vi.setSystemTime(Date.now() + 1000);
+        return tree;
+      });
+      try {
+        const html = injectingHl.highlight(
+          styledParagraphs(20),
+          htmlLinked({ language: htmlLanguage }),
+          { budget: { timeLimit: 1000 } },
+        );
+
+        // The document, then the first of its 20 attributes.
+        expect(parse).toHaveBeenCalledTimes(2);
+        expect(html).toContain('data-lumis-budget="time"');
+      } finally {
+        parse.mockRestore();
+        vi.useRealTimers();
+      }
+    },
+  );
+
+  const fastest = (layers: number, runs: number) => {
+    const source = styledParagraphs(layers);
+    const times = Array.from({ length: runs }, () => {
+      const started = performance.now();
+      injectingHl.highlight(source, htmlLinked({ language: htmlLanguage }), {
+        budget: { timeLimit: 0 },
+      });
+      return performance.now() - started;
+    });
+    return Math.min(...times);
+  };
+
+  // 16 times the injected layers should cost about 16 times as much. Searching
+  // every layer at every boundary made it more than 100 times.
+  it("takes time in proportion to the number of injected layers", { timeout: 120_000 }, () => {
+    const few = fastest(250, 10);
+    expect(fastest(4000, 2) / few).toBeLessThan(50);
+  });
 
   it("leaves an ordinary document well inside its budget", () => {
     // The parser is already loaded by `beforeAll`, so this is not the

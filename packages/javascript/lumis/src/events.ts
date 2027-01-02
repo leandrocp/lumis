@@ -20,6 +20,9 @@ import type {
   QueryCaptureOffset,
 } from "./types.js";
 
+// As often as the Rust highlighter checks while it merges layers.
+const DEADLINE_CHECK_INTERVAL = 100;
+
 interface RuntimeLookup {
   getLoadedLanguage(nameOrAlias: string): LoadedLanguage | undefined;
   /**
@@ -721,6 +724,7 @@ function collectInjectedLayers(
   const combined = new Map<string, { languageName: string; ranges: Range[] }>();
 
   const inject = (languageName: string, ranges: Range[]) => {
+    if (budget.deadline?.expired) return;
     if (!coversInjection(byteRanges, ranges, maps)) return;
     layers.push(
       ...injectedLayers(
@@ -1195,7 +1199,10 @@ function finishHighlight(
 
   if (budget.deadline?.expired) return plain();
 
-  const events = decorate(source, buildNestedEvents(layers, maps, byteRanges), language, maps, {
+  const nested = buildNestedEvents(layers, maps, budget, byteRanges);
+  if (!nested) return plain();
+
+  const events = decorate(source, nested, language, maps, {
     ...options,
     matchLimit,
     budget,
@@ -1450,6 +1457,12 @@ interface Boundary {
   isStart: boolean;
 }
 
+interface QueuedLayer {
+  layer: LayerState;
+  boundary: Boundary;
+  order: number;
+}
+
 function takeCapture(layer: LayerState): LayerQueryCapture | undefined {
   const capture = peekCapture(layer);
   if (capture) layer.captureIndex += 1;
@@ -1679,41 +1692,63 @@ function peekCapture(layer: LayerState): LayerQueryCapture | undefined {
   return undefined;
 }
 
-function precedes(
-  candidate: Boundary,
-  candidateDepth: number,
-  current: Boundary,
-  currentDepth: number,
-): boolean {
-  if (candidate.offset !== current.offset) {
-    return candidate.offset < current.offset;
+// At one offset, ends come before starts, then deeper layers before shallower
+// ones, then the layer collected first.
+function precedes(candidate: QueuedLayer, current: QueuedLayer): boolean {
+  if (candidate.boundary.offset !== current.boundary.offset) {
+    return candidate.boundary.offset < current.boundary.offset;
   }
-  if (candidate.isStart !== current.isStart) {
-    return !candidate.isStart;
+  if (candidate.boundary.isStart !== current.boundary.isStart) {
+    return !candidate.boundary.isStart;
   }
-  return candidateDepth > currentDepth;
+  if (candidate.layer.depth !== current.layer.depth) {
+    return candidate.layer.depth > current.layer.depth;
+  }
+  return candidate.order < current.order;
 }
 
-/** Merge parser layers using tree-sitter-highlight's boundary ordering. */
-// The layer whose next boundary comes first, deepest layer winning a tie.
-function nextLayerBoundary(
-  layers: LayerState[],
-): { layer: LayerState; boundary: Boundary } | undefined {
-  let layer: LayerState | undefined;
-  let boundary: Boundary | undefined;
+/**
+ * The layers that have a boundary left, sorted so the next one is in front.
+ *
+ * The port of `sort_layers` in
+ * `crates/lumis-wasm-runtime/src/tree_sitter_highlight.rs`. Only the front layer
+ * moves between two calls of `next`, so only its place has to be found again. A
+ * document can hold thousands of injected layers, and looking at each of them at
+ * every boundary makes the time grow with the square of their number.
+ */
+class LayerQueue {
+  private readonly queue: QueuedLayer[] = [];
+  private front = 0;
 
-  for (const candidate of layers) {
-    const candidateBoundary = nextBoundary(candidate);
-    if (
-      candidateBoundary &&
-      (!boundary || !layer || precedes(candidateBoundary, candidate.depth, boundary, layer.depth))
-    ) {
-      layer = candidate;
-      boundary = candidateBoundary;
+  constructor(layers: LayerState[]) {
+    for (const [order, layer] of layers.entries()) {
+      const boundary = nextBoundary(layer);
+      if (boundary) this.queue.push({ layer, boundary, order });
     }
+    this.queue.sort((a, b) => (precedes(a, b) ? -1 : 1));
   }
 
-  return layer && boundary ? { layer, boundary } : undefined;
+  next(): QueuedLayer | undefined {
+    const moved = this.queue[this.front];
+    if (!moved) return undefined;
+
+    const boundary = nextBoundary(moved.layer);
+    if (!boundary) {
+      this.front += 1;
+      return this.queue[this.front];
+    }
+    moved.boundary = boundary;
+
+    let index = this.front;
+    for (;;) {
+      const following = this.queue[index + 1];
+      if (!following || !precedes(following, moved)) break;
+      this.queue[index] = following;
+      index += 1;
+    }
+    this.queue[index] = moved;
+    return this.queue[this.front];
+  }
 }
 
 /**
@@ -1822,8 +1857,9 @@ function reopen(open: OpenHighlight[], events: Coalescing): void {
 function buildNestedEvents(
   inputLayers: HighlightLayer[],
   maps: SourceMaps,
+  budget: BudgetState,
   byteRanges: ByteRange[] | undefined,
-): HighlightEvent[] {
+): HighlightEvent[] | undefined {
   const events = new Coalescing();
 
   const layers: LayerState[] = inputLayers.map((layer) => ({
@@ -1857,8 +1893,11 @@ function buildNestedEvents(
     }
   }
 
-  while (true) {
-    const next = nextLayerBoundary(layers);
+  const queue = new LayerQueue(layers);
+  for (let step = 1; ; step += 1) {
+    if (step % DEADLINE_CHECK_INTERVAL === 0 && budget.deadline?.passed()) return undefined;
+
+    const next = queue.next();
     if (!next) break;
     const { layer, boundary } = next;
 
