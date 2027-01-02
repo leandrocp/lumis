@@ -680,3 +680,13 @@ pnpm --filter @lumis-sh/diffs exec tsx proof/render-long-file.ts /path/to/TypeSc
 ```
 
 ![The same hunk twice, first with a comment in the colors of code and then in gray](./60-long-file.png)
+
+## 61: a file named like a language or an extension is not in that language
+
+Two files without an extension. `tool` has a `#!` line for Python and has its colors, and its hunk has the name of the function. `go` has no such line and is plain text. Before, `tool` was Bash, which has the extension `.tool`, and `go` was Go. The table shows the `data-lumis-diffs-language` of each file element.
+
+```bash
+pnpm --filter @lumis-sh/diffs run proof 61
+```
+
+![A table with tool as python and go as plaintext, above a diff of tool in the colors of Python and one of go without colors](./61-file-language.png)

@@ -2,7 +2,7 @@ import { highlight } from "@lumis-sh/lumis";
 import type { Annotation, Budget, HighlightEvent, Position } from "@lumis-sh/lumis";
 import type { Formatter } from "@lumis-sh/lumis/formatters";
 import { renderLinesFromEvents } from "@lumis-sh/lumis/formatters/html";
-import { get, guess, load, loaded } from "@lumis-sh/lumis/languages";
+import { get, guess, guessFile, load, loaded } from "@lumis-sh/lumis/languages";
 import type { WordKind } from "./changed-words.js";
 import { findControls } from "./controls.js";
 import type { Control } from "./controls.js";
@@ -12,9 +12,9 @@ import { tokenClass } from "./token-class.js";
 import { findTokenOrder, hasRightToLeft } from "./token-order.js";
 import type { FileContents } from "./types.js";
 
-/** Id of the language of a file. */
-export function languageOf(file: FileContents): string {
-  return guess(file.lang ?? file.name, file.contents);
+/** Id of the language of a file. `lang` can be an id, an alias or an extension, and a file name is none of them. */
+export function languageOf({ name, contents, lang }: FileContents): string {
+  return lang == null ? guessFile(name, contents) : guess(lang, contents);
 }
 
 /**

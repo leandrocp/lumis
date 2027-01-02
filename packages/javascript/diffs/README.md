@@ -20,7 +20,9 @@ const html = await renderDiff(file);
 const css = buildDiffCss({ light: githubLight, dark: githubDark });
 ```
 
-Put `css` on the page once, as a file or in a `<style>` with your policy's nonce. The language comes from the file name, and its parser package, here `@lumis-sh/wasm-typescript`, has to be installed.
+Put `css` on the page once, as a file or in a `<style>` with your policy's nonce. The parser package of the file's language, here `@lumis-sh/wasm-typescript`, has to be installed.
+
+The language comes from the file name. When no language claims the name, it comes from the start of the source, such as `#!/usr/bin/env python3`, and a file with neither is plain text. `lang: "python"` beside `name` and `contents` overrides both.
 
 Colors follow the page's `color-scheme`, so a page that sets none shows the light theme:
 
@@ -53,7 +55,7 @@ const html = await renderDiff(parsePatch(patch), {
 });
 ```
 
-Without `loadDiffFiles`, each hunk is highlighted on its own. Some lines then get other colors, and the file's element has `data-lumis-diffs-colors="patch"`. The same happens to a file of more than 10,000 lines, see [Large diffs](#large-diffs).
+Without `loadDiffFiles`, each hunk is highlighted on its own. Some lines then get other colors, and the file's element has `data-lumis-diffs-colors="patch"`. A file that only its `#!` line identifies is plain text when the patch does not show that line. The same happens to a file of more than 10,000 lines, see [Large diffs](#large-diffs).
 
 ## Names of changed definitions
 

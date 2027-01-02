@@ -57,6 +57,7 @@ import { countedComments, foldedComments, selectedComments } from "./55-comments
 import { exunit } from "./58-exunit.js";
 import { newLanguage } from "./59-new-language.js";
 import { longFile } from "./60-long-file.js";
+import { fileLanguages } from "./61-file-language.js";
 
 const STEPS: Readonly<Record<string, () => string | Promise<string>>> = {
   "01-check": check,
@@ -114,6 +115,7 @@ const STEPS: Readonly<Record<string, () => string | Promise<string>>> = {
   "58-exunit": exunit,
   "59-new-language": newLanguage,
   "60-long-file": longFile,
+  "61-file-language": fileLanguages,
 };
 
 /** Steps that need a moving mouse. Each writes a GIF and returns its size in bytes. */
