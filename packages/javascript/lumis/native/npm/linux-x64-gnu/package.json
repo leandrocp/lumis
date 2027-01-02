@@ -1,6 +1,6 @@
 {
   "name": "@lumis-sh/lumis-native-linux-x64-gnu",
-  "version": "0.10.16",
+  "version": "0.10.17",
   "description": "Native Lumis runtime for Linux x64 glibc",
   "license": "MIT",
   "repository": "github:leandrocp/lumis",
