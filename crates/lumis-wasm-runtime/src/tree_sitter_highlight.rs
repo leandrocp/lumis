@@ -1051,7 +1051,10 @@ impl<'a> CaptureStream<'a> {
         let covered = queried.last().map_or(0, |range| range.end);
         let bytes: usize = queried.iter().map(|range| range.len()).sum();
         // Each query is at least one unit of work.
-        if 2 * bytes + queried.len() * BYTES_PER_WORK > layer.len() {
+        let estimate = bytes
+            .saturating_mul(2)
+            .saturating_add(queried.len() * BYTES_PER_WORK);
+        if estimate > layer.len() {
             return whole(cursor);
         }
 
@@ -3095,6 +3098,32 @@ mod tests {
             receiver.recv_timeout(Duration::from_secs(10)),
             Ok(Some(Error::Cancelled)),
             "a cancelled combined-injection query must stop rather than run to completion"
+        );
+    }
+
+    #[test]
+    fn a_byte_range_may_run_past_the_source() {
+        let language = tree_sitter::Language::new(tree_sitter_json::LANGUAGE);
+        let mut config =
+            HighlightConfiguration::new(language, "json", "(number) @number", "", "").unwrap();
+        config.configure(&["number"]);
+        let mut highlighter = Highlighter::new();
+        highlighter.set_byte_ranges(Some(vec![4..usize::MAX]));
+
+        let source = b"[1, 2]";
+        let events = highlighter
+            .highlight(&config, source, Interrupt::none(), |_| None)
+            .unwrap();
+        let mut renderer = HtmlRenderer::new();
+        renderer
+            .render(events, source, &|_, attributes| {
+                attributes.extend_from_slice(b"class=\"number\"");
+            })
+            .unwrap();
+
+        assert_eq!(
+            String::from_utf8(renderer.html).unwrap().trim_end(),
+            r#"[1, <span class="number">2</span>]"#
         );
     }
 
