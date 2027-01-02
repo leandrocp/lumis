@@ -1,6 +1,6 @@
 {
   "name": "@lumis-sh/react",
-  "version": "0.4.3",
+  "version": "0.4.4",
   "description": "React components, hook and server renderers for syntax highlighted code blocks, using Lumis",
   "author": "Leandro Pereira",
   "license": "MIT",
