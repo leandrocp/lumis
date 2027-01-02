@@ -1,3 +1,10 @@
+## [0.3.5](https://github.com/leandrocp/lumis/compare/npm-rehype-lumis/v0.3.4...npm-rehype-lumis/v0.3.5) (2027-01-02)
+
+### Documentation
+
+- Say what Lumis does in page titles, descriptions and package metadata in [\#2275](https://github.com/leandrocp/lumis/pull/2275)
+- Add the agent skill to package READMEs in [\#2371](https://github.com/leandrocp/lumis/pull/2371)
+
 ## [0.3.4](https://github.com/leandrocp/lumis/compare/npm-rehype-lumis/v0.3.3...npm-rehype-lumis/v0.3.4) (2026-12-26)
 
 ### Features
