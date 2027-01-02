@@ -608,6 +608,9 @@ struct FilenameIndex {
     /// Globs naming an extension, e.g. `*.rs` and `*.sh.in`, keyed by `rs` and
     /// `sh.in`.
     extensions: HashMap<String, &'static str>,
+    /// The length of the longest key in `extensions`. Hashing longer text after
+    /// every dot would take quadratic time in a name that is mostly dots.
+    longest_extension: usize,
     /// Whatever is left, e.g. `makefile*.in`.
     patterns: Vec<(&'static str, glob::Pattern)>,
 }
@@ -624,6 +627,9 @@ impl FilenameIndex {
         // The text after the first dot is the longest, so the first hit wins.
         let extension = candidate.match_indices('.').find_map(|(dot, _)| {
             let extension = &candidate[dot + 1..];
+            if extension.len() > self.longest_extension {
+                return None;
+            }
             let id = *self.extensions.get(extension)?;
             Some(("*.".len() + extension.len(), id))
         });
@@ -649,6 +655,7 @@ static FILENAME_INDEX: LazyLock<FilenameIndex> = LazyLock::new(|| {
     let mut index = FilenameIndex {
         literals: HashMap::new(),
         extensions: HashMap::new(),
+        longest_extension: 0,
         patterns: Vec::new(),
     };
 
@@ -664,6 +671,7 @@ static FILENAME_INDEX: LazyLock<FilenameIndex> = LazyLock::new(|| {
 
             if let Some(extension) = glob.strip_prefix("*.") {
                 if !extension.contains(['*', '?', '[']) {
+                    index.longest_extension = index.longest_extension.max(extension.len());
                     index.extensions.entry(extension.to_string()).or_insert(id);
                     continue;
                 }
