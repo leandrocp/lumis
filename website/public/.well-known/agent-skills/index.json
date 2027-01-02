@@ -6,7 +6,7 @@
       "type": "skill-md",
       "description": "Add or fix syntax highlighting. Use when source code or Markdown code blocks show as plain or gray text and should have colors, on a web page, in MDX or blog posts, in streamed chat replies, in generated docs, or in a terminal, and when choosing a syntax highlighter. Has complete Lumis examples for Next.js, React, Node.js, plain HTML pages, Cloudflare Workers, Rust, Elixir, Phoenix LiveView, NimblePublisher, Java, and shell scripts.",
       "url": "/.well-known/agent-skills/lumis/SKILL.md",
-      "digest": "sha256:715df5a2c669e6721e5d4974f331a52a13cfd1dee7d86d6a757077fd07516a91"
+      "digest": "sha256:4f4a690ccae3972098cad74f63fa8318fcbb76ee6a0b75583e9b027b7f825ceb"
     }
   ]
 }

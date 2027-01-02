@@ -1,3 +1,49 @@
+## [0.3.0](https://github.com/leandrocp/lumis/compare/maven-lumis/v0.2.2...maven-lumis/v0.3.0) (2027-01-02)
+
+### Features
+
+- Update lang nim in [\#2358](https://github.com/leandrocp/lumis/pull/2358)
+- **rust:** Add outline() for TypeScript, TSX and JavaScript in [\#2380](https://github.com/leandrocp/lumis/pull/2380)
+- **javascript:** Add outline() in [\#2381](https://github.com/leandrocp/lumis/pull/2381)
+- **queries:** Outline Python, Go, Rust, Java and Elixir in [\#2383](https://github.com/leandrocp/lumis/pull/2383)
+- Add containers, comment lines and ExUnit tests to outline() in [\#2384](https://github.com/leandrocp/lumis/pull/2384)
+- **rust:** Highlight only the lines you name in [\#2387](https://github.com/leandrocp/lumis/pull/2387)
+- Say whether a language has an outline query in [\#2396](https://github.com/leandrocp/lumis/pull/2396)
+- **javascript:** Highlight only the lines you name in [\#2389](https://github.com/leandrocp/lumis/pull/2389)
+- **elixir:** List the definitions in a source with outline/2 in [\#2397](https://github.com/leandrocp/lumis/pull/2397)
+- **queries:** Name functions in outline() by what they are assigned to in [\#2402](https://github.com/leandrocp/lumis/pull/2402)
+- **java:** List the definitions in a source with outline in [\#2398](https://github.com/leandrocp/lumis/pull/2398)
+- **elixir:** Highlight only the lines you name in [\#2392](https://github.com/leandrocp/lumis/pull/2392)
+- Add guess_file to detect a language from a file in [\#2406](https://github.com/leandrocp/lumis/pull/2406)
+
+### Bug Fixes
+
+- **Breaking:** Apply new language queries beside any comment parser in [\#2330](https://github.com/leandrocp/lumis/pull/2330)
+- **wasm:** Stop the LLVM and Zsh parsers crashing Node 24 and 25 in [\#2336](https://github.com/leandrocp/lumis/pull/2336)
+- **cli:** Warn when --force cannot update a language's queries in [\#2349](https://github.com/leandrocp/lumis/pull/2349)
+- **formatters:** Write the light color before each light-dark() color in [\#2354](https://github.com/leandrocp/lumis/pull/2354)
+- Download parsers larger than 10 MB in [\#2362](https://github.com/leandrocp/lumis/pull/2362)
+- **rust:** Keep the colors of every injected hunk in a diff in [\#2385](https://github.com/leandrocp/lumis/pull/2385)
+- **languages:** Detect the interpreters GitHub Linguist lists in [\#2405](https://github.com/leandrocp/lumis/pull/2405)
+
+### Performance
+
+- **wasm:** Shrink the SQL parser's memory by two thirds in [\#2359](https://github.com/leandrocp/lumis/pull/2359)
+- **wasm:** Halve the Swift parser's memory in [\#2368](https://github.com/leandrocp/lumis/pull/2368)
+- **wasm:** Cut the Kotlin parser's memory by 45% in [\#2369](https://github.com/leandrocp/lumis/pull/2369)
+- **wasm:** Cut the C# parser's memory by 31% in [\#2370](https://github.com/leandrocp/lumis/pull/2370)
+- **rust:** Query only the lines a highlight is limited to in [\#2388](https://github.com/leandrocp/lumis/pull/2388)
+- **rust:** Highlight scattered lines no slower than the whole file in [\#2390](https://github.com/leandrocp/lumis/pull/2390)
+
+### Documentation
+
+- Add the agent skill to package READMEs in [\#2371](https://github.com/leandrocp/lumis/pull/2371)
+- **languages:** Refresh the Swift, Kotlin and C# parser sizes in [\#2372](https://github.com/leandrocp/lumis/pull/2372)
+
+### Testing
+
+- Check the highlight options of every runtime against one manifest in [\#2391](https://github.com/leandrocp/lumis/pull/2391)
+
 ## [0.2.2](https://github.com/leandrocp/lumis/compare/maven-lumis/v0.2.1...maven-lumis/v0.2.2) (2026-12-30)
 
 ### Features
