@@ -1,8 +1,6 @@
 package sh.lumis;
 
-import java.nio.ByteBuffer;
-import java.nio.ByteOrder;
-import java.util.List;
+import java.util.Objects;
 
 /** Lines of a source, counted from 1 and including both ends. */
 public final class LineRange {
@@ -14,7 +12,11 @@ public final class LineRange {
         this.last = last;
     }
 
-    /** One line. */
+    /**
+     * One line.
+     *
+     * @throws IllegalArgumentException if {@code line} is less than 1
+     */
     public static LineRange of(int line) {
         return of(line, line);
     }
@@ -31,13 +33,28 @@ public final class LineRange {
         return new LineRange(first, last);
     }
 
-    static byte[] encode(List<LineRange> ranges) {
-        var buffer =
-                ByteBuffer.allocate(ranges.size() * 2 * Integer.BYTES)
-                        .order(ByteOrder.LITTLE_ENDIAN);
-        for (var range : ranges) {
-            buffer.putInt(range.first).putInt(range.last);
-        }
-        return buffer.array();
+    public int first() {
+        return first;
+    }
+
+    public int last() {
+        return last;
+    }
+
+    @Override
+    public boolean equals(Object other) {
+        return other instanceof LineRange
+                && first == ((LineRange) other).first
+                && last == ((LineRange) other).last;
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(first, last);
+    }
+
+    @Override
+    public String toString() {
+        return "LineRange[first=" + first + ", last=" + last + "]";
     }
 }

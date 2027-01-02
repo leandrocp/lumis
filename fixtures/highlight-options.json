@@ -8,8 +8,8 @@
     "so a runtime without `lines` failed no test.",
     "",
     "`name` is the canonical snake_case option. Rust and Elixir use it verbatim,",
-    "JavaScript camelCases it, the CLI kebab-cases it behind `--`, and Java writes",
-    "`with` and the name on `Highlighter.Builder`. `spelling` records anything else.",
+    "JavaScript and Java camelCase it, and the CLI kebab-cases it behind `--`.",
+    "`spelling` records anything else.",
     "",
     "Every runtime's test checks both directions: an option here that the runtime",
     "lacks fails unless it is waived, and an option the runtime has that is not",
@@ -39,7 +39,7 @@
       "cancellation": "One command is one highlight, so ending the process stops it."
     },
     "java": {
-      "annotations": "Not implemented. `highlight` takes the source only. Tracked in #2178.",
+      "annotations": "Not implemented. Tracked in #2178.",
       "rainbow_brackets": "Not implemented. Tracked in #2178.",
       "word_diff": "Not implemented. Tracked in #2178.",
       "budget": "Not implemented, so every highlight runs with the default limits. Tracked in #2178.",

@@ -7,19 +7,14 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.IOException;
 import java.lang.reflect.Modifier;
 import java.nio.file.Path;
-import java.util.Set;
 import java.util.TreeSet;
 import org.junit.jupiter.api.Test;
 
 /*
 Java's half of the cross-runtime highlight option check. fixtures/highlight-options.json
-lists the options every runtime must accept. Java sets them on Highlighter.Builder, next
-to what to highlight and how to write it.
+lists the options every runtime must accept. Java sets them on HighlightOptions.Builder.
 */
 public class HighlightOptionsTest {
-    private static final Set<String> NOT_OPTIONS =
-            Set.of("withTheme", "withLang", "withFormatter", "build");
-
     @Test
     public void acceptsEveryOptionInTheManifestAndNoOther() throws IOException {
         var path = Path.of("../../../fixtures/highlight-options.json").toAbsolutePath().normalize();
@@ -30,9 +25,8 @@ public class HighlightOptionsTest {
         assertTrue(expected.size() > 4, "the manifest lists almost no options");
 
         var covered = new TreeSet<String>();
-        for (var method : Highlighter.Builder.class.getDeclaredMethods()) {
-            if (Modifier.isPublic(method.getModifiers())
-                    && !NOT_OPTIONS.contains(method.getName())) {
+        for (var method : HighlightOptions.Builder.class.getDeclaredMethods()) {
+            if (Modifier.isPublic(method.getModifiers()) && !method.getName().equals("build")) {
                 covered.add(method.getName());
             }
         }
@@ -49,9 +43,10 @@ public class HighlightOptionsTest {
     }
 
     private static String setter(String option) {
-        var name = new StringBuilder("with");
+        var name = new StringBuilder();
         for (var part : option.split("_")) {
-            name.append(Character.toUpperCase(part.charAt(0))).append(part.substring(1));
+            name.append(name.length() == 0 ? part.charAt(0) : Character.toUpperCase(part.charAt(0)))
+                    .append(part.substring(1));
         }
         return name.toString();
     }

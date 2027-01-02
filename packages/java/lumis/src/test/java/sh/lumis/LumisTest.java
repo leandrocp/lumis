@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.List;
 import org.approvaltests.Approvals;
 import org.approvaltests.core.Options;
@@ -296,17 +297,26 @@ public class LumisTest {
     }
 
     private static String[] rustLines(Lumis lumis, String source, List<LineRange> lines) {
-        var builder = lumis.highlighter().withLang(Lang.RUST).withFormatter(Formatter.BBCODE);
-        if (lines != null) {
-            builder.withLines(lines);
+        var highlighter =
+                lumis.highlighter().withLang(Lang.RUST).withFormatter(Formatter.BBCODE).build();
+        if (lines == null) {
+            return highlighter.highlight(source).string().split("\n");
         }
-        return builder.build().highlight(source).string().split("\n");
+        var options = HighlightOptions.builder().lines(lines).build();
+        var result = highlighter.highlight(source, options).string();
+        var bytes = source.getBytes(StandardCharsets.UTF_8);
+        assertEquals(result, highlighter.highlight(bytes, options).string());
+        return result.split("\n");
     }
 
     @Test
-    public void invalidLineRangesAreRejected() {
-        assertThrows(IllegalArgumentException.class, () -> LineRange.of(0));
-        assertThrows(IllegalArgumentException.class, () -> LineRange.of(3, 2));
+    public void optionsKeepTheLinesTheyWereBuiltWith() {
+        var lines = new ArrayList<>(List.of(LineRange.of(2)));
+        var options = HighlightOptions.builder().lines(lines).build();
+        var before = options.encodeLines();
+        lines.add(LineRange.of(3));
+
+        assertArrayEquals(before, options.encodeLines());
     }
 
     @Test

@@ -85,7 +85,7 @@ The Java package supports the following formatters: `TERMINAL` (the default), `H
 
 ## Results
 
-`highlight` takes a `String` or UTF-8 bytes and returns a `LumisResult`. Read the output with `string()` or `bytes()`. `failure()` is true when highlighting failed, and `error()` returns the cause.
+`highlight` takes a `String` or UTF-8 bytes and returns a `LumisResult`. Pass `HighlightOptions` after the source to [highlight some lines only](/usage/highlight#highlight-some-lines). Read the output with `string()` or `bytes()`. `failure()` is true when highlighting failed, and `error()` returns the cause.
 
 ## API reference
 
