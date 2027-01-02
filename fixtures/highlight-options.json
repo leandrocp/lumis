@@ -29,7 +29,6 @@
   ],
   "waived": {
     "elixir": {
-      "lines": "Not implemented yet.",
       "cancellation": "Not implemented. A caller can only bound the time, with `budget`. Stopping a highlight from another process needs a flag the NIF shares with the caller."
     },
     "javascript": {

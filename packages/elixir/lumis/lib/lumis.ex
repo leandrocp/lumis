@@ -412,6 +412,29 @@ defmodule Lumis do
       it.
       """
     ],
+    lines: [
+      type: {:or, [{:list, {:custom, Lumis, :highlight_lines_type, []}}, nil]},
+      type_spec: quote(do: [pos_integer() | Range.t()] | nil),
+      type_doc: "list of `t:pos_integer/0` or `t:Range.t/0`, or `nil`",
+      default: nil,
+      doc: """
+      Highlight only these lines, and leave the rest of the source plain:
+
+          lines: [2, 120..160]
+
+      Line numbers start at 1. Ranges may overlap and come in any order, and
+      lines the source does not have are ignored. The output still holds the
+      whole source, and these lines come out as they do without this option.
+      `nil` highlights every line, and an empty list highlights none.
+
+      The whole source is still parsed, so a line inside a multi-line string is
+      highlighted as a string. A language injected outside these lines is not
+      loaded or parsed. Rainbow brackets and changed words are marked in these
+      lines only. Annotations are placed wherever they are.
+
+      To mark lines instead, use the formatter's `:highlight_lines`.
+      """
+    ],
     budget: [
       type: :keyword_list,
       default: [],
@@ -1351,8 +1374,12 @@ defmodule Lumis do
     |> Keyword.put(:language, language)
     |> Keyword.put(:formatter, rust_formatter)
     |> Keyword.update(:budget, budget_for_nif([]), &budget_for_nif/1)
+    |> Keyword.update(:lines, nil, &lines_for_nif/1)
     |> Map.new()
   end
+
+  defp lines_for_nif(nil), do: nil
+  defp lines_for_nif(lines), do: Lumis.LineSpec.encode!(lines)
 
   # The NIF decodes a map, so the nested keyword list crosses as one.
   defp budget_for_nif(budget) do
@@ -1637,6 +1664,7 @@ defmodule Lumis do
         annotations: Keyword.fetch!(options, :annotations),
         rainbow_brackets: Keyword.fetch!(options, :rainbow_brackets),
         word_diff: Keyword.fetch!(options, :word_diff),
+        lines: options |> Keyword.fetch!(:lines) |> lines_for_nif(),
         budget: budget_for_nif(Keyword.fetch!(options, :budget))
       })
 

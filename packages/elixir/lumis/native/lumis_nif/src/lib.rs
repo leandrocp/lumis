@@ -11,8 +11,8 @@ use anyhow::{anyhow, Context, Result};
 use lumis_core::annotations::{compose_annotations, Annotation, AnnotationRange, Position};
 use lumis_core::decorations::DiffWordKind;
 use lumis_core::elixir::{
-    attr_values, ex_attr_values, line_specs_contain, ExAttrValue, ExCssOptions, ExFormatterOption,
-    ExLineSpec, ExStyle, ExTextDecoration, ExTheme,
+    attr_values, ex_attr_values, line_ranges, line_specs_contain, ExAttrValue, ExCssOptions,
+    ExFormatterOption, ExLineSpec, ExStyle, ExTextDecoration, ExTheme,
 };
 use lumis_core::events::{Decoration, HighlightEvent};
 use lumis_core::formatter::BudgetExhausted;
@@ -65,10 +65,7 @@ enum WasmJob {
     Highlight {
         source: String,
         language: String,
-        rainbow_brackets: bool,
-        word_diff: bool,
-        match_limit: u32,
-        time_limit_ms: Option<u64>,
+        options: HighlightOptions,
         reply: mpsc::SyncSender<Result<Highlighted, RuntimeError>>,
     },
 }
@@ -371,19 +368,9 @@ impl WasmExecutor {
                         WasmJob::Highlight {
                             source,
                             language,
-                            rainbow_brackets,
-                            word_diff,
-                            match_limit,
-                            time_limit_ms,
+                            options,
                             reply,
                         } => {
-                            let options = HighlightOptions {
-                                rainbow_brackets,
-                                word_diff,
-                                match_limit,
-                                time_limit_ms,
-                                ..HighlightOptions::default()
-                            };
                             let _ = reply.send(
                                 runtime.highlight_with(&source, &language, &options).map(
                                     |output| Highlighted {
@@ -440,19 +427,14 @@ impl WasmExecutor {
         &self,
         source: &str,
         language: &str,
-        decorations: Decorations,
-        match_limit: u32,
-        time_limit_ms: Option<u64>,
+        options: HighlightOptions,
     ) -> Result<Highlighted, RuntimeError> {
         let (reply, result) = mpsc::sync_channel(1);
         self.sender
             .send(WasmJob::Highlight {
                 source: source.to_string(),
                 language: language.to_string(),
-                rainbow_brackets: decorations.rainbow_brackets,
-                word_diff: decorations.word_diff,
-                match_limit,
-                time_limit_ms,
+                options,
                 reply,
             })
             .map_err(|_| RuntimeError::Highlight("WASM executor is unavailable".into()))?;
@@ -520,6 +502,7 @@ pub struct ExOptions<'a> {
     pub annotations: Vec<Term<'a>>,
     pub rainbow_brackets: bool,
     pub word_diff: bool,
+    pub lines: Option<Vec<ExLineSpec>>,
     pub budget: ExBudget,
 }
 
@@ -580,19 +563,13 @@ impl ExDiffWord {
     }
 }
 
-/// The opt-in decorations a highlight composes into its syntax events.
-#[derive(Clone, Copy, Debug)]
-struct Decorations {
-    rainbow_brackets: bool,
-    word_diff: bool,
-}
-
 #[derive(Debug, NifMap)]
 pub struct ExEventOptions<'a> {
     pub language: Option<&'a str>,
     pub annotations: Vec<Term<'a>>,
     pub rainbow_brackets: bool,
     pub word_diff: bool,
+    pub lines: Option<Vec<ExLineSpec>>,
     pub budget: ExBudget,
 }
 
@@ -793,12 +770,14 @@ pub(crate) fn highlight<'a>(
         env,
         source,
         language,
-        Decorations {
+        HighlightOptions {
             rainbow_brackets: options.rainbow_brackets,
             word_diff: options.word_diff,
+            lines: options.lines.map(|lines| line_ranges(lines, source)),
+            match_limit: options.budget.match_limit(),
+            time_limit_ms: options.budget.time_limit_ms(),
+            ..HighlightOptions::default()
         },
-        options.budget.match_limit(),
-        options.budget.time_limit_ms(),
     ) {
         Ok(highlighted) => highlighted,
         Err(failure) => return Ok(failure),
@@ -851,9 +830,7 @@ fn syntax_events<'a>(
     env: Env<'a>,
     source: &str,
     language: Language,
-    decorations: Decorations,
-    match_limit: u32,
-    time_limit: Option<u64>,
+    options: HighlightOptions,
 ) -> Result<(Highlighted, Option<ExParserFailure>), Term<'a>> {
     if language == languages::Language::PlainText {
         return Ok((plain_text(source), None));
@@ -862,13 +839,7 @@ fn syntax_events<'a>(
     let executor =
         executor().map_err(|reason| render_failure(env, runtime_atom(), format!("{reason:#}")))?;
 
-    match executor.highlight(
-        source,
-        language.id_name(),
-        decorations,
-        match_limit,
-        time_limit,
-    ) {
+    match executor.highlight(source, language.id_name(), options) {
         Ok(highlighted) => Ok((highlighted, None)),
         Err(runtime_error) => match parser_failure(env, &runtime_error, language.id_name()) {
             Some(failure) => Ok((plain_text(source), Some(failure))),
@@ -891,12 +862,14 @@ pub(crate) fn highlight_events<'a>(
         env,
         source,
         language,
-        Decorations {
+        HighlightOptions {
             rainbow_brackets: options.rainbow_brackets,
             word_diff: options.word_diff,
+            lines: options.lines.map(|lines| line_ranges(lines, source)),
+            match_limit: options.budget.match_limit(),
+            time_limit_ms: options.budget.time_limit_ms(),
+            ..HighlightOptions::default()
         },
-        options.budget.match_limit(),
-        options.budget.time_limit_ms(),
     ) {
         Ok(highlighted) => highlighted,
         Err(failure) => return Ok(failure),

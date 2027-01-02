@@ -938,8 +938,8 @@ opts = Lumis.default_options()
 
 ## Options Reference
 
-`highlight/2` takes five options: `:formatter`, plus `:rainbow_brackets`,
-`:word_diff`, `:budget` and `:annotations`, which belong beside `:formatter` rather than
+`highlight/2` takes six options: `:formatter`, plus `:rainbow_brackets`,
+`:word_diff`, `:lines`, `:budget` and `:annotations`, which belong beside `:formatter` rather than
 inside its option list. Unset, a budget key uses the built-in bound — 5000 ms
 and 8192 in-progress query matches.
 
@@ -951,6 +951,10 @@ and 8192 in-progress query matches.
   # In a `diff`, mark the words that changed between removed and added lines
   # (default: false; other languages ignore it)
   word_diff: true,
+
+  # Highlight only these lines and leave the rest plain (default: nil, every
+  # line). To mark lines instead, use the formatter's `:highlight_lines`
+  lines: [2, 120..160],
 
   # Bound one render (default: [time_limit: nil, match_limit: nil])
   budget: [time_limit: 2_000, match_limit: 16_384],
