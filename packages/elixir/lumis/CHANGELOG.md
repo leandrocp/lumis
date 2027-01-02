@@ -1,3 +1,22 @@
+## [0.10.17](https://github.com/leandrocp/lumis/compare/hex-lumis/v0.10.16...hex-lumis/v0.10.17) (2027-01-02)
+
+### Features
+
+- **javascript:** Add outline() in [\#2381](https://github.com/leandrocp/lumis/pull/2381)
+- **queries:** Outline Python, Go, Rust, Java and Elixir in [\#2383](https://github.com/leandrocp/lumis/pull/2383)
+- **elixir:** List the definitions in a source with outline/2 in [\#2397](https://github.com/leandrocp/lumis/pull/2397)
+- **elixir:** Highlight only the lines you name in [\#2392](https://github.com/leandrocp/lumis/pull/2392)
+- Add guess_file to detect a language from a file in [\#2406](https://github.com/leandrocp/lumis/pull/2406)
+
+### Documentation
+
+- Add the agent skill to package READMEs in [\#2371](https://github.com/leandrocp/lumis/pull/2371)
+- **elixir:** Link the agent skill from the Hex package page in [\#2378](https://github.com/leandrocp/lumis/pull/2378)
+
+### Testing
+
+- Check the highlight options of every runtime against one manifest in [\#2391](https://github.com/leandrocp/lumis/pull/2391)
+
 ## [0.10.16](https://github.com/leandrocp/lumis/compare/hex-lumis/v0.10.15...hex-lumis/v0.10.16) (2026-12-31)
 
 ### Bug Fixes
