@@ -96,8 +96,9 @@
 //   and starts each query at the end of the sibling before, because a pattern can match two
 //   siblings. A definition outside the ranges takes its highlight from patterns that were not
 //   run on it, so `definition_highlight` looks it up when a reference first resolves to it,
-//   one `DEFINITION_BLOCK` at a time. `BYTES_PER_WORK` bounds both kinds of small query, and
-//   a layer that the ranges cover more than half of is queried whole.
+//   one `DEFINITION_BLOCK` at a time. A layer is queried whole instead when the ranges would
+//   cost more: by `BYTES_PER_QUERY` before the first query, and after each by the work the
+//   queries report, projected over the ranges that are left, against `BYTES_PER_WORK`.
 //   Injections outside the ranges are neither resolved nor parsed. A combined injection is
 //   still found over the whole tree, and parsed whole when a range meets any byte from its
 //   first content to its last. `NestedHighlights` closes open spans where a range ends and
@@ -786,11 +787,15 @@ struct CaptureStream<'a> {
     work: usize,
 }
 
-/// Bytes of a layer a highlight may spend one unit of [`CaptureStream::work`]
-/// on before it stops querying byte ranges and definitions one by one. A query
-/// for one node still visits that node's earlier siblings, and all of them when
-/// a pattern stays open, so on a flat document each costs as much as querying
-/// everything.
+/// What a query for one byte range costs besides the range itself, in bytes of
+/// the same layer queried whole. It walks down from the root, and each
+/// definition its references resolve to is looked up by another query.
+const BYTES_PER_QUERY: usize = 200;
+
+/// Bytes of a layer for each unit of [`CaptureStream::work`] that querying
+/// byte ranges and definitions one by one may take. A query for one node still
+/// visits that node's earlier siblings, and all of them when a pattern stays
+/// open, so on a flat document each costs as much as querying everything.
 const BYTES_PER_WORK: usize = 300;
 
 /// Bytes queried around a definition to look up its highlight. Definitions sit
@@ -1013,6 +1018,9 @@ impl<'a> CaptureStream<'a> {
     /// needs them to nest that node's highlights. So the first byte of each such
     /// node is queried too. A capture then belongs to the query its node starts
     /// in.
+    ///
+    /// Queries everything instead when that costs less. The captures outside the
+    /// ranges are then here too, and [`NestedHighlights`] drops their highlights.
     fn collect_ranges(
         cursor: &mut QueryCursor,
         config: &'a HighlightConfiguration,
@@ -1025,8 +1033,9 @@ impl<'a> CaptureStream<'a> {
         let first = byte_ranges.partition_point(|range| range.end <= layer.start);
         let last = byte_ranges.partition_point(|range| range.start < layer.end);
         let byte_ranges = byte_ranges.get(first..last).unwrap_or_default();
-        if byte_ranges.iter().map(|range| range.len()).sum::<usize>() > layer.len() / 2 {
-            return Self::collect(
+        let whole = |cursor: &mut QueryCursor| {
+            cursor.set_byte_range(0..usize::MAX);
+            Self::collect(
                 cursor,
                 &config.query,
                 root,
@@ -1035,24 +1044,27 @@ impl<'a> CaptureStream<'a> {
                 config.highlights_pattern_index,
                 layer.len(),
                 interrupt,
-            );
-        }
+            )
+        };
 
-        let (query_starts, mut queried): (Vec<_>, Vec<_>) =
+        let (query_starts, queried): (Vec<_>, Vec<_>) =
             queried_ranges(root, byte_ranges).into_iter().unzip();
         let covered = queried.last().map_or(0, |range| range.end);
+        let bytes: usize = queried.iter().map(|range| range.len()).sum();
+        if bytes + queried.len() * BYTES_PER_QUERY > layer.len() / 2 {
+            return whole(cursor);
+        }
+
         let mut result = Self::default();
         let mut seen = HashMap::new();
-        let mut index = 0;
-        while index < queried.len() {
-            if result.work > layer.len() / BYTES_PER_WORK {
-                queried[index].end = covered;
-                queried.truncate(index + 1);
+        for (done, (range, start)) in queried.iter().zip(query_starts).enumerate() {
+            // One query never visits more than querying everything does.
+            let left = queried.len() - done;
+            if left > 1 && result.work * left > layer.len() / BYTES_PER_WORK * done {
+                return whole(cursor);
             }
-            let range = &queried[index];
             // One byte early, or the cursor skips an empty node at the start.
-            cursor.set_byte_range(query_starts[index].saturating_sub(1)..range.end);
-            index += 1;
+            cursor.set_byte_range(start.saturating_sub(1)..range.end);
             let found = Self::collect(
                 cursor,
                 &config.query,
