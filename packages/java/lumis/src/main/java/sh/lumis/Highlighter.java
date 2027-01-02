@@ -21,18 +21,25 @@ public final class Highlighter {
     }
 
     public LumisResult highlight(String code) {
-        return run(code.getBytes(StandardCharsets.UTF_8));
+        return highlight(code, HighlightOptions.DEFAULT);
     }
 
     public LumisResult highlight(byte[] code) {
-        return run(code);
+        return highlight(code, HighlightOptions.DEFAULT);
     }
 
-    private LumisResult run(byte[] code) {
+    /** Highlights {@code code} with options for this call only. */
+    public LumisResult highlight(String code, HighlightOptions options) {
+        return highlight(code.getBytes(StandardCharsets.UTF_8), options);
+    }
+
+    /** Highlights {@code code}, which is UTF-8, with options for this call only. */
+    public LumisResult highlight(byte[] code, HighlightOptions options) {
         return lumis.highlight(
                 code,
                 theme.value().getBytes(StandardCharsets.UTF_8),
                 lang != null ? lang.value().getBytes(StandardCharsets.UTF_8) : new byte[0],
+                options.encodeLines(),
                 formatter.value());
     }
 

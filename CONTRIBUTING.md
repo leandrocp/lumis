@@ -349,7 +349,7 @@ does not see them.
 | CLI | `crates/lumis-cli/tests/highlight_options.rs` | reads the flags `lumis highlight --help` lists, without the formatter options |
 | Elixir | `packages/elixir/lumis/test/highlight_options_test.exs` | reads the keys of `Lumis.options_schema/0`, without `:formatter` and the deprecated ones |
 | JavaScript | `packages/javascript/lumis/test/highlight-options.test.ts` | reads the fields of the `HighlightOptions` interface from its source |
-| Java | `packages/java/lumis/src/test/java/sh/lumis/HighlightOptionsTest.java` | reflects on the setters of `Highlighter.Builder` |
+| Java | `packages/java/lumis/src/test/java/sh/lumis/HighlightOptionsTest.java` | reflects on the setters of `HighlightOptions.Builder` |
 
 Each fails on an option its runtime lacks, unless `waived` gives the reason, and
 on an option the manifest does not list. A waiver for an option the runtime has

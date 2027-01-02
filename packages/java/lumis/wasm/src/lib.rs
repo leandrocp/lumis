@@ -2,8 +2,11 @@ use lumis::formatter::Formatter;
 use lumis::languages::Language;
 use lumis::outline::Definition;
 use lumis::themes::{self, Theme};
-use lumis::{BBCodeScopedBuilder, HtmlInlineBuilder, HtmlLinkedBuilder, TerminalBuilder};
+use lumis::{
+    BBCodeScopedBuilder, HighlightOptions, HtmlInlineBuilder, HtmlLinkedBuilder, TerminalBuilder,
+};
 use std::ffi::c_void;
+use std::ops::RangeInclusive;
 use std::ptr;
 
 // Zero is left unused so an unset formatter is never mistaken for a valid one.
@@ -33,8 +36,10 @@ pub unsafe extern "C" fn wasm_free(ptr: *mut u8) {
     unsafe { free(ptr.cast()) }
 }
 
-/// Takes ownership of the three argument buffers and returns `pointer << 32 | length`.
-/// An empty language detects the language from the code.
+/// Takes ownership of the four argument buffers and returns `pointer << 32 | length`.
+/// An empty language detects the language from the code. The lines to highlight are
+/// pairs of little-endian `u32`, the first and last line of each range, and a null
+/// `lines_ptr` highlights every line.
 ///
 /// The response's first byte is [`OK`], followed by the highlighted output, or
 /// [`ERROR`], followed by a UTF-8 message.
@@ -42,7 +47,9 @@ pub unsafe extern "C" fn wasm_free(ptr: *mut u8) {
 /// # Safety
 ///
 /// Each pointer must come from [`wasm_malloc`] and hold its length in initialised bytes.
+/// Only `lines_ptr` may be null.
 #[no_mangle]
+#[allow(clippy::too_many_arguments)] // A buffer crosses as a pointer and a length.
 pub unsafe extern "C" fn highlight(
     code_ptr: *mut u8,
     code_len: usize,
@@ -50,14 +57,25 @@ pub unsafe extern "C" fn highlight(
     theme_len: usize,
     lang_ptr: *mut u8,
     lang_len: usize,
+    lines_ptr: *mut u8,
+    lines_len: usize,
     formatter_type: i32,
 ) -> i64 {
     let code = unsafe { consume_bytes(code_ptr, code_len) };
     let theme_name = unsafe { consume_bytes(theme_ptr, theme_len) };
     let lang = unsafe { consume_bytes(lang_ptr, lang_len) };
+    let lines = (!lines_ptr.is_null())
+        .then(|| line_ranges(&unsafe { consume_bytes(lines_ptr, lines_len) }));
 
     let mut response = vec![OK];
-    if let Err(message) = render(&mut response, code, theme_name, lang, formatter_type) {
+    if let Err(message) = render(
+        &mut response,
+        code,
+        theme_name,
+        lang,
+        lines.as_deref(),
+        formatter_type,
+    ) {
         response = vec![ERROR];
         response.extend_from_slice(message.as_bytes());
     }
@@ -69,6 +87,7 @@ fn render(
     code: Vec<u8>,
     theme_name: Vec<u8>,
     lang: Vec<u8>,
+    lines: Option<&[RangeInclusive<usize>]>,
     formatter_type: i32,
 ) -> Result<(), String> {
     let code = utf8(code, "source")?;
@@ -77,7 +96,22 @@ fn render(
     let language = Language::guess(Some(lang.as_str()).filter(|lang| !lang.is_empty()), &code);
     let formatter = build_formatter(language, theme, formatter_type)
         .ok_or_else(|| format!("invalid formatter type: {formatter_type}"))?;
-    lumis::write_highlight(output, &code, formatter).map_err(|error| error.to_string())
+    let mut options = HighlightOptions::new();
+    if let Some(lines) = lines {
+        options = options.lines(lines);
+    }
+    lumis::write_highlight_with_options(output, &code, formatter, options)
+        .map_err(|error| error.to_string())
+}
+
+fn line_ranges(bytes: &[u8]) -> Vec<RangeInclusive<usize>> {
+    let (numbers, _) = bytes.as_chunks();
+    let (ranges, _) = numbers.as_chunks();
+    let line = |number: &[u8; 4]| u32::from_le_bytes(*number) as usize;
+    ranges
+        .iter()
+        .map(|[first, last]| line(first)..=line(last))
+        .collect()
 }
 
 fn utf8(bytes: Vec<u8>, what: &str) -> Result<String, String> {
