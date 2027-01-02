@@ -346,21 +346,29 @@ const html = await renderDiff(files, { budget: { timeLimit: 1000 } });
 
 ## Large diffs
 
-On the server, `renderDiff` parses both versions of each file in full and then colors only the lines that the diff shows. The colors are those of the whole file. A file with Hebrew or Arabic letters is colored in full, because the place of such a word can depend on other lines. A changed file with more than 10,000 lines in its longer version is the exception. Each of its hunks is highlighted on its own, as without `loadDiffFiles`, and its element has `data-lumis-diffs-colors="patch"`. `wholeFileMaxLines` moves the limit:
+On the server, `renderDiff` parses both versions of each file in full and then colors only the lines that the diff shows. The colors are those of the whole file. A file with Hebrew or Arabic letters is colored in full, because the place of such a word can depend on other lines.
+
+A changed file with more than 10,000 lines in its longer version is the exception. Each of its hunks is highlighted on its own, as without `loadDiffFiles`, and its element has `data-lumis-diffs-colors="patch"`. Some lines then get other colors than in the whole file. A hunk that starts inside of a comment shows the rest of that comment as code. In two diffs of TypeScript, 3,973 of 6,085 and 4,222 of 21,121 rows of such files have other colors.
+
+`wholeFileMaxLines` moves the limit, and `Infinity` turns it off:
 
 ```ts
-const html = await renderDiff(files, { loadDiffFiles, wholeFileMaxLines: 20_000 });
+const html = await renderDiff(files, { loadDiffFiles, wholeFileMaxLines: Infinity });
 ```
 
-`Infinity` turns it off. A diff of 11,704 lines whose files hold 47.5 MB then takes 33 seconds and 2.0 GB of memory, instead of 4 seconds and 0.8 GB. Step 12 of `proof/README.md` in the repository has the numbers.
+Before you turn it off, know what it costs:
 
-The names of changed definitions come from a second parse of both versions of each file, also above the limit. They take a diff of 11,704 lines from 3.7 to 6.6 seconds and one of 70,614 lines from 10.6 to 14.3 seconds. In both, the two versions of `checker.ts` of TypeScript, with up to 53,015 lines each, take about one second of that. `disableSymbols: true` gives the time back:
+- It takes the time to parse the long files. A diff of 11,704 lines with 18 such files, 13 of them generated ones of 1 MB, takes 19.4 seconds and 1.1 GB of memory instead of 2.5 seconds and 0.7 GB. One of 70,614 lines with 4 such files takes 9.9 seconds instead of 8.0. These times are without names, in Node with Lumis's native addon.
+- It can need another parser. Lumis finds the language of some files only in their full text, such as in a `#!/bin/bash` on the first line. The hunks of such a long file are plain text by default. With `Infinity`, `renderDiff` throws when the parser package of that language is not installed.
+- A long file can reach [the time limit](#slow-files) of Lumis, and is then drawn without any colors. By default its hunks have colors.
+
+The names of changed definitions come from a second parse of both versions of each file, also above the limit. They take the first diff from 2.5 to 5.9 seconds and the second from 8.0 to 12.1. `disableSymbols: true` gives the time back:
 
 ```ts
 const html = await renderDiff(files, { loadDiffFiles, disableSymbols: true });
 ```
 
-The limit does not apply where every line is shown: `renderFile`, a new or a deleted file, and `expandUnchanged`. Leave out large generated files there, or cache the HTML.
+The limit does not apply where every line is shown: `renderFile`, a new or a deleted file, and `expandUnchanged`. Leave out large generated files there, or cache the HTML. Steps 12 and 60 of `proof/README.md` in the repository have the numbers and a picture of both kinds of colors.
 
 `wholeFileMaxLines` takes the place of `tokenizeMaxLength` in `@pierre/diffs`. Both count the lines of the longer version. Above its limit, 100,000 by default, that library shows plain text, and this one still colors the hunks.
 

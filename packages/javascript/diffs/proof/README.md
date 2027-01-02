@@ -664,3 +664,19 @@ pnpm --filter @lumis-sh/diffs run proof 59
 ```
 
 ![Two hunks of a package.json, one with exports, a dot and types in its header, and one with scripts and test](./59-new-language.png)
+
+## 60: above 10,000 lines, `wholeFileMaxLines` decides where the colors come from
+
+A hunk of a file of 10,591 lines, which starts inside of a comment. By default, a hunk of such a long file is highlighted on its own, so the lines of the comment have the colors of code. With `wholeFileMaxLines: Infinity`, they have the colors of the whole file. Step 12 shows what that costs.
+
+```bash
+pnpm --filter @lumis-sh/diffs run proof 60
+```
+
+The picture shows the HTML in `60-long-file.json`. Render it again with a clone of microsoft/TypeScript that has the tags v5.7.3 and v5.8.3:
+
+```bash
+pnpm --filter @lumis-sh/diffs exec tsx proof/render-long-file.ts /path/to/TypeScript
+```
+
+![The same hunk twice, first with a comment in the colors of code and then in gray](./60-long-file.png)
