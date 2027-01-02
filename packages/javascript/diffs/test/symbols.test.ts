@@ -194,12 +194,13 @@ describe("the symbol of a hunk", () => {
     ]);
   });
 
-  it("is on the left of a split view", async () => {
+  it("is on the left of a split view, and stays above wholeFileMaxLines", async () => {
     const file = diff("function f() {\n  a();\n}\n", "function f() {\n  b();\n}\n");
     expect(await headings(file, { diffStyle: "split" })).toEqual([
       ["f", "f"],
       [null, ""],
     ]);
+    expect(await headings(file, { wholeFileMaxLines: 0 })).toEqual([["f", "f"]]);
   });
 
   it("is that of the definition when only its comment changes", async () => {

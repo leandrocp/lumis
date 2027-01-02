@@ -10,7 +10,7 @@ import type { HighlightedLines } from "./highlight.js";
 import { renderFrame, renderHeader, renderRoot } from "./html.js";
 import type { Colors, FileNotes, RenderOptions } from "./html.js";
 import { unchangedGaps } from "./hunks.js";
-import { lacksLines, loadFiles, versionOf } from "./load-files.js";
+import { keepHunkLines, lacksLines, loadFiles, versionOf } from "./load-files.js";
 import type { FileDiffContentsLoader } from "./load-files.js";
 import { placeItems, UnresolvedPathError, versionsToRead } from "./paths.js";
 import type { DiffPathAnnotation, DiffPathFold, UnresolvedPath } from "./paths.js";
@@ -21,6 +21,8 @@ import type { HunkSymbols } from "./symbols.js";
 import type { FileContents, FileDiffMetadata } from "./types.js";
 import { foldItems, gapItems, renderItems, viewItems } from "./view.js";
 import type { DiffFold, PlacedFold } from "./view.js";
+
+const WHOLE_FILE_MAX_LINES = 10_000;
 
 const NO_WORDS: ChangedWords = { deletions: [], additions: [], isTimedOut: false };
 
@@ -44,8 +46,11 @@ export interface RenderDiffOptions extends RenderOptions {
    */
   loadDiffFiles?: FileDiffContentsLoader;
   /**
-   * Has no effect. It was the most lines that a changed file could have for its
-   * colors to come from the whole file, and now they do at any length.
+   * The most lines that the longer version of a changed file can have to be
+   * highlighted in full. Each hunk of a longer file is highlighted on its own,
+   * as without `loadDiffFiles`. Does not apply to a file that is shown in full: a
+   * new or a deleted one, and every file with `expandUnchanged`. Defaults to
+   * 10,000, and `Infinity` sets no limit.
    */
   wholeFileMaxLines?: number;
   /**
@@ -83,8 +88,9 @@ export interface RenderDiffOptions extends RenderOptions {
  *
  * The lines of a diff get the colors that they have in the whole file. A changed file
  * from `parsePatch` holds only the lines its patch shows, so pass `loadDiffFiles` to
- * fetch the rest. Without it, each hunk is highlighted on its own, which gives some
- * lines other colors, and the file's element gets `data-lumis-diffs-colors="patch"`.
+ * fetch the rest. Without it, or above `wholeFileMaxLines`, each hunk is
+ * highlighted on its own, which gives some lines other colors, and the file's
+ * element gets `data-lumis-diffs-colors="patch"`.
  *
  * The header of a hunk names the definitions around its first change inside of one,
  * such as `Store › load`, and its element has the same text in `data-lumis-diffs-symbol`.
@@ -120,11 +126,15 @@ async function planFiles(
 ): Promise<FileJob[]> {
   const { annotations = [], folds = [], expandUnchanged = false } = options;
   const isSplit = options.diffStyle === "split";
-  const files = loaded.map((file): ShownFile => ({
-    file,
-    hasOldContext: isSplit && annotations.some(({ name }) => name == null || name === file.name),
-    hasGaps: expandUnchanged && unchangedGaps(file).some((gap) => gap.lines > 0),
-  }));
+  const files = loaded.map((file): ShownFile => {
+    const shown = fileToHighlight(file, options);
+    return {
+      file: shown,
+      hasOldContext: isSplit && annotations.some(({ name }) => name == null || name === file.name),
+      hasGaps: expandUnchanged && unchangedGaps(shown).some((gap) => gap.lines > 0),
+    };
+  });
+  // Above `wholeFileMaxLines`, the files to show lack the lines that symbols need.
   const wanted = {
     annotations,
     folds,
@@ -149,9 +159,17 @@ async function planFiles(
       folds: closed,
       symbols,
       definitions,
-      hasControls: textsOf(file.file).some((text) => hasControls(text)),
+      hasControls: textsOf(loaded[index] ?? file.file).some((text) => hasControls(text)),
     });
   });
+}
+
+/** A file with the lines that its colors come from. */
+function fileToHighlight(
+  file: FileDiffMetadata,
+  { wholeFileMaxLines = WHOLE_FILE_MAX_LINES, expandUnchanged = false }: RenderDiffOptions,
+): FileDiffMetadata {
+  return expandUnchanged || lineTotal(file) <= wholeFileMaxLines ? file : keepHunkLines(file);
 }
 
 /** Every text of a file that a diff can show. */

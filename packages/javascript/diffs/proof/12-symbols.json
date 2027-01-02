@@ -1,0 +1,254 @@
+[
+  {
+    "command": "git diff v5.7.3 v5.8.3 -- src/",
+    "runtime": "native",
+    "variant": "before",
+    "median": 3815,
+    "peak": 949
+  },
+  {
+    "command": "git diff v5.7.3 v5.8.3 -- src/",
+    "runtime": "native",
+    "variant": "on",
+    "median": 6586,
+    "peak": 851
+  },
+  {
+    "command": "git diff v5.7.3 v5.8.3 -- src/",
+    "runtime": "native",
+    "variant": "off",
+    "median": 3721,
+    "peak": 848
+  },
+  {
+    "command": "git diff v5.7.3 v5.8.3 -- src/",
+    "runtime": "wasm",
+    "variant": "before",
+    "median": 7753,
+    "peak": 959
+  },
+  {
+    "command": "git diff v5.7.3 v5.8.3 -- src/",
+    "runtime": "wasm",
+    "variant": "on",
+    "median": 11279,
+    "peak": 1102
+  },
+  {
+    "command": "git diff v5.7.3 v5.8.3 -- src/",
+    "runtime": "wasm",
+    "variant": "off",
+    "median": 7476,
+    "peak": 903
+  },
+  {
+    "command": "git diff v5.4.5 v5.8.3 -- src/compiler src/services",
+    "runtime": "native",
+    "variant": "before",
+    "median": 10656,
+    "peak": 1075
+  },
+  {
+    "command": "git diff v5.4.5 v5.8.3 -- src/compiler src/services",
+    "runtime": "native",
+    "variant": "on",
+    "median": 14535,
+    "peak": 1265
+  },
+  {
+    "command": "git diff v5.4.5 v5.8.3 -- src/compiler src/services",
+    "runtime": "native",
+    "variant": "off",
+    "median": 10695,
+    "peak": 1062
+  },
+  {
+    "command": "git diff v5.4.5 v5.8.3 -- src/compiler src/services",
+    "runtime": "wasm",
+    "variant": "before",
+    "median": 22120,
+    "peak": 981
+  },
+  {
+    "command": "git diff v5.4.5 v5.8.3 -- src/compiler src/services",
+    "runtime": "wasm",
+    "variant": "on",
+    "median": 28511,
+    "peak": 1320
+  },
+  {
+    "command": "git diff v5.4.5 v5.8.3 -- src/compiler src/services",
+    "runtime": "wasm",
+    "variant": "off",
+    "median": 22495,
+    "peak": 1041
+  },
+  {
+    "command": "git diff v5.7.3 v5.8.3 -- src/",
+    "runtime": "native",
+    "variant": "before",
+    "median": 3672,
+    "peak": 820
+  },
+  {
+    "command": "git diff v5.7.3 v5.8.3 -- src/",
+    "runtime": "native",
+    "variant": "on",
+    "median": 6762,
+    "peak": 888
+  },
+  {
+    "command": "git diff v5.7.3 v5.8.3 -- src/",
+    "runtime": "native",
+    "variant": "off",
+    "median": 3627,
+    "peak": 849
+  },
+  {
+    "command": "git diff v5.7.3 v5.8.3 -- src/",
+    "runtime": "wasm",
+    "variant": "before",
+    "median": 7853,
+    "peak": 1114
+  },
+  {
+    "command": "git diff v5.7.3 v5.8.3 -- src/",
+    "runtime": "wasm",
+    "variant": "on",
+    "median": 11609,
+    "peak": 1126
+  },
+  {
+    "command": "git diff v5.7.3 v5.8.3 -- src/",
+    "runtime": "wasm",
+    "variant": "off",
+    "median": 7591,
+    "peak": 973
+  },
+  {
+    "command": "git diff v5.4.5 v5.8.3 -- src/compiler src/services",
+    "runtime": "native",
+    "variant": "before",
+    "median": 10640,
+    "peak": 1081
+  },
+  {
+    "command": "git diff v5.4.5 v5.8.3 -- src/compiler src/services",
+    "runtime": "native",
+    "variant": "on",
+    "median": 13964,
+    "peak": 1271
+  },
+  {
+    "command": "git diff v5.4.5 v5.8.3 -- src/compiler src/services",
+    "runtime": "native",
+    "variant": "off",
+    "median": 10549,
+    "peak": 1149
+  },
+  {
+    "command": "git diff v5.4.5 v5.8.3 -- src/compiler src/services",
+    "runtime": "wasm",
+    "variant": "before",
+    "median": 21579,
+    "peak": 1016
+  },
+  {
+    "command": "git diff v5.4.5 v5.8.3 -- src/compiler src/services",
+    "runtime": "wasm",
+    "variant": "on",
+    "median": 26120,
+    "peak": 1429
+  },
+  {
+    "command": "git diff v5.4.5 v5.8.3 -- src/compiler src/services",
+    "runtime": "wasm",
+    "variant": "off",
+    "median": 21055,
+    "peak": 1036
+  },
+  {
+    "command": "git diff v5.7.3 v5.8.3 -- src/",
+    "runtime": "native",
+    "variant": "before",
+    "median": 3580,
+    "peak": 820
+  },
+  {
+    "command": "git diff v5.7.3 v5.8.3 -- src/",
+    "runtime": "native",
+    "variant": "on",
+    "median": 6546,
+    "peak": 888
+  },
+  {
+    "command": "git diff v5.7.3 v5.8.3 -- src/",
+    "runtime": "native",
+    "variant": "off",
+    "median": 3607,
+    "peak": 846
+  },
+  {
+    "command": "git diff v5.7.3 v5.8.3 -- src/",
+    "runtime": "wasm",
+    "variant": "before",
+    "median": 7373,
+    "peak": 963
+  },
+  {
+    "command": "git diff v5.7.3 v5.8.3 -- src/",
+    "runtime": "wasm",
+    "variant": "on",
+    "median": 11055,
+    "peak": 1026
+  },
+  {
+    "command": "git diff v5.7.3 v5.8.3 -- src/",
+    "runtime": "wasm",
+    "variant": "off",
+    "median": 7464,
+    "peak": 1067
+  },
+  {
+    "command": "git diff v5.4.5 v5.8.3 -- src/compiler src/services",
+    "runtime": "native",
+    "variant": "before",
+    "median": 10511,
+    "peak": 1102
+  },
+  {
+    "command": "git diff v5.4.5 v5.8.3 -- src/compiler src/services",
+    "runtime": "native",
+    "variant": "on",
+    "median": 14331,
+    "peak": 1273
+  },
+  {
+    "command": "git diff v5.4.5 v5.8.3 -- src/compiler src/services",
+    "runtime": "native",
+    "variant": "off",
+    "median": 10498,
+    "peak": 1065
+  },
+  {
+    "command": "git diff v5.4.5 v5.8.3 -- src/compiler src/services",
+    "runtime": "wasm",
+    "variant": "before",
+    "median": 21078,
+    "peak": 1058
+  },
+  {
+    "command": "git diff v5.4.5 v5.8.3 -- src/compiler src/services",
+    "runtime": "wasm",
+    "variant": "on",
+    "median": 26034,
+    "peak": 1365
+  },
+  {
+    "command": "git diff v5.4.5 v5.8.3 -- src/compiler src/services",
+    "runtime": "wasm",
+    "variant": "off",
+    "median": 22469,
+    "peak": 1042
+  }
+]

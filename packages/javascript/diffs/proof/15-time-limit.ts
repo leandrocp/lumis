@@ -16,6 +16,7 @@ function change(name: string, lines: string): FileDiffMetadata {
 export async function timeLimit(): Promise<string> {
   const html = await renderDiff([change("slow.rs", LINES), change("fast.rs", "")], {
     budget: BUDGET,
+    wholeFileMaxLines: Infinity,
   });
   if (html.split('data-lumis-diffs-colors="none"').length !== 2) {
     throw new Error("Not exactly one file reached the time limit");

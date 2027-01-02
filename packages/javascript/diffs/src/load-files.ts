@@ -61,6 +61,37 @@ async function loadFile(
   return loaded;
 }
 
+/**
+ * Leaves only the lines that the hunks show, as in a file from a patch. A new or
+ * a deleted file shows all of its lines and stays as it is.
+ */
+export function keepHunkLines(file: FileDiffMetadata): FileDiffMetadata {
+  if (file.isPartial || file.type === "new" || file.type === "deleted") return file;
+  const deletionLines = file.hunks.flatMap(({ deletionLineIndex: start, deletionCount }) =>
+    file.deletionLines.slice(start, start + deletionCount),
+  );
+  const additionLines = file.hunks.flatMap(({ additionLineIndex: start, additionCount }) =>
+    file.additionLines.slice(start, start + additionCount),
+  );
+  let deletions = 0;
+  let additions = 0;
+  const hunks = file.hunks.map((hunk) => {
+    const moved = moveHunk(hunk, deletions, additions);
+    deletions += hunk.deletionCount;
+    additions += hunk.additionCount;
+    return moved;
+  });
+  return {
+    ...file,
+    isPartial: true,
+    hunks,
+    deletionLines,
+    additionLines,
+    deletionCharacterCount: characterCount(deletionLines),
+    additionCharacterCount: characterCount(additionLines),
+  };
+}
+
 /** Points a hunk's indexes at the lines from these two on. */
 function moveHunk(hunk: Hunk, deletionLineIndex: number, additionLineIndex: number): Hunk {
   const deletionShift = deletionLineIndex - hunk.deletionLineIndex;

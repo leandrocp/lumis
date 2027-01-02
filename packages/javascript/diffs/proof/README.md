@@ -138,9 +138,9 @@ pnpm --filter @lumis-sh/diffs exec tsx proof/measure-large-diffs.ts /path/to/Typ
 
 ![Tables of browser times with and without the property](./12-large-diffs.png)
 
-On the server, each row is `renderDiff` in Node, from parsed data to HTML, with the files already in memory. The first row of a diff has the colors of the whole file, and the second those of each hunk alone, which is what a call without `loadDiffFiles` gives to every file but the new and the deleted ones. The time follows the megabytes that Lumis parses. The smaller diff touches 13 generated files of 1 MB each.
+On the server, each row is `renderDiff` in Node with another `wholeFileMaxLines`, from parsed data to HTML, with the files already in memory. "Files by hunk" are the ones above the limit, and without `loadDiffFiles` all files but the new and the deleted ones. The time follows the megabytes that Lumis highlights. The smaller diff touches 13 generated files of 1 MB each, and the limit of 10,000 lines leaves them out.
 
-Names of definitions are off in these rows. Each row comes from a process of its own, and all of them take about 15 minutes. `12-server.json` has every run:
+Names of definitions are off in these rows. Each row comes from a process of its own, and all of them take about 30 minutes. `12-server.json` has every run:
 
 ```bash
 pnpm --filter @lumis-sh/diffs exec tsx proof/measure-server.ts /path/to/TypeScript
@@ -152,24 +152,29 @@ The last table highlights 1, 2, 4 and 8 files at a time. It gains nothing, becau
 pnpm --filter @lumis-sh/diffs exec tsx proof/measure-concurrency.ts /path/to/TypeScript
 ```
 
-![Tables of server times and memory with and without loadDiffFiles in both runtimes, and for 1 to 8 files at a time](./12-server-cost.png)
+![Tables of server times and memory for five limits in both runtimes, and for 1 to 8 files at a time](./12-server-cost.png)
 
-The next picture compares three versions of this package on the native addon, each with the names of definitions from step 46 and without. The first one colors every line of a file, and the second only the shown lines. Both highlight a file of more than 10,000 lines hunk by hunk. The third is the current one, which colors the shown lines of every file from the whole file. Each number is the median of three processes that took turns, and `12-versions.json` has every one of them. The paths are this package at commits `901b598fb` and `cddba4666`:
+Step 46 names the definitions that a hunk changes. The next picture shows what that adds: the package before it, with it and with `disableSymbols`. Lumis parses a file a second time for its names, also above `wholeFileMaxLines`. Each number is the median of three processes that took turns, and `12-symbols.json` has every one of them. The second path is this package at commit `9f03b5cb1`:
 
 ```bash
-pnpm --filter @lumis-sh/diffs exec tsx proof/measure-versions.ts /path/to/TypeScript /path/to/diffs-901b598fb /path/to/diffs-cddba4666
+pnpm --filter @lumis-sh/diffs exec tsx proof/measure-symbols.ts /path/to/TypeScript /path/to/diffs-before
 ```
 
-![A table of server times of three versions, with names and without](./12-versions.png)
+![A table of server times before names, with them and with them off](./12-symbol-cost.png)
 
-The smaller diff has 18 files of more than 10,000 lines, 13 of them generated. Timers in the addon and a CPU profile, in one run each, show what both versions of these files cost:
+Timers around each part of `renderDiff`, in one native run without a limit, show where the time goes:
 
-| Part                                                                        | Seconds |
-| --------------------------------------------------------------------------- | ------- |
-| Parsing each file in full, which any of its lines needs                     | 5.2     |
-| The injection query of Lumis, which covers the whole file                   | 3.4     |
-| The offset maps of Lumis in JavaScript, which cover the source of all files | 3.6     |
-| The highlight query, which covers the shown lines                           | 0.3     |
+| Part                                                                                               | 11,704 lines, 35.8 s | 70,614 lines, 16.1 s |
+| -------------------------------------------------------------------------------------------------- | -------------------- | -------------------- |
+| Lumis `highlight`, without its lines of HTML                                                       | 76.5%                | 73.0%                |
+| Lumis `renderLinesFromEvents`, which makes the lines of HTML and calls this package for each class | 19.4%                | 20.5%                |
+| Marks for annotations and changed words                                                            | 1.2%                 | 1.2%                 |
+| Comparing changed words                                                                            | 0.1%                 | 1.6%                 |
+| Rows                                                                                               | 0.4%                 | 1.5%                 |
+| Loading parsers                                                                                    | 1.4%                 | 1.2%                 |
+| Loading and splitting files                                                                        | 0.3%                 | 0.4%                 |
+
+The code of this package takes less than a tenth, also with the classes that it makes inside `renderLinesFromEvents`, which are 1% to 2% of a large file. So the time follows the bytes that Lumis highlights, and `wholeFileMaxLines` is what shortens it.
 
 ## 13: a screen reader says what was added and removed
 
@@ -670,19 +675,3 @@ pnpm --filter @lumis-sh/diffs run proof 59
 ```
 
 ![Two hunks of a package.json, one with exports, a dot and types in its header, and one with scripts and test](./59-new-language.png)
-
-## 60: a file of any length has the colors of the whole file
-
-A hunk of a file of 10,591 lines, which starts inside of a comment. Above 10,000 lines, each hunk was highlighted on its own, so the lines of the comment had the colors of code.
-
-```bash
-pnpm --filter @lumis-sh/diffs run proof 60
-```
-
-The picture shows the HTML in `60-long-file.json`. Render it again with a clone of microsoft/TypeScript that has the tags v5.7.3 and v5.8.3:
-
-```bash
-pnpm --filter @lumis-sh/diffs exec tsx proof/render-long-file.ts /path/to/TypeScript
-```
-
-![The same hunk twice, first with a comment in the colors of code and then in gray](./60-long-file.png)

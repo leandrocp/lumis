@@ -1,19 +1,19 @@
 import { escape } from "@lumis-sh/lumis/formatters/html";
 import concurrency from "./12-concurrency.json" with { type: "json" };
 import server from "./12-server.json" with { type: "json" };
-import versions from "./12-versions.json" with { type: "json" };
+import symbols from "./12-symbols.json" with { type: "json" };
 import { proofPage, table } from "./page.js";
 
 /** What `renderDiff` costs in a Node process that renders one diff. */
 export interface ServerCost {
   command: string;
   runtime: "native" | "wasm";
-  /** Where the colors come from: `loadDiffFiles`, or the patch alone. */
-  colors: "whole" | "patch";
+  /** The value of `wholeFileMaxLines`, or `patch` without `loadDiffFiles`. */
+  limit: string;
   /** Files of the diff, and those of them that are colored hunk by hunk. */
   files: number;
   byHunk: number;
-  /** Megabytes of source that Lumis parses, old and new together. */
+  /** Megabytes of source that Lumis highlights, old and new together. */
   source: number;
   /** Milliseconds of the first run, which loads the parsers. */
   first: number;
@@ -27,13 +27,12 @@ export interface ServerCost {
   peak: number;
 }
 
-/** One of several runs of a version of this package, with the names of definitions or without. */
-export interface VersionCost extends Pick<ServerCost, "command" | "median" | "peak"> {
-  version: string;
-  symbols: "on" | "off";
+/** One of several runs with the default limit: before the package had symbols, with and without. */
+export interface SymbolCost extends Pick<ServerCost, "command" | "runtime" | "median" | "peak"> {
+  variant: "before" | "on" | "off";
 }
 
-/** The same for the smaller diff with a number of files at a time. */
+/** The same for the smaller diff with every file in full, a number of files at a time. */
 export interface ConcurrencyCost {
   atATime: number;
   times: readonly number[];
@@ -47,18 +46,18 @@ function count(value: number): string {
   return value.toLocaleString("en");
 }
 
-const SOURCES: Readonly<Record<ServerCost["colors"], string>> = {
-  whole: "the whole file, with loadDiffFiles",
-  patch: "each hunk, without loadDiffFiles",
+const LIMIT_NAMES: Readonly<Record<string, string>> = {
+  Infinity: "Infinity",
+  patch: "no loadDiffFiles",
 };
 
-/** One source of colors, native beside WebAssembly. */
-function sourceRow(costs: readonly ServerCost[]): string[] {
+/** One limit, native beside WebAssembly. */
+function limitRow(costs: readonly ServerCost[]): string[] {
   const [first] = costs;
-  if (first == null) throw new Error("A row without a measurement");
-  const { colors, byHunk, source } = first;
+  if (first == null) throw new Error("A limit without a measurement");
+  const { limit, byHunk, source } = first;
   return [
-    SOURCES[colors],
+    LIMIT_NAMES[limit] ?? count(Number(limit)),
     count(byHunk),
     `${source} MB`,
     ...costs.flatMap(({ median, peak }) => [`${count(median)} ms`, `${count(peak)} MB`]),
@@ -68,7 +67,7 @@ function sourceRow(costs: readonly ServerCost[]): string[] {
 function concurrencyTable(): string {
   const costs = concurrency as readonly ConcurrencyCost[];
   const [alone] = costs;
-  return `<h2>The first diff, several files at a time, native</h2>${table(
+  return `<h2>The first diff without a limit, several files at a time, native</h2>${table(
     ["Files at a time", "Median", "Runs", "Peak memory", "HTML"],
     costs.map(({ atATime, times, median, peak, hash }) => [
       count(atATime),
@@ -80,54 +79,57 @@ function concurrencyTable(): string {
   )}`;
 }
 
+const VARIANTS = ["before", "on", "off"] as const;
+
 function middle(values: readonly number[]): number {
   return values.toSorted((a, b) => a - b)[Math.floor(values.length / 2)] ?? 0;
 }
 
-/** The median of the runs with their range, and the memory. */
-function runsCell(runs: readonly VersionCost[]): string {
-  const times = runs.map(({ median }) => median);
-  const range = `${count(Math.min(...times))} to ${count(Math.max(...times))}`;
-  return `${count(middle(times))} ms (${range}), ${count(middle(runs.map(({ peak }) => peak)))} MB`;
+/** The time and the memory before the package had symbols, with them and without. */
+export function symbolCost(): string {
+  const costs = symbols as readonly SymbolCost[];
+  const rows = [...Map.groupBy(costs, ({ command, runtime }) => `${command}, ${runtime}`)].map(
+    ([name, own]) => {
+      const cells = VARIANTS.map((variant) => {
+        const runs = own.filter((cost) => cost.variant === variant);
+        const time = middle(runs.map(({ median }) => median));
+        return [time, middle(runs.map(({ peak }) => peak))] as const;
+      });
+      const [[before] = [0]] = cells;
+      const texts = cells.map(([time, peak], index) => {
+        const change = index === 0 ? "" : ` (${percent(time / before - 1)})`;
+        return `${count(time)} ms${change}, ${count(peak)} MB`;
+      });
+      return [name].concat(texts);
+    },
+  );
+  return proofPage(
+    "What the names of definitions add on the server",
+    `renderDiff with the default wholeFileMaxLines. Each number is the median of 3 processes that took turns. ${server.machine}.`,
+    table(["Diff", "Before", "Paths on, the default", "Paths off, disableSymbols"], rows),
+  );
 }
 
-/** The time and the memory of three versions of this package, with names and without. */
-export function versionCost(): string {
-  const costs = versions as readonly VersionCost[];
-  const sections = [...Map.groupBy(costs, ({ command }) => command)].map(([command, own]) => {
-    const rows = [...Map.groupBy(own, ({ version }) => version)].map(([version, runs]) => [
-      version,
-      runsCell(runs.filter(({ symbols }) => symbols === "off")),
-      runsCell(runs.filter(({ symbols }) => symbols === "on")),
-    ]);
-    return `<h2><code>${escape(command)}</code></h2>${table(
-      ["Version", "disableSymbols", "With names, the default"],
-      rows,
-    )}`;
-  });
-  return proofPage(
-    "What coloring only the shown lines saves on the server, and what long files cost",
-    `renderDiff on the native addon. Each number is the median of 3 processes that took turns, with the fastest and the slowest. ${server.machine}.`,
-    sections.join(""),
-  );
+function percent(ratio: number): string {
+  return ratio.toLocaleString("en", { style: "percent", signDisplay: "always" });
 }
 
 /** The numbers that the three `measure-` scripts for the server wrote. */
 export function serverCost(): string {
   const costs = server.costs as readonly ServerCost[];
   const sections = [...Map.groupBy(costs, ({ command }) => command)].map(([command, own]) => {
-    const sources = [...Map.groupBy(own, ({ colors }) => colors).values()];
+    const limits = [...Map.groupBy(own, ({ limit }) => limit).values()];
     return `<h2><code>${escape(command)}</code>, ${own[0]?.files ?? 0} files</h2>${table(
       [
-        "Colors come from",
+        "wholeFileMaxLines",
         "Files by hunk",
-        "Parsed",
+        "Highlighted",
         "Native",
         "Peak memory",
         "WebAssembly",
         "Peak memory",
       ],
-      sources.map((source) => sourceRow(source)),
+      limits.map((limit) => limitRow(limit)),
     )}`;
   });
   return proofPage(

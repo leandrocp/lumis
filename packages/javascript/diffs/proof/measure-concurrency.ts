@@ -1,6 +1,6 @@
 /**
  * Measures whether files are done sooner when several are highlighted at a time,
- * for the smaller diff of proof 12, and writes the
+ * for the smaller diff of proof 12 with every file in full, and writes the
  * numbers to `12-concurrency.json`. Takes the path of a clone of
  * microsoft/TypeScript with the tags v5.7.3 and v5.8.3. Each row runs in a
  * process of its own, so its peak memory is its own.
@@ -31,6 +31,7 @@ async function measure(path: string, atATime: number): Promise<void> {
         const [index, file] = next;
         done[index] = await renderDiff(file, {
           loadDiffFiles: async ({ name }) => versions(name),
+          wholeFileMaxLines: Infinity,
         });
       }
     };
