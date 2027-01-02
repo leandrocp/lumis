@@ -89,10 +89,19 @@
 // - `Highlighter::set_byte_ranges` limits a highlight to some bytes, which then come out as
 //   they do from the whole source. Upstream cannot: its one cursor runs over the whole tree,
 //   and a cursor given a byte range drops the definitions outside it, so references to them
-//   take the wrong highlight. So every layer is still queried whole. `NestedHighlights` closes
-//   open spans where a range ends and reopens them where the next one starts. Injections
-//   outside the ranges are neither resolved nor parsed. A combined injection is parsed whole
-//   when a range meets any byte from its first content to its last.
+//   take the wrong highlight. `CaptureStream::collect_ranges` therefore queries each range for
+//   every pattern and the tree up to the last range for the locals patterns that open a scope
+//   or define a name, and merges the two. It also queries the first byte of every node that
+//   starts before a range and reaches into it, because the cursor leaves those captures out,
+//   and starts each query at the end of the sibling before, because a pattern can match two
+//   siblings. A definition outside the ranges takes its highlight from patterns that were not
+//   run on it, so `definition_highlight` looks it up when a reference first resolves to it,
+//   one `DEFINITION_BLOCK` at a time. `BYTES_PER_WORK` bounds both kinds of small query, and
+//   a layer that the ranges cover more than half of is queried whole.
+//   Injections outside the ranges are neither resolved nor parsed. A combined injection is
+//   still found over the whole tree, and parsed whole when a range meets any byte from its
+//   first content to its last. `NestedHighlights` closes open spans where a range ends and
+//   reopens them where the next one starts.
 // - `Highlighter::highlight` sorts the layers it starts with. `HighlightIterLayer::new` returns
 //   the combined injections in pattern order, and upstream's `sort_layers` places only the
 //   first layer, so one that starts before its neighbour waits behind it and its highlights
@@ -134,7 +143,7 @@ use std::{
     mem, ops, str,
     sync::{
         atomic::{AtomicUsize, Ordering},
-        LazyLock,
+        LazyLock, OnceLock,
     },
     time::{Duration, Instant},
 };
@@ -288,6 +297,9 @@ pub struct HighlightConfiguration {
     pub language_name: String,
     pub query: Query,
     combined_injections_query: Option<Query>,
+    /// The locals patterns that open a scope or define a name, compiled when a
+    /// highlight limited to byte ranges first needs them.
+    definitions_query: OnceLock<Option<Query>>,
     locals_pattern_index: usize,
     highlights_pattern_index: usize,
     highlight_indices: Vec<Option<Highlight>>,
@@ -698,6 +710,9 @@ struct LocalDef<'a> {
     name: &'a str,
     value_range: ops::Range<usize>,
     highlight: Option<Highlight>,
+    /// The node, while its highlight captures are not in the stream and have not
+    /// been looked up.
+    outside: Option<Node<'a>>,
 }
 
 #[derive(Debug)]
@@ -733,6 +748,9 @@ struct HighlightIterLayer<'a> {
     scope_stack: Vec<LocalScope<'a>>,
     ranges: Vec<Range>,
     depth: usize,
+    /// The highlights of the nodes in each block of source that a definition
+    /// outside the byte ranges was looked up in.
+    definition_highlights: HashMap<usize, HashMap<usize, Option<Highlight>>>,
 }
 
 /// A layer's query results, detached from the cursor so it can be reused.
@@ -748,6 +766,7 @@ struct HighlightIterLayer<'a> {
 /// injection and locals patterns; for a highlight pattern the emitted capture is
 /// all `next` ever looks at, and on a large document those patterns are nearly
 /// all of the stream.
+#[derive(Default)]
 struct CaptureStream<'a> {
     patterns: Vec<u32>,
     list_starts: Vec<u32>,
@@ -759,7 +778,24 @@ struct CaptureStream<'a> {
     /// The cursor hit its match limit and discarded matches, so this layer may
     /// be missing scopes. tree-sitter reports it and nothing else surfaces it.
     exceeded_match_limit: bool,
+    /// Where the captures start, or `None` when they are all here. Scopes and
+    /// definitions are here wherever they start.
+    queried: Option<Vec<ops::Range<usize>>>,
+    /// How often the cursor reported progress, which it does after a fixed
+    /// amount of work.
+    work: usize,
 }
+
+/// Bytes of a layer a highlight may spend one unit of [`CaptureStream::work`]
+/// on before it stops querying byte ranges and definitions one by one. A query
+/// for one node still visits that node's earlier siblings, and all of them when
+/// a pattern stays open, so on a flat document each costs as much as querying
+/// everything.
+const BYTES_PER_WORK: usize = 300;
+
+/// Bytes queried around a definition to look up its highlight. Definitions sit
+/// together, as in imports and parameters, so the next one is often there too.
+const DEFINITION_BLOCK: usize = 1024;
 
 /// Whether `range` shares a byte with one of `ranges`, or is empty and inside one.
 fn overlaps_any(ranges: &[ops::Range<usize>], range: &ops::Range<usize>) -> bool {
@@ -767,6 +803,57 @@ fn overlaps_any(ranges: &[ops::Range<usize>], range: &ops::Range<usize>) -> bool
     ranges
         .get(first)
         .is_some_and(|candidate| candidate.start <= range.start || candidate.start < range.end)
+}
+
+/// The ranges whose captures reproduce `byte_ranges`, in order, each after the
+/// byte to query from.
+///
+/// They are `byte_ranges` and the first byte of every node that starts before
+/// one of them and reaches into it. A query starts at the last byte of the
+/// sibling before, because a pattern can match two siblings and the cursor may
+/// skip the first when it ends before the range.
+fn queried_ranges(
+    root: Node,
+    byte_ranges: &[ops::Range<usize>],
+) -> Vec<(usize, ops::Range<usize>)> {
+    let mut result = Vec::with_capacity(byte_ranges.len());
+    let mut pending = byte_ranges.iter().cloned().peekable();
+    let mut cursor = root.walk();
+    let mut sibling_end = usize::MAX;
+    'walk: loop {
+        let node = cursor.node();
+        while let Some(range) = pending.next_if(|range| range.start <= node.start_byte()) {
+            result.push((range.start.min(sibling_end), range));
+        }
+        let Some(range) = pending.peek() else {
+            break;
+        };
+        if range.start < node.end_byte() {
+            let start = node.start_byte();
+            result.push((start.min(sibling_end), start..start + 1));
+            if cursor.goto_first_child() {
+                sibling_end = usize::MAX;
+                continue;
+            }
+        }
+        sibling_end = node.end_byte();
+        while !cursor.goto_next_sibling() {
+            if !cursor.goto_parent() {
+                break 'walk;
+            }
+            sibling_end = cursor.node().end_byte();
+        }
+    }
+    result.extend(pending.map(|range| (range.start, range)));
+
+    result.sort_by_key(|(_, range)| (range.start, Reverse(range.end)));
+    let mut end = 0;
+    result.retain(|(_, range)| {
+        let new = range.start >= end;
+        end = end.max(range.end);
+        new
+    });
+    result
 }
 
 /// A match whose capture list nothing reads.
@@ -877,10 +964,12 @@ impl<'a> Interrupt<'a> {
 /// a document whose query work dominates it. The cursor reports its abort by
 /// ending the stream, so what it collected is discarded by the check that
 /// follows the walk rather than returned as a short document.
-fn progress(
-    interrupt: Interrupt<'_>,
-) -> impl FnMut(&tree_sitter::QueryCursorState) -> ops::ControlFlow<()> + '_ {
+fn progress<'a>(
+    interrupt: Interrupt<'a>,
+    work: &'a Cell<usize>,
+) -> impl FnMut(&tree_sitter::QueryCursorState) -> ops::ControlFlow<()> + 'a {
     move |_| {
+        work.set(work.get() + 1);
         if interrupt.stopped().is_some() {
             ops::ControlFlow::Break(())
         } else {
@@ -915,6 +1004,154 @@ impl<'a> CaptureStream<'a> {
         Self::collect_matches(cursor, query, root, source, interrupt)
     }
 
+    /// The captures of every node that reaches into `byte_ranges`, and the scopes
+    /// and local definitions before the end of the last one, which references
+    /// in the ranges resolve against.
+    ///
+    /// A cursor limited to a range leaves out the captures before it, including
+    /// those that start where a node reaching into the range does, and the walk
+    /// needs them to nest that node's highlights. So the first byte of each such
+    /// node is queried too. A capture then belongs to the query its node starts
+    /// in.
+    fn collect_ranges(
+        cursor: &mut QueryCursor,
+        config: &'a HighlightConfiguration,
+        root: Node<'a>,
+        source: &'a [u8],
+        byte_ranges: &[ops::Range<usize>],
+        interrupt: Interrupt<'_>,
+    ) -> Result<Self, Error> {
+        let layer = root.byte_range();
+        let first = byte_ranges.partition_point(|range| range.end <= layer.start);
+        let last = byte_ranges.partition_point(|range| range.start < layer.end);
+        let byte_ranges = byte_ranges.get(first..last).unwrap_or_default();
+        if byte_ranges.iter().map(|range| range.len()).sum::<usize>() > layer.len() / 2 {
+            return Self::collect(
+                cursor,
+                &config.query,
+                root,
+                source,
+                config.replay_captures_from_matches,
+                config.highlights_pattern_index,
+                layer.len(),
+                interrupt,
+            );
+        }
+
+        let (query_starts, mut queried): (Vec<_>, Vec<_>) =
+            queried_ranges(root, byte_ranges).into_iter().unzip();
+        let covered = queried.last().map_or(0, |range| range.end);
+        let mut result = Self::default();
+        let mut seen = HashMap::new();
+        let mut index = 0;
+        while index < queried.len() {
+            if result.work > layer.len() / BYTES_PER_WORK {
+                queried[index].end = covered;
+                queried.truncate(index + 1);
+            }
+            let range = &queried[index];
+            // One byte early, or the cursor skips an empty node at the start.
+            cursor.set_byte_range(query_starts[index].saturating_sub(1)..range.end);
+            index += 1;
+            let found = Self::collect(
+                cursor,
+                &config.query,
+                root,
+                source,
+                config.replay_captures_from_matches,
+                config.query.pattern_count(),
+                range.len(),
+                interrupt,
+            )?;
+            result.append(found, &mut seen, |capture| {
+                range.contains(&capture.node.start_byte())
+            });
+        }
+
+        let (Some(query), false) = (config.definitions_query(), queried.is_empty()) else {
+            return Ok(result);
+        };
+        cursor.set_byte_range(0..covered);
+        let definitions = Self::collect(
+            cursor,
+            query,
+            root,
+            source,
+            config.replay_captures_from_matches,
+            config.highlights_pattern_index,
+            0,
+            interrupt,
+        )?;
+        let inside = mem::take(&mut result.order);
+        result.append(definitions, &mut seen, |capture| {
+            let start = capture.node.start_byte();
+            [
+                config.local_scope_capture_index,
+                config.local_def_capture_index,
+            ]
+            .contains(&Some(capture.index))
+                && !overlaps_any(&queried, &(start..start))
+        });
+        let outside = mem::take(&mut result.order);
+
+        let mut inside = inside.into_iter().peekable();
+        for (slot, entry) in outside {
+            let start = result.entries[entry as usize].node.start_byte();
+            while let Some(next) = inside
+                .next_if(|(_, entry)| result.entries[*entry as usize].node.start_byte() < start)
+            {
+                result.order.push(next);
+            }
+            result.order.push((slot, entry));
+        }
+        result.order.extend(inside);
+        result.queried = Some(queried);
+        Ok(result)
+    }
+
+    /// Adds the captures of `other` that `keep` accepts.
+    ///
+    /// A match that reaches past what its pass keeps comes back from another
+    /// pass too, and `seen` gives both the same slot, so removing it removes all
+    /// of its captures.
+    fn append(
+        &mut self,
+        other: Self,
+        seen: &mut HashMap<(u32, Vec<(u32, usize)>), u32>,
+        keep: impl Fn(&QueryCapture) -> bool,
+    ) {
+        let base = self.entries.len() as u32;
+        let slots: Vec<u32> = (0..other.patterns.len())
+            .map(|slot| {
+                let next = self.patterns.len() as u32;
+                let captures = other.captures_of(slot);
+                let known = if captures.iter().all(&keep) {
+                    next
+                } else {
+                    let captures = captures.iter().map(|c| (c.index, c.node.id())).collect();
+                    *seen.entry((other.patterns[slot], captures)).or_insert(next)
+                };
+                if known == next {
+                    self.patterns.push(other.patterns[slot]);
+                    self.list_starts.push(other.list_starts[slot] + base);
+                    self.list_ends.push(other.list_ends[slot] + base);
+                    self.removed.push(false);
+                }
+                known
+            })
+            .collect();
+        self.order.extend(
+            other
+                .order
+                .iter()
+                .filter(|(_, entry)| keep(&other.entries[*entry as usize]))
+                .map(|&(slot, entry)| (slots[slot as usize], entry + base)),
+        );
+        self.entries.extend(other.entries);
+        self.exceeded_match_limit |= other.exceeded_match_limit;
+        self.work += other.work;
+    }
+
     fn collect_matches(
         cursor: &mut QueryCursor,
         query: &'a Query,
@@ -926,7 +1163,8 @@ impl<'a> CaptureStream<'a> {
         let mut list_starts = Vec::new();
         let mut list_ends = Vec::new();
         let mut entries: Vec<QueryCapture<'a>> = Vec::new();
-        let mut abandoned = progress(interrupt);
+        let work = Cell::new(1);
+        let mut abandoned = progress(interrupt, &work);
         let mut matches = cursor.matches_with_options(
             query,
             root,
@@ -985,6 +1223,8 @@ impl<'a> CaptureStream<'a> {
             order,
             position: 0,
             exceeded_match_limit: cursor.did_exceed_match_limit(),
+            queried: None,
+            work: work.get(),
         })
     }
 
@@ -1012,7 +1252,8 @@ impl<'a> CaptureStream<'a> {
         // The cursor numbers its matches from zero and upwards, so the slot each id
         // maps to is a lookup rather than a hash of one entry per match.
         let mut slot_of_id: Vec<u32> = Vec::new();
-        let mut abandoned = progress(interrupt);
+        let work = Cell::new(1);
+        let mut abandoned = progress(interrupt, &work);
         let mut query_captures = cursor.captures_with_options(
             query,
             root,
@@ -1076,6 +1317,8 @@ impl<'a> CaptureStream<'a> {
             order,
             position: 0,
             exceeded_match_limit: cursor.did_exceed_match_limit(),
+            queried: None,
+            work: work.get(),
         })
     }
 
@@ -1204,6 +1447,69 @@ impl Highlighter {
 
     pub fn take_parsed_layers(&mut self) -> Vec<ParsedLayer> {
         mem::take(&mut self.parsed_layers)
+    }
+
+    /// The highlight `HighlightIter::next` stores on the local definition `node`,
+    /// whose own captures were not collected.
+    ///
+    /// Queries the block of source the node starts in and keeps what it finds in
+    /// `blocks`. Once the layer's `work` is over its budget, one block is the
+    /// whole layer.
+    #[allow(clippy::too_many_arguments)]
+    fn definition_highlight(
+        &mut self,
+        config: &HighlightConfiguration,
+        root: Node,
+        node: Node,
+        source: &[u8],
+        interrupt: Interrupt,
+        blocks: &mut HashMap<usize, HashMap<usize, Option<Highlight>>>,
+        work: &mut usize,
+    ) -> Result<Option<Highlight>, Error> {
+        let over_budget = *work > root.byte_range().len() / BYTES_PER_WORK;
+        let (block, range) = if over_budget {
+            (usize::MAX, 0..usize::MAX)
+        } else {
+            let block = node.start_byte() / DEFINITION_BLOCK;
+            let start = block * DEFINITION_BLOCK;
+            (block, start..start + DEFINITION_BLOCK)
+        };
+        if let Some(highlights) = blocks.get(&block) {
+            return Ok(highlights.get(&node.id()).copied().flatten());
+        }
+
+        let mut cursor = self.cursors.pop().unwrap_or_default();
+        cursor.set_match_limit(self.match_limit);
+        cursor.set_byte_range(range);
+        let captures = CaptureStream::collect(
+            &mut cursor,
+            &config.query,
+            root,
+            source,
+            config.replay_captures_from_matches,
+            0,
+            0,
+            interrupt,
+        );
+        self.cursors.push(cursor);
+        let captures = captures?;
+        self.exceeded_match_limit |= captures.exceeded_match_limit;
+        *work += captures.work;
+
+        let highlights = blocks.entry(block).or_default();
+        for &(slot, entry) in &captures.order {
+            let capture = captures.entries[entry as usize];
+            let pattern = captures.pattern_index(slot as usize);
+            if pattern < config.highlights_pattern_index {
+                continue;
+            }
+            let highlight = config.highlight_indices[capture.index as usize];
+            let winner = highlights.entry(capture.node.id()).or_insert(highlight);
+            if highlight.is_some() && !config.non_local_variable_patterns[pattern] {
+                *winner = highlight;
+            }
+        }
+        Ok(highlights.get(&node.id()).copied().flatten())
     }
 
     /// Iterate over the highlighted regions for a given slice of source code.
@@ -1397,6 +1703,7 @@ impl HighlightConfiguration {
             language_name: name.into(),
             query,
             combined_injections_query,
+            definitions_query: OnceLock::new(),
             locals_pattern_index,
             highlights_pattern_index,
             highlight_indices,
@@ -1410,6 +1717,31 @@ impl HighlightConfiguration {
             local_scope_capture_index,
             replay_captures_from_matches,
         })
+    }
+
+    fn definitions_query(&self) -> Option<&Query> {
+        self.definitions_query
+            .get_or_init(|| {
+                let tracked = [self.local_scope_capture_index, self.local_def_capture_index];
+                let tracks = |pattern: usize| {
+                    (self.locals_pattern_index..self.highlights_pattern_index).contains(&pattern)
+                        && tracked.iter().flatten().any(|&capture| {
+                            !matches!(
+                                self.query.capture_quantifiers(pattern)[capture as usize],
+                                CaptureQuantifier::Zero
+                            )
+                        })
+                };
+                if !(0..self.query.pattern_count()).any(tracks) {
+                    return None;
+                }
+                let mut query = self.query.deep_clone();
+                for pattern in (0..query.pattern_count()).filter(|pattern| !tracks(*pattern)) {
+                    query.disable_pattern(pattern);
+                }
+                Some(query)
+            })
+            .as_ref()
     }
 
     /// Get a slice containing all of the highlight names used in the configuration.
@@ -1534,6 +1866,7 @@ impl<'a> HighlightIterLayer<'a> {
                 };
                 let mut cursor = highlighter.cursors.pop().unwrap_or_default();
                 cursor.set_match_limit(highlighter.match_limit);
+                cursor.set_byte_range(0..usize::MAX);
 
                 // Process combined injections and injections whose content repeats.
                 if let Some(combined_injections_query) = &config.combined_injections_query {
@@ -1543,7 +1876,8 @@ impl<'a> HighlightIterLayer<'a> {
                             combined_injections_query.pattern_count()
                         ];
                     let mut separate_injections = Vec::new();
-                    let mut abandoned = progress(interrupt);
+                    let work = Cell::new(0);
+                    let mut abandoned = progress(interrupt, &work);
                     let mut matches = cursor.matches_with_options(
                         combined_injections_query,
                         tree.root_node(),
@@ -1596,25 +1930,36 @@ impl<'a> HighlightIterLayer<'a> {
                 // The captures borrow the `Tree`, which prevents it from being moved. But
                 // it is really just a pointer, so it's actually ok to move it.
                 let tree_ref = unsafe { mem::transmute::<&Tree, &'static Tree>(&tree) };
-                let captures = CaptureStream::collect(
-                    &mut cursor,
-                    &config.query,
-                    tree_ref.root_node(),
-                    source,
-                    config.replay_captures_from_matches,
-                    config.highlights_pattern_index,
-                    ranges
-                        .iter()
-                        .map(|range| {
-                            // A layer's last range runs to `usize::MAX` rather than to
-                            // the end of the document, so it has to be clamped before
-                            // it can stand in for a size.
-                            let end = range.end_byte.min(source.len());
-                            end.saturating_sub(range.start_byte.min(end))
-                        })
-                        .sum(),
-                    interrupt,
-                );
+                let captures = if let Some(byte_ranges) = &highlighter.byte_ranges {
+                    CaptureStream::collect_ranges(
+                        &mut cursor,
+                        config,
+                        tree_ref.root_node(),
+                        source,
+                        byte_ranges,
+                        interrupt,
+                    )
+                } else {
+                    CaptureStream::collect(
+                        &mut cursor,
+                        &config.query,
+                        tree_ref.root_node(),
+                        source,
+                        config.replay_captures_from_matches,
+                        config.highlights_pattern_index,
+                        ranges
+                            .iter()
+                            .map(|range| {
+                                // A layer's last range runs to `usize::MAX` rather than to
+                                // the end of the document, so it has to be clamped before
+                                // it can stand in for a size.
+                                let end = range.end_byte.min(source.len());
+                                end.saturating_sub(range.start_byte.min(end))
+                            })
+                            .sum(),
+                        interrupt,
+                    )
+                };
                 highlighter.cursors.push(cursor);
                 let captures = captures?;
                 highlighter.exceeded_match_limit |= captures.exceeded_match_limit;
@@ -1636,6 +1981,7 @@ impl<'a> HighlightIterLayer<'a> {
                         local_defs: Vec::new(),
                     }],
                     depth,
+                    definition_highlights: HashMap::new(),
                     _tree: tree,
                     captures,
                     config,
@@ -2042,6 +2388,10 @@ where
                             name,
                             value_range,
                             highlight: None,
+                            outside: layer.captures.queried.as_deref().and_then(|queried| {
+                                (!overlaps_any(queried, &(range.start..range.start)))
+                                    .then_some(capture.node)
+                            }),
                         });
                         definition_highlight =
                             scope.local_defs.last_mut().map(|s| &mut s.highlight);
@@ -2054,15 +2404,27 @@ where
                 {
                     definition_highlight = None;
                     if let Ok(name) = str::from_utf8(&self.source[range.clone()]) {
-                        for scope in layer.scope_stack.iter().rev() {
-                            if let Some(highlight) = scope.local_defs.iter().rev().find_map(|def| {
-                                if def.name == name && range.start >= def.value_range.end {
-                                    Some(def.highlight)
-                                } else {
-                                    None
+                        for scope in layer.scope_stack.iter_mut().rev() {
+                            if let Some(def) =
+                                scope.local_defs.iter_mut().rev().find(|def| {
+                                    def.name == name && range.start >= def.value_range.end
+                                })
+                            {
+                                if let Some(node) = def.outside.take() {
+                                    match self.highlighter.definition_highlight(
+                                        layer.config,
+                                        layer._tree.root_node(),
+                                        node,
+                                        self.source,
+                                        self.interrupt,
+                                        &mut layer.definition_highlights,
+                                        &mut layer.captures.work,
+                                    ) {
+                                        Ok(highlight) => def.highlight = highlight,
+                                        Err(error) => return Some(Err(error)),
+                                    }
                                 }
-                            }) {
-                                reference_highlight = highlight;
+                                reference_highlight = def.highlight;
                                 break;
                             }
                             if !scope.inherits {

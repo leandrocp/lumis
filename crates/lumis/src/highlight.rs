@@ -314,10 +314,11 @@ impl<'a, 'c, T> HighlightOptions<'a, 'c, T> {
     /// highlights nothing.
     ///
     /// The whole source is still parsed, so a line inside a multi-line string
-    /// is highlighted as a string. A language injected outside `lines` is not
-    /// parsed at all. Rainbow brackets and changed words are marked in `lines`
-    /// only, and bracket depth still counts from the start of the source.
-    /// Annotations are placed wherever they are.
+    /// is highlighted as a string. What this saves is the rest of the work,
+    /// which grows with the number of lines. A language injected outside
+    /// `lines` is not parsed at all. Rainbow brackets and changed words are
+    /// marked in `lines` only, and bracket depth still counts from the start of
+    /// the source. Annotations are placed wherever they are.
     ///
     /// # Examples
     ///
