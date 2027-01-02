@@ -178,6 +178,7 @@ fn exercised_entry_points() -> BTreeSet<&'static str> {
         "themes::get",
         "themes::available",
         "languages::guess",
+        "languages::guess_file",
         "languages::get",
         "languages::available",
         "highlight",
@@ -189,6 +190,7 @@ fn exercised_entry_points() -> BTreeSet<&'static str> {
         "outline",
         "has_outline",
         "languages::Language::guess",
+        "languages::Language::guess_file",
         "languages::available_languages",
         "themes::available_themes",
         "languages::Language::from_str",
@@ -201,6 +203,8 @@ fn exercised_entry_points() -> BTreeSet<&'static str> {
 fn exercise_language_entry_points() {
     assert_eq!(Language::guess(Some("main.rs"), "").id_name(), "rust");
     assert_eq!(languages::guess(Some("main.rs"), ""), Language::Rust);
+    assert_eq!(Language::guess_file("main.rs", "").id_name(), "rust");
+    assert_eq!(languages::guess_file("rs", ""), Language::PlainText);
     assert_eq!(languages::get("rs").unwrap().id, "rust");
     assert!(languages::get("not-a-language").is_none());
     assert_eq!(languages::available(), languages::available_languages());

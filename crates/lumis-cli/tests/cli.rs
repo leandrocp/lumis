@@ -588,6 +588,30 @@ fn bare_man_filename_still_selects_bash() {
         .stdout(predicate::str::starts_with("[program] language: bash,"));
 }
 
+/// `tool` is also a Bash extension, `*.tool`.
+#[test]
+fn a_path_is_a_file_name_and_language_is_a_hint() {
+    let tmp = tempfile::tempdir().unwrap();
+    write_file(&tmp.path().join("tool"), "#!/usr/bin/env node\n1;\n");
+
+    let dump = |args: &[&str], language: &str| {
+        cmd()
+            .current_dir(tmp.path())
+            .arg("--data-dir")
+            .arg(fixtures_dir())
+            .args(["dump", "tree", "tool"])
+            .args(args)
+            .assert()
+            .success()
+            .stdout(predicate::str::starts_with(format!(
+                "[program] language: {language},"
+            )));
+    };
+
+    dump(&[], "javascript");
+    dump(&["--language", "tool"], "bash");
+}
+
 #[test]
 fn dump_tree_supports_canonical_sexp_format() {
     cmd()
@@ -2153,6 +2177,7 @@ fn formatters_show_lists_only_what_the_formatter_accepts() {
         .stdout(predicate::str::contains("--background"))
         .stdout(predicate::str::contains("--width"))
         .stdout(predicate::str::contains("--theme"))
+        .stdout(predicate::str::contains("--lines"))
         .stdout(predicate::str::contains("--highlight-lines"))
         .stdout(predicate::str::contains("--highlight-lines-background"))
         .stdout(predicate::str::contains("--line-numbers"))
@@ -2300,4 +2325,32 @@ fn formatters_show_rejects_an_unknown_formatter() {
         .assert()
         .failure()
         .stderr(predicate::str::contains("nonsense"));
+}
+
+#[test]
+fn lines_leaves_the_other_lines_plain() {
+    let highlight = |lines: &str| {
+        cmd()
+            .arg("--data-dir")
+            .arg(fixtures_dir())
+            .args(["highlight", "-f", "html-linked", "-l", "javascript"])
+            .args(["--lines", lines])
+            .write_stdin("let a = 1;\nlet b = 2;\nlet c = 3;\nlet d = 4;\n")
+            .assert()
+    };
+    let plain = |line: usize, text: &str| {
+        predicate::str::contains(format!("data-line=\"{line}\">{text}</span>"))
+    };
+
+    highlight("2,4-9")
+        .success()
+        .stdout(plain(1, "let a = 1;"))
+        .stdout(predicate::str::contains("l-number\">2</span>"))
+        .stdout(plain(3, "let c = 3;"))
+        .stdout(predicate::str::contains("l-number\">4</span>"));
+    highlight("")
+        .success()
+        .stdout(plain(2, "let b = 2;"))
+        .stdout(plain(4, "let d = 4;"));
+    highlight("4-2").failure();
 }

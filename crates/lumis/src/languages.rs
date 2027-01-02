@@ -36,6 +36,18 @@
 //! assert_eq!(lang, Language::Rust);
 //! ```
 //!
+//! ## Files
+//!
+//! [`guess`] reads `go` as a language name. [`guess_file`] takes a file name, so
+//! a script named `go` follows its shebang.
+//!
+//! ```rust
+//! use lumis::languages::Language;
+//!
+//! let lang = Language::guess_file("bin/go", "#!/usr/bin/env python3");
+//! assert_eq!(lang, Language::Python);
+//! ```
+//!
 //! ## Content-based detection
 //!
 //! ```rust
@@ -111,8 +123,8 @@
 //! ```
 //!
 pub use lumis_core::languages::{
-    available, available_languages, get, guess, language_id_for_filename, Language, LanguageInfo,
-    LanguageParseError,
+    available, available_languages, get, guess, guess_file, language_id_for_filename, Language,
+    LanguageInfo, LanguageParseError,
 };
 
 use lumis_core::highlights::HIGHLIGHT_NAMES;

@@ -336,6 +336,25 @@ Run the fixture, API parity, and packaged JavaScript checks with:
 mise run test-theme-styles
 ```
 
+### The highlight option manifest
+
+`fixtures/highlight-options.json` lists the options of one highlight, such as
+`word_diff` and `lines`. They change what is highlighted, and every formatter
+writes the result, so they are not formatter options and the formatter manifest
+does not see them.
+
+| Runtime | Test | How it checks |
+| --- | --- | --- |
+| Rust | `crates/lumis/tests/highlight_options.rs` | reads the fields of `HighlightOptions` from its source and calls every setter |
+| CLI | `crates/lumis-cli/tests/highlight_options.rs` | reads the flags `lumis highlight --help` lists, without the formatter options |
+| Elixir | `packages/elixir/lumis/test/highlight_options_test.exs` | reads the keys of `Lumis.options_schema/0`, without `:formatter` and the deprecated ones |
+| JavaScript | `packages/javascript/lumis/test/highlight-options.test.ts` | reads the fields of the `HighlightOptions` interface from its source |
+| Java | `packages/java/lumis/src/test/java/sh/lumis/HighlightOptionsTest.java` | reflects on the setters of `Highlighter.Builder` |
+
+Each fails on an option its runtime lacks, unless `waived` gives the reason, and
+on an option the manifest does not list. A waiver for an option the runtime has
+fails too. Add an option here first and watch the runtimes fail.
+
 ### The top-level API manifest
 
 The manifest above covers the formatters, and so does
@@ -855,7 +874,7 @@ Bracket matching and rainbow brackets both read these queries. A query captures 
 
 - `@definition.<kind>` captures the whole definition and `@name` its name, as in Tree-sitter's `tags.scm`. Captured on several siblings, such as a method and its decorators, it covers all of them and takes the kind of the last one.
 - `<kind>` is one of the names `DefinitionKind` in `crates/lumis-wasm-runtime/src/outline.rs` lists, and the `lumis` crate's tests fail on any other. They follow the Language Server Protocol's `SymbolKind` where it has the idea: a Rust `trait` and an Elixir `defprotocol` are an `interface`, a Rust `union` is a `struct`, a macro is a `function`. They differ in four places: a constructor is a `method`, a namespace is a `module`, and `impl` and `type` have no `SymbolKind`.
-- Map a definition to an existing kind before adding one. A released runtime lists a kind it does not know as `unknown`. A new kind goes in `DefinitionKind`, in `DefinitionKind` and `KINDS` in `packages/javascript/lumis/src/`, and in `kinds` in `fixtures/outline.json`.
+- Map a definition to an existing kind before adding one. A released runtime lists a kind it does not know as `unknown`. A new kind goes in `DefinitionKind`, in `DefinitionKind` and `KINDS` in `packages/javascript/lumis/src/`, in `Lumis.Definition.kind` in Elixir, in `DefinitionKind.java`, and in `kinds` in `fixtures/outline.json`.
 - Leave out fields and enum members. Their lines belong to the type around them. Java has two exceptions, both a `constant`: a constant of an interface, and an enum constant with a body, because it encloses methods.
 - When two patterns capture the same `@name`, the wider definition is kept, and the earlier pattern of two that cover the same source.
 - `@ignore` on a name leaves it out, whatever else captures it, as in Tree-sitter's tags.

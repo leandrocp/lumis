@@ -148,6 +148,7 @@ crate = "tree-sitter-clojure-orchard"
 version = "0.2.9"
 globs = ["*.bb", "*.boot", "*.clj", "*.cljc", "*.clje", "*.cljs", "*.cljx", "*.edn", "*.joke", "*.joker"]
 emacs = ["clojure"]
+shebang = ["bb"]
 
 [parsers.cmake]
 git = "https://github.com/uyha/tree-sitter-cmake.git"
@@ -222,6 +223,7 @@ rev = "0038280b774b65c1b89ba7fec50624d8baed9fe1"
 version = "1.0.0"
 aliases = ["flutter"]
 globs = ["*.dart"]
+shebang = ["dart"]
 
 [parsers.diff]
 git = "https://github.com/tree-sitter-grammars/tree-sitter-diff.git"
@@ -289,6 +291,7 @@ crate = "tree-sitter-erlang"
 version = "0.23.0"
 aliases = ["erl-sh", "erlang-repl"]
 globs = ["*.erl", "*.app", "*.app.src", "*.es", "*.escript", "*.hrl", "*.xrl", "*.yrl", "Emakefile", "rebar.config"]
+shebang = ["escript"]
 
 [parsers.fish]
 git = "https://github.com/ram02z/tree-sitter-fish.git"
@@ -296,6 +299,7 @@ rev = "aa074a0bacde8b5823c592574d7138f156a95776"
 crate = "tree-sitter-fish"
 version = "3.6.0"
 globs = ["*.fish"]
+shebang = ["fish"]
 
 [parsers.fsharp]
 git = "https://github.com/ionide/tree-sitter-fsharp.git"
@@ -425,7 +429,9 @@ aliases = ["js", "jsx"]
 variant = "JavaScript"
 globs = ["*.cjs", "*.js", "*.mjs", "*.snap", "*.jsx"]
 emacs = ["js", "js2"]
-shebang = ["node", "bun"]
+# Not `d8` or `v8`: detection drops a trailing version, so they would claim
+# `d` and `v`, and `v` runs V scripts.
+shebang = ["node", "bun", "chakra", "gjs", "js", "nodejs", "qjs", "rhino", "v8-shell"]
 
 [parsers.json]
 git = "https://github.com/tree-sitter/tree-sitter-json.git"
@@ -452,6 +458,7 @@ version = "0.23.1"
 generate = true
 globs = ["*.jl"]
 emacs = ["julia"]
+shebang = ["julia"]
 
 [parsers.kotlin]
 git = "https://github.com/fwcd/tree-sitter-kotlin.git"
@@ -505,6 +512,7 @@ rev = "10fe0054734eec83049514ea2e718b2a56acd0c9"
 crate = "tree-sitter-lua"
 version = "0.5.0"
 globs = ["*.lua"]
+shebang = ["lua", "luajit"]
 
 [parsers.make]
 git = "https://github.com/tree-sitter-grammars/tree-sitter-make.git"
@@ -517,6 +525,7 @@ globs = [
   "Makefile.am", "Makefile.boot", "Makefile.frag", "Makefile*.in",
   "Makefile.inc", "Makefile.wat", "makefile", "makefile.sco", "mkfile",
 ]
+shebang = ["make"]
 
 # Rendered manual text is selected explicitly. Raw roff sources use .1, .2, etc.
 [parsers.man]
@@ -618,7 +627,7 @@ version = "2.1.4"
 generate = true
 globs = ["*.pm", "*.pl", "*.t"]
 emacs = ["perl"]
-shebang = ["perl"]
+shebang = ["perl", "cperl"]
 
 [parsers.php]
 git = "https://github.com/tree-sitter/tree-sitter-php.git"
@@ -629,6 +638,7 @@ location = "php"
 query_name = "php_only"
 display_name = "PHP"
 globs = ["*.php", "*.phtml", "*.php3", "*.php4", "*.php5", "*.php7", "*.phps"]
+shebang = ["php"]
 
 [parsers.powershell]
 git = "https://github.com/airbus-cert/tree-sitter-powershell.git"
@@ -638,6 +648,7 @@ version = "0.26.6"
 variant = "PowerShell"
 aliases = ["pwsh"]
 globs = ["*.ps1", "*.psm1"]
+shebang = ["pwsh"]
 
 [parsers.protobuf]
 git = "https://github.com/coder3101/tree-sitter-proto.git"
@@ -656,7 +667,7 @@ version = "0.25.0"
 aliases = ["python3"]
 globs = ["*.py", "*.py3", "*.pyi", "*.bzl", "TARGETS", "BUCK", "DEPS"]
 emacs = ["python"]
-shebang = ["python", "python2", "python3"]
+shebang = ["python", "python2", "python3", "py", "pypy", "pypy3", "uv"]
 
 [parsers.r]
 git = "https://github.com/r-lib/tree-sitter-r.git"
@@ -688,6 +699,7 @@ crate = "tree-sitter-rust"
 version = "0.24.2"
 globs = ["*.rs"]
 emacs = ["rust"]
+shebang = ["rust-script"]
 
 [parsers.scala]
 git = "https://github.com/tree-sitter/tree-sitter-scala.git"
@@ -696,6 +708,7 @@ crate = "tree-sitter-scala"
 version = "0.26.15"
 globs = ["*.scala", "*.sbt", "*.sc"]
 emacs = ["scala"]
+shebang = ["scala"]
 
 [parsers.scss]
 git = "https://github.com/simeonoff/tree-sitter-scss.git"
@@ -787,7 +800,7 @@ aliases = ["ts"]
 variant = "TypeScript"
 globs = ["*.ts", "*.mts", "*.cts"]
 emacs = ["typescript"]
-shebang = ["deno", "ts-node"]
+shebang = ["deno", "ts-node", "tsx"]
 
 [parsers.typst]
 git = "https://github.com/uben0/tree-sitter-typst.git"
@@ -922,6 +935,7 @@ rev = "c204e36d2c3c6fce1f57950b12cabcc24e5cc4d9"
 version = "1.0.0"
 display_name = "jq"
 globs = ["*.jq"]
+shebang = ["gojq", "jaq", "jq", "jqjq", "jqq", "query-json"]
 
 [parsers.kdl]
 git = "https://github.com/tree-sitter-grammars/tree-sitter-kdl.git"
@@ -958,6 +972,7 @@ crate = "tree-sitter-pascal"
 version = "0.10.2"
 display_name = "Pascal"
 globs = ["*.pas", "*.pp", "*.lpr", "*.dpr"]
+shebang = ["instantfpc"]
 
 [parsers.puppet]
 git = "https://github.com/tree-sitter-grammars/tree-sitter-puppet.git"
@@ -1152,7 +1167,7 @@ rev = "d57f35ab002940f83d7451bc87928261a9c8beb2"
 crate = "tree-sitter-scheme"
 version = "0.25.0"
 globs = ["*.scm", "*.sld", "*.ss"]
-shebang = ["guile", "scheme"]
+shebang = ["guile", "scheme", "bigloo", "chicken", "csi", "gosh", "r6rs"]
 
 [parsers.solidity]
 git = "https://github.com/JoranHonig/tree-sitter-solidity.git"

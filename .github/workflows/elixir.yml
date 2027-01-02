@@ -9,6 +9,8 @@ on:
     branches: [ main ]
     paths:
       - "fixtures/api.json"
+      - "fixtures/highlight-options.json"
+      - "fixtures/language-file-detection.json"
       - "fixtures/language-lookup.json"
       - "fixtures/outline.json"
       - "packages/elixir/lumis/**"
@@ -18,6 +20,8 @@ on:
   pull_request:
     paths:
       - "fixtures/api.json"
+      - "fixtures/highlight-options.json"
+      - "fixtures/language-file-detection.json"
       - "fixtures/language-lookup.json"
       - "fixtures/outline.json"
       - "packages/elixir/lumis/**"

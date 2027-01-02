@@ -193,6 +193,7 @@ defmodule Lumis.LumisTest do
     assert [
              formatter: {:html_inline, formatter_opts},
              budget: [match_limit: nil, time_limit: nil],
+             lines: nil,
              word_diff: false,
              rainbow_brackets: false,
              annotations: []
@@ -541,6 +542,17 @@ defmodule Lumis.LumisTest do
       assert result =~ ~s|<span class="l-diff-minus-word">1</span>|
       assert result =~ ~s|<span class="l-diff-plus-word">2</span>|
       refute Lumis.highlight!(source, formatter: formatter) =~ ~r/l-diff-(minus|plus)-word/
+    end
+
+    test "lines leaves the other lines plain" do
+      source = "a = :one\nb = :two\nc = :three\n"
+
+      result =
+        Lumis.highlight!(source, formatter: {:html_linked, language: "elixir"}, lines: [2])
+
+      assert result =~ ~s|data-line="1">a = :one</span>|
+      assert result =~ ~s|<span class="l-string-special-symbol">:two</span>|
+      assert result =~ ~s|data-line="3">c = :three</span>|
     end
   end
 
@@ -1409,6 +1421,7 @@ defmodule Lumis.LumisTest do
       assert [
                formatter: {:html_inline, formatter_opts},
                budget: [match_limit: nil, time_limit: nil],
+               lines: nil,
                word_diff: false,
                rainbow_brackets: false,
                annotations: []
@@ -1436,6 +1449,7 @@ defmodule Lumis.LumisTest do
       assert [
                formatter: {:html_inline, formatter_opts},
                budget: [match_limit: nil, time_limit: nil],
+               lines: nil,
                word_diff: false,
                rainbow_brackets: false,
                annotations: []
@@ -1463,6 +1477,7 @@ defmodule Lumis.LumisTest do
       assert [
                formatter: {:html_inline, formatter_opts},
                budget: [match_limit: nil, time_limit: nil],
+               lines: nil,
                word_diff: false,
                rainbow_brackets: false,
                annotations: []
@@ -1504,6 +1519,7 @@ defmodule Lumis.LumisTest do
                       structure: :block
                     ]},
                  budget: [match_limit: nil, time_limit: nil],
+                 lines: nil,
                  word_diff: false,
                  rainbow_brackets: false,
                  annotations: [],
@@ -1523,6 +1539,7 @@ defmodule Lumis.LumisTest do
       assert [
                formatter: {:html_inline, formatter_opts},
                budget: [match_limit: nil, time_limit: nil],
+               lines: nil,
                word_diff: false,
                rainbow_brackets: false,
                annotations: [],
@@ -1552,6 +1569,7 @@ defmodule Lumis.LumisTest do
         assert [
                  formatter: {:html_inline, formatter_opts},
                  budget: [match_limit: nil, time_limit: nil],
+                 lines: nil,
                  word_diff: false,
                  rainbow_brackets: false,
                  annotations: [],

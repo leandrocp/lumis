@@ -131,7 +131,7 @@ fn manifest_options_for(formatter: Formatter) -> &'static [&'static str] {
 /// flags come first, then each group in `--help` order. `--formatter` is not
 /// among them: it selects the formatter rather than configuring one.
 pub(crate) fn accepted_flags(formatter: Formatter) -> Vec<&'static str> {
-    let mut flags = vec!["--language", "--rainbow-brackets"];
+    let mut flags = vec!["--language", "--rainbow-brackets", "--lines"];
     for group in OPTION_GROUPS.iter().filter(|g| g.accepts(formatter)) {
         flags.extend_from_slice(group.flags);
     }

@@ -211,6 +211,19 @@ fn convert_line_specs(
     (contiguous, stepped)
 }
 
+/// The lines of `source` that `specs` select, as contiguous ranges.
+pub fn line_ranges(specs: Vec<ExLineSpec>, source: &str) -> Vec<std::ops::RangeInclusive<usize>> {
+    let (mut ranges, stepped) = convert_line_specs(specs);
+    if !stepped.is_empty() {
+        ranges.extend(
+            (1..=source.split_inclusive('\n').count())
+                .filter(|line| stepped.iter().any(|range| range.contains(*line)))
+                .map(|line| line..=line),
+        );
+    }
+    ranges
+}
+
 pub fn line_specs_contain(lines: &[ExLineSpec], line_number: usize) -> bool {
     lines.iter().any(|line| {
         line.to_stepped_line_range()
