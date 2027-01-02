@@ -13,7 +13,7 @@ import { renderedFile } from "./09-render-file.js";
 import { patchOnly } from "./10-patch-only.js";
 import { copied } from "./11-copy.js";
 import { largeDiffs } from "./12-large-diffs.js";
-import { serverCost, symbolCost } from "./12-server-cost.js";
+import { serverCost } from "./12-server-cost.js";
 import { spokenRows } from "./13-screen-reader.js";
 import { fileLines } from "./14-file-lines.js";
 import { timeLimit } from "./15-time-limit.js";
@@ -78,7 +78,6 @@ const STEPS: Readonly<Record<string, () => string | Promise<string>>> = {
   "11-copy": copied,
   "12-large-diffs": largeDiffs,
   "12-server-cost": serverCost,
-  "12-symbol-cost": symbolCost,
   "13-screen-reader": spokenRows,
   "14-file-lines": fileLines,
   "15-time-limit": timeLimit,

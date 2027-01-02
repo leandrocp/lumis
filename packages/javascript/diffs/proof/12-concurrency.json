@@ -1,30 +1,30 @@
 [
   {
     "atATime": 1,
-    "times": [33092, 35209, 32827],
-    "median": 33092,
-    "peak": 1868,
-    "hash": "767f9b7459cc0b61e7b39159550f17bd0525a1871314d1e3d38fad6be1bc330d"
+    "times": [22728, 20760, 20744],
+    "median": 20760,
+    "peak": 1189,
+    "hash": "4d0508945deb73c3fb417d70a917fb25f29cabd8b39bf06eb1dbb236ebe8a984"
   },
   {
     "atATime": 2,
-    "times": [33088, 33448, 35179],
-    "median": 33448,
-    "peak": 1919,
-    "hash": "767f9b7459cc0b61e7b39159550f17bd0525a1871314d1e3d38fad6be1bc330d"
+    "times": [20274, 20319, 22821],
+    "median": 20319,
+    "peak": 1146,
+    "hash": "4d0508945deb73c3fb417d70a917fb25f29cabd8b39bf06eb1dbb236ebe8a984"
   },
   {
     "atATime": 4,
-    "times": [32664, 33010, 33007],
-    "median": 33007,
-    "peak": 2173,
-    "hash": "767f9b7459cc0b61e7b39159550f17bd0525a1871314d1e3d38fad6be1bc330d"
+    "times": [21447, 21723, 20915],
+    "median": 21447,
+    "peak": 1369,
+    "hash": "4d0508945deb73c3fb417d70a917fb25f29cabd8b39bf06eb1dbb236ebe8a984"
   },
   {
     "atATime": 8,
-    "times": [33155, 33967, 33361],
-    "median": 33361,
-    "peak": 2246,
-    "hash": "767f9b7459cc0b61e7b39159550f17bd0525a1871314d1e3d38fad6be1bc330d"
+    "times": [20921, 20847, 20791],
+    "median": 20847,
+    "peak": 1501,
+    "hash": "4d0508945deb73c3fb417d70a917fb25f29cabd8b39bf06eb1dbb236ebe8a984"
   }
 ]

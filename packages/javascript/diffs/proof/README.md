@@ -138,9 +138,9 @@ pnpm --filter @lumis-sh/diffs exec tsx proof/measure-large-diffs.ts /path/to/Typ
 
 ![Tables of browser times with and without the property](./12-large-diffs.png)
 
-On the server, each row is `renderDiff` in Node with another `wholeFileMaxLines`, from parsed data to HTML, with the files already in memory. "Files by hunk" are the ones above the limit, and without `loadDiffFiles` all files but the new and the deleted ones. The time follows the megabytes that Lumis highlights. The smaller diff touches 13 generated files of 1 MB each, and the limit of 10,000 lines leaves them out.
+On the server, each row is `renderDiff` in Node, from parsed data to HTML, with the files already in memory. The first row of each diff is the default, and the second is the same without the names of definitions from step 46. The third has `wholeFileMaxLines: Infinity`, and the last has no `loadDiffFiles`. "Files by hunk" are the ones whose hunks are highlighted on their own: those above the limit, and without `loadDiffFiles` all files but the new and the deleted ones. "Parsed" is the source that Lumis parses for the colors. Names take a second parse of every file, also above the limit.
 
-Names of definitions are off in these rows. Each row comes from a process of its own, and all of them take about 30 minutes. `12-server.json` has every run:
+The smaller diff touches 13 generated files of 1 MB each, and the limit of 10,000 lines leaves them out. Each number is the median of three processes that took turns, with the fastest and the slowest. All of them take about 45 minutes, and `12-server.json` has every run:
 
 ```bash
 pnpm --filter @lumis-sh/diffs exec tsx proof/measure-server.ts /path/to/TypeScript
@@ -152,29 +152,18 @@ The last table highlights 1, 2, 4 and 8 files at a time. It gains nothing, becau
 pnpm --filter @lumis-sh/diffs exec tsx proof/measure-concurrency.ts /path/to/TypeScript
 ```
 
-![Tables of server times and memory for five limits in both runtimes, and for 1 to 8 files at a time](./12-server-cost.png)
+![Tables of server times and memory in both runtimes, with the default limit, without names, without a limit and without loadDiffFiles, and for 1 to 8 files at a time](./12-server-cost.png)
 
-Step 46 names the definitions that a hunk changes. The next picture shows what that adds: the package before it, with it and with `disableSymbols`. Lumis parses a file a second time for its names, also above `wholeFileMaxLines`. Each number is the median of three processes that took turns, and `12-symbols.json` has every one of them. The second path is this package at commit `9f03b5cb1`:
+A CPU profile of the addon runs without names shows where the time goes, in one process with four runs per column. Most of it is Lumis's parse and queries. Lumis also maps every position of a source between UTF-8 and UTF-16 for the marks of changed words, which takes up to a fifth:
 
-```bash
-pnpm --filter @lumis-sh/diffs exec tsx proof/measure-symbols.ts /path/to/TypeScript /path/to/diffs-before
-```
-
-![A table of server times before names, with them and with them off](./12-symbol-cost.png)
-
-Timers around each part of `renderDiff`, in one native run without a limit, show where the time goes:
-
-| Part                                                                                               | 11,704 lines, 35.8 s | 70,614 lines, 16.1 s |
-| -------------------------------------------------------------------------------------------------- | -------------------- | -------------------- |
-| Lumis `highlight`, without its lines of HTML                                                       | 76.5%                | 73.0%                |
-| Lumis `renderLinesFromEvents`, which makes the lines of HTML and calls this package for each class | 19.4%                | 20.5%                |
-| Marks for annotations and changed words                                                            | 1.2%                 | 1.2%                 |
-| Comparing changed words                                                                            | 0.1%                 | 1.6%                 |
-| Rows                                                                                               | 0.4%                 | 1.5%                 |
-| Loading parsers                                                                                    | 1.4%                 | 1.2%                 |
-| Loading and splitting files                                                                        | 0.3%                 | 0.4%                 |
-
-The code of this package takes less than a tenth, also with the classes that it makes inside `renderLinesFromEvents`, which are 1% to 2% of a large file. So the time follows the bytes that Lumis highlights, and `wholeFileMaxLines` is what shortens it.
+| Part                                                         | 11,704 lines, default | 11,704 lines, `Infinity` | 70,614 lines, default | 70,614 lines, `Infinity` |
+| ------------------------------------------------------------ | --------------------- | ------------------------ | --------------------- | ------------------------ |
+| Parse and queries in the addon                               | 54.8%                 | 63.3%                    | 57.6%                 | 56.8%                    |
+| Position maps of Lumis                                       | 17.9%                 | 19.6%                    | 15.9%                 | 19.3%                    |
+| Lumis `renderLinesFromEvents`, which makes the lines of HTML | 6.4%                  | 4.0%                     | 11.2%                 | 10.0%                    |
+| Garbage collection                                           | 6.3%                  | 7.1%                     | 4.6%                  | 6.8%                     |
+| Finding the language of each file                            | 2.5%                  | 3.3%                     | 2.3%                  | 1.8%                     |
+| Everything else, with the rows and the changed words         | 12.1%                 | 2.7%                     | 8.4%                  | 5.3%                     |
 
 ## 13: a screen reader says what was added and removed
 
