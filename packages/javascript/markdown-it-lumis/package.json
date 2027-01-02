@@ -1,6 +1,6 @@
 {
   "name": "@lumis-sh/markdown-it-lumis",
-  "version": "0.3.3",
+  "version": "0.3.4",
   "description": "markdown-it plugin that adds syntax highlighting to fenced code blocks, using Lumis",
   "author": "Leandro Pereira",
   "license": "MIT",
