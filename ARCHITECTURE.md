@@ -369,8 +369,8 @@ time, which are the Node addon and the Elixir NIF. The `web-tree-sitter` runtime
 ports it in `packages/javascript/lumis/src/outline.ts`, and
 `fixtures/outline.json` pins the two together. They can still differ on a source
 with syntax errors, because `web-tree-sitter` parses UTF-16 and Tree-sitter's
-error recovery then builds another tree than it does from UTF-8. Java links the
-Rust crate and needs only an export.
+error recovery then builds another tree than it does from UTF-8. Java calls the
+`lumis` crate's `outline` through an export of its WebAssembly module.
 
 Those runtimes read the query from an optional `outline` field beside
 `brackets` in `PackagedLanguage` and `QueriesEntry`:
