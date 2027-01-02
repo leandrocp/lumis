@@ -8,7 +8,7 @@
  * `web-tree-sitter`. The addon reads the package in Rust and the other in
  * TypeScript, so the same expectations here are what pins the two together.
  */
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -29,6 +29,13 @@ function installAtRevision(language: string, revision: string | undefined): void
   );
 }
 
+/** Installs `language` without the parser its package should hold. */
+function installWithoutParser(language: string, revision: string): void {
+  installAtRevision(language, revision);
+  const directory = join(project, "node_modules", "@lumis-sh", `wasm-${language}`);
+  rmSync(join(directory, `tree-sitter-${language}.wasm`));
+}
+
 /** Writes `language`'s file: its entries, or `file` as it is. */
 function writeQueries(language: string, file: object[] | string, describes = language): void {
   writeFileSync(
@@ -47,6 +54,8 @@ beforeAll(() => {
   installAtRevision("xml", "xml-new");
   installAtRevision("c", "c-old");
   installAtRevision("bash", "bash-new");
+  installWithoutParser("typescript", "typescript-new");
+  installWithoutParser("tsx", "tsx-new");
 
   mkdirSync(join(queriesRoot, "queries"), { recursive: true });
   writeFileSync(
@@ -66,6 +75,15 @@ beforeAll(() => {
       outline: "(pair key: (_) @name) @definition.variable",
     },
   ]);
+  writeQueries("typescript", [
+    {
+      revision: "typescript-new",
+      highlights: "(identifier) @number",
+      outline: "(class_declaration name: (_) @name) @definition.class",
+    },
+  ]);
+  // What a queries package older than the outline query holds.
+  writeQueries("tsx", [{ revision: "tsx-new", highlights: "(identifier) @number" }]);
   writeQueries("css", [
     { revision: "css-new", highlights: "(tag_name) @number" },
     { revision: "css-old", highlights: "(tag_name) @boolean" },
@@ -164,6 +182,17 @@ describe("the installed queries package", () => {
 
     expect(hl.outline('{"a": 1}', "json").map(({ name }) => name)).toEqual(['"a"']);
     expect(() => hl.outline("a { color: red }", "css")).toThrow("no outline query");
+  });
+
+  it("says whether there is an outline query without reading the parser", async () => {
+    const { createHighlighter, hasOutline } = await import("../src/index.js");
+    const hl = await createHighlighter({ languages: [] });
+    await expect(hl.loadLanguage("typescript")).rejects.toThrow(/no such file|could not be/iu);
+
+    expect(await hasOutline("typescript")).toBe(true);
+    expect(await hasOutline("ts")).toBe(true);
+    expect(await hasOutline("tsx")).toBe(false);
+    await expect(hasOutline("go")).rejects.toThrow("@lumis-sh/wasm-go");
   });
 
   it("applies to a language imported from its installed package", async () => {

@@ -251,6 +251,16 @@ query so far. Any other language returns `OutlineError::NoQuery`, so an empty
 list means the file has no named definitions. Variables declared by
 destructuring are left out.
 
+[`has_outline()`](https://docs.rs/lumis/latest/lumis/fn.has_outline.html) says
+whether a language has an outline query, without parsing anything:
+
+```rust
+use lumis::{has_outline, languages::Language};
+
+has_outline(Language::TypeScript); // true
+has_outline(Language::JSON); // false
+```
+
 A Go method is declared outside its type, which can be in another file, so its
 path is its name alone. `container` holds the type's name: `ByAge` for
 `func (a *ByAge) Len() int`. It is `None` everywhere else so far.
