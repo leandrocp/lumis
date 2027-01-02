@@ -2,6 +2,7 @@ import type { Node, Point, QueryCapture, QueryMatch, Range } from "web-tree-sitt
 import {
   composeDiffWordDecorations,
   composeRainbowDecorations,
+  lineSpans,
   type RainbowRange,
 } from "./decorations.js";
 import { diffWordRanges, type DiffLine } from "./diff-words.js";
@@ -11,6 +12,8 @@ import { DEFAULT_MATCH_LIMIT, DEFAULT_TIME_LIMIT, MAX_MATCH_LIMIT } from "./type
 import type {
   Budget,
   BudgetExhausted,
+  HighlightOptions,
+  LineSpec,
   LoadedLanguage,
   WasmLoadedLanguage,
   LumisHighlightEvent,
@@ -210,6 +213,69 @@ function nodeStartByte(node: Node, maps: SourceMaps): number {
 
 function nodeEndByte(node: Node, maps: SourceMaps): number {
   return maps.utf8Offsets[node.endIndex] ?? 0;
+}
+
+interface ByteRange {
+  startByte: number;
+  endByte: number;
+}
+
+// The bytes of `lines`, sorted and disjoint. Each line holds its own newline.
+// The port of `line_byte_ranges` in `crates/lumis-core/src/decorations.rs`.
+function lineByteRanges(lines: readonly LineSpec[], maps: SourceMaps): ByteRange[] {
+  return lineSpans(lines)
+    .map(([start, end]) => ({
+      startByte: maps.byteLineStarts[start - 1] ?? maps.sourceUtf8ByteLength,
+      endByte: maps.byteLineStarts[end] ?? maps.sourceUtf8ByteLength,
+    }))
+    .filter(({ startByte, endByte }) => startByte < endByte);
+}
+
+// The first of `ranges` that ends after `byte`.
+function rangeAfter(ranges: readonly ByteRange[], byte: number): ByteRange | undefined {
+  let low = 0;
+  let high = ranges.length;
+  while (low < high) {
+    const middle = (low + high) >>> 1;
+    if (ranges[middle]!.endByte <= byte) low = middle + 1;
+    else high = middle;
+  }
+  return ranges[low];
+}
+
+// Whether the bytes share one with `ranges`, or are empty and inside one.
+function covers(
+  ranges: readonly ByteRange[] | undefined,
+  startByte: number,
+  endByte: number,
+): boolean {
+  if (!ranges) return true;
+  const range = rangeAfter(ranges, startByte);
+  return range !== undefined && (range.startByte <= startByte || range.startByte < endByte);
+}
+
+// Whether the injected layer can highlight a covered byte. Its nodes may run on
+// between two contents, so what lies between them counts.
+function coversInjection(
+  byteRanges: readonly ByteRange[] | undefined,
+  contents: readonly Range[],
+  maps: SourceMaps,
+): boolean {
+  if (!byteRanges) return true;
+  let startIndex = Number.POSITIVE_INFINITY;
+  let endIndex = 0;
+  for (const content of contents) {
+    startIndex = Math.min(startIndex, content.startIndex);
+    endIndex = Math.max(endIndex, content.endIndex);
+  }
+  return covers(byteRanges, maps.utf8Offsets[startIndex] ?? 0, maps.utf8Offsets[endIndex] ?? 0);
+}
+
+function startingInside<T extends ByteRange>(
+  byteRanges: readonly ByteRange[] | undefined,
+  ranges: T[],
+): T[] {
+  return ranges.filter(({ startByte }) => covers(byteRanges, startByte, startByte));
 }
 
 interface MatchQueue {
@@ -577,6 +643,7 @@ function collectHighlightLayers(
   depth: number,
   matchLimit: number,
   budget: BudgetState,
+  byteRanges: ByteRange[] | undefined,
   includedRanges?: Range[],
   parentLanguageName?: string,
 ): HighlightLayer[] {
@@ -619,6 +686,7 @@ function collectHighlightLayers(
         depth,
         matchLimit,
         budget,
+        byteRanges,
         parentLanguageName,
       ),
     );
@@ -644,12 +712,14 @@ function collectInjectedLayers(
   depth: number,
   matchLimit: number,
   budget: BudgetState,
+  byteRanges: ByteRange[] | undefined,
   parentLanguageName?: string,
 ): HighlightLayer[] {
   const layers: HighlightLayer[] = [];
   const combined = new Map<string, { languageName: string; ranges: Range[] }>();
 
   const inject = (languageName: string, ranges: Range[]) => {
+    if (!coversInjection(byteRanges, ranges, maps)) return;
     layers.push(
       ...injectedLayers(
         languageName,
@@ -661,6 +731,7 @@ function collectInjectedLayers(
         depth,
         matchLimit,
         budget,
+        byteRanges,
       ),
     );
   };
@@ -699,6 +770,7 @@ function injectedLayers(
   depth: number,
   matchLimit: number,
   budget: BudgetState,
+  byteRanges: ByteRange[] | undefined,
 ): HighlightLayer[] {
   const injectedLanguage = resolveInjectedLanguage(runtime, languageName, budget);
   if (!injectedLanguage) {
@@ -715,6 +787,7 @@ function injectedLayers(
     depth + 1,
     matchLimit,
     budget,
+    byteRanges,
     ranges,
     language.definition.id,
   );
@@ -1058,7 +1131,7 @@ export function buildHighlightEventsWithSourceIndex(
   source: string,
   language: WasmLoadedLanguage,
   runtime: RuntimeLookup,
-  options: { rainbowBrackets?: boolean; wordDiff?: boolean; budget?: Budget } = {},
+  options: Omit<HighlightOptions, "annotations"> = {},
 ): {
   events: LumisHighlightEvent[];
   sourceIndex: SourceIndex;
@@ -1075,9 +1148,19 @@ export function buildHighlightEventsWithSourceIndex(
     deadline: timeLimit > 0 ? deadlineIn(timeLimit) : undefined,
     exceededMatchLimit: false,
   };
-  const layers = collectHighlightLayers(source, maps, runtime, language, 0, matchLimit, budget);
+  const byteRanges = options.lines && lineByteRanges(options.lines, maps);
+  const layers = collectHighlightLayers(
+    source,
+    maps,
+    runtime,
+    language,
+    0,
+    matchLimit,
+    budget,
+    byteRanges,
+  );
 
-  return finishHighlight(source, language, maps, matchLimit, budget, layers, options);
+  return finishHighlight(source, language, maps, matchLimit, budget, layers, options, byteRanges);
 }
 
 // The events a finished walk produces, or the plain document when it ran out of
@@ -1095,7 +1178,8 @@ function finishHighlight(
   matchLimit: number,
   budget: BudgetState,
   layers: HighlightLayer[],
-  options: { rainbowBrackets?: boolean; wordDiff?: boolean },
+  options: Omit<HighlightOptions, "annotations" | "budget">,
+  byteRanges: ByteRange[] | undefined,
 ): { events: LumisHighlightEvent[]; sourceIndex: SourceIndex; budget?: BudgetExhausted } {
   const plain = (): {
     events: LumisHighlightEvent[];
@@ -1109,10 +1193,11 @@ function finishHighlight(
 
   if (budget.deadline?.expired) return plain();
 
-  const events = decorate(source, buildNestedEvents(layers, maps), language, maps, {
+  const events = decorate(source, buildNestedEvents(layers, maps, byteRanges), language, maps, {
     ...options,
     matchLimit,
     budget,
+    byteRanges,
   });
   if (!events) return plain();
 
@@ -1127,7 +1212,7 @@ export function buildHighlightEvents(
   source: string,
   language: WasmLoadedLanguage,
   runtime: RuntimeLookup,
-  options: { rainbowBrackets?: boolean; wordDiff?: boolean; budget?: Budget } = {},
+  options: Omit<HighlightOptions, "annotations"> = {},
 ): LumisHighlightEvent[] {
   return buildHighlightEventsWithSourceIndex(source, language, runtime, options).events;
 }
@@ -1263,9 +1348,10 @@ function applyRainbowBrackets(
   maps: SourceMaps,
   matchLimit: number,
   budget: BudgetState,
+  byteRanges: ByteRange[] | undefined,
 ): LumisHighlightEvent[] {
   const ranges = queryRainbowBracketRanges(source, language, maps, matchLimit, budget);
-  return composeRainbowDecorations(events, ranges, maps);
+  return composeRainbowDecorations(events, startingInside(byteRanges, ranges), maps);
 }
 
 const DIFF_LANGUAGE = "diff";
@@ -1282,16 +1368,25 @@ function decorate(
     wordDiff?: boolean;
     matchLimit: number;
     budget: BudgetState;
+    byteRanges: ByteRange[] | undefined;
   },
 ): LumisHighlightEvent[] | undefined {
-  const { budget } = options;
+  const { budget, byteRanges } = options;
   let decorated = events;
   if (options.wordDiff && language.definition.id === DIFF_LANGUAGE) {
-    decorated = applyDiffWords(source, decorated, language, maps, budget);
+    decorated = applyDiffWords(source, decorated, language, maps, budget, byteRanges);
     if (budget.deadline?.passed()) return undefined;
   }
   if (options.rainbowBrackets) {
-    decorated = applyRainbowBrackets(source, decorated, language, maps, options.matchLimit, budget);
+    decorated = applyRainbowBrackets(
+      source,
+      decorated,
+      language,
+      maps,
+      options.matchLimit,
+      budget,
+      byteRanges,
+    );
     if (budget.deadline?.expired) return undefined;
   }
   return decorated;
@@ -1307,6 +1402,7 @@ function applyDiffWords(
   language: WasmLoadedLanguage,
   maps: SourceMaps,
   budget: BudgetState,
+  byteRanges: ByteRange[] | undefined,
 ): LumisHighlightEvent[] {
   const progressCallback = budget.deadline ? () => budget.deadline?.passed() ?? false : undefined;
   const tree = parseWithin(language, source, budget, undefined, progressCallback);
@@ -1332,7 +1428,9 @@ function applyDiffWords(
     }
     const stop = (): boolean => budget.deadline?.passed() ?? false;
     const ranges = diffWordRanges(maps.sourceBytes, lines, stop);
-    return ranges ? composeDiffWordDecorations(events, ranges, maps) : events;
+    return ranges
+      ? composeDiffWordDecorations(events, startingInside(byteRanges, ranges), maps)
+      : events;
   } finally {
     tree.delete();
   }
@@ -1694,13 +1792,18 @@ function closeLayerSpan(open: OpenHighlight[], layer: LayerState, events: Coales
       break;
     }
   }
+  suspend(open, index, events);
+  open.splice(index, 1);
+}
+
+// Closes the open spans from `index` on, for `reopen` to write again.
+function suspend(open: OpenHighlight[], index: number, events: Coalescing): void {
   for (const highlight of open.slice(index)) {
     if (highlight.written) {
       highlight.written = false;
       events.end();
     }
   }
-  open.splice(index, 1);
 }
 
 // Writes the spans `closeLayerSpan` closed and left open, before the next text
@@ -1714,7 +1817,11 @@ function reopen(open: OpenHighlight[], events: Coalescing): void {
   }
 }
 
-function buildNestedEvents(inputLayers: HighlightLayer[], maps: SourceMaps): HighlightEvent[] {
+function buildNestedEvents(
+  inputLayers: HighlightLayer[],
+  maps: SourceMaps,
+  byteRanges: ByteRange[] | undefined,
+): HighlightEvent[] {
   const events = new Coalescing();
 
   const layers: LayerState[] = inputLayers.map((layer) => ({
@@ -1734,11 +1841,17 @@ function buildNestedEvents(inputLayers: HighlightLayer[], maps: SourceMaps): Hig
   let cursor = 0;
   let lastHighlightRange: { startByte: number; endByte: number; depth: number } | undefined;
 
+  // Splits the source where the byte ranges start and end, with the open spans
+  // around the parts inside them only.
   function emitSource(endByte: number): void {
-    if (endByte > cursor) {
-      reopen(open, events);
-      events.source(cursor, endByte);
-      cursor = endByte;
+    while (cursor < endByte) {
+      const range = byteRanges && rangeAfter(byteRanges, cursor);
+      const inside = covers(byteRanges, cursor, cursor);
+      const until = Math.min((inside ? range?.endByte : range?.startByte) ?? endByte, endByte);
+      if (inside) reopen(open, events);
+      else suspend(open, 0, events);
+      events.source(cursor, until);
+      cursor = until;
     }
   }
 
@@ -1758,9 +1871,12 @@ function buildNestedEvents(inputLayers: HighlightLayer[], maps: SourceMaps): Hig
     if (!capture) continue;
 
     emitSource(capture.startByte);
-    reopen(open, events);
-    events.start(capture.scope, capture.language);
-    open.push({ capture, layer, written: true });
+    const written = covers(byteRanges, cursor, cursor);
+    if (written) {
+      reopen(open, events);
+      events.start(capture.scope, capture.language);
+    }
+    open.push({ capture, layer, written });
     layer.highlightEndStack.push(capture.endByte);
     lastHighlightRange = {
       startByte: capture.startByte,
