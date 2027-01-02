@@ -190,7 +190,7 @@
     "test:all-languages": "vitest run test/all-languages.test.ts",
     "dev": "vite",
     "docs": "typedoc",
-    "lint": "oxlint -c ../../../.oxlintrc.json --type-aware --deny-warnings --report-unused-disable-directives --ignore-pattern 'examples/**' .",
+    "lint": "oxlint -c ../../../.oxlintrc.json --type-aware --deny-warnings --report-unused-disable-directives --ignore-pattern 'examples/**' . && tsc --noEmit",
     "prepack": "pnpm run build"
   },
   "dependencies": {
