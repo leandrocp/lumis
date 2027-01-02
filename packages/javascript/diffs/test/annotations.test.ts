@@ -179,7 +179,6 @@ describe("annotations on a diff", () => {
     const page = await diff(slow, {
       annotations,
       budget: { timeLimit: 20 },
-      wholeFileMaxLines: Infinity,
     });
 
     expect(page.querySelectorAll("[data-lumis-diffs-colors='none']")).toHaveLength(1);

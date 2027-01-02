@@ -149,16 +149,12 @@ describe("an annotation with a path", () => {
     }));
     expect(annotations).toHaveLength(3);
 
-    for (const wholeFileMaxLines of [10_000, 0]) {
-      const page = await render(files, { loadDiffFiles, annotations, wholeFileMaxLines });
-      // The one change in the method, read from the source of both versions.
-      const emit = marked(page, '[data-path="RichHandler.emit"]').filter((row) =>
-        /^[-+]/u.test(row),
-      );
-      expect(emit).toEqual(["+150             from .traceback import Traceback"]);
-      for (const { data } of annotations) {
-        expect(marked(page, `[data-path="${data.path}"]`).length, data.path).toBeGreaterThan(0);
-      }
+    const page = await render(files, { loadDiffFiles, annotations });
+    // The one change in the method, read from the source of both versions.
+    const emit = marked(page, '[data-path="RichHandler.emit"]').filter((row) => /^[-+]/u.test(row));
+    expect(emit).toEqual(["+150             from .traceback import Traceback"]);
+    for (const { data } of annotations) {
+      expect(marked(page, `[data-path="${data.path}"]`).length, data.path).toBeGreaterThan(0);
     }
   });
 });

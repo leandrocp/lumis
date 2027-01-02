@@ -53,7 +53,7 @@ const html = await renderDiff(parsePatch(patch), {
 });
 ```
 
-Without `loadDiffFiles`, each hunk is highlighted on its own. Some lines then get other colors, and the file's element has `data-lumis-diffs-colors="patch"`. The same happens to a file of more than 10,000 lines, see [Large diffs](#large-diffs).
+Without `loadDiffFiles`, each hunk is highlighted on its own. Some lines then get other colors, and the file's element has `data-lumis-diffs-colors="patch"`.
 
 ## Names of changed definitions
 
@@ -346,23 +346,23 @@ const html = await renderDiff(files, { budget: { timeLimit: 1000 } });
 
 ## Large diffs
 
-On the server, `renderDiff` parses both versions of each file in full and then colors only the lines that the diff shows. The colors are those of the whole file. A file with Hebrew or Arabic letters is colored in full, because the place of such a word can depend on other lines. A changed file with more than 10,000 lines in its longer version is the exception. Each of its hunks is highlighted on its own, as without `loadDiffFiles`, and its element has `data-lumis-diffs-colors="patch"`. `wholeFileMaxLines` moves the limit:
+On the server, `renderDiff` parses both versions of each file in full and then colors only the lines that the diff shows. The colors are those of the whole file, however long it is. A file with Hebrew or Arabic letters is colored in full, because the place of such a word can depend on other lines.
+
+So a one-line change in a file of 1 MB costs a parse of 2 MB. A diff of 11,704 lines whose files hold 47.5 MB takes 17 seconds without names, and 13 of its files are generated ones of 1 MB. One of 70,614 lines takes 9 seconds. Leave generated files out, or render them in a call of their own without `loadDiffFiles`, which parses only the lines of the patch:
 
 ```ts
-const html = await renderDiff(files, { loadDiffFiles, wholeFileMaxLines: 20_000 });
+const html = await renderDiff(generated);
 ```
 
-`Infinity` turns it off. A diff of 11,704 lines whose files hold 47.5 MB then takes 33 seconds and 2.0 GB of memory, instead of 4 seconds and 0.8 GB. Step 12 of `proof/README.md` in the repository has the numbers.
-
-The names of changed definitions come from a second parse of both versions of each file, also above the limit. They take a diff of 11,704 lines from 3.7 to 6.6 seconds and one of 70,614 lines from 10.6 to 14.3 seconds. In both, the two versions of `checker.ts` of TypeScript, with up to 53,015 lines each, take about one second of that. `disableSymbols: true` gives the time back:
+The names of changed definitions come from a second parse of both versions. They add 3 seconds to the first diff and 4 to the second, and `disableSymbols: true` gives the time back:
 
 ```ts
 const html = await renderDiff(files, { loadDiffFiles, disableSymbols: true });
 ```
 
-The limit does not apply where every line is shown: `renderFile`, a new or a deleted file, and `expandUnchanged`. Leave out large generated files there, or cache the HTML.
+Every line is colored where every line is shown: in `renderFile`, in a new or a deleted file, and with `expandUnchanged`. Step 12 of `proof/README.md` in the repository has the numbers.
 
-`wholeFileMaxLines` takes the place of `tokenizeMaxLength` in `@pierre/diffs`. Both count the lines of the longer version. Above its limit, 100,000 by default, that library shows plain text, and this one still colors the hunks.
+`wholeFileMaxLines` has no effect. It was the length above which the hunks of a file were highlighted on their own. `tokenizeMaxLength` of `@pierre/diffs`, which shows plain text above 100,000 lines, has no counterpart.
 
 Each file is a `<section>` with `content-visibility: auto`, so the browser lays out and draws only the files near the screen. Find, select all and copy still cover the whole diff. Without `attach`, Chromium needs more than 4 GB of memory to copy a diff of 70,614 lines at once, and the tab ends when there is no more. With `attach`, the same copy takes 0.4 seconds. In Firefox, a screen reader gets the code of a file only once the file is near the screen.
 

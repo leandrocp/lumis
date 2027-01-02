@@ -275,7 +275,6 @@ describe("the time limit", () => {
     const files = [slowDiff(), diff("let a = 1;\n", "let a = 2;\n", "fast.rs")];
     const page = await render(files, {
       budget: { timeLimit: 20 },
-      wholeFileMaxLines: Infinity,
     });
     const [slow, fast] = page.querySelectorAll<HTMLElement>(".ldf-file");
     if (slow == null || fast == null) throw new Error("A file is missing");
@@ -426,68 +425,20 @@ describe("the colors of a row", () => {
   });
 });
 
-/** A change on the last line of a file with this many lines. */
-function longDiff(lines: number): FileDiffMetadata {
-  const start = "a\n".repeat(lines - 1);
-  return diff(`${start}a\n`, `${start}b\n`, "a.txt");
-}
+describe("the colors of a long file", () => {
+  it("come from the whole file, whatever wholeFileMaxLines says", async () => {
+    // Only the first and the last line say that the others are a comment.
+    const before = ["/*", ...Array.from({ length: 10_500 }, (_, index) => `let a${index};`), "*/"];
+    const after = before.with(200, "let b = 1;").with(9000, "let c = 2;");
+    const file = diff(before.join("\n"), after.join("\n"));
+    const html = await renderDiff(file);
 
-describe("wholeFileMaxLines", () => {
-  /** Two hunks in a comment of 30 lines, which only the whole file shows to be one. */
-  const before = ["/*", ...Array.from({ length: 28 }, (_, index) => `let a${index};`), "*/", ""];
-  const after = before.with(8, "let b = 1;").with(22, "let c = 2;");
-  const old = { name: "a.rs", contents: before.join("\n") };
-  /** Shorter than the old version by one line, which is in the second hunk. */
-  const now = { name: "a.rs", contents: after.toSpliced(23, 1).join("\n") };
-
-  it("colors a file hunk by hunk when its longer version has more lines", async () => {
-    for (const file of [diffFiles(old, now), diffFiles(now, old)]) {
-      const whole = await render(file, { wholeFileMaxLines: 30 });
-      const hunks = await render(file, { wholeFileMaxLines: 29 });
-
-      expect([colors(whole), colors(hunks)]).toEqual([[null], ["patch"]]);
-      expect(texts(whole, ".ldf-t-keyword")).toEqual([]);
-      expect(texts(hunks, ".ldf-t-keyword").length).toBeGreaterThan(10);
-      expect(rowTexts(hunks)).toEqual(rowTexts(whole));
-    }
-  });
-
-  it("gives the HTML of the patch alone but for the headings, with and without loadDiffFiles", async () => {
-    const annotations = [
-      { side: "additions", start: { line: 23, column: 4 }, end: { line: 23, column: 5 } },
-    ] as const;
-    for (const options of [{}, { diffStyle: "split" }] as const) {
-      const files = parsePatch(commitPatch);
-      const limited = { ...options, loadDiffFiles, wholeFileMaxLines: 0 };
-      const [loaded, alone] = [await render(files, limited), await render(files, options)];
-      expect(withoutHeadings(loaded).innerHTML).toBe(withoutHeadings(alone).innerHTML);
-
-      const whole = await render(diffFiles(old, now), { ...options, annotations });
-      const hunks = await render(diffFiles(old, now), {
-        ...options,
-        annotations,
-        wholeFileMaxLines: 0,
-      });
-      expect(texts(hunks, ".ldf-range")).toEqual(["c"]);
-      expect(rowTexts(hunks)).toEqual(rowTexts(whole));
-    }
-  });
-
-  it("does not apply to a file that is shown in full", async () => {
-    const empty = { name: "a.rs", contents: "" };
-    const all = { wholeFileMaxLines: 0 };
-    const page = await render([diffFiles(empty, now), diffFiles(old, empty)], all);
-    expect(colors(page)).toEqual([null, null]);
+    const page = document.createElement("div");
+    page.innerHTML = html;
+    expect(page.querySelectorAll(".ldf-hunk")).toHaveLength(2);
+    expect(colors(page)).toEqual([null]);
     expect(texts(page, ".ldf-t-keyword")).toEqual([]);
-
-    const expanded = await render(diffFiles(old, now), { ...all, expandUnchanged: true });
-    expect(colors(expanded)).toEqual([null]);
-    expect(texts(expanded, ".ldf-t-keyword")).toEqual([]);
-  });
-
-  it("is 10,000 lines unless you say otherwise", async () => {
-    expect(colors(await render([longDiff(10_000), longDiff(10_001)]))).toEqual([null, "patch"]);
-    expect(colors(await render(longDiff(10_001), { wholeFileMaxLines: Infinity }))).toEqual([null]);
+    expect(await renderDiff(file, { wholeFileMaxLines: 0 })).toBe(html);
   });
 });
 

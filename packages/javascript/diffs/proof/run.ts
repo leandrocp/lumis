@@ -13,7 +13,7 @@ import { renderedFile } from "./09-render-file.js";
 import { patchOnly } from "./10-patch-only.js";
 import { copied } from "./11-copy.js";
 import { largeDiffs } from "./12-large-diffs.js";
-import { serverCost, symbolCost } from "./12-server-cost.js";
+import { serverCost, versionCost } from "./12-server-cost.js";
 import { spokenRows } from "./13-screen-reader.js";
 import { fileLines } from "./14-file-lines.js";
 import { timeLimit } from "./15-time-limit.js";
@@ -56,6 +56,7 @@ import { receivers } from "./54-receiver.js";
 import { countedComments, foldedComments, selectedComments } from "./55-comments.js";
 import { exunit } from "./58-exunit.js";
 import { newLanguage } from "./59-new-language.js";
+import { longFile } from "./60-long-file.js";
 
 const STEPS: Readonly<Record<string, () => string | Promise<string>>> = {
   "01-check": check,
@@ -78,7 +79,7 @@ const STEPS: Readonly<Record<string, () => string | Promise<string>>> = {
   "11-copy": copied,
   "12-large-diffs": largeDiffs,
   "12-server-cost": serverCost,
-  "12-symbol-cost": symbolCost,
+  "12-versions": versionCost,
   "13-screen-reader": spokenRows,
   "14-file-lines": fileLines,
   "15-time-limit": timeLimit,
@@ -113,6 +114,7 @@ const STEPS: Readonly<Record<string, () => string | Promise<string>>> = {
   "57-summarize-comment": countedComments,
   "58-exunit": exunit,
   "59-new-language": newLanguage,
+  "60-long-file": longFile,
 };
 
 /** Steps that need a moving mouse. Each writes a GIF and returns its size in bytes. */

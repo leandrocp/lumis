@@ -3,7 +3,7 @@
  * and writes the numbers to `12-server.json`. Takes the path of a clone of
  * microsoft/TypeScript with the tags v5.4.5, v5.7.3 and v5.8.3. Each row runs in
  * a process of its own, so its peak memory is its own. Symbols are off, and
- * `measure-symbols.ts` measures what they add.
+ * `measure-versions.ts` measures what they add.
  */
 import { execFileSync } from "node:child_process";
 import { writeFileSync } from "node:fs";
@@ -11,7 +11,6 @@ import { cpus } from "node:os";
 import { performance } from "node:perf_hooks";
 import { parsePatch, renderDiff } from "../src/index.js";
 import type { RenderDiffOptions } from "../src/index.js";
-import { splitLines } from "../src/hunks.js";
 import { lacksLines } from "../src/load-files.js";
 import type { ServerCost } from "./12-server-cost.js";
 import { LARGE_DIFFS, readTypeScript } from "./typescript.js";
@@ -19,10 +18,10 @@ import type { TypeScriptDiff } from "./typescript.js";
 
 const RUNS = 3;
 
-/** The values of `wholeFileMaxLines` to compare, and `patch` for no `loadDiffFiles`. */
-const LIMITS = ["5000", "10000", "20000", "Infinity", "patch"] as const;
+/** Where the colors come from: `loadDiffFiles`, or the patch alone. */
+const SOURCES = ["whole", "patch"] as const;
 
-const [clone, index, limit = "", symbols = "off"] = process.argv.slice(2);
+const [clone, index, colors = "", symbols = "off"] = process.argv.slice(2);
 if (clone == null) throw new Error("Pass the path of a clone of microsoft/TypeScript");
 
 /** Megabytes of memory that the process had at most. */
@@ -31,23 +30,21 @@ function peak(): number {
 }
 
 /** Files of some HTML whose colors come from `patch`, or from `none` when Lumis ran out of time. */
-function countFiles(html: string, colors: "patch" | "none"): number {
-  return html.split(`data-lumis-diffs-colors="${colors}"`).length - 1;
+function countFiles(html: string, kind: "patch" | "none"): number {
+  return html.split(`data-lumis-diffs-colors="${kind}"`).length - 1;
 }
 
-/** Megabytes of source that `renderDiff` highlights. */
-function highlighted({ patch, versions }: TypeScriptDiff): number {
+/** Megabytes of source that Lumis parses for `renderDiff`. */
+function parsed({ patch, versions }: TypeScriptDiff): number {
   let bytes = 0;
   for (const file of parsePatch(patch)) {
-    const shown = [file.deletionLines, file.additionLines];
-    const { oldFile, newFile } =
-      limit !== "patch" && lacksLines(file)
-        ? versions(file.name)
-        : { oldFile: null, newFile: null };
-    const whole = [oldFile, newFile].map((version) => splitLines(version?.contents ?? ""));
-    const length = Math.max(...whole.map((lines) => lines.length));
-    const isWhole = length > 0 && length <= Number(limit);
-    for (const lines of isWhole ? whole : shown) bytes += Buffer.byteLength(lines.join(""));
+    if (colors === "whole" && lacksLines(file)) {
+      const { oldFile, newFile } = versions(file.name);
+      bytes += Buffer.byteLength(oldFile?.contents ?? "");
+      bytes += Buffer.byteLength(newFile?.contents ?? "");
+    } else {
+      bytes += Buffer.byteLength([...file.deletionLines, ...file.additionLines].join(""));
+    }
   }
   return Math.round(bytes / 1e5) / 10;
 }
@@ -57,14 +54,10 @@ async function measure(path: string, large: (typeof LARGE_DIFFS)[number]): Promi
   const diff = readTypeScript(path, large);
   const disableSymbols = symbols === "off";
   const options: RenderDiffOptions =
-    limit === "patch"
+    colors === "patch"
       ? { disableSymbols }
-      : {
-          disableSymbols,
-          loadDiffFiles: async ({ name }) => diff.versions(name),
-          wholeFileMaxLines: Number(limit),
-        };
-  const source = highlighted(diff);
+      : { disableSymbols, loadDiffFiles: async ({ name }) => diff.versions(name) };
+  const source = parsed(diff);
   const before = peak();
   const times: number[] = [];
   let html = "";
@@ -77,7 +70,7 @@ async function measure(path: string, large: (typeof LARGE_DIFFS)[number]): Promi
   const [first, ...warm] = times;
   const cost = {
     command: diff.command,
-    limit,
+    colors,
     files: parsePatch(diff.patch).length,
     byHunk: countFiles(html, "patch"),
     source,
@@ -113,7 +106,7 @@ if (only == null) {
   const costs: ServerCost[] = [];
   for (const diff of LARGE_DIFFS.keys()) {
     for (const runtime of ["native", "wasm"] as const) {
-      for (const wanted of LIMITS) costs.push(measureAlone(clone, diff, runtime, wanted));
+      for (const wanted of SOURCES) costs.push(measureAlone(clone, diff, runtime, wanted));
     }
   }
   const machine = `${cpus()[0]?.model ?? "unknown CPU"}, Node ${process.versions.node}`;

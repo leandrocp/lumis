@@ -109,11 +109,8 @@ describe("the header of a file with such a character", () => {
 
   it("says so for a line that is not shown, when the whole file is known", async () => {
     const loadDiffFiles = async () => ({ oldFile: old, newFile: now });
-    for (const wholeFileMaxLines of [1, 10_000]) {
-      const options = { wholeFileMaxLines, loadDiffFiles };
-      expect(notices(await renderDiff(diffFiles(old, now), options))).toEqual([NOTICE]);
-      expect(notices(await renderDiff(parsePatch(patch), options))).toEqual([NOTICE]);
-    }
+    expect(notices(await renderDiff(diffFiles(old, now)))).toEqual([NOTICE]);
+    expect(notices(await renderDiff(parsePatch(patch), { loadDiffFiles }))).toEqual([NOTICE]);
     expect(notices(await renderDiff(parsePatch(patch)))).toEqual([null]);
     expect(notices(await renderFile(now, { lines: [1, 2] }))).toEqual([NOTICE]);
     expect(notices(await renderFile({ name: "a.ts", contents: "x;\n" }))).toEqual([null]);
