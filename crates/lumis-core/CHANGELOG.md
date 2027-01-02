@@ -1,3 +1,11 @@
+## [6.9.0](https://github.com/leandrocp/lumis/compare/cargo-lumis-core/v6.8.1...cargo-lumis-core/v6.9.0) (2027-01-02)
+
+### Features
+
+- **rust:** Highlight only the lines you name in [\#2387](https://github.com/leandrocp/lumis/pull/2387)
+- **elixir:** Highlight only the lines you name in [\#2392](https://github.com/leandrocp/lumis/pull/2392)
+- Add guess_file to detect a language from a file in [\#2406](https://github.com/leandrocp/lumis/pull/2406)
+
 ## [6.8.1](https://github.com/leandrocp/lumis/compare/cargo-lumis-core/v6.8.0...cargo-lumis-core/v6.8.1) (2026-12-31)
 
 ### Bug Fixes
