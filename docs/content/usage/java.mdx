@@ -87,6 +87,38 @@ The Java package supports the following formatters: `TERMINAL` (the default), `H
 
 `highlight` takes a `String` or UTF-8 bytes and returns a `LumisResult`. Read the output with `string()` or `bytes()`. `failure()` is true when highlighting failed, and `error()` returns the cause.
 
+## Outline a file
+
+`outline` lists the named functions, methods, classes, types and top-level variables in a source. Use it to say which method a line is in, or which definitions a change touches.
+
+```java
+var source = String.join("\n",
+    "class Store {",
+    "    // Loads one.",
+    "    String load(int id) {",
+    "        return names.get(id);",
+    "    }",
+    "}");
+
+for (var definition : lumis.outline(source, Lang.JAVA).definitions()) {
+    System.out.println(definition.kind() + " " + definition.name()
+        + " " + definition.lines().first() + "-" + definition.lines().last());
+}
+// CLASS Store 1-6
+// METHOD load 3-5
+```
+
+Definitions come in source order, each after the one around it, and `parent()` is the index of that one. So the last definition whose `lines()` contain a line is the innermost one there.
+
+`range()` covers the whole definition and `nameRange()` its name, in UTF-8 bytes. They index `source.getBytes(StandardCharsets.UTF_8)`, not the `String`. `docLines()` holds the lines of the comments directly above a definition, which `lines()` leaves out. A Go method is declared outside its type, and `container()` holds that type's name.
+
+Elixir, Go, Java, JavaScript, Python, Rust, TSX and TypeScript have an outline query so far. For any other language `outline` returns a failure, so an empty list means the source has no named definitions. A source that takes longer than five seconds is a failure too. `hasOutline` says which it will be:
+
+```java
+lumis.hasOutline(Lang.JAVA); // true
+lumis.hasOutline(Lang.JSON); // false
+```
+
 ## API reference
 
 See the [package source](https://github.com/leandrocp/lumis/tree/main/packages/java/lumis) for the full API.
