@@ -220,7 +220,7 @@ Java 11 or later. The jar has every language and theme:
 <dependency>
   <groupId>sh.lumis</groupId>
   <artifactId>lumis</artifactId>
-  <version>0.2.2</version>
+  <version>0.3.0</version>
 </dependency>
 ```
 
