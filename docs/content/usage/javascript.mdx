@@ -251,6 +251,21 @@ query so far, which comes with `@lumis-sh/queries`. For any other language
 list means the file has no named definitions. Variables declared by
 destructuring are left out.
 
+`hasOutline()` says whether a language has an outline query, without loading its
+parser:
+
+```ts
+import { hasOutline } from "@lumis-sh/lumis";
+import json from "@lumis-sh/wasm-json";
+import typescript from "@lumis-sh/wasm-typescript";
+
+await hasOutline(typescript); // true
+await hasOutline(json); // false
+```
+
+It is also `false` for plain text, for a name Lumis does not know, and when the
+installed `@lumis-sh/queries` is older than the language's outline query.
+
 A Go method is declared outside its type, which can be in another file, so its
 path is its name alone. `container` holds the type's name: `ByAge` for
 `func (a *ByAge) Len() int`. Only Go methods have one so far.
