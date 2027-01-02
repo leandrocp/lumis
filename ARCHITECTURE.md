@@ -628,10 +628,19 @@ end of the last line. The first query also covers the start of each node that
 reaches into the lines from above, such as a multi-line string. The color of a
 definition outside the lines is looked up when a reference first resolves to it.
 
-Many small queries over a flat file can cost more than one query over all of it.
-So a layer counts the work its queries report, and past a limit set by its size
-it runs the rest as one query. Lines that cover more than half of a layer use the
-normal query from the start.
+Many small queries can cost more than one query over the whole layer, so a layer
+gets the normal query when that is cheaper. It estimates this from the number of
+ranges and their size before the first query, and after each one from the work the
+queries report, which catches a flat file where every query visits every line.
+
+Two things a highlights query can do give a line another color than the whole file
+does. One pattern can capture two nodes, and a later pattern can take one of them,
+which drops the first pattern's color from both. That is missed when the node taken
+is outside the lines. An `#offset!` can also move a color out of its node and into
+the lines, which is missed too. Getting both right takes a query of the whole
+layer. No highlights query here has such an offset, and comparing 460,000 lines of
+real diffs found no color that the first one changed. Check for them when a new
+query makes `lines` and the whole file disagree.
 
 An injected language is loaded and parsed only when its content reaches into the
 lines. One joined by `injection.combined` is parsed whole, because its pieces are

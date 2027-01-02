@@ -96,12 +96,17 @@
 //   and starts each query at the end of the sibling before, because a pattern can match two
 //   siblings. A definition outside the ranges takes its highlight from patterns that were not
 //   run on it, so `definition_highlight` looks it up when a reference first resolves to it,
-//   one `DEFINITION_BLOCK` at a time. `BYTES_PER_WORK` bounds both kinds of small query, and
-//   a layer that the ranges cover more than half of is queried whole.
+//   one `DEFINITION_BLOCK` at a time. A layer is queried whole instead when the ranges would
+//   cost more, by `BYTES_PER_WORK`: before the first query from how many there are and the
+//   bytes they cover, and after each from the work they report, projected over those left.
 //   Injections outside the ranges are neither resolved nor parsed. A combined injection is
 //   still found over the whole tree, and parsed whole when a range meets any byte from its
 //   first content to its last. `NestedHighlights` closes open spans where a range ends and
-//   reopens them where the next one starts.
+//   reopens them where the next one starts. Two things can differ from the whole source: a
+//   match with captures on two nodes is not dropped when a later pattern takes the one outside
+//   the ranges, and an `#offset!` that moves a highlight out of its node and into a range is
+//   missed. Matching them exactly takes a query of the whole layer. No shipped highlight has
+//   such an offset, and comparing 460,000 lines of real diffs found no color the first changed.
 // - `Highlighter::highlight` sorts the layers it starts with. `HighlightIterLayer::new` returns
 //   the combined injections in pattern order, and upstream's `sort_layers` places only the
 //   first layer, so one that starts before its neighbour waits behind it and its highlights
@@ -786,11 +791,10 @@ struct CaptureStream<'a> {
     work: usize,
 }
 
-/// Bytes of a layer a highlight may spend one unit of [`CaptureStream::work`]
-/// on before it stops querying byte ranges and definitions one by one. A query
-/// for one node still visits that node's earlier siblings, and all of them when
-/// a pattern stays open, so on a flat document each costs as much as querying
-/// everything.
+/// Bytes of a layer for each unit of [`CaptureStream::work`] that querying
+/// byte ranges and definitions one by one may take. A query for one node still
+/// visits that node's earlier siblings, and all of them when a pattern stays
+/// open, so on a flat document each costs as much as querying everything.
 const BYTES_PER_WORK: usize = 300;
 
 /// Bytes queried around a definition to look up its highlight. Definitions sit
@@ -1013,6 +1017,9 @@ impl<'a> CaptureStream<'a> {
     /// needs them to nest that node's highlights. So the first byte of each such
     /// node is queried too. A capture then belongs to the query its node starts
     /// in.
+    ///
+    /// Queries everything instead when that costs less. The captures outside the
+    /// ranges are then here too, and [`NestedHighlights`] drops their highlights.
     fn collect_ranges(
         cursor: &mut QueryCursor,
         config: &'a HighlightConfiguration,
@@ -1025,8 +1032,9 @@ impl<'a> CaptureStream<'a> {
         let first = byte_ranges.partition_point(|range| range.end <= layer.start);
         let last = byte_ranges.partition_point(|range| range.start < layer.end);
         let byte_ranges = byte_ranges.get(first..last).unwrap_or_default();
-        if byte_ranges.iter().map(|range| range.len()).sum::<usize>() > layer.len() / 2 {
-            return Self::collect(
+        let whole = |cursor: &mut QueryCursor| {
+            cursor.set_byte_range(0..usize::MAX);
+            Self::collect(
                 cursor,
                 &config.query,
                 root,
@@ -1035,24 +1043,31 @@ impl<'a> CaptureStream<'a> {
                 config.highlights_pattern_index,
                 layer.len(),
                 interrupt,
-            );
-        }
+            )
+        };
 
-        let (query_starts, mut queried): (Vec<_>, Vec<_>) =
+        let (query_starts, queried): (Vec<_>, Vec<_>) =
             queried_ranges(root, byte_ranges).into_iter().unzip();
         let covered = queried.last().map_or(0, |range| range.end);
+        let bytes: usize = queried.iter().map(|range| range.len()).sum();
+        // Each query is at least one unit of work.
+        let estimate = bytes
+            .saturating_mul(2)
+            .saturating_add(queried.len() * BYTES_PER_WORK);
+        if estimate > layer.len() {
+            return whole(cursor);
+        }
+
         let mut result = Self::default();
         let mut seen = HashMap::new();
-        let mut index = 0;
-        while index < queried.len() {
-            if result.work > layer.len() / BYTES_PER_WORK {
-                queried[index].end = covered;
-                queried.truncate(index + 1);
+        for (done, (range, start)) in queried.iter().zip(query_starts).enumerate() {
+            // One query never visits more than querying everything does.
+            let left = queried.len() - done;
+            if left > 1 && result.work * left > layer.len() / BYTES_PER_WORK * done {
+                return whole(cursor);
             }
-            let range = &queried[index];
             // One byte early, or the cursor skips an empty node at the start.
-            cursor.set_byte_range(query_starts[index].saturating_sub(1)..range.end);
-            index += 1;
+            cursor.set_byte_range(start.saturating_sub(1)..range.end);
             let found = Self::collect(
                 cursor,
                 &config.query,
@@ -3083,6 +3098,32 @@ mod tests {
             receiver.recv_timeout(Duration::from_secs(10)),
             Ok(Some(Error::Cancelled)),
             "a cancelled combined-injection query must stop rather than run to completion"
+        );
+    }
+
+    #[test]
+    fn a_byte_range_may_run_past_the_source() {
+        let language = tree_sitter::Language::new(tree_sitter_json::LANGUAGE);
+        let mut config =
+            HighlightConfiguration::new(language, "json", "(number) @number", "", "").unwrap();
+        config.configure(&["number"]);
+        let mut highlighter = Highlighter::new();
+        highlighter.set_byte_ranges(Some(vec![4..usize::MAX]));
+
+        let source = b"[1, 2]";
+        let events = highlighter
+            .highlight(&config, source, Interrupt::none(), |_| None)
+            .unwrap();
+        let mut renderer = HtmlRenderer::new();
+        renderer
+            .render(events, source, &|_, attributes| {
+                attributes.extend_from_slice(b"class=\"number\"");
+            })
+            .unwrap();
+
+        assert_eq!(
+            String::from_utf8(renderer.html).unwrap().trim_end(),
+            r#"[1, <span class="number">2</span>]"#
         );
     }
 
